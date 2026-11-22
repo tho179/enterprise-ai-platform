@@ -7,7 +7,7 @@ query SELECT_AGENT_RULE (09_inference.cypher), so this module contains no rule.
 
 When Neo4j cannot be reached the same table is read from 08_rules.cypher and
 evaluated by `holds()`, which mirrors SELECT_AGENT_RULE condition by condition
-(test_agent_rules_cypher.py checks that both give the same answer).
+(tests/test_kb_inference.py checks that both give the same answer).
 
 Actions
   refuse                  answer with the refusal text, no citation

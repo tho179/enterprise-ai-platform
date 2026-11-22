@@ -31,6 +31,19 @@ const SHOTS = [
     q: "MATCH (:Chunk)-[m:MENTIONS]->(e:Entity) RETURN m.method AS phuong_phap, " +
        "round(avg(m.confidence), 2) AS do_tin_cay, count(*) AS so_canh, count(DISTINCT e) AS so_thuc_the " +
        "ORDER BY so_canh DESC" },
+  // Rules as data (08_rules.cypher) and the explanations they produce (07_explore.cypher).
+  { name: 'neo4j_luat_suy_dien', view: 'table',
+    q: "MATCH (r:Rule) RETURN r.kind AS loai, r.id AS luat, r.priority AS uu_tien, " +
+       "coalesce(r.property, '') AS thuoc_tinh_so_sanh, r.description AS mo_ta ORDER BY loai, uu_tien" },
+  { name: 'neo4j_vi_sao_bi_loai', view: 'table',
+    q: "MATCH (loser:Claim)-[c:CONFLICTS_WITH]->(winner:Claim) MATCH (rule:Rule {id: c.reason}) " +
+       "MATCH (ld:Document {doc_id: loser.doc_id}), (wd:Document {doc_id: winner.doc_id}) " +
+       "RETURN loser.value AS gia_tri_bi_loai, ld.title AS nguon_bi_loai, winner.value AS gia_tri_duoc_chon, " +
+       "wd.title AS nguon_duoc_chon, rule.id AS luat ORDER BY ld.effective_date" },
+  { name: 'neo4j_luat_tac_tu', view: 'table',
+    q: "MATCH (r:AgentRule) RETURN r.priority AS uu_tien, r.id AS luat, " +
+       "[k IN keys(r) WHERE NOT k IN ['id','priority','action','description'] | k + ' = ' + toString(r[k])] AS dieu_kien, " +
+       "r.action AS hanh_dong ORDER BY uu_tien" },
 ]
 
 // :style is not applied by this Browser version; graph shots keep default colours.
@@ -42,7 +55,19 @@ node.Document { diameter: 70px; color: #7ACFF5; caption: "{title}"; font-size: 1
 node.Entity { diameter: 60px; color: #C7E9B4; caption: "{name}"; }
 node.Chunk { diameter: 40px; color: #FFE08A; caption: "{chunk_index}"; }`
 
+
+// Newer Browser builds open an announcement modal that swallows clicks.
+async function closeModals(page) {
+  for (let i = 0; i < 3; i++) {
+    if (!(await page.locator('.ndl-modal-root').count())) return
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500)
+    const close = page.locator('.ndl-modal-root button[aria-label*="lose"], .ndl-modal-root button:has-text("Close")').first()
+    if (await close.count()) { await close.click({ force: true }).catch(() => {}); await page.waitForTimeout(500) }
+  }
+}
+
 async function run(page, query, wait = 6000) {
+  await closeModals(page)
   const editor = page.locator('.cm-content').first()
   await editor.click()
   await page.keyboard.press('Control+A')
@@ -56,7 +81,7 @@ async function run(page, query, wait = 6000) {
 ;(async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   const page = await browser.newPage({ viewport: { width: 1600, height: 1250 }, deviceScaleFactor: Number(process.env.SCALE || 1.25) })
-  await page.goto('http://localhost:7474/browser/', { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.goto('http://localhost:7474/browser/', { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.waitForSelector('input[type=password]', { timeout: 60000 })
   await page.fill('input[type=password]', PASSWORD)
   await page.press('input[type=password]', 'Enter')

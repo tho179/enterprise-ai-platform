@@ -166,7 +166,7 @@ Kiến trúc hiện không có cân bằng tải hay API gateway. Nginx chỉ ph
 | 1. KB sang Cypher | **Xong (mã, 22/11/2026)**: xem mục 8. Chương 4 chưa viết lại (gộp vào hạng mục 4) |
 | 2. RAG ↔ KB1/KB2, truy vết câu hỏi | **Xong (mã, 22/11/2026)**: xem mục 9. Mục "Truy vết một câu hỏi" trong luận văn và biểu đồ tuần tự H4_7 gộp vào hạng mục 3–4 |
 | 3. Biểu đồ phân tầng, BCE, ma trận truy vết | **Xong (22/11/2026)**: xem mục 10. Mục 2.10 của `chuong_2_thiet_ke.md` đã viết lại; bản in dựng lại ở hạng mục 4 |
-| 4. Lưu trữ KB, cân bằng tải, dựng lại bản in | Chưa làm |
+| 4. Lưu trữ KB, cân bằng tải, dựng lại bản in | **Xong (23/11/2026)**: xem mục 11. Bản nộp: `DO_AN_IN_CHUONG_2_6.pdf` |
 
 ## 8. Kết quả hạng mục 1: KB đã chuyển sang Cypher (22/11/2026)
 
@@ -288,3 +288,23 @@ Cách làm:
 - Đánh lại số trong Chương 2: hình phía sau 2.10 tăng thêm 8 (ERD thành Hình 2.37), bảng phía sau tăng thêm 2. Hiện có 40 hình và 33 bảng, liên tục, không trùng.
 
 Còn lại cho hạng mục 4: dựng lại bản in, ghép Chương 6, viết mục "Lưu trữ KB" và mục cân bằng tải, chụp ảnh Neo4j Browser cho Chương 4.
+
+## 11. Kết quả hạng mục 4: viết lại Chương 4–6 và dựng bản in (23/11/2026)
+
+Bản nộp mới là **`DO_AN_IN_CHUONG_2_6.pdf`**: Chương 2–6, 260 trang, 81 hình, 71 bảng.
+
+| Nhận xét của thầy | Đã sửa ở đâu |
+| :--- | :--- |
+| "KB mà để dạng .py" | **Chương 4, mục 4.13.4 và 4.14** viết lại. KB có ba tầng (dữ liệu, bản thể, luật) trong một database Neo4j. Mục 4.14.2 trình bày bản thể bằng Cypher, kèm ảnh đồ thị bản thể. Mục 4.14.3 trình bày luật là dữ liệu, kèm ảnh 9 node `Rule`. Mục 4.14.4 trình bày suy diễn bằng truy vấn: bảng truy vấn → luật đọc → kết quả ghi, và hàm `maintain`. Mục 4.15 thay mọi đoạn mã Python cũ (`ENGLISH_ALIASES`, `resolve.py`, luật ưu tiên) bằng Cypher thật, thêm ảnh "vì sao một giá trị bị loại". Mục 4.15.6 cập nhật số liệu hợp nhất mờ (7 cặp chờ duyệt). Phần mở đầu chương bỏ câu "ngoài phạm vi: ontology, luật suy diễn" |
+| "LB lưu ở đâu" (KB) | **Mục 4.14.9 Lưu trữ cơ sở tri thức**: bảng thành phần → nơi lưu → cách tạo và khôi phục; lệnh xuất và dựng lại bằng `cypher-shell`, kèm kết quả chạy thử (45 giây, 2.205 nút, 8.632 cạnh) |
+| "LB" (nếu là cân bằng tải) | **Mục 5.4.2 Triển khai, mở rộng và cân bằng tải**: hiện trạng một bản sao mỗi dịch vụ; bảng từng dịch vụ có mở rộng ngang được không và điều kiện cần (hàng đợi bền cho `@Async`, kho tệp dùng chung); cấu hình Nginx upstream mẫu |
+| "RAG connect chỉ ra code" | **Mục 4.16.2**: chuỗi `NEO4J_URI` → `get_store` → `GraphDatabase.driver` → `Neo4jStore._run` → truy vấn có tên, kèm số dòng đúng. Mã trích nguyên văn có số dòng. **Mục 4.16.3 Truy vết một câu hỏi**: câu hỏi KB2 thật đi qua 9 bước (luật tác tử, Qdrant, 6 truy vấn Cypher, RRF, cổng bằng chứng) |
+| (phát sinh từ hạng mục 2) | Chương 5 bỏ câu "API chỉ trích dẫn tài liệu tải lên". Luật tác tử được trình bày là node `AgentRule` cùng truy vấn `SELECT_AGENT_RULE` và ảnh Neo4j. Chương 6 được ghép vào bản in, thêm 2 hình nhân viên hỏi và mở trích dẫn trang web KB2 |
+
+Chi tiết kỹ thuật:
+
+- **Ảnh Neo4j Browser.** Browser đã đổi sang giao diện mới, nên viết script chụp mới `tools/neo4j_capture/capture_kb_v3.cjs`. Ảnh mới gồm: lược đồ 15 nhãn và 20 quan hệ, bản thể, khái niệm và tên gọi, 9 luật, 9 luật tác tử, giải thích mâu thuẫn. Ảnh hợp nhất mờ và vốn điều lệ được chụp lại theo dữ liệu hiện tại.
+- **Ảnh giao diện.** Build container frontend thất bại vì `npm ci` không xác thực được chứng chỉ TLS (cùng lỗi mạng với LLM và Hugging Face trong Docker). Ảnh được chụp từ Vite dev server trên máy host, chạy đúng mã nguồn hiện tại và gọi backend thật. **Container `frontend` đang chạy vẫn là bản build cũ**, chưa có phần trích dẫn theo nguồn.
+- **Đánh số.** Bảng Chương 4 trước đây bắt đầu từ 4.10 (hở 4.1–4.9 ngay từ bản lần 2), nay đánh lại từ 4.1. Hình và bảng của Chương 2, 4, 5, 6 đều liên tục, không trùng.
+- Các bản in cũ (`DO_AN_IN_CHUONG_2_5.*`) được giữ để đối chiếu.
+

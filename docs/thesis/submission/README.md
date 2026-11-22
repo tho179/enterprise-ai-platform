@@ -2,6 +2,24 @@
 
 Cập nhật: 05/11/2026
 
+## 0a. Bản nộp lần 3 (23/11/2026): Chương 2–6, sửa theo nhận xét của GVHD
+
+| File | Nội dung |
+| :--- | :--- |
+| `DO_AN_IN_CHUONG_2_6.pdf` / `.docx` | **Bản chính để nộp**: Chương 2–6, 260 trang, 81 hình, 71 bảng. So với bản lần 2, có các thay đổi sau. Chương 2: mục 2.10 phân tích BCE, kiến trúc phân tầng, 6 biểu đồ lớp chi tiết, ma trận truy vết, quyết định thiết kế. Chương 4: KB ba tầng (dữ liệu, bản thể, luật) viết bằng Cypher, mục 4.14.9 lưu trữ KB, mục 4.16.3 truy vết một câu hỏi. Chương 5: luật tác tử là node `AgentRule`, mục 5.4.2 cân bằng tải. Chương 6: ghép vào bản in, thêm hình trả lời từ KB2 |
+| `in_chuong_2_6.md` | Nguồn đã ghép của bản in (`tools/make_in_chuong_2_6.py`) |
+| `NHAN_XET_GVHD_VA_KE_HOACH.md` | Nhận xét của thầy, kế hoạch và kết quả từng hạng mục (mục 8–11) |
+
+Dựng lại:
+
+```bash
+python tools/assemble_chuong_3_6.py
+python tools/make_in_chuong_2_6.py
+python tools/build_do_an_form.py --source in_chuong_2_6.md --out DO_AN_IN_CHUONG_2_6 --pdf
+```
+
+Ảnh Neo4j Browser của Chương 4 chụp bằng `node tools/neo4j_capture/capture_kb_v3.cjs <thư mục>`, dùng giao diện Browser mới. Ảnh giao diện của Chương 6 chụp bằng `node tools/capture_ui.cjs <thư mục> [địa chỉ]`; `CAPTURE_ONLY=kb2` chỉ chụp phần nhân viên hỏi KB2.
+
 ## 0. Bản nộp lần 2 (17/11/2026): Chương 2–5
 
 | File | Nội dung |

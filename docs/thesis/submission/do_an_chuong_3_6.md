@@ -595,14 +595,14 @@ Chương 3 cho hệ thống khả năng biểu diễn văn bản bằng vector. 
 | Mã | Vấn đề | Câu hỏi cần trả lời |
 | :--- | :--- | :--- |
 | T1 | Biến tài liệu thô thành tri thức | PDF quét, OCR lỗi, cấu trúc Chương/Điều/Khoản: làm sao thành các đoạn có ngữ cảnh và trích dẫn được? |
-| T2 | Biểu diễn KB | Lưu tri thức dưới dạng nào để vừa tìm theo nghĩa (vector) vừa duyệt theo quan hệ (đồ thị)? Mã truy vấn tổ chức ra sao? |
+| T2 | Biểu diễn KB | Lưu tri thức dưới dạng nào để vừa tìm theo nghĩa (vector) vừa duyệt theo quan hệ (đồ thị)? Tri thức miền và luật viết ở đâu, KB lưu ở đâu? |
 | T3 | Tích hợp nhiều nguồn (KB1 + KB2) | Trùng lặp, nhiều phiên bản, song ngữ Anh–Việt, nhiễu OCR, tên gọi khác nhau, dữ kiện mâu thuẫn được xử lý thế nào? |
 | T4 | Không chắc chắn và mờ | Phép trích xuất nào đáng tin hơn? Hai tên gần giống nhau có phải một thực thể? |
 | T5 | Nối KB với RAG | Câu hỏi đi qua KB như thế nào, đoạn mã nào thực hiện bước nào? |
 | T6 | Cập nhật KB | Khi tài liệu được thêm, sửa, xóa, hoặc khi bộ trích xuất thay đổi thì làm gì? |
 | T7 | Đánh giá KB | Mô hình có MRR và Recall@k; KB được đánh giá bằng gì? |
 
-Chương này giải quyết lần lượt: T1 ở các mục 4.2–4.11 (pipeline thu nhận, cấu trúc, phân đoạn, metadata, vector, truy xuất, cổng trả lời); T2 ở mục 4.13–4.14 (đồ thị Neo4j, mã Cypher tổ chức thành tệp `.cypher`); T3 và T4 ở mục 4.15; T5 ở mục 4.16; T6 ở mục 4.17; T7 ở mục 4.18. Ngoài phạm vi: trích xuất quan hệ bằng mô hình ngôn ngữ lớn và suy luận logic trên đồ thị (ontology, luật suy diễn). Đồ án dùng trích xuất theo luật có độ tin cậy đo được.
+Chương này giải quyết lần lượt: T1 ở các mục 4.2–4.11 (pipeline thu nhận, cấu trúc, phân đoạn, metadata, vector, truy xuất, cổng trả lời); T2 ở mục 4.13–4.14 (đồ thị Neo4j ba tầng: dữ liệu, bản thể, luật; bản thể, luật và suy diễn viết bằng Cypher; nơi lưu KB); T3 và T4 ở mục 4.15; T5 ở mục 4.16; T6 ở mục 4.17; T7 ở mục 4.18. Ngoài phạm vi: trích xuất quan hệ bằng mô hình ngôn ngữ lớn và bộ suy diễn logic mô tả (OWL) đầy đủ. Đồ án dùng trích xuất theo luật có độ tin cậy đo được, còn suy diễn là các truy vấn Cypher đọc luật lưu trong KB.
 
 ---
 
@@ -1532,7 +1532,7 @@ MATCH p=(:KnowledgeBase)-[:MERGED_INTO]->(:KnowledgeBase) RETURN p
 | Upload | Tài liệu người dùng tải lên | 7 | 321 | Đồng bộ qua `POST /api/v1/ingest` |
 | **KB** | **Hợp nhất** | **52** | **1.665** | 291 thực thể; đếm bằng `06_quality.cypher` ngày 15/11/2026 |
 
-*Bảng 4.10. Quy mô các kho tri thức trong Neo4j.*
+*Bảng 4.1. Quy mô các kho tri thức trong Neo4j.*
 
 ID của Document, Chunk và Entity được sinh từ **nội dung** (băm SHA-1), không từ thứ tự nạp. Nạp lại cùng tài liệu không tạo node mới, và một tài liệu thuộc cả KB1 lẫn KB vẫn chỉ có một node.
 
@@ -1548,7 +1548,7 @@ ID của Document, Chunk và Entity được sinh từ **nội dung** (băm SHA-
 | Quy chế và quy trình | 7 | 149 | 49,21 MB | Quản trị công ty, quản trị rủi ro, an ninh thông tin, HĐQT, nhà cung cấp, khiếu nại, xử lý vụ việc |
 | **Tổng** | **35** | **395** | **112,2 MB** | |
 
-*Bảng 4.11. Kho PDF của KB1. Danh mục đầy đủ 35 tệp ở Phụ lục và `assets/source_inventory.json`.*
+*Bảng 4.2. Kho PDF của KB1. Danh mục đầy đủ 35 tệp ở Phụ lục và `assets/source_inventory.json`.*
 
 #### b) Mười link của KB2
 
@@ -1565,22 +1565,37 @@ ID của Document, Chunk và Entity được sinh từ **nội dung** (băm SHA-
 | 9 | Tin tức | `masanconsumer.com/tin-tuc/thong-cao-bao-chi/` |
 | 10 | Tài liệu | `masanconsumer.com/tai-lieu/` |
 
-*Bảng 4.12. Nguồn web của KB2 (`ai-service/data/kb_sources/links.json`).*
+*Bảng 4.3. Nguồn web của KB2 (`ai-service/data/kb_sources/links.json`).*
 
 ### 4.13.4. Mô hình đồ thị
 
-Mô hình là **đồ thị thuộc tính có nhãn** (Labeled Property Graph, LPG): node có nhãn và thuộc tính, cạnh có kiểu, hướng và thuộc tính. So với RDF, LPG gắn được thuộc tính lên cạnh, nên lưu được trực tiếp độ tin cậy của một phép trích xuất (`MENTIONS.confidence`) hay lý do giải quyết mâu thuẫn (`CONFLICTS_WITH.reason`).
+Mô hình là **đồ thị thuộc tính có nhãn** (Labeled Property Graph, LPG): node có nhãn và thuộc tính, cạnh có kiểu, hướng và thuộc tính. So với RDF, LPG gắn được thuộc tính lên cạnh, nên lưu được trực tiếp độ tin cậy của một phép trích xuất (`MENTIONS.confidence`) hay luật đã giải quyết một mâu thuẫn (`CONFLICTS_WITH.reason`).
 
-| Nhãn node | Thuộc tính chính | Ý nghĩa |
-| :--- | :--- | :--- |
-| `KnowledgeBase` | `kb_id`, `name`, `updated_at` | KB1, KB2, KB |
-| `Document` | `doc_id`, `title`, `source_uri`, `source_type`, `content_hash`, `version`, `is_current`, `source_trust`, `effective_date`, `duplicate_of` | Một tệp PDF, một trang web hoặc một tài liệu upload |
-| `Chunk` | `chunk_id`, `text`, `page_start`, `page_end`, `section_path`, `content_hash` | Đơn vị truy xuất và trích dẫn |
-| `Entity` | `entity_id`, `name`, `type`, `description`, `embedding` | Điều khoản, chức danh, chủ đề, văn bản pháp luật, mốc thời gian, tiêu đề mục |
-| `Claim` | `attribute`, `value`, `status`, `confidence`, `flags` | Một dữ kiện số do một đoạn văn khẳng định |
-| `IngestRun` | `run_id`, `source`, `inserted`, `skipped`, `new_version`, `retired` | Nhật ký một lần cập nhật KB |
+KB gồm ba tầng, cùng nằm trong một cơ sở dữ liệu Neo4j:
 
-*Bảng 4.13. Các nhãn node.*
+- **Tầng dữ liệu (ABox):** tài liệu, đoạn, thực thể, dữ kiện. Được sinh ra khi nạp tài liệu.
+- **Tầng bản thể (TBox):** khái niệm, tên gọi khác, lớp thực thể, thuộc tính, loại nguồn, phương pháp trích xuất. Đây là tri thức miền, viết trong `00_ontology.cypher` (mục 4.14.2).
+- **Tầng luật:** luật suy diễn (`Rule`) và luật của tác tử (`AgentRule`), viết trong `08_rules.cypher` (mục 4.14.3).
+
+| Tầng | Nhãn node | Thuộc tính chính | Ý nghĩa |
+| :--- | :--- | :--- | :--- |
+| Dữ liệu | `KnowledgeBase` | `kb_id`, `name`, `updated_at` | KB1, KB2, KB |
+| Dữ liệu | `Document` | `doc_id`, `title`, `source_uri`, `source_type`, `content_hash`, `version`, `is_current`, `source_trust`, `allowed_roles`, `effective_date`, `duplicate_of` | Một tệp PDF, một trang web hoặc một tài liệu upload |
+| Dữ liệu | `Chunk` | `chunk_id`, `text`, `page_start`, `page_end`, `section_path`, `content_hash` | Đơn vị truy xuất và trích dẫn |
+| Dữ liệu | `Entity` | `entity_id`, `name`, `type`, `description`, `embedding` | Điều khoản, chức danh, chủ đề, văn bản pháp luật, mốc thời gian, tiêu đề mục |
+| Dữ liệu | `Claim` | `attribute`, `value`, `status`, `confidence`, `flags` | Một dữ kiện số do một đoạn văn khẳng định |
+| Dữ liệu | `IngestRun` | `run_id`, `source`, `inserted`, `skipped`, `new_version`, `retired` | Nhật ký một lần cập nhật KB |
+| Bản thể | `EntityType` | `name`, `label`, `local` | Lớp thực thể; `local = true` là loại đánh số (Điều N, ngày) không dùng làm cầu nối giữa tài liệu |
+| Bản thể | `Concept` | `name`, `type`, `gazetteer`, `excluded_after` | Thực thể chuẩn (26 khái niệm) và danh mục tên luật (9 tên) |
+| Bản thể | `Alias` | `text`, `lang`, `kind` | Tên gọi khác: tiếng Việt, viết tắt, tiếng Anh (82 tên) |
+| Bản thể | `Attribute` | `name`, `phrase`, `kind`, `keywords`, `check` | Thuộc tính chỉ có một giá trị tại một thời điểm (vốn điều lệ, mệnh giá) |
+| Bản thể | `SourceType` | `name`, `trust`, `default_roles`, `citation` | Loại nguồn: độ tin cậy, quyền đọc mặc định, cách mở trích dẫn |
+| Bản thể | `ExtractionMethod` | `name`, `confidence` | Độ tin cậy của từng phương pháp trích xuất (mục 4.15.5) |
+| Bản thể | `Lexicon` | `name`, `words` | Danh sách từ: từ dừng, từ phủ định |
+| Luật | `Rule` | `id`, `kind`, `priority`, `property`, `decisive`, ngưỡng | Luật suy diễn: mâu thuẫn, hợp nhất, trùng lặp, phiên bản, độ tin cậy dữ kiện |
+| Luật | `AgentRule` | `id`, `priority`, `action`, điều kiện | Luật IF–THEN của tác tử hỏi đáp (Chương 5) |
+
+*Bảng 4.4. Các nhãn node theo ba tầng của KB.*
 
 | Cạnh | Từ → Đến | Ý nghĩa |
 | :--- | :--- | :--- |
@@ -1590,19 +1605,23 @@ Mô hình là **đồ thị thuộc tính có nhãn** (Labeled Property Graph, L
 | `APPLIES_TO` | Chunk → Entity | Thực thể là chủ đề của mục chứa đoạn |
 | `REFERENCES` | Chunk → Chunk | Điều khoản dẫn chiếu điều khoản khác |
 | `RELATES_TO {weight, confidence}` | Entity – Entity | Hai thực thể cùng xuất hiện trong đoạn |
-| `SAME_AS`, `POSSIBLY_SAME_AS {score, membership}` | Entity – Entity | Hợp nhất thực thể mờ (mục 4.15.6) |
+| `SAME_AS`, `POSSIBLY_SAME_AS {score, membership, rule}` | Entity – Entity | Hợp nhất thực thể mờ (mục 4.15.6) |
 | `NEW_VERSION_OF` | Document → Document | Phiên bản mới thay bản cũ |
 | `DUPLICATE_OF`, `SIMILAR_TO {overlap}` | Document → Document | Trùng lặp, gần trùng (mục 4.15.2) |
-| `ASSERTS`, `ABOUT`, `CONFLICTS_WITH {reason}` | Chunk → Claim → Entity, Claim → Claim | Dữ kiện và mâu thuẫn (mục 4.15.7) |
+| `ASSERTS`, `CONFLICTS_WITH {reason}` | Chunk → Claim, Claim → Claim | Dữ kiện và mâu thuẫn; `reason` là `id` của luật đã quyết định (mục 4.15.7) |
 | `UPDATED` | IngestRun → KB | Lần cập nhật nào đã sửa kho nào |
+| `ALIAS_OF`, `INSTANCE_OF` | Alias → Concept → EntityType | Bản thể: tên gọi và lớp của khái niệm |
+| `REALIZES` | Entity → Concept | Thực thể trong tài liệu là thể hiện của một khái niệm |
+| `DESCRIBES`, `OF_ATTRIBUTE` | Attribute → Concept, Claim → Attribute | Thuộc tính mô tả khái niệm nào; dữ kiện nói về thuộc tính nào |
+| `FROM_SOURCE` | Document → SourceType | Loại nguồn quyết định độ tin cậy và quyền đọc |
 
-*Bảng 4.14. Các kiểu cạnh.*
+*Bảng 4.5. Các kiểu cạnh.*
 
-Hình 4.7 là lược đồ do chính Neo4j sinh ra (`CALL db.schema.visualization()`) trên cơ sở dữ liệu sau khi đã xử lý tích hợp: sáu nhãn node và mười bốn kiểu quan hệ.
+Hình 4.7 là lược đồ do chính Neo4j sinh ra (`CALL db.schema.visualization()`). Tầng dữ liệu nằm ở trên, tầng bản thể ở dưới, hai tầng nối nhau qua `REALIZES`, `OF_ATTRIBUTE` và `FROM_SOURCE`. `Rule` và `AgentRule` đứng riêng vì luật không nối cạnh vào dữ liệu: truy vấn suy diễn đọc thuộc tính của chúng (mục 4.14.4).
 
-![Lược đồ đồ thị trong Neo4j Browser](assets/neo4j/neo4j_schema_v2.png)
+![Lược đồ đồ thị trong Neo4j Browser](assets/neo4j/neo4j_schema_v3.png)
 
-*Hình 4.7. Lược đồ đồ thị tri thức trong Neo4j Browser: 6 nhãn node, 14 kiểu quan hệ.*
+*Hình 4.7. Lược đồ cơ sở tri thức trong Neo4j Browser: 15 nhãn node, 20 kiểu quan hệ.*
 
 Áp lược đồ này lên một tài liệu cụ thể: Quy chế hoạt động Hội đồng Quản trị (tài liệu tải lên) có 53 chunk, 194 cạnh `MENTIONS` tới 51 thực thể. Hình dưới lấy 24 chunk đầu; các thực thể như "Hội đồng Quản trị", "Đại hội đồng cổ đông", "Luật Doanh nghiệp" nằm giữa vì được nhiều chunk cùng nhắc tới, còn các nút "Điều N" nằm ở rìa vì mỗi điều chỉ được một hai chunk dẫn chiếu.
 
@@ -1616,28 +1635,36 @@ RETURN p
 
 *Hình 4.8. Document → Chunk → Entity của Quy chế hoạt động HĐQT: 54 nút, 122 cạnh.*
 
-## 4.14. Mã Cypher của KB và đường nạp dữ liệu
+## 4.14. Cơ sở tri thức viết bằng Cypher
+
+Nguyên tắc thiết kế là **Python đo, Cypher quyết định**:
+
+- Toàn bộ tri thức miền (bản thể), luật và phép suy diễn được viết trong các tệp `.cypher` và nạp thành node trong Neo4j.
+- Python chỉ làm hai việc mà Cypher không làm được: đọc văn bản (OCR, biểu thức chính quy, chia đoạn) và đo (độ chồng lấp shingle, giá trị số).
+
+Vì vậy KB dựng lại được chỉ bằng `cypher-shell`, không cần Python (mục 4.14.9). Đổi một luật cũng chỉ là sửa dữ liệu, không phải sửa mã.
 
 ### 4.14.1. Tổ chức mã Cypher thành tệp .cypher
 
-Toàn bộ truy vấn của KB được viết trong bảy tệp `.cypher`, tách khỏi mã Python, theo đúng thứ tự vòng đời của dữ liệu:
-
-| Tệp | Số truy vấn | Nội dung |
+| Tệp | Số khối | Nội dung |
 | :--- | ---: | :--- |
-| `01_schema.cypher` | 2 khối | 6 ràng buộc duy nhất, 7 chỉ mục (gồm chỉ mục vector 384 chiều cho Entity) |
-| `02_ingest.cypher` | 5 | Ghi Document, Chunk, Entity, MENTIONS, REFERENCES, APPLIES_TO; lan truyền sang KB đã gộp |
-| `03_merge_and_resolve.cypher` | 17 | Gộp KB; trùng lặp; chuỗi phiên bản; hợp nhất thực thể; trọng số quan hệ; dữ kiện và mâu thuẫn |
+| `00_ontology.cypher` | 11 | Bản thể: 6 lớp thực thể, 26 khái niệm, 82 tên gọi khác, 9 tên luật, 2 thuộc tính đơn trị, 4 loại nguồn, 12 phương pháp trích xuất, 3 danh sách từ |
+| `01_schema.cypher` | 3 | 15 ràng buộc duy nhất và các chỉ mục, gồm chỉ mục vector 384 chiều cho `Entity` |
+| `02_ingest.cypher` | 5 | Ghi Document, Chunk, Entity, MENTIONS, REFERENCES, APPLIES_TO; gắn loại nguồn; lan truyền sang KB đã gộp |
+| `03_merge_and_resolve.cypher` | 9 | Gộp KB, tra tên đồng nghĩa, trọng số quan hệ, đọc văn bản tài liệu cho phép đo |
 | `04_update.cypher` | 10 | Tìm bản hiện hành, thay thế, nối phiên bản, loại nguồn đã xóa, nhật ký, xóa |
 | `05_retrieval.cypher` | 9 | Truy xuất cho RAG, tra dữ kiện, thống kê |
 | `06_quality.cypher` | 7 | Chỉ số đánh giá KB (mục 4.18) |
-| `07_explore.cypher` | 9 (không đặt tên) | Truy vấn minh họa để chạy trong Neo4j Browser |
+| `07_explore.cypher` | (không đặt tên) | Truy vấn minh họa để chạy trong Neo4j Browser, gồm "vì sao một giá trị bị loại" |
+| `08_rules.cypher` | 7 | Luật: 5 luật mâu thuẫn, hợp nhất mờ, trùng lặp, chuỗi phiên bản, độ tin cậy dữ kiện, 9 luật tác tử |
+| `09_inference.cypher` | 13 | Suy diễn: độ tin cậy nguồn, trùng lặp, phiên bản, hợp nhất thực thể, dữ kiện và mâu thuẫn, chọn luật tác tử, đọc bản thể |
 
-*Bảng 4.15. Các tệp Cypher trong `ai-service/app/knowledge_graph/cypher/`.*
+*Bảng 4.6. Các tệp Cypher trong `ai-service/app/knowledge_graph/cypher/`.*
 
-Mỗi truy vấn mở đầu bằng dòng đánh dấu tên và kết thúc bằng dấu `;`, nên cùng một tệp vừa chạy được trong `cypher-shell` hay Neo4j Browser, vừa được Python nạp theo tên:
+Mỗi truy vấn mở đầu bằng dòng đánh dấu tên và kết thúc bằng dấu `;`. Nhờ vậy cùng một tệp vừa chạy được trong `cypher-shell` hay Neo4j Browser, vừa được Python nạp theo tên:
 
 ```cypher
-// ai-service/app/knowledge_graph/cypher/01_schema.cypher (dòng 20-26)
+// ai-service/app/knowledge_graph/cypher/01_schema.cypher (CONSTRAINTS, dòng 27-33: 6 trong 15 ràng buộc)
 // :name CONSTRAINTS
 CREATE CONSTRAINT kb_id IF NOT EXISTS FOR (k:KnowledgeBase) REQUIRE k.kb_id IS UNIQUE;
 CREATE CONSTRAINT doc_id IF NOT EXISTS FOR (d:Document) REQUIRE d.doc_id IS UNIQUE;
@@ -1650,7 +1677,7 @@ CREATE CONSTRAINT run_id IF NOT EXISTS FOR (r:IngestRun) REQUIRE r.run_id IS UNI
 Bộ nạp đọc các khối theo dòng đánh dấu. Một tên trùng hoặc một truy vấn bắt buộc bị thiếu sẽ làm dịch vụ dừng ngay khi khởi động, thay vì lỗi lúc chạy:
 
 ```python
-# ai-service/app/knowledge_graph/cypher_loader.py (hàm parse, dòng 26-37)
+# ai-service/app/knowledge_graph/cypher_loader.py (hàm parse, dòng 27-34)
 markers = list(_MARKER.finditer(text))                  # "// :name TEN_TRUY_VAN"
 for index, marker in enumerate(markers):
     end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
@@ -1661,9 +1688,116 @@ for index, marker in enumerate(markers):
     queries[name] = body.rstrip().rstrip(";").rstrip()
 ```
 
-### 4.14.2. Nạp PDF vào KB1
+### 4.14.2. Bản thể (TBox)
 
-Đường nạp PDF gồm bốn bước: trích văn bản (lớp văn bản, OCR khi là bản quét), dựng cây mục theo Chương/Điều, phân đoạn bằng `AdaptiveChunker` (mục 4.6), rồi trích thực thể và ghi vào Neo4j.
+Bản thể ghi những gì nhóm biết về miền văn bản quản trị doanh nghiệp:
+
+- có những chức danh và chủ đề nào, mỗi khái niệm được gọi bằng những tên nào (tiếng Việt, viết tắt, tiếng Anh);
+- thuộc tính nào chỉ có một giá trị;
+- nguồn nào đáng tin đến đâu.
+
+Mỗi khái niệm là một dòng dữ liệu trong `00_ontology.cypher`; truy vấn tạo node `Concept`, nối nó với lớp (`INSTANCE_OF`) và với từng tên gọi (`ALIAS_OF`):
+
+```cypher
+// ai-service/app/knowledge_graph/cypher/00_ontology.cypher (ONTOLOGY_CONCEPTS, dòng 52-99, rút gọn)
+WITH [
+  {name: 'Hội đồng Quản trị', type: 'chuc_danh', vi: ['Hội đồng Quản trị'], abbr: ['HĐQT'],
+   en: ['Board of Directors'], excluded_after: []},
+  {name: 'Cổ phần', type: 'chu_de', vi: ['cổ phần', 'cổ phiếu'], abbr: [],
+   en: ['shares', 'share capital'], excluded_after: ['cong ty']},
+  ...
+] AS rows
+UNWIND range(0, size(rows) - 1) AS ord
+WITH rows[ord] AS row, ord
+MATCH (t:EntityType {name: row.type})
+MERGE (c:Concept {name: row.name})
+SET c.type = row.type, c.ord = ord, c.excluded_after = row.excluded_after, c.gazetteer = false
+MERGE (c)-[:INSTANCE_OF]->(t)
+FOREACH (i IN range(0, size(row.en) - 1) |
+  MERGE (a:Alias {text: row.en[i], lang: 'en'})
+  SET a.ord = i, a.kind = 'full'
+  MERGE (a)-[:ALIAS_OF]->(c));
+```
+
+Trường `excluded_after` ghi một hiểu biết miền: "Công ty **Cổ phần**" là loại hình doanh nghiệp, không phải chủ đề cổ phần. Bộ trích xuất không còn từ điển hay hằng số nào. Nó gọi `ontology.get()`, hàm này chạy truy vấn `ONTOLOGY_READ` và dựng biểu thức chính quy từ các node `Alias`. Khi Neo4j không chạy (kiểm thử đơn vị, chế độ không đồ thị), `ontology.from_files()` đọc thẳng danh sách dữ liệu trong cùng tệp `.cypher`. Một kiểm thử bảo đảm hai đường cho cùng một bản thể, nên tri thức vẫn chỉ có một nguồn.
+
+Mỗi thực thể trích từ tài liệu được nối với khái niệm của nó bằng `REALIZES`. Hình 4.9 cho thấy lớp chức danh: tên tiếng Anh "Board of Directors", viết tắt "HĐQT" và tên đầy đủ cùng trỏ về một khái niệm "Hội đồng Quản trị", và thực thể "Hội đồng Quản trị" trong tài liệu là thể hiện của khái niệm đó.
+
+```cypher
+MATCH p=(:Alias)-[:ALIAS_OF]->(c:Concept {type:'chuc_danh'})-[:INSTANCE_OF]->(:EntityType) RETURN p
+UNION
+MATCH p=(:Entity)-[:REALIZES]->(:Concept {type:'chuc_danh'}) RETURN p
+```
+
+![Bản thể lớp chức danh](assets/neo4j/neo4j_g10_ban_the.png)
+
+*Hình 4.9. Bản thể lớp chức danh trong Neo4j Browser: tên gọi (Alias, hồng) → khái niệm (Concept, xanh lá) → lớp `chuc_danh`; thực thể trong tài liệu (Entity, nâu) → REALIZES: 63 nút, 62 cạnh.*
+
+### 4.14.3. Luật là dữ liệu
+
+Mọi luật dùng để suy diễn trên KB là node `Rule`. Mỗi luật có `kind` (loại luật), `priority` (thứ tự ưu tiên) và các tham số như ngưỡng hay thuộc tính được so sánh. Ví dụ, năm luật giải quyết mâu thuẫn dữ kiện:
+
+```cypher
+// ai-service/app/knowledge_graph/cypher/08_rules.cypher (RULES_CONFLICT, dòng 26-40)
+UNWIND [
+  {id: 'R1_ban_hien_hanh', priority: 1, property: 'is_current', decisive: true,
+   description: 'Văn bản hiện hành thắng văn bản đã bị thay thế'},
+  {id: 'R2_hieu_luc_moi_hon', priority: 2, property: 'effective_date', decisive: true,
+   description: 'Ngày hiệu lực mới hơn thắng'},
+  {id: 'R3_nguon_tin_cay_hon', priority: 3, property: 'source_trust', decisive: true,
+   description: 'Nguồn chính thức (PDF, tệp tải lên) thắng trang web tóm tắt'},
+  {id: 'R4_gia_tri_hop_ly_hon', priority: 4, property: 'plausible', decisive: true,
+   description: 'Giá trị khớp số cổ phần x mệnh giá thắng giá trị lệch'},
+  {id: 'R5_do_tin_cay_trich_xuat', priority: 5, property: 'confidence', decisive: false,
+   description: 'Độ tin cậy trích xuất cao hơn được xếp trước (không đủ để loại bên kia)'}
+] AS row
+MERGE (r:Rule {id: row.id})
+SET r += row, r.kind = 'conflict';
+```
+
+![Các luật suy diễn trong KB](assets/neo4j/neo4j_luat_suy_dien.png)
+
+*Hình 4.10. Chín node `Rule` trong Neo4j Browser: loại luật, thứ tự ưu tiên, thuộc tính được so sánh và mô tả.*
+
+Các truy vấn suy diễn (mục 4.14.4) không chứa ngưỡng hay thứ tự nào. Chúng đọc từ các node này. Hệ quả có thể kiểm chứng: kiểm thử `test_changing_a_rule_in_the_kb_changes_the_decision` đổi ưu tiên của R2 và R3 ngay trong KB, và kết luận về cùng một cặp dữ kiện đổi theo mà không sửa dòng mã nào. Chín luật của tác tử hỏi đáp cũng là node (`AgentRule`), trình bày ở Chương 5.
+
+### 4.14.4. Suy diễn bằng truy vấn Cypher
+
+| Truy vấn (`09_inference.cypher`) | Đọc | Ghi |
+| :--- | :--- | :--- |
+| `INFER_SOURCE_TRUST` | `SourceType.trust`, `default_roles` | `Document.source_trust`, `allowed_roles`, cạnh `FROM_SOURCE` |
+| `INFER_DUPLICATES` | Độ chồng lấp do Python đo; `Rule DUP_trung_lap` | `DUPLICATE_OF`, `SIMILAR_TO`, `Document.duplicate_of` |
+| `INFER_SERIES` | Tiêu đề, ngày hiệu lực; `Rule VS_chuoi_phien_ban` | `NEW_VERSION_OF`, `Document.is_current` |
+| `INFER_ENTITY_RESOLUTION` | Tên thực thể; `Rule ER_hop_nhat_mo`, `Lexicon` | `SAME_AS`, `POSSIBLY_SAME_AS` |
+| `INFER_CLAIM_FEATURES` | `ExtractionMethod`, `SourceType`, `Rule CF_do_tin_cay_du_kien` | `Claim.confidence`, `is_current`, `effective_date` |
+| `INFER_CONFLICTS`, `INFER_UNRESOLVED_WINNERS` | Các `Rule {kind:'conflict'}` theo `priority` | `Claim.status`, `CONFLICTS_WITH {reason}` |
+| `SELECT_AGENT_RULE` | `AgentRule`, quan sát của tác tử | (chỉ đọc) luật được kích hoạt |
+| `ONTOLOGY_READ` | Toàn bộ tầng bản thể | (chỉ đọc) bản thể cho bộ trích xuất |
+
+*Bảng 4.7. Các truy vấn suy diễn: dữ kiện và luật đầu vào, kết quả ghi lại.*
+
+Toàn bộ bước suy diễn chạy bằng một hàm, có thể chạy lại nhiều lần. Mỗi truy vấn xóa kết luận máy đã ghi lần trước rồi ghi lại, nhưng không động vào quyết định của người duyệt. Python chỉ góp hai phép đo:
+
+```python
+# ai-service/app/knowledge_graph/pipeline.py (hàm maintain, dòng 119-136)
+store.infer_source_trust()
+overlaps = consistency.measure_overlaps(store.document_texts())   # đo: shingle 5 từ
+duplicates = store.infer_duplicates(overlaps)                     # quyết định: Cypher
+series = store.infer_series()
+pairs = store.infer_entity_resolution()
+weights = store.recompute_relation_weights()
+attributes = ontology.get().attributes
+claims = [claim
+          for chunk in store.claim_source_chunks()
+          for claim in consistency.extract_claims(chunk, attributes)]  # đo: số tiền
+result = store.infer_claims(claims)                               # độ tin cậy + mâu thuẫn
+```
+
+Lệnh chạy: `python scripts/10_build_neo4j_kb.py --maintain`.
+
+### 4.14.5. Nạp PDF vào KB1
+
+Đường nạp PDF gồm bốn bước: trích văn bản (lớp văn bản, OCR khi là bản quét), dựng cây mục theo Chương/Điều, phân đoạn bằng `AdaptiveChunker` (mục 4.6), rồi trích thực thể theo bản thể (mục 4.14.2) và ghi vào Neo4j.
 
 ```python
 # ai-service/app/knowledge_graph/extract.py (build_record_from_pages, rút gọn)
@@ -1677,7 +1811,7 @@ for index, chunk in enumerate(chunks, start=1):
 link_chunks(chunk_records)                                # APPLIES_TO, REFERENCES
 ```
 
-Mỗi tài liệu được ghi bằng một truy vấn `MERGE`, nên nạp lại không tạo node trùng:
+Mỗi tài liệu được ghi bằng một truy vấn `MERGE`, nên nạp lại không tạo node trùng. Độ tin cậy và quyền đọc của tài liệu không do Python gán mà lấy từ node `SourceType` của bản thể:
 
 ```cypher
 // ai-service/app/knowledge_graph/cypher/02_ingest.cypher (UPSERT_DOCUMENT, rút gọn)
@@ -1685,6 +1819,13 @@ MERGE (kb:KnowledgeBase {kb_id: $kb_id})
 MERGE (d:Document {doc_id: $doc.doc_id}) ON CREATE SET d.ingested_at = datetime()
 SET d += $doc
 MERGE (kb)-[:HAS_DOCUMENT]->(d)
+WITH d
+OPTIONAL MATCH (st:SourceType {name: d.source_type})
+OPTIONAL MATCH (fallback:SourceType {name: 'unknown'})
+WITH d, coalesce(st, fallback) AS source
+SET d.source_trust = coalesce(source.trust, 0.5),
+    d.allowed_roles = coalesce($doc.allowed_roles, source.default_roles, [])
+FOREACH (_ IN CASE WHEN source IS NULL THEN [] ELSE [1] END | MERGE (d)-[:FROM_SOURCE]->(source))
 WITH d UNWIND $chunks AS c
 MERGE (ch:Chunk {chunk_id: c.chunk_id})
 SET ch.text = c.text, ch.page_start = c.page_start, ch.section_path = c.section_path
@@ -1693,7 +1834,7 @@ MERGE (d)-[:HAS_CHUNK]->(ch);
 
 Lệnh chạy: `python scripts/10_build_neo4j_kb.py --pdf data/documents --kb KB1 --update --prune`.
 
-### 4.14.3. Nạp link vào KB2
+### 4.14.6. Nạp link vào KB2
 
 Trang web đi qua cùng bộ phân đoạn và trích thực thể như PDF, nên hai nguồn có **cùng một lược đồ đầu ra**. Khác biệt duy nhất là bước lấy văn bản:
 
@@ -1719,9 +1860,9 @@ RETURN p
 
 ![KB2 từ trang web công khai](assets/neo4j/neo4j_g8_kb2_web.png)
 
-*Hình 4.9. KB2 trong Neo4j Browser: trang web → chunk → thực thể dùng chung với KB1.*
+*Hình 4.11. KB2 trong Neo4j Browser: trang web → chunk → thực thể dùng chung với KB1.*
 
-### 4.14.4. Gộp KB1 và KB2 thành KB
+### 4.14.7. Gộp KB1 và KB2 thành KB
 
 Gộp không sao chép node mà chỉ thêm cạnh thành viên. Vì ID theo nội dung, một tài liệu có trong cả KB1 và KB2 vẫn chỉ có một cạnh tới KB:
 
@@ -1739,13 +1880,13 @@ RETURN count(DISTINCT d) AS documents;
 
 Sau khi gộp, tài liệu mới nạp vào KB1 hoặc KB2 tự xuất hiện trong KB nhờ truy vấn `PROPAGATE_TO_MERGED` chạy cuối mỗi lần ghi: nó đi theo cạnh `MERGED_INTO` để nối tài liệu vào mọi KB đích. Không cần chạy gộp lại sau mỗi lần cập nhật.
 
-### 4.14.5. Trực quan hóa trên Neo4j Browser
+### 4.14.8. Trực quan hóa trên Neo4j Browser
 
-Kết quả gộp được kiểm tra trực tiếp trên Neo4j Browser. Hình 4.10 cho thấy KB hợp nhất có 52 tài liệu, trong đó 44 tài liệu đang được truy xuất (đã loại 7 bản trùng và 1 phiên bản cũ của Điều lệ). Cột `dang_dung` là kết quả của các bước xử lý ở mục 4.15.
+Kết quả gộp được kiểm tra trực tiếp trên Neo4j Browser. Hình 4.12 cho thấy KB hợp nhất có 52 tài liệu, trong đó 44 tài liệu đang được truy xuất (đã loại 7 bản trùng và 1 phiên bản cũ của Điều lệ). Cột `dang_dung` là kết quả của các bước xử lý ở mục 4.15.
 
 ![KB1, KB2 và KB trong Neo4j Browser](assets/neo4j/neo4j_kb_tong_quan.png)
 
-*Hình 4.10. Số tài liệu và chunk của KB1, KB2 và KB hợp nhất (truy vấn trên Neo4j Browser).*
+*Hình 4.12. Số tài liệu và chunk của KB1, KB2 và KB hợp nhất (truy vấn trên Neo4j Browser).*
 
 Ba hình tiếp theo cho thấy phần "đồ thị" thực sự của KB: quan hệ giữa các thực thể. Bước nạp tạo cạnh `RELATES_TO` giữa hai thực thể cùng xuất hiện trong một chunk, trọng số là số chunk chung (truy vấn `LINK_ENTITIES` trong `02_ingest.cypher`). KB có 581 cạnh như vậy, trọng số lớn nhất 281. Lọc các cạnh có trọng số từ 6 trở lên, bỏ mốc thời gian và số điều, còn 53 thực thể và 167 quan hệ; hai cụm hiện rõ là quản trị công ty (Hội đồng Quản trị, Đại hội đồng cổ đông, Cổ phần, Vốn điều lệ) và lao động (Người lao động, Hợp đồng lao động, Tiền lương, Kỷ luật), nối nhau qua Tổng Giám đốc.
 
@@ -1758,7 +1899,7 @@ RETURN a, r, b
 
 ![Mạng quan hệ thực thể](assets/neo4j/neo4j_g2_mang_thuc_the.png)
 
-*Hình 4.11. Mạng quan hệ RELATES_TO giữa các thực thể có trọng số ≥ 6: 53 nút, 167 cạnh.*
+*Hình 4.13. Mạng quan hệ RELATES_TO giữa các thực thể có trọng số ≥ 6: 53 nút, 167 cạnh.*
 
 "Hội đồng Quản trị" là thực thể trung tâm của KB: được 612 chunk nhắc tới và có 76 cạnh `RELATES_TO`. Hình dưới lấy 25 quan hệ mạnh nhất của nó, rồi lần ngược mỗi thực thể láng giềng về 2 chunk và tài liệu chứa chunk đó. Đây chính là đường mà `graph_search` đi khi mở rộng một câu hỏi về Hội đồng Quản trị sang các đoạn liên quan (mục 4.16).
 
@@ -1772,9 +1913,9 @@ RETURN p1, p2
 
 ![Thực thể trung tâm Hội đồng Quản trị](assets/neo4j/neo4j_g3_hub_hdqt.png)
 
-*Hình 4.12. Thực thể "Hội đồng Quản trị", 25 láng giềng mạnh nhất và chunk, tài liệu nguồn: 86 nút, 122 cạnh.*
+*Hình 4.14. Thực thể "Hội đồng Quản trị", 25 láng giềng mạnh nhất và chunk, tài liệu nguồn: 86 nút, 122 cạnh.*
 
-Cạnh `REFERENCES` nối chunk chứa câu "theo quy định tại Điều N" tới chunk của Điều N trong cùng văn bản (truy vấn `LINK_REFERENCES`, chỉ nối trong cùng tài liệu nên chỉ số dẫn chiếu chéo tài liệu bằng 0 ở Bảng 4.24). KB có 204 cạnh như vậy; riêng Điều lệ 2021 (tải lên) có 23 và Điều lệ 2025 có 35. Các nút "Điều N" là thực thể loại `dieu_khoan` mà chunk nhắc tới.
+Cạnh `REFERENCES` nối chunk chứa câu "theo quy định tại Điều N" tới chunk của Điều N trong cùng văn bản (truy vấn `LINK_REFERENCES`, chỉ nối trong cùng tài liệu nên chỉ số dẫn chiếu chéo tài liệu bằng 0 ở Bảng 4.21). KB có 204 cạnh như vậy; riêng Điều lệ 2021 (tải lên) có 23 và Điều lệ 2025 có 35. Các nút "Điều N" là thực thể loại `dieu_khoan` mà chunk nhắc tới.
 
 ```cypher
 MATCH p=(d:Document)-[:HAS_CHUNK]->(:Chunk)-[:REFERENCES]->(:Chunk)
@@ -1789,7 +1930,36 @@ RETURN p
 
 ![Dẫn chiếu Điều N giữa các chunk](assets/neo4j/neo4j_g4_dan_chieu_dieu.png)
 
-*Hình 4.13. Dẫn chiếu REFERENCES giữa các chunk của Điều lệ 2021 và 2025: 71 nút, 131 cạnh.*
+*Hình 4.15. Dẫn chiếu REFERENCES giữa các chunk của Điều lệ 2021 và 2025: 71 nút, 131 cạnh.*
+
+### 4.14.9. Lưu trữ cơ sở tri thức
+
+Toàn bộ KB, gồm dữ liệu, bản thể và luật, nằm trong **một cơ sở dữ liệu Neo4j**. KB1, KB2 và KB không phải ba cơ sở dữ liệu riêng mà là ba node `KnowledgeBase` trong cùng cơ sở dữ liệu `neo4j`. Một tài liệu thuộc kho nào là do cạnh `HAS_DOCUMENT` quyết định, nên một tài liệu có thể thuộc cả KB1 lẫn KB mà chỉ có một node.
+
+| Thành phần | Nơi lưu | Tạo ra và khôi phục |
+| :--- | :--- | :--- |
+| Node và cạnh của KB (dữ liệu, bản thể, luật) | Neo4j 5.26, database `neo4j`, thư mục `/data` của container, gắn vào volume Docker `neo4j_data` | Nạp bằng pipeline (mục 4.14.5–4.14.7) và `maintain` |
+| Phân vùng KB1, KB2, KB | Ba node `KnowledgeBase` trong cùng database | `MERGE_KBS`, `PROPAGATE_TO_MERGED` |
+| Mã nguồn của bản thể, luật, suy diễn | `ai-service/app/knowledge_graph/cypher/*.cypher`, quản lý bằng git | Nạp lại mỗi khi ai-service khởi động (`init_schema` → `seed_knowledge`, một giao dịch) |
+| Bản xuất toàn KB | `ai-service/data/kb/kb_export.cypher` (4,9 MB) | `scripts/22_export_kb.py` (`apoc.export.cypher.all`) |
+| Tài liệu nguồn | `ai-service/data/documents/` (35 PDF), `ai-service/data/kb_sources/links.json` (10 URL) | Đầu vào của KB1, KB2 |
+| Vector của đoạn văn | Qdrant, collection `enterprise_documents` | Chỉ mục phụ cho truy xuất, không thuộc đồ thị tri thức |
+
+*Bảng 4.8. Nơi lưu từng thành phần của KB.*
+
+Bản thể và luật được nạp lại khi khởi động, trong một giao dịch: xóa node bản thể và luật cũ rồi tạo lại từ tệp. Người đọc KB vì vậy luôn thấy trọn bộ tri thức cũ hoặc trọn bộ tri thức mới, không bao giờ thấy trạng thái nạp dở. Muốn sửa tri thức thì sửa tệp `.cypher` rồi khởi động lại dịch vụ. Sửa trực tiếp trong Neo4j Browser sẽ bị ghi đè ở lần khởi động sau.
+
+Sao lưu và khôi phục:
+
+```bash
+# Xuất toàn bộ KB thành một tệp Cypher (schema, bản thể, luật, dữ liệu)
+docker compose exec ai-service python scripts/22_export_kb.py
+# Dựng lại trong một Neo4j trống, không cần Python
+cypher-shell -u neo4j -p <mật khẩu> -f ai-service/data/kb/kb_export.cypher
+cypher-shell -u neo4j -p <mật khẩu> -f ai-service/app/knowledge_graph/cypher/01_schema.cypher
+```
+
+Quy trình này đã được chạy thử trên một container Neo4j trống. Việc dựng lại mất 45 giây và cho đúng 2.205 nút, 8.632 cạnh, trùng khớp KB gốc. Chạy các truy vấn suy diễn chỉ bằng `cypher-shell` trên KB dựng lại cho cùng kết luận (8 cặp `SAME_AS`, 7 cặp chờ duyệt, 19 dữ kiện được chấp nhận và 13 bị thay thế).
 
 ## 4.15. Các vấn đề khi tích hợp nhiều nguồn và cách đồ án xử lý
 
@@ -1797,33 +1967,19 @@ RETURN p
 
 Khi gộp 35 PDF, 10 trang web và 7 tài liệu upload vào một KB, nhóm gặp bảy vấn đề. Cả bảy đều được phát hiện trên dữ liệu thật, không phải giả định:
 
-| Vấn đề | Ví dụ thật trong kho | Cơ chế xử lý | Mã nguồn | Kết quả |
+| Vấn đề | Ví dụ thật trong kho | Cơ chế xử lý | Tri thức và suy diễn trong KB | Kết quả |
 | :--- | :--- | :--- | :--- | :--- |
-| Trùng lặp tài liệu | `Dieu le cong ty 2021` (PDF) và `Điều lệ công ty - 2021` (upload) | So độ chồng lấn shingle, hai ngưỡng | `consistency.find_duplicates` | 7 bản trùng bị ẩn, 10 cặp gần trùng được ghi nhận |
-| Nhiều phiên bản | Điều lệ 2021, 2025, 2026 là ba tệp riêng | Khóa chuỗi văn bản + ngày hiệu lực | `consistency.find_series` | 2 cạnh `NEW_VERSION_OF`, 2 bản cũ hết hiệu lực |
-| Song ngữ Anh–Việt | "Board of Directors", "employees", "Information Security" trong chính sách an ninh thông tin | Alias tiếng Anh ánh xạ về thực thể tiếng Việt | `extract.ENGLISH_ALIASES` | 47 lượt nhắc tiếng Anh, 9 thực thể |
-| Nhiễu OCR | "Vôn Điều Lệ", "cô phân", "Tông Giám đốc" | Khớp không dấu, độ tin cậy thấp hơn | `extract._ALIAS_RULES` | 558 lượt nhắc khớp không dấu, độ tin cậy 0,6 |
-| Không chắc chắn | Viết tắt "TGĐ", tiêu đề rút từ mục lục | Độ tin cậy theo phương pháp trích xuất | `extract.CONFIDENCE` | Mọi cạnh `MENTIONS` có `confidence` |
-| Mờ | "Vẫn điều lệ, cổ phần…" và "Vôn điều lệ, cô phân…" | Hợp nhất thực thể bằng hàm thuộc | `resolve.resolve_pairs` | 8 cặp `SAME_AS`, 13 cặp chờ duyệt |
-| Mâu thuẫn | Vốn điều lệ: 13 giá trị khác nhau từ 2012 đến 2026 | Trích dữ kiện + 4 luật ưu tiên | `consistency.resolve_conflicts` | Chọn đúng giá trị Điều lệ 2026, 0 dữ kiện chưa phân định |
+| Trùng lặp tài liệu | `Dieu le cong ty 2021` (PDF) và `Điều lệ công ty - 2021` (upload) | Python đo độ chồng lấp shingle; Cypher quyết định theo hai ngưỡng | `Rule DUP_trung_lap`, `INFER_DUPLICATES` | 7 bản trùng bị ẩn, 10 cặp gần trùng được ghi nhận |
+| Nhiều phiên bản | Điều lệ 2021, 2025, 2026 là ba tệp riêng | Khóa chuỗi văn bản + ngày hiệu lực | `Rule VS_chuoi_phien_ban`, `INFER_SERIES` | 2 cạnh `NEW_VERSION_OF`, 2 bản cũ hết hiệu lực |
+| Song ngữ Anh–Việt | "Board of Directors", "employees", "Information Security" trong chính sách an ninh thông tin | Tên tiếng Anh là `Alias` của khái niệm tiếng Việt | `Alias {lang: 'en'}` → `Concept` | 47 lượt nhắc tiếng Anh, 9 thực thể |
+| Nhiễu OCR | "Vôn Điều Lệ", "cô phân", "Tông Giám đốc" | Khớp không dấu, độ tin cậy thấp hơn | `ExtractionMethod alias_folded` | 558 lượt nhắc khớp không dấu, độ tin cậy 0,6 |
+| Không chắc chắn | Viết tắt "TGĐ", tiêu đề rút từ mục lục | Độ tin cậy theo phương pháp trích xuất | 12 node `ExtractionMethod` | Mọi cạnh `MENTIONS` có `confidence` |
+| Mờ | "Vẫn điều lệ, cổ phần…" và "Vôn điều lệ, cô phân…" | Hợp nhất thực thể bằng hàm thuộc | `Rule ER_hop_nhat_mo`, `INFER_ENTITY_RESOLUTION` | 8 cặp `SAME_AS`, 7 cặp chờ duyệt |
+| Mâu thuẫn | Vốn điều lệ: 13 giá trị khác nhau từ 2012 đến 2026 | Trích dữ kiện + 5 luật ưu tiên | `Rule R1`–`R5`, `INFER_CONFLICTS` | Chọn đúng giá trị Điều lệ 2026, 0 dữ kiện chưa phân định |
 
-*Bảng 4.16. Bảy vấn đề tích hợp và cách xử lý.*
+*Bảng 4.9. Bảy vấn đề tích hợp và cách xử lý.*
 
-Toàn bộ các bước xử lý chạy bằng một lệnh, có thể chạy lại nhiều lần mà không tạo trùng (mỗi bước xóa kết quả cũ của chính nó rồi ghi lại, trừ các quyết định do người duyệt):
-
-```python
-# ai-service/app/knowledge_graph/pipeline.py (hàm maintain, rút gọn)
-docs = store.document_texts()
-store.write_duplicates(consistency.find_duplicates(docs))          # (1) trùng lặp
-store.write_series(consistency.find_series(docs))                  # (2) phiên bản
-entities = store.resolution_candidates(resolve.RESOLVABLE_TYPES)
-store.write_entity_resolution(resolve.resolve_pairs(entities, manual=store.manual_decisions()))
-store.recompute_relation_weights()                                 # độ tin cậy quan hệ
-claims = [c for chunk in chunks for c in consistency.extract_claims(chunk)]
-store.write_claims(*consistency.resolve_conflicts(claims))         # (7) mâu thuẫn
-```
-
-Lệnh chạy: `python scripts/10_build_neo4j_kb.py --maintain`. Báo cáo chi tiết được ghi ra `debug/kb_maintenance.json`.
+Cả bảy cơ chế chạy trong hàm `maintain` đã trình bày ở mục 4.14.4. Báo cáo chi tiết được ghi ra `debug/kb_maintenance.json`.
 
 ### 4.15.2. Trùng lặp tài liệu
 
@@ -1833,7 +1989,7 @@ Mỗi tài liệu được biểu diễn bằng tập **shingle**, tức các c�
 
 > **Công thức 4.10.** $\text{overlap}(A, B) = \dfrac{|S(A) \cap S(B)|}{\min(|S(A)|, |S(B)|)}$
 
-Phân loại dùng hai ngưỡng:
+Python chỉ tính độ chồng lấp cho từng cặp tài liệu. Việc phân loại do truy vấn `INFER_DUPLICATES` làm, với hai ngưỡng đọc từ node `Rule {id: 'DUP_trung_lap'}`:
 
 - $\text{overlap} \ge 0{,}95$: **trùng lặp** (`DUPLICATE_OF`). Bản bị trùng được ẩn khỏi truy xuất (`duplicate_of` khác rỗng). Bản được giữ lại theo thứ tự: bản upload (mở được trong trình xem PDF) → bản hiện hành → nguồn tin cậy hơn → bản dài hơn.
 - $0{,}8 \le \text{overlap} < 0{,}95$: **gần trùng** (`SIMILAR_TO`). Chỉ ghi nhận, hai tài liệu vẫn được truy xuất.
@@ -1844,11 +2000,11 @@ Kết quả trên KB: 7 cặp trùng lặp, đều là cặp "PDF offline – b�
 
 ![Trùng lặp và phiên bản trong Neo4j Browser](assets/neo4j/neo4j_phien_ban_trung_lap.png)
 
-*Hình 4.14. Các cạnh `DUPLICATE_OF` và `NEW_VERSION_OF` sau bước xử lý tích hợp.*
+*Hình 4.16. Các cạnh `DUPLICATE_OF` và `NEW_VERSION_OF` sau bước xử lý tích hợp.*
 
 ### 4.15.3. Nhiều phiên bản của cùng một văn bản
 
-Điều lệ 2021, 2025, 2026 là ba tệp có `source_uri` khác nhau, nên cơ chế phiên bản theo nguồn (mục 4.17) không nhận ra chúng là một văn bản. Đồ án dùng **khóa chuỗi văn bản**: tên tài liệu bỏ năm và dấu câu (`Dieu le cong ty 2025` → `dieu le cong ty`). Các tài liệu cùng khóa được sắp theo **ngày hiệu lực**, bản sau nối tới bản trước bằng `NEW_VERSION_OF`, bản trước được đánh dấu `is_current = false`.
+Điều lệ 2021, 2025, 2026 là ba tệp có `source_uri` khác nhau, nên cơ chế phiên bản theo nguồn (mục 4.17) không nhận ra chúng là một văn bản. Đồ án dùng **khóa chuỗi văn bản**: tên tài liệu bỏ năm và dấu câu (`Dieu le cong ty 2025` → `dieu le cong ty`). Các tài liệu cùng khóa được sắp theo **ngày hiệu lực**, bản sau nối tới bản trước bằng `NEW_VERSION_OF`, bản trước được đánh dấu `is_current = false` (truy vấn `INFER_SERIES`). Luật `VS_chuoi_phien_ban` chỉ áp dụng cho nguồn `pdf` và `web`. Vì vậy bản upload "Điều lệ công ty - 2021" không bị Điều lệ 2026 thay thế, và câu hỏi về một điều khoản của Điều lệ có thể vẫn trích bản 2021. Đây là giới hạn đã biết, ghi ở mục 4.18.5.
 
 Ngày hiệu lực lấy từ năm trong tên tài liệu nếu có. Nếu không có, nó là **ngày muộn nhất** trong 5.000 ký tự đầu. Quy tắc "muộn nhất" có lý do: một phụ lục sửa đổi luôn mở đầu bằng việc liệt kê các lần sửa đổi trước theo thứ tự thời gian ("Điều lệ ký ngày 23/4/2012, Bản điều chỉnh lần thứ hai ký ngày 18/02/2013… Hôm nay, ngày 22 tháng 4 năm 2013"). Lần chạy đầu dùng ngày đầu tiên tìm thấy nên gán ngày 23/4/2012 cho gần một nửa số phụ lục. Đổi sang ngày muộn nhất cho kết quả nhất quán, và được kiểm chứng ở mục 4.15.7: dãy vốn điều lệ theo ngày hiệu lực tăng đều qua các năm.
 
@@ -1873,23 +2029,23 @@ MATCH p=(:KnowledgeBase {kb_id:'KB'})-[:HAS_DOCUMENT]->(:Document) RETURN p
 
 ![Trùng lặp và phiên bản trên toàn KB](assets/neo4j/neo4j_g5_phien_ban.png)
 
-*Hình 4.15. KB hợp nhất với các cạnh DUPLICATE_OF, SIMILAR_TO, NEW_VERSION_OF: 53 nút, 71 cạnh.*
+*Hình 4.17. KB hợp nhất với các cạnh DUPLICATE_OF, SIMILAR_TO, NEW_VERSION_OF: 53 nút, 71 cạnh.*
 
 ### 4.15.4. Song ngữ Anh–Việt và biến thể tên gọi
 
-Chính sách an ninh thông tin là văn bản song ngữ, trang web có cả thuật ngữ tiếng Anh. Nếu không xử lý, "Board of Directors" và "Hội đồng Quản trị" thành hai thực thể rời nhau, và câu hỏi tiếng Việt không đến được đoạn tiếng Anh. Đồ án ánh xạ mỗi tên tiếng Anh về **thực thể chuẩn tiếng Việt**, nên hai cách gọi dùng chung một node:
+Chính sách an ninh thông tin là văn bản song ngữ, trang web có cả thuật ngữ tiếng Anh. Nếu không xử lý, "Board of Directors" và "Hội đồng Quản trị" thành hai thực thể rời nhau, và câu hỏi tiếng Việt không đến được đoạn tiếng Anh. Trong bản thể, mỗi tên tiếng Anh là một node `Alias {lang: 'en'}` trỏ về **khái niệm chuẩn tiếng Việt** (mục 4.14.2), nên hai cách gọi dùng chung một node thực thể:
 
-```python
-# ai-service/app/knowledge_graph/extract.py (ENGLISH_ALIASES, trích)
-ENGLISH_ALIASES = {
-    "Hội đồng Quản trị": ["Board of Directors"],
-    "Tổng Giám đốc": ["General Director", "Chief Executive Officer", "CEO"],
-    "Vốn điều lệ": ["charter capital"],
-    "An toàn thông tin": ["information security"],
-    "Dữ liệu cá nhân": ["personal data"],
-    "Người lao động": ["Employee", "Employees"],
-}
+```cypher
+MATCH (c:Concept {gazetteer:false})-[:INSTANCE_OF]->(t:EntityType)
+OPTIONAL MATCH (a:Alias)-[:ALIAS_OF]->(c)
+WITH c, t, a ORDER BY a.lang DESC, a.ord
+WITH t.name AS lop, c.ord AS thu_tu, c.name AS khai_niem, collect(a.text + ' (' + a.lang + ')') AS ten_goi_khac
+RETURN lop, khai_niem, ten_goi_khac ORDER BY lop, thu_tu LIMIT 14
 ```
+
+![Khái niệm và tên gọi khác](assets/neo4j/neo4j_ban_the_bang.png)
+
+*Hình 4.18. Các khái niệm chủ đề và tên gọi tiếng Việt, viết tắt, tiếng Anh của chúng trong bản thể.*
 
 Mọi alias được khớp có ranh giới từ (`(?<!\w)…(?!\w)`), nên "bond" không khớp nhầm trong "bonding". Các biến thể khác cũng được chuẩn hóa về một tên: viết tắt ("HĐQT", "TGĐ", "BHXH"), số có số 0 đứng đầu ("Điều 07" thành "Điều 7"), ngày ("05/03/2020" thành "5/3/2020"), và tên văn bản pháp luật dài theo một danh mục (gazetteer). Danh mục này giúp "Luật An toàn thông tin mạng" không bị cắt thành "Luật An toàn".
 
@@ -1907,9 +2063,9 @@ Trích xuất theo luật không đúng như nhau. "Điều 15" gần như chắ
 | `alias_folded` | "Vôn điều lệ" → Vốn điều lệ | 0,60 | Khớp sau khi bỏ dấu, có thể nhầm từ khác |
 | `heading` | Tiêu đề mục làm chủ đề | 0,60 | Tiêu đề có thể là rác OCR hoặc mục lục |
 
-*Bảng 4.17. Độ tin cậy theo phương pháp trích xuất.*
+*Bảng 4.10. Độ tin cậy theo phương pháp trích xuất.*
 
-Đây là các giá trị tiên nghiệm do nhóm đặt. Mục 4.18 đo độ chính xác thực tế của từng phương pháp, và kết quả đo khớp với thứ tự này: các phương pháp có độ tin cậy cao cũng có độ chính xác cao. Khi một thực thể được tìm thấy bằng nhiều phương pháp, độ tin cậy cao nhất được giữ.
+Bảy giá trị này là node `ExtractionMethod` trong bản thể (`ONTOLOGY_EXTRACTION_METHODS`, dòng 164-180 của `00_ontology.cypher`). Bộ trích xuất đọc chúng qua `ontology.get()` khi ghi cạnh `MENTIONS`. Đây là các giá trị tiên nghiệm do nhóm đặt. Mục 4.18 đo độ chính xác thực tế của từng phương pháp, và kết quả đo khớp với thứ tự này: các phương pháp có độ tin cậy cao cũng có độ chính xác cao. Khi một thực thể được tìm thấy bằng nhiều phương pháp, độ tin cậy cao nhất được giữ.
 
 Độ tin cậy được dùng ở hai chỗ. Khi truy xuất, cạnh có độ tin cậy dưới `GRAPH_MIN_MENTION_CONFIDENCE` bị bỏ qua (`05_retrieval.cypher`). Khi đánh giá dữ kiện, dữ kiện trích từ chữ bị mất dấu có độ tin cậy thấp hơn và mang cờ `khop_khong_dau`.
 
@@ -1923,53 +2079,64 @@ Quan hệ chỉ xuất hiện một lần trong một đoạn dài có độ tin
 
 Tiêu đề mục là văn bản tự do, nên cùng một khái niệm có thể xuất hiện dưới nhiều dạng: khác nhau vì lỗi OCR ("Ngưửi nhụ trách quản trị Công ty" và "Người phụ trách quản trị Công ty"), vì bị cắt dòng ("Nghị định 155/2020/NĐ-" và "Nghị định 155/2020/NĐ-CP"), vì dấu câu. So khớp chính xác coi chúng là các thực thể khác nhau; so khớp theo một ngưỡng cứng lại dễ gộp nhầm.
 
-Đồ án dùng **logic mờ**. Độ giống $s \in [0, 1]$ là giá trị lớn hơn giữa tỷ lệ ký tự chung và hệ số Jaccard của các từ nội dung, tính trên tên đã bỏ dấu. Mức độ thuộc về tập "cùng một thực thể" được cho bởi hàm thuộc tuyến tính từng khúc:
+Đồ án dùng **logic mờ**. Độ giống $s \in [0, 1]$ tính trên tên đã bỏ dấu, là giá trị lớn hơn giữa hai đại lượng: trung bình hệ số Dice và độ giống Levenshtein của chuỗi ký tự (hai hàm của thư viện APOC), và hệ số Jaccard của các từ nội dung. Mức độ thuộc về tập "cùng một thực thể" được cho bởi hàm thuộc tuyến tính từng khúc, với hai ngưỡng là thuộc tính `low`, `high` của node `Rule {id: 'ER_hop_nhat_mo'}`:
 
-> **Công thức 4.12.** $\mu(s) = \begin{cases} 0 & s \le 0{,}80 \\ \dfrac{s - 0{,}80}{0{,}12} & 0{,}80 < s < 0{,}92 \\ 1 & s \ge 0{,}92 \end{cases}$
+> **Công thức 4.12.** $\mu(s) = \begin{cases} 0 & s \le 0{,}76 \\ \dfrac{s - 0{,}76}{0{,}14} & 0{,}76 < s < 0{,}90 \\ 1 & s \ge 0{,}90 \end{cases}$
 
 - $\mu = 1$: tạo cạnh `SAME_AS`. Khi truy xuất, tên đồng nghĩa được dùng thay cho nhau (`ALIASES_OF`).
 - $0 < \mu < 1$: tạo cạnh `POSSIBLY_SAME_AS` với giá trị $\mu$. Hai thực thể vẫn tách rời, cặp này được đưa vào danh sách chờ người duyệt.
 - $\mu = 0$: hai thực thể khác nhau.
 
-Ba luật rõ (crisp) chạy trước hàm thuộc, vì hai chuỗi giống nhau chưa chắc cùng nghĩa:
+Ba luật rõ (crisp) đi cùng hàm thuộc, vì hai chuỗi giống nhau chưa chắc cùng nghĩa:
 
 1. **Khác số thì khác thực thể:** "Nghị định 155/2020" và "Nghị định 156/2020" giống nhau 96% về ký tự nhưng có $s = 0$.
-2. **Thực thể đánh số không được hợp nhất mờ:** "Điều 7" và "Điều 17" không bao giờ được so.
-3. **Khác nhau ở từ phủ định thì phải người duyệt:** "Quy trình xử lý vụ việc **chưa** xác định người vi phạm" và "…**đã** xác định…" có $s = 0{,}96$, nhưng bị hạ xuống `POSSIBLY_SAME_AS`. Luật này được thêm sau khi lần chạy đầu gộp nhầm đúng cặp này.
+2. **Thực thể đánh số không được hợp nhất mờ:** chỉ các lớp ghi trong `Rule.types` (tiêu đề, chủ đề, chức danh, văn bản) được so; "Điều 7" và "Điều 17" không bao giờ được so.
+3. **Khác nhau ở từ phủ định thì phải người duyệt:** "Quy trình xử lý vụ việc **chưa** xác định người vi phạm" và "…**đã** xác định…" có $\mu = 1$ nhưng bị hạ xuống `POSSIBLY_SAME_AS`, vì từ khác nhau nằm trong `Lexicon {name: 'polarity'}`. Luật này được thêm sau khi lần chạy đầu gộp nhầm đúng cặp này.
 
-```python
-# ai-service/app/knowledge_graph/resolve.py (rút gọn)
-def membership(score, low=0.80, high=0.92):
-    return 0.0 if score <= low else 1.0 if score >= high else (score - low) / (high - low)
-
-score = similarity(first["name"], second["name"])          # 0 nếu khác số
-relation = decide(score)                                   # SAME_AS / POSSIBLY_SAME_AS / None
-if relation == "SAME_AS" and polarity_differs(first["name"], second["name"]):
-    relation, guard = "POSSIBLY_SAME_AS", "phu_dinh"       # "đã" vs "chưa"
+```cypher
+// ai-service/app/knowledge_graph/cypher/09_inference.cypher (INFER_ENTITY_RESOLUTION, dòng 136-156, rút gọn)
+WITH rule, pol, a, b, ea, eb,
+     CASE WHEN size(a.toks) = 0 OR size(b.toks) = 0 THEN 0.0
+          ELSE toFloat(shared) / (size(a.toks) + size(b.toks) - shared) END AS jaccard,
+     (apoc.text.sorensenDiceSimilarity(a.f, b.f) + apoc.text.levenshteinSimilarity(a.f, b.f)) / 2.0 AS chars
+WITH rule, pol, a, b, ea, eb,
+     CASE WHEN a.f = b.f THEN 1.0
+          WHEN a.nums <> b.nums THEN 0.0                       // luật 1: khác số
+          ELSE round(CASE WHEN chars > jaccard THEN chars ELSE jaccard END, 4) END AS score
+WITH rule, pol, a, b, ea, eb, score,
+     CASE WHEN score <= rule.low THEN 0.0                     // hàm thuộc μ(s)
+          WHEN score >= rule.high THEN 1.0
+          ELSE round((score - rule.low) / (rule.high - rule.low), 4) END AS mu
+WHERE mu > 0
+WITH rule, ea, eb, score, mu,
+     any(t IN [x IN a.toks WHERE NOT x IN b.toks] + [x IN b.toks WHERE NOT x IN a.toks]
+         WHERE t IN pol.words) AS polarity                     // luật 3: từ phủ định
 ```
 
-Quyết định của người duyệt được lưu thành cạnh có `method = 'manual'` (truy vấn mẫu số 8 trong `07_explore.cypher`). Mỗi lần chạy lại `--maintain` bỏ qua các cặp đã có quyết định thủ công, nên máy không bao giờ ghi đè người duyệt.
+Quyết định của người duyệt được lưu thành cạnh có `method = 'manual'` (truy vấn mẫu trong `07_explore.cypher`). `INFER_ENTITY_RESOLUTION` bỏ qua các cặp đã có quyết định thủ công, nên máy không bao giờ ghi đè người duyệt.
 
 Kết quả trên 184 thực thể thuộc bốn loại được phép hợp nhất (145 tiêu đề, 14 chủ đề, 12 chức danh, 13 văn bản pháp luật):
 
-| Quan hệ | Độ giống | Thực thể A | Thực thể B | Nguyên nhân khác biệt |
-| :--- | ---: | :--- | :--- | :--- |
-| `SAME_AS` | 0,979 | Vẫn điều lệ, cổ phần, các loại chứng khoán khác | Vôn điều lệ, cô phân, các loại chứng khoán khác | OCR sai dấu ở hai bản Điều lệ |
-| `SAME_AS` | 0,963 | Công nhãn viên và cũng đoàn | Công nhân viên và công đoàn | OCR |
-| `SAME_AS` | 0,960 | Ngưửi nhụ trách quản trị Công ty và Thư ký Công ty | Người phụ trách quản trị Công ty và Thư ký Công ty | OCR |
-| `SAME_AS` | 0,940 | Báo cáo tài chính, bảo cáo thường niên và trách | Báo cáo tài chính, báo cáo thường niên và trách nhiệm | Tiêu đề bị cắt dòng |
-| `POSSIBLY_SAME_AS` | 0,960 | Quy trình xử lý vụ việc chưa xác định người vi phạm | Quy trình xử lý vụ việc đã xác định người vi phạm | Luật phủ định chặn gộp tự động |
-| `POSSIBLY_SAME_AS` | 0,897 | Bộ luật Lao động | Luật Lao Động | Tên chính thức và tên gọi tắt; cần người xác nhận |
-| `POSSIBLY_SAME_AS` | 0,876 | Quyền và nghĩa vụ của Hội đồng Quản trị | Quyền và nghĩa vụ của thành viên Hội đồng Quản trị | Hai khái niệm khác nhau; người duyệt nên bác bỏ |
-| `POSSIBLY_SAME_AS` | 0,820 | Mối quan hệ với Ủy ban Kiểm toán | Mối quan hệ với Ban điều hành | Khác nhau; ở sát ngưỡng dưới |
+| Quan hệ | Độ giống $s$ | Mức thuộc $\mu$ | Thực thể A | Thực thể B | Nguyên nhân khác biệt |
+| :--- | ---: | ---: | :--- | :--- | :--- |
+| `SAME_AS` | 0,954 | 1 | Vẫn điều lệ, cổ phần, các loại chứng khoán khác | Vôn điều lệ, cô phân, các loại chứng khoán khác | OCR sai dấu ở hai bản Điều lệ |
+| `SAME_AS` | 0,924 | 1 | Ngưửi nhụ trách quản trị Công ty và Thư ký Công ty | Người phụ trách quản trị Công ty và Thư ký Công ty | OCR |
+| `SAME_AS` | 0,919 | 1 | Công nhãn viên và cũng đoàn | Công nhân viên và công đoàn | OCR |
+| `SAME_AS` | 0,910 | 1 | Báo cáo tài chính, báo cáo thường niên và trách | Báo cáo tài chính, báo cáo thường niên và trách nhiệm | Tiêu đề bị cắt dòng |
+| `POSSIBLY_SAME_AS` | 0,934 | 1 | Quy trình xử lý vụ việc chưa xác định người vi phạm | Quy trình xử lý vụ việc đã xác định người vi phạm | Luật phủ định chặn gộp tự động |
+| `POSSIBLY_SAME_AS` | 0,877 | 0,83 | Bộ luật Lao động | Luật Lao Động | Tên chính thức và tên gọi tắt; cần người xác nhận |
+| `POSSIBLY_SAME_AS` | 0,821 | 0,44 | Quyền và nghĩa vụ của Hội đồng Quản trị | Quyền và nghĩa vụ của thành viên Hội đồng Quản trị | Hai khái niệm khác nhau; người duyệt nên bác bỏ |
+| `POSSIBLY_SAME_AS` | 0,764 | 0,03 | Phạm vi điều chỉnh và đối tượng áp dụng | Phạm vi và đối tượng áp dụng | Sát ngưỡng dưới |
 
-*Bảng 4.18a. Một số cặp hợp nhất mờ trên KB (đầy đủ trong `debug/kb_maintenance.json`).*
+*Bảng 4.11. Một số cặp hợp nhất mờ trên KB (đầy đủ ở Hình 4.19).*
 
-Cả 8 cặp `SAME_AS` đều đúng khi kiểm tra bằng mắt. Trong 13 cặp chờ duyệt có cả cặp nên gộp ("Bộ luật Lao động") lẫn cặp nên bác bỏ (HĐQT và thành viên HĐQT). Đây là lý do vùng giữa của hàm thuộc phải giao cho người quyết định, không để máy gộp.
+Cả 8 cặp `SAME_AS` đều đúng khi kiểm tra bằng mắt. Trong 7 cặp chờ duyệt có cả cặp nên gộp ("Bộ luật Lao động") lẫn cặp nên bác bỏ (HĐQT và thành viên HĐQT). Đây là lý do vùng giữa của hàm thuộc phải giao cho người quyết định, không để máy gộp.
+
+Độ giống ký tự ban đầu được tính bằng `difflib.SequenceMatcher` của Python, ngưỡng 0,80/0,92, và cho 13 cặp chờ duyệt. Khi chuyển phép suy diễn sang Cypher, độ giống đổi sang trung bình Dice và Levenshtein của APOC, ngưỡng hiệu chỉnh lại thành 0,76/0,90. Cả 8 cặp `SAME_AS` được giữ nguyên. 6 cặp chờ duyệt bị loại, và kiểm tra bằng mắt cho thấy đều là hai tiêu đề khác nhau (ví dụ "Mối quan hệ với Ban điều hành" và "Mối quan hệ với Ủy ban Kiểm toán"). Danh sách chờ duyệt vì vậy bớt 6 báo động giả.
 
 ![Hợp nhất mờ trong Neo4j Browser](assets/neo4j/neo4j_hop_nhat_mo.png)
 
-*Hình 4.16. Cạnh `SAME_AS` và `POSSIBLY_SAME_AS` với độ giống và mức thuộc.*
+*Hình 4.19. Mười lăm cạnh `SAME_AS` và `POSSIBLY_SAME_AS` với độ giống và mức thuộc.*
 
 Hình dưới đặt các cặp hợp nhất vào ngữ cảnh: mỗi thực thể có cạnh `SAME_AS` hoặc `POSSIBLY_SAME_AS` được lần về tối đa 3 chunk nhắc tới nó và tài liệu chứa chunk. Hai tên gọi được hợp nhất thường đến từ hai tài liệu khác nhau (bản PDF có lỗi OCR và bản tải lên sạch), nên cạnh hợp nhất chính là cầu nối giữa các nguồn.
 
@@ -1984,7 +2151,7 @@ RETURN p
 
 ![Hợp nhất thực thể nối các nguồn](assets/neo4j/neo4j_g7_hop_nhat_thuc_the.png)
 
-*Hình 4.17. Thực thể đã hợp nhất (SAME_AS, POSSIBLY_SAME_AS) cùng chunk và tài liệu nguồn: 118 nút, 171 cạnh.*
+*Hình 4.20. Thực thể đã hợp nhất (SAME_AS, POSSIBLY_SAME_AS) cùng chunk và tài liệu nguồn: 93 nút, 133 cạnh.*
 
 ### 4.15.7. Mâu thuẫn dữ kiện
 
@@ -1994,42 +2161,81 @@ Văn bản cũ không mất đi khi có văn bản mới, nên kho chứa nhiề
 
 **Kiểm tra tính hợp lý.** Nếu trong cùng đoạn có số cổ phần và mệnh giá, hệ thống kiểm tra *vốn = số cổ phần × mệnh giá*. Phép kiểm tra này bắt được một lỗi OCR thật trong phụ lục lần 5.1: "7.355.531.790.000 đồng chia thành 135.553.179 cổ phần × 10.000 đồng". Tích bằng 1.355 tỷ, không khớp. Số tiền viết bằng chữ xác nhận 7.355 tỷ là đúng, còn số cổ phần bị OCR đọc sai chữ số đầu. Dữ kiện mang cờ `lech_so_co_phan_x_menh_gia` và bị giảm một nửa độ tin cậy.
 
-**Giải quyết.** Các khẳng định khác giá trị được xếp hạng theo bốn luật ưu tiên, luật trước quan trọng hơn luật sau:
+**Giải quyết.** Các khẳng định khác giá trị được xếp hạng theo năm luật ưu tiên. Đây là năm node `Rule {kind: 'conflict'}` ở mục 4.14.3; luật trước quan trọng hơn luật sau:
 
-| Luật | Nội dung | Lý do |
-| :--- | :--- | :--- |
-| R1 | Tài liệu hiện hành thắng tài liệu đã bị thay thế | Phiên bản cũ không còn hiệu lực pháp lý |
-| R2 | Ngày hiệu lực mới hơn thắng | Văn bản sau sửa đổi văn bản trước |
-| R3 | Nguồn tin cậy hơn thắng (PDF nội bộ, upload 1,0; web 0,6) | Văn bản gốc có giá trị pháp lý, trang web chỉ tóm tắt |
-| R4 | Giá trị hợp lý thắng giá trị bị gắn cờ | Ưu tiên số liệu nhất quán nội tại |
+| Luật | Nội dung | Thuộc tính so sánh | Lý do |
+| :--- | :--- | :--- | :--- |
+| `R1_ban_hien_hanh` | Tài liệu hiện hành thắng tài liệu đã bị thay thế | `is_current` | Phiên bản cũ không còn hiệu lực pháp lý |
+| `R2_hieu_luc_moi_hon` | Ngày hiệu lực mới hơn thắng | `effective_date` | Văn bản sau sửa đổi văn bản trước |
+| `R3_nguon_tin_cay_hon` | Nguồn tin cậy hơn thắng (PDF nội bộ, upload 1,0; web 0,6) | `source_trust` | Văn bản gốc có giá trị pháp lý, trang web chỉ tóm tắt |
+| `R4_gia_tri_hop_ly_hon` | Giá trị hợp lý thắng giá trị bị gắn cờ | `plausible` | Ưu tiên số liệu nhất quán nội tại |
+| `R5_do_tin_cay_trich_xuat` | Độ tin cậy trích xuất cao hơn xếp trước, nhưng không đủ để loại bên kia | `confidence` | Chỉ dùng để xếp thứ tự |
 
-*Bảng 4.18. Luật giải quyết mâu thuẫn.*
+*Bảng 4.12. Luật giải quyết mâu thuẫn.*
+
+Truy vấn `INFER_CONFLICTS` hiện thực thứ tự ưu tiên bằng phép so sánh theo thứ tự từ điển. Mỗi dữ kiện có một khóa là danh sách giá trị của các thuộc tính trên, xếp theo `priority` của luật. Dữ kiện có khóa lớn nhất thắng. Lý do loại một dữ kiện là luật quyết định đầu tiên mà bên thắng hơn hẳn bên thua:
+
+```cypher
+// ai-service/app/knowledge_graph/cypher/09_inference.cypher (INFER_CONFLICTS, dòng 210-228)
+MATCH (r:Rule {kind: 'conflict'})
+WITH r ORDER BY r.priority
+WITH collect(r) AS rules
+MATCH (x:Claim)
+WITH rules, x, [r IN rules | coalesce(x[r.property], '')] AS rank
+ORDER BY x.attribute, rank DESC, x.claim_id
+WITH rules, x.attribute AS attribute, collect(x) AS ranked
+WITH rules, ranked, head(ranked) AS winner
+UNWIND ranked AS x
+WITH winner, x,
+     head([r IN rules WHERE r.decisive
+           AND coalesce(winner[r.property], '') > coalesce(x[r.property], '')]) AS decided_by
+SET x.status = CASE WHEN x.value = winner.value THEN 'accepted'
+                    WHEN decided_by IS NULL THEN 'unresolved'
+                    ELSE 'superseded' END
+WITH winner, x, decided_by
+WHERE x.value <> winner.value
+MERGE (x)-[c:CONFLICTS_WITH]->(winner)
+SET c.resolution = x.status, c.reason = coalesce(decided_by.id, 'khong_phan_dinh_duoc')
+```
 
 Giá trị thắng có trạng thái `accepted`. Giá trị thua có trạng thái `superseded` và một cạnh `CONFLICTS_WITH` ghi luật đã quyết định. Khi không luật nào phân định được, cả hai có trạng thái `unresolved` và được đưa ra cho người duyệt. Câu trả lời không bao giờ tự chọn ngẫu nhiên.
 
 | Ngày hiệu lực | Nguồn | Vốn điều lệ (đồng) | Trạng thái | Luật quyết định | Cờ |
 | :--- | :--- | ---: | :--- | :--- | :--- |
-| (không có) | Trang web "Giới thiệu chung" | 28.500.000.000 | superseded | R2 | |
-| 12/06/2012 | Phụ lục sửa đổi lần 1.2 | 5.025.000.000.000 | superseded | R2 | |
-| 18/02/2013 | Phụ lục sửa đổi lần 2.2 | 5.253.409.090.000 | superseded | R2 | khớp không dấu |
-| 27/06/2014 | Phụ lục sửa đổi lần 6 | 5.313.263.220.000 | superseded | R2 | |
-| 26/04/2016 | Phụ lục sửa đổi lần 1.1 | 5.381.601.170.000 | superseded | R2 | khớp không dấu |
-| 23/06/2017 | Phụ lục sửa đổi lần 3.2 | 5.431.327.770.000 | superseded | R2 | |
-| 28/08/2019 | Phụ lục sửa đổi lần 8.1 | 7.229.246.040.000 | superseded | R2 | |
-| 17/06/2020 | Phụ lục sửa đổi (lần khác) | 7.267.938.180.000 | superseded | R2 | |
-| 2021 | Điều lệ công ty 2021 (upload) | 7.267.938.180.000 | superseded | R2 | |
-| 15/08/2022 | Phụ lục sửa đổi lần 2 | 7.274.618.790.000 | superseded | R2 | |
-| 05/09/2024 | Phụ lục sửa đổi lần 5.1 | 7.355.531.790.000 | superseded | R2 | lệch số cổ phần × mệnh giá |
-| 2025 | Điều lệ công ty 2025 | 10.623.648.220.000 | superseded | R1 | |
+| (không có) | Trang web "Giới thiệu chung" | 28.500.000.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 12/06/2012 | Phụ lục sửa đổi lần 1.2 | 5.025.000.000.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 18/02/2013 | Phụ lục sửa đổi lần 2.2 | 5.253.409.090.000 | superseded | `R2_hieu_luc_moi_hon` | khớp không dấu |
+| 27/06/2014 | Phụ lục sửa đổi lần 6 | 5.313.263.220.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 26/04/2016 | Phụ lục sửa đổi lần 1.1 | 5.381.601.170.000 | superseded | `R2_hieu_luc_moi_hon` | khớp không dấu |
+| 23/06/2017 | Phụ lục sửa đổi lần 3.2 | 5.431.327.770.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 28/08/2019 | Phụ lục sửa đổi lần 8.1 | 7.229.246.040.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 17/06/2020 | Phụ lục sửa đổi (lần khác) | 7.267.938.180.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 2021 | Điều lệ công ty 2021 (upload) | 7.267.938.180.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 15/08/2022 | Phụ lục sửa đổi lần 2 | 7.274.618.790.000 | superseded | `R2_hieu_luc_moi_hon` | |
+| 05/09/2024 | Phụ lục sửa đổi lần 5.1 | 7.355.531.790.000 | superseded | `R2_hieu_luc_moi_hon` | lệch số cổ phần × mệnh giá |
+| 2025 | Điều lệ công ty 2025 | 10.623.648.220.000 | superseded | `R1_ban_hien_hanh` | |
 | **2026** | **Điều lệ công ty 2026** | **13.074.049.490.000** | **accepted** | | |
 
-*Bảng 4.19a. Mười bốn khẳng định về vốn điều lệ trong KB và kết quả giải quyết mâu thuẫn.*
+*Bảng 4.13. Mười bốn khẳng định về vốn điều lệ trong KB và kết quả giải quyết mâu thuẫn.*
 
 Điều lệ 2025 bị loại theo R1 vì đã bị Điều lệ 2026 thay thế ở bước chuỗi phiên bản (mục 4.15.3). Các khẳng định còn lại bị loại theo R2. Giá trị được chọn có thể kiểm tra chéo: Điều lệ 2026 (trang 8) ghi 1.307.404.949 cổ phần × 10.000 đồng = 13.074.049.490.000 đồng, khớp đúng.
 
 ![Mâu thuẫn vốn điều lệ trong Neo4j Browser](assets/neo4j/neo4j_von_dieu_le.png)
 
-*Hình 4.18. Các khẳng định về vốn điều lệ, trạng thái và lý do (truy vấn số 6 trong `07_explore.cypher`).*
+*Hình 4.21. Các khẳng định về vốn điều lệ: nguồn, ngày hiệu lực, giá trị, trạng thái, độ tin cậy và luật đã quyết định.*
+
+Vì lý do loại là `id` của một node `Rule`, KB tự giải thích được kết luận của mình. Truy vấn dưới đây (trong `07_explore.cypher`) trả lời câu hỏi "vì sao giá trị này bị loại" bằng cách nối từng dữ kiện thua tới luật đã loại nó:
+
+```cypher
+MATCH (ld:Document)-[:HAS_CHUNK]->(:Chunk)-[:ASSERTS]->(loser:Claim)-[c:CONFLICTS_WITH]->(winner:Claim)
+MATCH (rule:Rule {id: c.reason})
+RETURN DISTINCT loser.value AS gia_tri_bi_loai, ld.title AS nguon_bi_loai, ld.effective_date AS hieu_luc,
+       winner.value AS gia_tri_duoc_chon, rule.id AS luat ORDER BY coalesce(hieu_luc, '')
+```
+
+![Vì sao các giá trị vốn điều lệ bị loại](assets/neo4j/neo4j_vi_sao_bi_loai.png)
+
+*Hình 4.22. Giải thích kết luận: mỗi giá trị vốn điều lệ bị loại, nguồn, giá trị được chọn và luật đã loại nó.*
 
 Nhìn dưới dạng đồ thị, 14 khẳng định về vốn điều lệ tạo thành một hình sao: khẳng định được chấp nhận (Điều lệ 2026) ở giữa, 13 khẳng định cũ hơn nối vào bằng cạnh `CONFLICTS_WITH`, và mỗi khẳng định lần ngược được về chunk (`ASSERTS`) và tài liệu (`HAS_CHUNK`) đã nêu ra nó. Đây là bằng chứng truy vết mà công cụ `kb_attribute` của tác tử dùng để trích dẫn (Chương 5).
 
@@ -2041,7 +2247,7 @@ MATCH p=(:Claim {attribute:'Vốn điều lệ'})-[:CONFLICTS_WITH]->(:Claim) RE
 
 ![Mâu thuẫn vốn điều lệ dạng đồ thị](assets/neo4j/neo4j_g6_khang_dinh_von.png)
 
-*Hình 4.19. Khẳng định vốn điều lệ: Claim, chunk, tài liệu và cạnh CONFLICTS_WITH: 41 nút, 41 cạnh.*
+*Hình 4.23. Khẳng định vốn điều lệ: Claim, chunk, tài liệu và cạnh CONFLICTS_WITH: 41 nút, 41 cạnh.*
 
 
 Dãy giá trị tăng đều theo ngày hiệu lực là bằng chứng độc lập cho thấy quy tắc ngày hiệu lực ở mục 4.15.3 đúng. Nếu ngày bị gán sai, dãy sẽ không đơn điệu. Giá trị 28,5 tỷ trên trang giới thiệu là dữ kiện lịch sử năm 2003 nằm trong một đoạn kể lại quá trình hình thành công ty. Khẳng định này không có ngày hiệu lực nên được xếp cũ nhất và bị loại theo R2. Nếu không bị R2 loại, nó cũng thua theo R3 vì đến từ nguồn web. Mệnh giá cổ phần (10.000 đồng) xuất hiện ở 18 đoạn và không có mâu thuẫn, nên mọi khẳng định đều được chấp nhận.
@@ -2052,7 +2258,7 @@ Tác tử hỏi đáp (Chương 5) dùng trực tiếp kết quả này. Câu h�
 
 ### 4.16.1. Ba bước
 
-RAG kết nối KB qua ba bước, cài trong `RAGService.retrieve_hits` (`ai-service/app/rag_service.py`):
+RAG kết nối KB qua ba bước, cài trong `RAGService.retrieve_hits` (`ai-service/app/rag_service.py`, dòng 83-149):
 
 1. **Truy xuất vector:** câu hỏi được nhúng (E5-Small), tìm 60 ứng viên trong Qdrant.
 2. **Truy xuất đồ thị:** tìm thực thể trong câu hỏi, cộng tên đồng nghĩa (`SAME_AS`) và thực thể gần nghĩa theo vector; lấy các đoạn nhắc đến chúng; mở rộng từ 5 đoạn vector tốt nhất theo cạnh `REFERENCES` và thực thể chung.
@@ -2060,54 +2266,101 @@ RAG kết nối KB qua ba bước, cài trong `RAGService.retrieve_hits` (`ai-se
 
 ![RAG kết nối KB: IN và OUT](assets/vp/H4_7_rag_noi_kb.png)
 
-*Hình 4.20. Biểu đồ tuần tự RAG nối KB: truy xuất vector và đồ thị, trộn RRF, chấm lại, cổng bằng chứng.*
+*Hình 4.24. Biểu đồ tuần tự RAG nối KB: truy xuất vector và đồ thị, trộn RRF, chấm lại, cổng bằng chứng.*
 
 ### 4.16.2. Mã nguồn gắn với luồng
 
+**Điểm nối giữa ai-service và Neo4j.** Toàn bộ truy xuất đồ thị đi qua một chuỗi đối tượng duy nhất:
+
+| Bước | Vị trí trong mã | Việc làm |
+| ---: | :--- | :--- |
+| 1 | `ai-service/app/config.py:109` | Đọc `NEO4J_URI` (compose đặt `bolt://neo4j:7687`), `NEO4J_USER`, `NEO4J_PASSWORD` |
+| 2 | `ai-service/app/knowledge_graph/service.py:28-46` (`get_store`) | Tạo một `Neo4jStore` dùng chung, kiểm tra kết nối, nạp lược đồ, bản thể và luật |
+| 3 | `ai-service/app/knowledge_graph/store.py:14` | Mở driver Bolt bằng `GraphDatabase.driver` |
+| 4 | `ai-service/app/knowledge_graph/store.py:28-30` (`Neo4jStore._run`) | Mọi truy vấn chạy trong một giao dịch `execute_write` |
+| 5 | `ai-service/app/knowledge_graph/schema.py` | Ánh xạ tên truy vấn sang câu Cypher đọc từ các tệp `.cypher` |
+| 6 | `ai-service/app/rag_service.py:83-149` (`RAGService.retrieve_hits`) | Gọi Qdrant và đồ thị, trộn RRF, chấm lại |
+
+*Bảng 4.14. Chuỗi kết nối từ cấu hình đến truy vấn Cypher.*
+
+Trong `retrieve_hits`, câu hỏi đi song song vào hai kho rồi được trộn:
+
 ```python
-# ai-service/app/rag_service.py (retrieve_hits, dòng 98-127, rút gọn)
-vector_hits = self.retriever.search(query=cleaned_query, top_k=candidate_k, min_score=0.0,
+# ai-service/app/rag_service.py (retrieve_hits, dòng 109-141, rút gọn)
+vector_hits = self.retriever.search(query=cleaned_query, top_k=candidate_k, document_id=document_id,
+                                    min_score=0.0, use_reranker=False,
                                     query_vector=query_vector, allowed_roles=allowed_roles)
 graph_hits = graph_search(cleaned_query, limit=max(settings.GRAPH_SEARCH_LIMIT, top_k * 4),
+                          document_id=document_id, source_type=self.graph_source_type,
                           query_vector=query_vector,
-                          seed_chunk_ids=[h["chunk_id"] for h in vector_hits[:settings.GRAPH_EXPAND_SEEDS]],
+                          seed_chunk_ids=[hit["chunk_id"] for hit in vector_hits[: settings.GRAPH_EXPAND_SEEDS]
+                                          if hit.get("chunk_id")],
                           allowed_roles=allowed_roles)
-hits = self._fuse_hits(vector_hits, graph_hits, graph_weight=graph_weight)   # RRF
-head = reranker.rerank(cleaned_query, hits[: settings.RERANK_CANDIDATES])    # cross-encoder
+hits = self._fuse_hits(vector_hits, graph_hits, graph_weight=graph_weight)        # RRF
+head = reranker.rerank(cleaned_query, hits[: settings.RERANK_CANDIDATES])         # cross-encoder
 ```
 
-Phía đồ thị, `graph_search` (`ai-service/app/knowledge_graph/service.py`) gom tên thực thể từ ba nguồn rồi gọi truy vấn `GRAPH_CANDIDATES`:
+Phía đồ thị, `graph_search` gom tên thực thể từ bốn nguồn rồi gọi truy vấn `GRAPH_CANDIDATES`:
 
 ```python
-# ai-service/app/knowledge_graph/service.py (graph_search, rút gọn)
-names = {entity["name"] for entity in extract_entities(question)}          # theo luật
-names |= {n for n in store.entity_names(KB) if fold_text(n) in fold_text(question)}
-names.update(store.similar_entities(query_vector, settings.GRAPH_ENTITY_MIN_SCORE))  # theo vector
-names.update(store.aliases_of(sorted(names)))                               # SAME_AS
-rows = store.graph_candidates(names=sorted(names), kb_ids=(KB,), limit=limit,
-                              min_confidence=settings.GRAPH_MIN_MENTION_CONFIDENCE)
+# ai-service/app/knowledge_graph/service.py (graph_search, dòng 196-230, rút gọn)
+names = {entity["name"] for entity in extract_entities(question)}           # theo bản thể
+for name in lookup(KB):                                                      # ENTITY_NAMES
+    if re.search(rf"(?<!\w){re.escape(fold_text(name))}(?!\w)", fold_text(question)):
+        names.add(name)
+names.update(similar(query_vector, settings.GRAPH_ENTITY_MIN_SCORE))         # SIMILAR_ENTITIES
+names.update(aliases(sorted(names)))                                         # ALIASES_OF (SAME_AS)
+rows.extend(store.graph_candidates(names=sorted(names), kb_ids=(KB,), limit=limit,
+                                   min_confidence=settings.GRAPH_MIN_MENTION_CONFIDENCE, **filters))
 ```
 
 Truy vấn `GRAPH_CANDIDATES` áp dụng mọi kết quả xử lý tích hợp ở mục 4.15 ngay trong điều kiện lọc:
 
 ```cypher
-// ai-service/app/knowledge_graph/cypher/05_retrieval.cypher (GRAPH_CANDIDATES, phần lọc)
+// ai-service/app/knowledge_graph/cypher/05_retrieval.cypher (GRAPH_CANDIDATES, dòng 16-26, lược dòng 25)
+MATCH (seed:Entity) WHERE seed.name IN $names
 MATCH (seed)-[:RELATES_TO*0..1]-(e:Entity)<-[m:MENTIONS]-(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
 MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d)
 WHERE kb.kb_id IN $kb_ids
   AND coalesce(m.confidence, 1.0) >= $min_confidence          // không chắc chắn
+  AND (seed = e OR NOT EXISTS { MATCH (:EntityType {name: seed.type, local: true}) })  // bản thể
   AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL  // phiên bản, trùng lặp
+  AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, [])
-       WHERE role IN $roles OR role = '*'))                    // phân quyền
+       WHERE role IN $roles OR role = '*'))                    // phân quyền theo SourceType
 ```
+
+RAG dùng toàn bộ KB: tài liệu tải lên, KB1 và KB2. Quyền đọc của KB1 và KB2 lấy từ `SourceType.default_roles` (tài liệu công khai, mọi vai trò đều đọc được). Mỗi trích dẫn mang `source_type` và `source_uri`: tài liệu tải lên mở bằng trình xem PDF có tô vàng, trang web KB2 mở bằng liên kết gốc, PDF của KB1 hiện tên và đường dẫn tệp.
 
 Đồ thị là kênh bổ sung. Khi Neo4j không chạy hoặc câu hỏi không có thực thể nào, `graph_search` trả về danh sách rỗng và RAG chạy bằng vector (graceful degradation). Đoạn nào lấy từ đồ thị cũng phải qua cùng cổng bằng chứng như đoạn lấy từ vector: **có trích dẫn mới trả lời, không có thì từ chối**.
 
-### 4.16.3. Dạng đầu ra của KB
+### 4.16.3. Truy vết một câu hỏi
+
+Script `ai-service/scripts/23_trace_question.py` chạy câu hỏi qua đúng các đối tượng mà API `POST /api/v1/chat/ask` dùng, với vai trò `EMPLOYEE`. Script ghi lại mọi truy vấn Cypher đã gửi, tham số và các hàng Neo4j trả về; kết quả đầy đủ ở `ai-service/data/eval/results/trace/trace_question.md`. Bảng dưới tóm tắt câu hỏi "Ngày 10/6/2015 công ty đổi tên thành gì?". Đáp án chỉ có trên một trang web của KB2, không có trong tài liệu tải lên nào.
+
+| # | Thành phần | Truy vấn / lời gọi | Tham số chính | Kết quả |
+| ---: | :--- | :--- | :--- | :--- |
+| 1 | Tác tử | `SELECT_AGENT_RULE` | câu hỏi 9 từ có nghĩa, không thực thể, chưa thử công cụ | `R7_mac_dinh_vector` |
+| 2 | RAG, vector | `VectorRetriever.search` (Qdrant) | 60 ứng viên | Không đoạn nào qua cổng bằng chứng |
+| 3 | Tác tử | `SELECT_AGENT_RULE` | `last_answered = false`, đã thử `flat_rag` | `R8_thu_lai_mo_rong` |
+| 4 | Đồ thị | `ENTITY_NAMES`, `SIMILAR_ENTITIES`, `ALIASES_OF` | tên thực thể của KB, vector câu hỏi | 291 tên để so; 5 thực thể gần nghĩa; 3 tên đồng nghĩa |
+| 5 | Đồ thị | `GRAPH_CANDIDATES` | `names` gồm `10/6/2015`, `roles = ['EMPLOYEE']` | 12 đoạn; đoạn đầu là trang "Giới thiệu chung – Masan Consumer" (KB2) |
+| 6 | Đồ thị | `EXPAND_REFERENCES`, `EXPAND_SHARED_ENTITIES` | 5 đoạn vector tốt nhất | 2 và 0 đoạn |
+| 7 | RAG | `_fuse_hits` (RRF), cross-encoder | 60 đoạn vector + 14 đoạn đồ thị | 72 ứng viên |
+| 8 | RAG | `select_evidence` | | Chọn đoạn KB2 (hạng 61/72) vì khớp đúng mốc "10/6/2015" |
+| 9 | Tác tử | `SELECT_AGENT_RULE` | `last_answered = true` | `R2_tra_loi_xong` |
+
+*Bảng 4.15. Truy vết câu hỏi "Ngày 10/6/2015 công ty đổi tên thành gì?" qua tác tử, Qdrant và Neo4j.*
+
+Câu trả lời là "Ngày 10/6/2015: Công ty thay đổi tên thành 'CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN'", trích dẫn trang web nguồn. Bản truy vết cũng cho thấy một điểm cần nói rõ: đoạn đúng đứng hạng 61 sau RRF, vì trọng số đồ thị chỉ 0,2 và các đoạn upload chiếm đầu bảng. Đoạn đó được giữ là nhờ cổng bằng chứng nhận ra mốc thời gian khớp đúng. Như vậy đóng góp của đồ thị ở câu hỏi này nằm ở việc **đưa đoạn đúng vào tập ứng viên**, không phải ở thứ hạng.
+
+Với câu "Vốn điều lệ của công ty là bao nhiêu?", tác tử không truy xuất văn bản. Luật `R3_thuoc_tinh_mot_gia_tri` gọi `ATTRIBUTE_VALUES`, truy vấn trả 14 dữ kiện kèm trạng thái và luật đã quyết định. Câu trả lời là giá trị được chấp nhận 13.074.049.490.000 đồng theo Điều lệ 2026 (KB1), kèm các giá trị cũ bị thay thế, mỗi giá trị có trích dẫn trang PDF.
+
+### 4.16.4. Dạng đầu ra của KB
 
 ![Dạng KB output một trang](assets/vp/H4_6_kb_output_mot_trang.png)
 
-*Hình 4.21. Bản ghi KB của một tài liệu dạng đối tượng: KnowledgeBase → Document → Chunk → Entity và các quan hệ.*
+*Hình 4.25. Bản ghi KB của một tài liệu dạng đối tượng: KnowledgeBase → Document → Chunk → Entity và các quan hệ.*
 
 Bản ghi này là hợp đồng dữ liệu giữa tầng nạp và tầng RAG. Mọi trường cần cho trích dẫn (`page_start`, `page_end`, `section_path`, `source_uri`) và cho kiểm soát chất lượng (`content_hash`, `version`, `is_current`, `confidence`) đều nằm trong cùng một bản ghi.
 
@@ -2124,8 +2377,9 @@ KB thay đổi theo hai cách: **nguồn thay đổi** (tài liệu mới, sửa
 | Nguồn bị sửa | Cùng `source_uri`, khác `content_hash` | Bản cũ `is_current=false`; bản mới `version+1`, cạnh `NEW_VERSION_OF` | `SUPERSEDE_DOCUMENT`, `LINK_VERSION` |
 | Nguồn bị xóa | Có trong KB nhưng không còn trong thư mục | `is_current=false`, `superseded_reason='source_removed'`; giữ lịch sử | `RETIRE_MISSING` |
 | Bộ trích xuất thay đổi | Người vận hành chạy lại | Dựng lại mọi thực thể và cạnh dẫn xuất từ chunk đã lưu, không OCR lại; giữ quyết định thủ công | `scripts/13_reindex_graph_entities.py` |
+| Tri thức hoặc luật thay đổi | Sửa tệp `00_ontology.cypher` hoặc `08_rules.cypher` | Nạp lại bản thể và luật trong một giao dịch khi khởi động; chạy lại suy diễn | `seed_knowledge`, `maintain` |
 
-*Bảng 4.19. Cơ chế cập nhật KB.*
+*Bảng 4.16. Cơ chế cập nhật KB.*
 
 Hash được tính trên **văn bản đã trích**, không trên byte của tệp. Một PDF được quét lại nhưng nội dung không đổi không tạo phiên bản mới.
 
@@ -2160,7 +2414,7 @@ Script `ai-service/scripts/19_demo_kb_update.py` chạy đủ bốn tình huốn
 | 5 | Xóa tệp, nạp với `--prune` | v2 `is_current=false` (`source_removed`); lịch sử v1, v2 vẫn còn |
 | | Nhật ký | 4 node `IngestRun`: (1,0,0,0), (0,1,0,0), (0,0,1,0), (0,0,0,1) theo thứ tự thêm mới, bỏ qua, phiên bản mới, bị loại |
 
-*Bảng 4.20. Kết quả chạy thử cơ chế cập nhật ngày 15/11/2026.*
+*Bảng 4.17. Kết quả chạy thử cơ chế cập nhật ngày 15/11/2026.*
 
 Khi bộ trích xuất được sửa sau đánh giá ở mục 4.18, script 13 dựng lại toàn bộ thực thể và cạnh của 1.665 chunk mà không cần OCR lại 395 trang PDF.
 
@@ -2179,25 +2433,28 @@ Mô hình nhúng được đánh giá bằng một con số trên một bộ câ
 | Độ chính xác | Thực thể trích ra có đúng không? | Precision theo phương pháp trích xuất | Mẫu phân tầng, gán nhãn thủ công |
 | Hữu ích | KB có giúp trả lời tốt hơn không? | MRR, Recall@k, tỷ lệ đạt của RAG có và không có đồ thị | `15_run_eval.py` |
 
-*Bảng 4.21. Khung đánh giá KB.*
+*Bảng 4.18. Khung đánh giá KB.*
 
 Lệnh chạy: `python scripts/18_evaluate_kb.py`. Kết quả ghi ra `data/eval/results/kb_quality.json`.
 
 ### 4.18.2. Quy mô, độ phủ, toàn vẹn và nhất quán
 
-**Quy mô.** KB hợp nhất có 1.665 nút `Chunk`, 291 nút `Entity`, 52 nút `Document`, 32 nút `Claim`, 3 nút `KnowledgeBase`; tổng cộng 8.402 cạnh thuộc 14 kiểu:
+**Quy mô.** KB có 2.205 nút và 8.632 cạnh thuộc 20 kiểu. Tầng dữ liệu gồm 1.665 nút `Chunk`, 291 nút `Entity`, 52 nút `Document`, 32 nút `Claim` và 3 nút `KnowledgeBase`. Tầng bản thể và luật gồm 82 `Alias`, 35 `Concept`, 12 `ExtractionMethod`, 9 `Rule`, 9 `AgentRule`, 6 `EntityType`, 4 `SourceType`, 3 `Lexicon` và 2 `Attribute`.
 
 | Kiểu cạnh | Số lượng | Kiểu cạnh | Số lượng |
 | :--- | ---: | :--- | ---: |
-| `MENTIONS` | 4.374 | `POSSIBLY_SAME_AS` | 13 |
+| `MENTIONS` | 4.374 | `OF_ATTRIBUTE` | 32 |
 | `HAS_CHUNK` | 1.665 | `CONFLICTS_WITH` | 13 |
 | `APPLIES_TO` | 1.394 | `SIMILAR_TO` | 10 |
 | `RELATES_TO` | 581 | `SAME_AS` | 8 |
 | `REFERENCES` | 204 | `DUPLICATE_OF` | 7 |
-| `HAS_DOCUMENT` | 97 | `MERGED_INTO` | 2 |
-| `ASSERTS` | 32 | `NEW_VERSION_OF` | 2 |
+| `HAS_DOCUMENT` | 97 | `POSSIBLY_SAME_AS` | 7 |
+| `ALIAS_OF` | 82 | `MERGED_INTO` | 2 |
+| `FROM_SOURCE` | 52 | `NEW_VERSION_OF` | 2 |
+| `INSTANCE_OF` | 35 | `DESCRIBES` | 2 |
+| `REALIZES` | 33 | `ASSERTS` | 32 |
 
-*Bảng 4.22. Quy mô KB hợp nhất (đếm bằng `Q_SIZE`, 15/11/2026).*
+*Bảng 4.19. Quy mô KB (đếm bằng `Q_SIZE`, 22/11/2026).*
 
 **Độ phủ theo nguồn.** Độ phủ thực thể là tỷ lệ chunk có ít nhất một cạnh `MENTIONS`; độ phủ ngữ nghĩa chỉ tính thực thể mang nghĩa (bỏ số điều, ngày tháng).
 
@@ -2207,7 +2464,7 @@ Lệnh chạy: `python scripts/18_evaluate_kb.py`. Kết quả ghi ra `data/eval
 | Trang web (KB2) | 10 | 31 | 54,8% | 41,9% | 0,94 |
 | Tài liệu tải lên | 7 | 321 | 84,4% | 83,8% | 2,78 |
 
-*Bảng 4.23. Độ phủ thực thể theo nguồn (`Q_COVERAGE`).*
+*Bảng 4.20. Độ phủ thực thể theo nguồn (`Q_COVERAGE`).*
 
 Nguồn web có độ phủ thấp nhất (54,8%) vì các trang giới thiệu viết văn xuôi, ít dẫn chiếu "Điều N", ít chức danh và tên văn bản mà bộ trích xuất theo luật nhận ra. Hai nguồn văn bản quy phạm đạt trên 80%.
 
@@ -2220,10 +2477,10 @@ Nguồn web có độ phủ thấp nhất (54,8%) vì các trang giới thiệu 
 | Dẫn chiếu `REFERENCES` sang tài liệu khác | 0 | "Điều 11" chỉ nối tới Điều 11 của cùng văn bản |
 | Phiên bản cũ vẫn hiện hành | 0 | Cơ chế cập nhật (mục 4.17) không để sót bản cũ |
 | Tài liệu trùng (`DUPLICATE_OF`) | 7 | Bản PDF trùng bản upload, chỉ giữ một bản cho truy xuất |
-| Cặp thực thể đã hợp nhất (`SAME_AS`) / chờ duyệt (`POSSIBLY_SAME_AS`) | 8 / 13 | Hợp nhất mờ, mục 4.15.6 |
+| Cặp thực thể đã hợp nhất (`SAME_AS`) / chờ duyệt (`POSSIBLY_SAME_AS`) | 8 / 7 | Hợp nhất mờ, mục 4.15.6 |
 | Dữ kiện: chấp nhận / bị thay thế / nghi vấn / chưa phân định | 19 / 13 / 0 / 0 | Mọi mâu thuẫn số liệu đều đã có kết luận, mục 4.15.7 |
 
-*Bảng 4.24. Toàn vẹn và nhất quán của KB (`Q_INTEGRITY`, `Q_CONSISTENCY`).*
+*Bảng 4.21. Toàn vẹn và nhất quán của KB (`Q_INTEGRITY`, `Q_CONSISTENCY`).*
 
 Một điểm cần lưu ý: trong 581 cạnh `RELATES_TO` giữa các thực thể, 553 cạnh (95,2%) có độ tin cậy dưới 0,2, tức chỉ dựa trên một hai lần cùng xuất hiện. Đây là lý do truy xuất đồ thị dùng ngưỡng độ tin cậy (`GRAPH_MIN_MENTION_CONFIDENCE`) thay vì đi theo mọi cạnh.
 
@@ -2245,7 +2502,7 @@ Precision được đo trên **mẫu phân tầng**: rút ngẫu nhiên tối đ
 | `regex_law` | Số hiệu luật | 0,70 | 5 | 3 | 0,667 |
 | **Tổng** | | | **4.374** | **127** | **0,976** |
 
-*Bảng 4.25. Precision trích xuất theo phương pháp (mẫu `kb_entity_sample_v2.json`, precision chung có trọng số).*
+*Bảng 4.22. Precision trích xuất theo phương pháp (mẫu `kb_entity_sample_v2.json`, precision chung có trọng số).*
 
 Precision chung đạt **0,976**. Lần gán nhãn đầu (trước khi sửa bộ trích xuất) cho 0,911; mười lỗi tìm được khi gán nhãn đã được sửa (ví dụ "Công ty Cổ phần" bị nhận nhầm là chủ đề cổ phần, "Kỷ luật lao động" bị nhận là tên luật, tiêu đề rác từ mục lục), rồi rút một mẫu mới để đo lại. Trên mẫu mới, 127 lượt nhắc được gán nhãn; sau khi sửa vẫn trích ra đủ 127, không mất lượt nhắc đúng nào (0).
 
@@ -2263,7 +2520,7 @@ Bộ 26 câu hỏi (18 câu có đoạn đúng, 8 câu phải từ chối) đư�
 | Lai vector + đồ thị (`hybrid_rag`) | 0 | 0,668 | 0,611 | 0,722 | 69,2% |
 | Lai vector + đồ thị (`hybrid_rag`) | 0,7 | 0,745 | 0,667 | 0,833 | 69,2% |
 
-*Bảng 4.26. Đóng góp của đồ thị cho truy xuất (`15_run_eval.py`, 15/11/2026, chế độ trích đoạn không LLM).*
+*Bảng 4.23. Đóng góp của đồ thị cho truy xuất (`15_run_eval.py`, 15/11/2026, chế độ trích đoạn không LLM).*
 
 Ba nhận xét. Thứ nhất, **đồ thị đứng một mình yếu** (MRR 0,296): truy xuất qua thực thể bỏ lỡ các câu hỏi không chứa thực thể, và nhãn đoạn đúng chỉ trỏ vào tài liệu upload (mục 4.18.5). Thứ hai, **ghép đồ thị với vector có ích cho xếp hạng**: MRR tăng từ 0,676 lên 0,745, Recall@1 từ 0,611 lên 0,667, Recall@3 từ 0,778 lên 0,833. Tỷ lệ đạt đầu–cuối của cấu hình lai (69,2%) vẫn thấp hơn vector (73,1%) một câu, nên lợi ích chủ yếu nằm ở thứ hạng đoạn đúng. Thứ ba, **xử lý không chắc chắn có tác dụng đo được**: chỉ dùng lượt nhắc có độ tin cậy từ 0,7 nâng MRR của đồ thị từ 0,222 lên 0,296 và của cấu hình lai từ 0,668 lên 0,745. Đây là bằng chứng định lượng cho việc gắn độ tin cậy vào từng phép trích xuất ở mục 4.15.5.
 
@@ -2273,16 +2530,17 @@ Ba nhận xét. Thứ nhất, **đồ thị đứng một mình yếu** (MRR 0,2
 - **Mẫu nhỏ.** 15 mẫu mỗi phương pháp cho khoảng tin cậy rộng (±15–25 điểm phần trăm).
 - **Chưa đo độ bao phủ (recall) của trích xuất.** Đo recall cần gán nhãn toàn bộ thực thể trong một tập đoạn, chưa làm.
 - **Bộ câu hỏi gắn với tài liệu upload.** Nhãn đoạn đúng chỉ trỏ vào chunk của 7 tài liệu upload. Đoạn đúng nội dung nhưng thuộc tài liệu KB1 vẫn bị tính là sai, nên đóng góp của đồ thị bị đánh giá thấp.
+- **Phiên bản của tài liệu upload.** Luật chuỗi phiên bản chỉ xét nguồn `pdf` và `web` (mục 4.15.3), nên một bản upload cũ (Điều lệ 2021) vẫn được coi là hiện hành dù KB1 đã có bản 2026.
 
 ## 4.19. KẾT LUẬN
 
 Chương 4 đã trả lời bảy vấn đề đặt ra ở mục 4.1:
 
 - **T1 (tài liệu thô thành tri thức):** pipeline thu nhận, phân tích cấu trúc, phân đoạn thích ứng, làm giàu metadata và nhúng (mục 4.2–4.8) biến PDF quét và văn bản pháp quy thành chunk có đường dẫn mục và trang để trích dẫn.
-- **T2 (biểu diễn):** tri thức được lưu song song ở Qdrant (tìm theo nghĩa) và Neo4j (duyệt theo quan hệ). KB hợp nhất có 52 tài liệu, 1.665 chunk, 291 thực thể; toàn bộ Cypher nằm trong 7 tệp `.cypher` có tên truy vấn (mục 4.13–4.14).
-- **T3, T4 (tích hợp, không chắc chắn, mờ):** 7 tài liệu trùng được đánh dấu `DUPLICATE_OF`; 8 cặp thực thể được hợp nhất và 13 cặp chờ duyệt bằng hàm thuộc; 32 dữ kiện số được phân định thành 19 chấp nhận và 13 bị thay thế, không còn dữ kiện chưa phân định (mục 4.15).
-- **T5 (nối KB với RAG):** truy xuất lai vector + đồ thị nâng MRR từ 0,676 lên 0,745 trên cùng bộ câu hỏi (mục 4.16, Bảng 4.26).
-- **T6 (cập nhật):** cập nhật theo hash nội dung với bốn tình huống thêm, sửa, xóa và trích xuất lại, đã chạy thật trên Neo4j (mục 4.17, Bảng 4.20).
+- **T2 (biểu diễn):** KB là một cơ sở dữ liệu Neo4j gồm ba tầng: dữ liệu (52 tài liệu, 1.665 chunk, 291 thực thể), bản thể (35 khái niệm, 82 tên gọi khác) và luật (9 luật suy diễn, 9 luật tác tử). Bản thể, luật và suy diễn đều viết bằng Cypher trong 10 tệp `.cypher`, Python chỉ đọc văn bản và đo. KB dựng lại được chỉ bằng `cypher-shell` từ bản xuất (mục 4.13–4.14).
+- **T3, T4 (tích hợp, không chắc chắn, mờ):** 7 tài liệu trùng được đánh dấu `DUPLICATE_OF`; 8 cặp thực thể được hợp nhất và 7 cặp chờ duyệt bằng hàm thuộc; 32 dữ kiện số được phân định thành 19 chấp nhận và 13 bị thay thế, không còn dữ kiện chưa phân định. Mọi kết luận ghi lại luật đã đưa ra nó (mục 4.15).
+- **T5 (nối KB với RAG):** RAG dùng toàn bộ KB (tài liệu tải lên, KB1, KB2) qua chuỗi `get_store` → `Neo4jStore` → truy vấn có tên; truy xuất lai vector + đồ thị nâng MRR từ 0,676 lên 0,745 trên cùng bộ câu hỏi, và một câu hỏi thật đã được truy vết qua từng truy vấn Cypher (mục 4.16, Bảng 4.23).
+- **T6 (cập nhật):** cập nhật theo hash nội dung với bốn tình huống thêm, sửa, xóa và trích xuất lại, đã chạy thật trên Neo4j (mục 4.17, Bảng 4.17).
 - **T7 (đánh giá):** KB được đánh giá theo sáu nhóm chỉ số; mọi chỉ số toàn vẹn bằng 0 và precision trích xuất đạt 0,976 (mục 4.18).
 
 Hạn chế chính là truy xuất chỉ bằng đồ thị còn yếu, bộ trích xuất theo luật chưa đo được độ bao phủ, và nhãn đánh giá do nhóm tự gán. Kết quả của chương là một cơ sở tri thức có nguồn gốc rõ ràng, nhất quán và cập nhật được; Chương 5 trình bày cách tác tử khai thác nó, chẳng hạn đọc thẳng giá trị vốn điều lệ hiện hành đã được phân định thay vì đoán từ văn bản.
@@ -2308,7 +2566,7 @@ Chương 3 chọn mô hình biểu diễn, Chương 4 xây dựng cơ sở tri t
 
 Chương này giải quyết K1–K6 như sau:
 
-- **K1, K2:** kiến trúc nhiều dịch vụ trong Docker Compose, mỗi kết nối được trình bày bằng đoạn mã thật (mục 5.2–5.4).
+- **K1, K2:** kiến trúc nhiều dịch vụ trong Docker Compose, mỗi kết nối được trình bày bằng đoạn mã thật; cách triển khai nhiều bản sao sau bộ cân bằng tải (mục 5.2–5.4).
 - **K3:** tác tử hỏi đáp dựa trên luật (rule-based agent) gồm bốn bước nhận thức, chọn luật, hành động, quan sát, có ghi vết từng quyết định (mục 5.5).
 - **K4:** học lại chính sách chọn chiến lược bằng contextual bandit, một dạng học tăng cường, rồi so sánh với tác tử luật (mục 5.6).
 - **K5:** cấu hình mô hình qua biến môi trường, ba backend LLM có thứ tự dự phòng (mục 5.7).
@@ -2441,7 +2699,7 @@ Tác tử dùng ba công cụ: `RetrieveTool` gọi `RAGService.ask` (Qdrant + N
 | ---: | :--- | :--- | :--- |
 | 1 | Frontend | Gửi câu hỏi + lịch sử | `frontend/src/api/chat.ts` |
 | 2 | Backend | Xác thực JWT, giới hạn tần suất, gắn quyền, ghi nhật ký | `AiGatewayService.forward` |
-| 3 | AI – tác tử | Nhận thức câu hỏi, chọn luật | `app/agent/perception.py`, `rules.py` |
+| 3 | AI – tác tử | Nhận thức câu hỏi, chọn luật bằng truy vấn `SELECT_AGENT_RULE` trên các node `AgentRule` | `app/agent/perception.py`, `rules.py`, `09_inference.cypher` |
 | 4 | AI – công cụ KB | (nếu hỏi thuộc tính) đọc `Claim` đã chấp nhận | `app/agent/tools.py`, `05_retrieval.cypher: ATTRIBUTE_VALUES` |
 | 5 | AI – RAG | Nhúng câu hỏi, tìm Qdrant, tìm Neo4j, trộn RRF | `RAGService.retrieve_hits` |
 | 6 | AI – RAG | Cross-encoder chấm lại, cổng bằng chứng | `reranker_service.py`, `answer_policy.select_evidence` |
@@ -2453,13 +2711,46 @@ Tác tử dùng ba công cụ: `RetrieveTool` gọi `RAGService.ask` (Qdrant + N
 
 ## 5.4. Bảo mật, phân quyền và vận hành
 
+### 5.4.1. Bảo mật và phân quyền
+
 - **Xác thực:** JWT ký HMAC, lọc bởi `JwtAuthenticationFilter`; token hết hạn hoặc sai chữ ký bị từ chối (HTTP 401).
 - **Phân quyền tài liệu:** mỗi tài liệu có `allowed_roles`. Quyền được lọc ngay trong truy vấn: payload filter của Qdrant và điều kiện `allowed_roles` trong Cypher (`05_retrieval.cypher`), nên đoạn không được phép không bao giờ đến tay LLM.
-- **Chỉ trích dẫn tài liệu mở được:** đồ thị Neo4j chứa cả kho nghiên cứu KB1, KB2 (PDF và trang web không có trong backend) lẫn tài liệu tải lên. API hỏi đáp của người dùng chỉ lấy đoạn từ tài liệu tải lên (`CHAT_GRAPH_SOURCE_TYPE=upload`, áp dụng cho cả truy xuất đồ thị và công cụ `kb_attribute`), để mọi trích dẫn đều mở được PDF gốc trong backend. Các script đánh giá dùng toàn bộ đồ thị.
+- **Quyền của KB1, KB2:** tài liệu tải lên mang quyền do backend đặt; PDF của KB1 và trang web của KB2 lấy quyền mặc định từ node `SourceType` của bản thể (tài liệu công khai, mọi vai trò đều đọc được). Vì vậy API hỏi đáp của người dùng dùng toàn bộ KB. Mỗi trích dẫn mang `source_type` và `source_uri` để giao diện mở đúng cách: PDF tô vàng cho tài liệu tải lên, liên kết gốc cho trang web, đường dẫn tệp cho PDF của KB1.
 - **Bảo vệ dịch vụ nội bộ:** dịch vụ AI chỉ lắng nghe trên `127.0.0.1` và kiểm tra `X-Internal-Token`.
 - **Giới hạn tần suất:** `AiRateLimiter` theo email, trả HTTP 429 khi vượt ngưỡng.
 - **Kiểm toán:** bảng `ai_audit_logs` ghi mọi lời gọi AI. Trang quản trị đọc qua `GET /api/ai/audit`.
 - **Quan sát:** `GET /api/v1/metrics/latency` trả p50/p95 từng bước (nhúng, tìm vector, đồ thị, chấm lại, sinh, kiểm định). Mỗi câu trả lời kèm `timings_ms` và `agent_trace`.
+
+### 5.4.2. Triển khai, mở rộng và cân bằng tải
+
+Bản triển khai hiện tại chạy mỗi dịch vụ **một bản sao** trên một máy, khởi động bằng Docker Compose. Nginx trong container `frontend` vừa phục vụ giao diện tĩnh, vừa là reverse proxy chuyển `/api/` tới `backend:8080`. Hiện chưa có bộ cân bằng tải vì chỉ có một upstream. Bảng 5.3 xét từng dịch vụ: có mở rộng ngang được không, và cần điều kiện gì.
+
+| Dịch vụ | Trạng thái giữ trong tiến trình | Mở rộng ngang | Điều kiện cần có |
+| :--- | :--- | :--- | :--- |
+| `frontend` (Nginx) | Không | Được: tệp tĩnh | Không |
+| `backend` | Không giữ phiên (`SessionCreationPolicy.STATELESS`, JWT); bộ đếm tần suất nằm trên Redis dùng chung | Được, sau một upstream nhiều máy chủ | (1) Tác vụ nạp đang chạy bằng `@Async` trong tiến trình sẽ mất nếu bản sao tắt, nên cần hàng đợi bền (Redis Streams hoặc RabbitMQ) và worker riêng; bảng `ingestion_tasks` đã có sẵn trạng thái để tiếp tục. (2) Tệp PDF đang ở volume cục bộ `backend_uploads`, nên cần volume dùng chung hoặc kho đối tượng (MinIO, S3) |
+| `ai-service` | Mô hình nhúng và cross-encoder nạp trong bộ nhớ; bộ đệm bản thể có thời hạn 300 s | Được; mỗi bản sao tự nạp mô hình | Chọn `least_conn` vì thời gian xử lý mỗi câu hỏi chênh lệch lớn (từ dưới 1 s tới hơn 10 s). Bản thể và luật đọc từ Neo4j nên mọi bản sao thấy cùng tri thức |
+| `postgres`, `redis` | Có (dữ liệu) | Không cần ở quy mô hiện tại | Bản sao chỉ đọc (read replica) khi tải đọc tăng |
+| `qdrant` | Có (vector) | Qdrant hỗ trợ chế độ cụm phân mảnh | Khi số vector vượt bộ nhớ một máy |
+| `neo4j` | Có (KB) | Bản Community không có cụm | Neo4j Enterprise (cụm nhân bản đọc), hoặc giữ một máy vì KB chỉ có 2.205 nút |
+
+*Bảng 5.3. Khả năng mở rộng ngang của từng dịch vụ.*
+
+Với backend và ai-service, cấu hình mở rộng chỉ cần đổi hai chỗ. Compose chạy nhiều bản sao (`deploy.replicas`), và Nginx trỏ tới một nhóm upstream thay vì một máy chủ:
+
+```nginx
+upstream backend_pool {                 # Docker DNS trả về mọi bản sao của dịch vụ
+    server backend:8080;
+    keepalive 32;
+}
+upstream ai_pool {
+    least_conn;                         # câu hỏi dài, ngắn chênh lệch lớn
+    server ai-service:8001;
+}
+location /api/ { proxy_pass http://backend_pool; }
+```
+
+Backend gọi ai-service qua `app.ai-service-url`, nên khi có nhiều bản sao ai-service, địa chỉ này trỏ tới `ai_pool` thay vì một container. Trong đồ án, cấu hình này chưa được chạy với nhiều bản sao. Hai điều kiện ở dòng `backend` (hàng đợi bền cho tác vụ nạp và kho tệp dùng chung) là việc phải làm trước, nên được đưa vào hướng phát triển (mục 5.9).
 
 ## 5.5. Tác tử hỏi đáp dựa trên luật
 
@@ -2478,7 +2769,7 @@ Một tác tử (agent) là thành phần **nhận thức** môi trường, **ch
 | Thành phần | Tệp | Vai trò |
 | :--- | :--- | :--- |
 | Nhận thức | `ai-service/app/agent/perception.py` | Chuyển câu hỏi thành sự kiện: dạng câu hỏi (đếm, thời gian, có/không, liệt kê, điều khoản), số điều, thuộc tính một giá trị, các thực thể KB |
-| Chính sách | `ai-service/app/agent/rules.py` | Bảng 9 luật IF–THEN có thứ tự ưu tiên |
+| Chính sách | `08_rules.cypher` (node `AgentRule`), `09_inference.cypher` (`SELECT_AGENT_RULE`), `ai-service/app/agent/rules.py` | Bảng 9 luật IF–THEN có thứ tự ưu tiên, lưu trong KB; Python chỉ gửi quan sát và nhận luật được chọn |
 | Công cụ | `ai-service/app/agent/tools.py` | `kb_attribute`, `retrieve:flat_rag`, `retrieve:hybrid_rag`, `refuse` |
 | Vòng lặp | `ai-service/app/agent/agent.py` | Nhận thức → chọn luật → hành động → quan sát, tối đa 4 bước, ghi `agent_trace` |
 
@@ -2486,7 +2777,7 @@ Một tác tử (agent) là thành phần **nhận thức** môi trường, **ch
 
 *Hình 5.1. Kiến trúc tác tử: nhận thức, chính sách, vòng lặp và bốn công cụ.*
 
-Nhận thức không dùng mô hình học máy mà dùng lại chính bộ trích thực thể của KB, nên tác tử "nhìn" câu hỏi bằng cùng từ vựng với đồ thị:
+Nhận thức không dùng mô hình học máy mà dùng lại chính bộ trích thực thể và bản thể của KB (mục 4.14.2), nên tác tử "nhìn" câu hỏi bằng cùng từ vựng với đồ thị:
 
 ```python
 # ai-service/app/agent/perception.py (hàm perceive, rút gọn)
@@ -2495,15 +2786,38 @@ for shape, pattern in _SHAPES:                       # đếm / thời gian / c�
         observation.shape = shape
         break
 article = re.search(r"\bdieu\s+(\d{1,3})\b", folded)  # "Điều 15" -> article = "15"
-for attribute, spec in SINGLE_VALUED.items():          # "vốn điều lệ ... bao nhiêu"
-    if fold_text(spec["phrase"]) in folded and any(cue in folded for cue in _VALUE_CUES):
-        observation.attribute = attribute
-observation.entities = [e["name"] for e in extract_entities(question) if e["type"] not in LOCAL_ENTITY_TYPES]
+for attribute in ontology.get().attributes:            # node Attribute của bản thể
+    if fold_text(attribute["phrase"]) in folded and any(cue in folded for cue in _VALUE_CUES):
+        observation.attribute = attribute["name"]          # "vốn điều lệ ... bao nhiêu"
+observation.entities = [e["name"] for e in extract_entities(question)
+                        if e["type"] not in local_entity_types()]
 ```
 
 ### 5.5.3. Bảng luật
 
-Luật được viết dưới dạng dữ liệu (`Rule(name, description, condition, action)`), duyệt theo thứ tự; luật đầu tiên có điều kiện đúng được kích hoạt. Bảng dưới được sinh tự động từ mã nguồn qua `GET /api/v1/chat/agent/rules`.
+Luật là **node `AgentRule` trong KB**, viết trong `08_rules.cypher`. Mỗi điều kiện là một thuộc tính của node; thuộc tính vắng mặt nghĩa là không xét điều kiện đó. Ở mỗi bước, tác tử gửi quan sát và trạng thái của nó làm tham số cho truy vấn `SELECT_AGENT_RULE`. Truy vấn trả về luật có `priority` nhỏ nhất mà mọi điều kiện đều đúng:
+
+```cypher
+// ai-service/app/knowledge_graph/cypher/09_inference.cypher (SELECT_AGENT_RULE, dòng 249-266, rút gọn)
+MATCH (r:AgentRule)
+WHERE (r.max_content_words IS NULL OR $obs.content_words <= r.max_content_words)
+  AND (r.needs_attribute IS NULL OR r.needs_attribute = ($obs.attribute IS NOT NULL))
+  AND (r.needs_article IS NULL OR r.needs_article = ($obs.article IS NOT NULL))
+  AND (r.needs_graph IS NULL OR r.needs_graph = $state.graph_available)
+  AND (r.flag IS NULL OR r.flag IN $flags)
+  AND (r.last_answered IS NULL OR r.last_answered = $state.last_answered)
+  AND (r.not_tried IS NULL OR NOT r.not_tried IN $state.tried)
+  ...
+RETURN r.id AS id, r.priority AS priority, r.action AS action, r.description AS description
+ORDER BY r.priority
+LIMIT 1;
+```
+
+![Luật của tác tử trong Neo4j Browser](assets/neo4j/neo4j_luat_tac_tu.png)
+
+*Hình 5.2. Chín node `AgentRule` trong Neo4j Browser: ưu tiên, điều kiện IF và hành động THEN.*
+
+Khi Neo4j không chạy, cùng bảng luật được đọc thẳng từ tệp `08_rules.cypher` và đánh giá bằng hàm `holds()`, bản sao từng điều kiện của truy vấn trên. Kiểm thử `tests/test_kb_inference.py` so hai đường trên 400 tổ hợp quan sát và trạng thái lấy mẫu ngẫu nhiên, và cả 400 đều cho cùng luật. Bảng dưới được sinh từ KB qua `GET /api/v1/chat/agent/rules`.
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
@@ -2517,25 +2831,25 @@ Luật được viết dưới dạng dữ liệu (`Rule(name, description, cond
 | 8 | R8_thu_lai_mo_rong | Lần trước bị cổng từ chối, chưa thử truy xuất lai | `retrieve:hybrid_rag` |
 | 9 | R9_tu_choi | Mọi trường hợp còn lại | từ chối |
 
-*Bảng 5.3. Chính sách của tác tử hỏi đáp.*
+*Bảng 5.4. Chính sách của tác tử hỏi đáp.*
 
-Hai tính chất được kiểm thử tự động (`ai-service/tests/test_agent.py`, 9 ca): bảng luật luôn kết thúc bằng luật bắt-tất-cả nên tác tử luôn dừng; và khi Neo4j không khả dụng, tác tử không bao giờ chọn công cụ cần đồ thị.
+Hai tính chất được kiểm thử tự động (`ai-service/tests/test_agent.py`, mỗi ca chạy với cả luật trong Neo4j lẫn luật đọc từ tệp): bảng luật luôn kết thúc bằng luật bắt-tất-cả nên tác tử luôn dừng; và khi Neo4j không khả dụng, tác tử không bao giờ chọn công cụ cần đồ thị.
 
 ### 5.5.4. Vòng lặp và ghi vết
 
 ![Vòng lặp của tác tử](assets/vp/H5_2_vong_lap_tac_tu.png)
 
-*Hình 5.2. Vòng lặp nhận thức – chọn luật – hành động – quan sát của tác tử.*
+*Hình 5.3. Vòng lặp nhận thức – chọn luật – hành động – quan sát của tác tử.*
 
 ```python
 # ai-service/app/agent/agent.py (vòng lặp chính, rút gọn)
 while state.steps < MAX_STEPS:
     state.steps += 1
-    rule = match(observation, state)                 # luật đầu tiên thỏa mãn
+    rule = match(observation, state, store=rule_store)   # SELECT_AGENT_RULE trên KB
     if rule.action in ("respond", "refuse"):
         break
     if rule.action == "kb_attribute":
-        response = self.kb_attribute(observation.attribute, query)
+        response = self.kb_attribute(observation.attribute, query, kwargs.get("allowed_roles"))
         state.attribute_found = response is not None
     elif rule.action.startswith("retrieve:"):
         response = self.retrieve(query, rule.action.split(":", 1)[1], **kwargs)
@@ -2551,9 +2865,9 @@ Nhận thức (bước 0): dạng câu hỏi: hỏi số lượng; thuộc tính
 | 1 | `R3_thuoc_tinh_mot_gia_tri` | tra dữ kiện trong KB | tìm thấy giá trị được chấp nhận | 2,2 s |
 | 2 | `R4_thuoc_tinh_da_co` | trả lời |  |  |
 
-*Bảng 5.4. Vết xử lý của câu hỏi vốn điều lệ (chạy lại ngày 16/11/2026).*
+*Bảng 5.5. Vết xử lý của câu hỏi vốn điều lệ (chạy lại ngày 16/11/2026).*
 
-Tác tử không truy xuất văn bản: luật R3 thấy câu hỏi về một thuộc tính một giá trị nên gọi `kb_attribute`, đọc nút `Claim` đã được phân định ở mục 4.15.7 và trả lời "13.074.049.490.000 đồng, theo Điều lệ năm 2026", kèm các giá trị cũ hơn đã bị thay thế. Ví dụ này chạy ở chế độ toàn đồ thị, chế độ dùng cho đánh giá (`CHAT_GRAPH_SOURCE_TYPE` để trống), vì Điều lệ 2025 và 2026 nằm trong KB1. Trong API hỏi đáp của người dùng, tác tử chỉ trích dẫn tài liệu tải lên (`CHAT_GRAPH_SOURCE_TYPE=upload`, mục 5.4) để mọi trích dẫn đều mở được PDF gốc.
+Tác tử không truy xuất văn bản: luật R3 thấy câu hỏi về một thuộc tính một giá trị nên gọi `kb_attribute`, đọc nút `Claim` đã được phân định ở mục 4.15.7 (lọc theo vai trò người hỏi) và trả lời "13.074.049.490.000 đồng, theo Điều lệ năm 2026", kèm các giá trị cũ hơn đã bị thay thế. Điều lệ 2025 và 2026 nằm trong KB1; mỗi giá trị được trích dẫn bằng tên và trang của tệp PDF nguồn (mục 5.4.1).
 
 Và của một câu hỏi không có thực thể, vector bị từ chối nên tác tử thử lại bằng truy xuất lai:
 
@@ -2565,7 +2879,7 @@ Nhận thức (bước 0): dạng câu hỏi: liệt kê; thực thể KB: khôn
 | 2 | `R8_thu_lai_mo_rong` | truy xuất lai | có bằng chứng, có trích dẫn (1 trích dẫn) | 11,5 s |
 | 3 | `R2_tra_loi_xong` | trả lời |  |  |
 
-*Bảng 5.5. Vết xử lý của một câu hỏi phải thử lại.*
+*Bảng 5.6. Vết xử lý của một câu hỏi phải thử lại.*
 
 Câu hỏi không chứa thực thể nên luật R7 chọn vector. Cổng bằng chứng từ chối kết quả, luật R8 thử lại bằng truy xuất lai và tìm được Điều 22 về an toàn, bảo mật thông tin. Với câu ngoài phạm vi "Công ty có bao nhiêu nhân viên?", chuỗi luật là `R7_mac_dinh_vector` → `R8_thu_lai_mo_rong` → `R9_tu_choi`: cả hai lần truy xuất đều bị cổng từ chối, tác tử từ chối thay vì đoán.
 
@@ -2579,7 +2893,7 @@ Trên 27 câu (26 câu của bộ đánh giá và câu vốn điều lệ), tác
 | `R7_mac_dinh_vector → R8_thu_lai_mo_rong → R2_tra_loi_xong` | 1 |
 | `R5_dan_chieu_dieu_khoan → R2_tra_loi_xong` | 1 |
 
-*Bảng 5.6. Tần suất các chuỗi luật của tác tử.*
+*Bảng 5.7. Tần suất các chuỗi luật của tác tử.*
 
 ## 5.6. Học chính sách bằng học tăng cường
 
@@ -2612,7 +2926,7 @@ Phần thưởng của mỗi nhánh lấy từ lần chạy đánh giá thật (
 | Bandit UCB1, leave-one-out | 0,432 |
 | Cận trên: biết trước nhánh tốt nhất | 0,749 |
 
-*Bảng 5.7. Phần thưởng trung bình của các chính sách chọn chiến lược (26 câu, 200 lượt học).*
+*Bảng 5.8. Phần thưởng trung bình của các chính sách chọn chiến lược (26 câu, 200 lượt học).*
 
 Chính sách mà bandit học được trên toàn bộ dữ liệu, theo từng ngữ cảnh:
 
@@ -2630,9 +2944,9 @@ Chính sách mà bandit học được trên toàn bộ dữ liệu, theo từng
 | có/không, không thực thể, không số điều | 2 | `flat_rag` | 0,53 / -0,04 / 0,12 |
 | có/không, có thực thể, không số điều | 3 | `flat_rag` | 0,64 / 0,15 / 0,30 |
 
-*Bảng 5.8. Chính sách bandit học được theo ngữ cảnh.*
+*Bảng 5.9. Chính sách bandit học được theo ngữ cảnh.*
 
-Tác tử luật đạt phần thưởng cao nhất trong các chính sách thực tế (0,618), nhỉnh hơn "luôn dùng truy xuất lai" (0,599) và "luôn dùng vector" (0,595). Bandit học bằng leave-one-out chỉ đạt 0,432, thấp hơn cả chính sách cố định đơn giản nhất. Nguyên nhân là dữ liệu quá ít: 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu, nên khi bỏ một câu ra để chấm thì ngữ cảnh đó gần như không còn dữ liệu học (Bảng 5.8).
+Tác tử luật đạt phần thưởng cao nhất trong các chính sách thực tế (0,618), nhỉnh hơn "luôn dùng truy xuất lai" (0,599) và "luôn dùng vector" (0,595). Bandit học bằng leave-one-out chỉ đạt 0,432, thấp hơn cả chính sách cố định đơn giản nhất. Nguyên nhân là dữ liệu quá ít: 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu, nên khi bỏ một câu ra để chấm thì ngữ cảnh đó gần như không còn dữ liệu học (Bảng 5.9).
 
 Khoảng cách tới cận trên (0,749) cho thấy việc chọn chiến lược theo câu hỏi vẫn còn dư địa. Học tăng cường cũng đã góp phần sửa luật: bandit cho thấy với câu hỏi có thực thể, truy xuất lai không vượt trội rõ so với vector. Kiểm chứng trên tác tử: bật luật R6 (đưa mọi câu có thực thể sang truy xuất lai) cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%. Vì vậy R6 được giữ trong bảng luật nhưng tắt mặc định (`AGENT_ENTITY_HYBRID=false`). Kết luận thực tế: với quy mô dữ liệu hiện tại, luật do con người viết dựa trên quan sát vẫn tốt hơn chính sách học; học tăng cường trở nên có ích khi thu được phản hồi thật của người dùng (mục 5.9).
 
@@ -2643,10 +2957,10 @@ Theo vấn đề K5 và hạn chế V4 của Chương 3 (không tự huấn luy�
 | Tầng | Mô hình đang dùng | Mô hình thay thế đã đo | Biến cấu hình |
 | :--- | :--- | :--- | :--- |
 | Nhúng (A) | `intfloat/multilingual-e5-small` | E5-Base, BKAI bi-encoder, MiniLM-L12 (Bảng 3.1–3.3) | `EMBEDDING_MODEL`, `EMBEDDING_QUERY_PREFIX` |
-| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.10) | `RERANKER_MODEL`, `RERANK_GATE` |
+| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.11) | `RERANKER_MODEL`, `RERANK_GATE` |
 | Sinh câu trả lời | Gemini (`gemini-3.5-flash`) | OpenAI; `qwen2.5:3b` cục bộ qua Ollama; trích đoạn không LLM | `GEMINI_MODEL`, `LLM_BASE_URL`, `LLM_MODEL` |
 
-*Bảng 5.9. Các mô hình được triển khai và cách thay thế.*
+*Bảng 5.10. Các mô hình được triển khai và cách thay thế.*
 
 Tầng sinh có thứ tự dự phòng rõ ràng:
 
@@ -2681,7 +2995,7 @@ Bộ đánh giá `ai-service/data/eval/eval_questions.json` có 26 câu: 18 câu
 | Truy xuất lai, tắt chấm lại | 57,7% | 0,516 | 0,611 | 77,8% | 37,5% | 5,6% | 0,9 s |
 | **Tác tử luật** | 73,1% | 0,690 | 0,778 | 77,8% | 62,5% | 0,0% | 5,6 s |
 
-*Bảng 5.10. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
+*Bảng 5.11. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
 
 Tác tử đạt tỷ lệ đạt cao nhất (73,1%, bằng cấu hình chỉ vector) và là cấu hình duy nhất vừa không từ chối nhầm câu có đáp án (0,0%) vừa giữ trích dẫn đúng ở mức cao nhất (77,8%, bằng cấu hình chỉ vector). So với chỉ vector, tác tử loại được lần từ chối nhầm (5,6% → 0,0%) nhờ luật R8 thử lại bằng truy xuất lai, và trả lời câu hỏi thuộc tính từ KB đã phân định.
 
@@ -2693,15 +3007,16 @@ Bộ chấm lại cross-encoder là thành phần đóng góp lớn nhất: tắ
 
 - **Tác tử đơn:** hệ thống có một tác tử điều phối các công cụ. Hướng phát triển là hệ đa tác tử, ví dụ một tác tử truy xuất, một tác tử kiểm định, một tác tử cập nhật KB, giao tiếp qua hàng đợi thông điệp.
 - **Học tăng cường ngoại tuyến, mẫu nhỏ:** chính sách bandit học từ 26 câu đã chấm sẵn. Hướng phát triển là thu phản hồi người dùng (nút "hữu ích/không hữu ích" trên giao diện) làm phần thưởng trực tuyến.
-- **Luật viết tay:** luật R5–R8 và ngưỡng phần thưởng dựa trên quan sát của nhóm. Khi bộ đánh giá lớn hơn, nên để chính sách học thay cho các luật này, giữ luật an toàn (R1, R9) làm ràng buộc cứng.
+- **Luật viết tay:** luật R5–R8 và ngưỡng phần thưởng dựa trên quan sát của nhóm. Vì luật là node trong KB, một chính sách học được có thể ghi đè trực tiếp `priority` hay điều kiện của chúng mà không sửa mã; khi bộ đánh giá lớn hơn, nên để chính sách học thay cho các luật này, giữ luật an toàn (R1, R9) làm ràng buộc cứng.
+- **Chưa mở rộng ngang:** mỗi dịch vụ chạy một bản sao. Muốn đặt backend và ai-service sau bộ cân bằng tải, cần làm trước hai việc: hàng đợi bền cho tác vụ nạp, và kho tệp dùng chung (mục 5.4.2).
 - **Đánh giá với LLM chưa đầy đủ:** quota miễn phí của Gemini không đủ cho một lượt đánh giá đầy đủ (khoảng 50 yêu cầu); số liệu sinh câu trả lời bằng LLM chưa được báo cáo.
 
 ## 5.10. KẾT LUẬN
 
 Chương 5 đã trả lời sáu vấn đề đặt ra ở mục 5.1:
 
-- **K1, K2 (kết nối module, bảo mật):** tám dịch vụ kết nối qua REST theo hợp đồng cố định; mỗi mối nối được chỉ ra bằng đoạn mã thật (mục 5.3). Backend là cổng duy nhất, tự gắn quyền từ JWT; dịch vụ AI chỉ nhận yêu cầu có `X-Internal-Token`; quyền được lọc ngay trong truy vấn Qdrant và Cypher (mục 5.4).
-- **K3 (chọn chiến lược):** tác tử dựa trên luật với chín luật, bốn bước nhận thức – chọn luật – hành động – quan sát, ghi vết từng quyết định. Tác tử đạt tỷ lệ đạt 73,1%, không từ chối nhầm câu nào và đọc được dữ kiện đã phân định trong KB (mục 5.5, 5.8).
+- **K1, K2 (kết nối module, bảo mật):** tám dịch vụ kết nối qua REST theo hợp đồng cố định; mỗi mối nối được chỉ ra bằng đoạn mã thật (mục 5.3). Backend là cổng duy nhất, tự gắn quyền từ JWT; dịch vụ AI chỉ nhận yêu cầu có `X-Internal-Token`; quyền được lọc ngay trong truy vấn Qdrant và Cypher. Backend và ai-service không giữ trạng thái phiên nên mở rộng ngang được sau Nginx, với hai điều kiện đã nêu (mục 5.4).
+- **K3 (chọn chiến lược):** tác tử dựa trên luật với chín luật lưu thành node `AgentRule` trong KB và được chọn bằng truy vấn Cypher; bốn bước nhận thức – chọn luật – hành động – quan sát, ghi vết từng quyết định. Tác tử đạt tỷ lệ đạt 73,1%, không từ chối nhầm câu nào và đọc được dữ kiện đã phân định trong KB (mục 5.5, 5.8).
 - **K4 (luật hay học):** contextual bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu; học tăng cường chưa thắng luật vì thiếu dữ liệu, nhưng đã giúp điều chỉnh luật R6 (mục 5.6).
 - **K5 (nhiều mô hình):** ba tầng mô hình (nhúng, chấm lại, sinh) thay được bằng biến môi trường; tầng sinh có thứ tự dự phòng và luôn có đường trích đoạn khi không có LLM (mục 5.7).
 - **K6 (kiểm chứng toàn hệ thống):** năm cấu hình được đo trên cùng bộ 26 câu với các chỉ số truy xuất, trích dẫn, từ chối và độ trễ (mục 5.8).
@@ -2716,7 +3031,7 @@ Kết quả của chương là một hệ thống chạy đầu–cuối, trong 
 
 ## 6.1. Môi trường triển khai
 
-Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs`, nên có thể chụp lại khi hệ thống thay đổi.
+Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j (7 tài liệu tải lên, 35 PDF của KB1, 10 trang web của KB2). Hỏi đáp dùng toàn bộ KB. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs`, nên có thể chụp lại khi hệ thống thay đổi.
 
 ## 6.2. Đăng nhập và phân quyền
 
@@ -2750,22 +3065,32 @@ Hệ thống được triển khai bằng Docker Compose trên một máy cá nh
 
 *Hình 6.6. Câu hỏi "Vốn điều lệ hiện nay của công ty là bao nhiêu?". Tác tử nhận ra đây là câu hỏi về thuộc tính một giá trị (luật R3), đọc giá trị đã được giải quyết mâu thuẫn trong KB và trích dẫn cả các giá trị cũ đã bị thay thế.*
 
+Câu hỏi dưới đây do một tài khoản nhân viên đặt. Đáp án không có trong tài liệu tải lên nào mà chỉ có trên một trang web công khai của KB2. Vector search trên tài liệu tải lên không tìm được bằng chứng, nên tác tử thử lại bằng truy xuất lai (luật R7 → R8). Đường đồ thị tìm thấy đoạn của trang web qua mốc thời gian "10/6/2015" (mục 4.16.3).
+
+![Trả lời từ trang web KB2](assets/ui/11_tra_loi_kb2.png)
+
+*Hình 6.7. Câu hỏi "Ngày 10/6/2015 công ty đổi tên thành gì?" của một nhân viên được trả lời từ trang web "Giới thiệu chung" của KB2.*
+
+![Trích dẫn trang web](assets/ui/12_trich_dan_web.png)
+
+*Hình 6.8. Trích dẫn từ KB2 ghi rõ nguồn "KB2 · Web" và mở trang web gốc bằng liên kết; trích dẫn từ tài liệu tải lên vẫn mở PDF có tô vàng (Hình 6.5).*
+
 ## 6.6. Từ chối khi không đủ căn cứ
 
 ![Từ chối câu hỏi ngoài phạm vi](assets/ui/10_tu_choi.png)
 
-*Hình 6.7. Câu hỏi ngoài phạm vi tài liệu nội bộ bị từ chối, không có trích dẫn. Vết xử lý cho thấy tác tử đã thử vector rồi thử lại bằng truy xuất lai trước khi từ chối (luật R7 → R8 → R9).*
+*Hình 6.9. Câu hỏi ngoài phạm vi tài liệu nội bộ bị từ chối, không có trích dẫn. Vết xử lý cho thấy tác tử đã thử vector rồi thử lại bằng truy xuất lai trước khi từ chối (luật R7 → R8 → R9).*
 
 ## 6.7. Tìm kiếm và quản trị
 
 ![Tìm kiếm ngữ nghĩa](assets/ui/04_tim_kiem.png)
 
-*Hình 6.8. Tìm kiếm ngữ nghĩa trên kho tài liệu.*
+*Hình 6.10. Tìm kiếm ngữ nghĩa trên kho tài liệu.*
 
 ![Quản lý người dùng](assets/ui/05_nguoi_dung.png)
 
-*Hình 6.9. Quản lý người dùng và vai trò (chỉ quản trị viên).*
+*Hình 6.11. Quản lý người dùng và vai trò (chỉ quản trị viên).*
 
 ## 6.8. KẾT LUẬN
 
-Các màn hình trên cho thấy hệ thống chạy được đầu–cuối trên dữ liệu thật: tài liệu tải lên được lập chỉ mục; câu hỏi được trả lời kèm trích dẫn mở được tới đúng vùng trên PDF gốc; câu hỏi về dữ kiện có nhiều phiên bản được trả lời từ giá trị đã giải quyết mâu thuẫn trong KB; câu hỏi ngoài phạm vi bị từ chối có kiểm soát. Mỗi câu trả lời hiển thị cách tác tử đã xử lý, giúp người dùng biết câu trả lời đến từ đâu và vì sao hệ thống chọn cách đó.
+Các màn hình trên cho thấy hệ thống chạy được đầu–cuối trên dữ liệu thật: tài liệu tải lên được lập chỉ mục; câu hỏi được trả lời kèm trích dẫn mở được tới đúng vùng trên PDF gốc; câu hỏi về dữ kiện có nhiều phiên bản được trả lời từ giá trị đã giải quyết mâu thuẫn trong KB; câu hỏi mà chỉ trang web công khai của KB2 có đáp án vẫn được trả lời, kèm liên kết tới trang gốc; câu hỏi ngoài phạm vi bị từ chối có kiểm soát. Mỗi câu trả lời hiển thị cách tác tử đã xử lý, giúp người dùng biết câu trả lời đến từ đâu và vì sao hệ thống chọn cách đó.

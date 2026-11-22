@@ -53,6 +53,9 @@ async function ask(page, question, shot, { openTrace = true } = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25 })
   page.setDefaultTimeout(60000)
 
+  // CAPTURE_ONLY=kb2 runs only the employee / KB2 shots at the end.
+  const only = process.env.CAPTURE_ONLY || ''
+  if (!only) {
   await login(page, 'admin@congty.vn')
   for (const [url, shot] of [
     ['/documents', '02_kho_tai_lieu.png'],
@@ -92,5 +95,25 @@ async function ask(page, question, shot, { openTrace = true } = {}) {
   }
   await ask(page, 'Vốn điều lệ hiện nay của công ty là bao nhiêu?', '09_tac_tu_von_dieu_le.png')
   await ask(page, 'Giá vàng hôm nay là bao nhiêu?', '10_tu_choi.png')
+  }
+
+  // An employee reaches KB2 (a public web page, not an uploaded file) and opens
+  // the citation through its source link.
+  const emp = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25 })).newPage()
+  emp.setDefaultTimeout(60000)
+  await login(emp, 'nva@congty.vn')
+  await ask(emp, 'Ngày 10/6/2015 công ty đổi tên thành gì?', '11_tra_loi_kb2.png')
+  const webSource = emp.locator('.chat-source-button').last()
+  if (await webSource.count()) {
+    await webSource.click()
+    await emp.waitForTimeout(1500)
+    const card = emp.locator('.citation-card').first()
+    if (await card.count()) {
+      await card.click()
+      await emp.waitForTimeout(2500)
+    }
+    await emp.screenshot({ path: path.join(OUT, '12_trich_dan_web.png') })
+    console.log('captured 12_trich_dan_web.png')
+  }
   await browser.close()
 })()

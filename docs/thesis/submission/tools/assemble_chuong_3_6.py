@@ -23,14 +23,14 @@ Chương 3 cho hệ thống khả năng biểu diễn văn bản bằng vector. 
 | Mã | Vấn đề | Câu hỏi cần trả lời |
 | :--- | :--- | :--- |
 | T1 | Biến tài liệu thô thành tri thức | PDF quét, OCR lỗi, cấu trúc Chương/Điều/Khoản: làm sao thành các đoạn có ngữ cảnh và trích dẫn được? |
-| T2 | Biểu diễn KB | Lưu tri thức dưới dạng nào để vừa tìm theo nghĩa (vector) vừa duyệt theo quan hệ (đồ thị)? Mã truy vấn tổ chức ra sao? |
+| T2 | Biểu diễn KB | Lưu tri thức dưới dạng nào để vừa tìm theo nghĩa (vector) vừa duyệt theo quan hệ (đồ thị)? Tri thức miền và luật viết ở đâu, KB lưu ở đâu? |
 | T3 | Tích hợp nhiều nguồn (KB1 + KB2) | Trùng lặp, nhiều phiên bản, song ngữ Anh–Việt, nhiễu OCR, tên gọi khác nhau, dữ kiện mâu thuẫn được xử lý thế nào? |
 | T4 | Không chắc chắn và mờ | Phép trích xuất nào đáng tin hơn? Hai tên gần giống nhau có phải một thực thể? |
 | T5 | Nối KB với RAG | Câu hỏi đi qua KB như thế nào, đoạn mã nào thực hiện bước nào? |
 | T6 | Cập nhật KB | Khi tài liệu được thêm, sửa, xóa, hoặc khi bộ trích xuất thay đổi thì làm gì? |
 | T7 | Đánh giá KB | Mô hình có MRR và Recall@k; KB được đánh giá bằng gì? |
 
-Chương này giải quyết lần lượt: T1 ở các mục 4.2–4.11 (pipeline thu nhận, cấu trúc, phân đoạn, metadata, vector, truy xuất, cổng trả lời); T2 ở mục 4.13–4.14 (đồ thị Neo4j, mã Cypher tổ chức thành tệp `.cypher`); T3 và T4 ở mục 4.15; T5 ở mục 4.16; T6 ở mục 4.17; T7 ở mục 4.18. Ngoài phạm vi: trích xuất quan hệ bằng mô hình ngôn ngữ lớn và suy luận logic trên đồ thị (ontology, luật suy diễn). Đồ án dùng trích xuất theo luật có độ tin cậy đo được.
+Chương này giải quyết lần lượt: T1 ở các mục 4.2–4.11 (pipeline thu nhận, cấu trúc, phân đoạn, metadata, vector, truy xuất, cổng trả lời); T2 ở mục 4.13–4.14 (đồ thị Neo4j ba tầng: dữ liệu, bản thể, luật; bản thể, luật và suy diễn viết bằng Cypher; nơi lưu KB); T3 và T4 ở mục 4.15; T5 ở mục 4.16; T6 ở mục 4.17; T7 ở mục 4.18. Ngoài phạm vi: trích xuất quan hệ bằng mô hình ngôn ngữ lớn và bộ suy diễn logic mô tả (OWL) đầy đủ. Đồ án dùng trích xuất theo luật có độ tin cậy đo được, còn suy diễn là các truy vấn Cypher đọc luật lưu trong KB.
 
 ---
 

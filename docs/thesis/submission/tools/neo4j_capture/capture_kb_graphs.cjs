@@ -10,7 +10,8 @@ const ONLY = process.argv.slice(3)
 const PASSWORD = process.env.NEO4J_PASSWORD
 
 // caption property per label (Neo4j Browser "Customize Style")
-const CAPTIONS = { KnowledgeBase: 'kb_id', Document: 'title', Chunk: 'chunk_index', Entity: 'name', Claim: 'value' }
+const CAPTIONS = { KnowledgeBase: 'kb_id', Document: 'title', Chunk: 'chunk_index', Entity: 'name', Claim: 'value',
+                   Concept: 'name', Alias: 'text', EntityType: 'name' }
 
 const SHOTS = [
   { name: 'neo4j_g1_kb_toan_canh',
@@ -43,9 +44,26 @@ const SHOTS = [
   { name: 'neo4j_g9_tai_lieu_hdqt',
     q: "MATCH p=(d:Document {doc_id:'1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7'})-[:HAS_CHUNK]->(c:Chunk)-[:MENTIONS]->(e:Entity) " +
        "WHERE c.chunk_index < 24 AND NOT e.type IN ['moc_thoi_gian'] RETURN p" },
+  // Ontology (00_ontology.cypher): aliases -> concept -> entity type, and the
+  // document entities that realise each concept.
+  { name: 'neo4j_g10_ban_the',
+    q: "MATCH p=(:Alias)-[:ALIAS_OF]->(c:Concept {type:'chuc_danh'})-[:INSTANCE_OF]->(:EntityType) RETURN p " +
+       "UNION MATCH p=(:Entity)-[:REALIZES]->(:Concept {type:'chuc_danh'}) RETURN p" },
 ]
 
+
+// Newer Browser builds open an announcement modal that swallows clicks.
+async function closeModals(page) {
+  for (let i = 0; i < 3; i++) {
+    if (!(await page.locator('.ndl-modal-root').count())) return
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500)
+    const close = page.locator('.ndl-modal-root button[aria-label*="lose"], .ndl-modal-root button:has-text("Close")').first()
+    if (await close.count()) { await close.click({ force: true }).catch(() => {}); await page.waitForTimeout(500) }
+  }
+}
+
 async function run(page, query, wait = 7000) {
+  await closeModals(page)
   const editor = page.locator('.cm-content').first()
   await editor.click()
   await page.keyboard.press('Control+A')
@@ -57,6 +75,7 @@ async function run(page, query, wait = 7000) {
 
 async function styleLabels(page) {
   for (const [label, caption] of Object.entries(CAPTIONS)) {
+    await closeModals(page)
     const chip = page.getByText(new RegExp(`^${label} \\(\\d+\\)$`)).first()
     if (!(await chip.count())) continue
     await chip.click()
@@ -105,6 +124,7 @@ async function styleLabels(page) {
     })
     await page.waitForTimeout(2500)
     const fit = page.getByLabel('Zoom to fit').first(); if (await fit.count()) { await fit.click(); await page.waitForTimeout(3000) }
+    await closeModals(page)
     const dl = page.getByLabel('Download as PNG').first()
     await page.mouse.move(5, 5); await page.keyboard.press('Escape'); await page.waitForTimeout(400)
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }).catch(() => null), dl.click({ force: true })])

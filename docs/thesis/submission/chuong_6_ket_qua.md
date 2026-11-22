@@ -2,7 +2,7 @@
 
 ## 6.1. Môi trường triển khai
 
-Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs`, nên có thể chụp lại khi hệ thống thay đổi.
+Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j (7 tài liệu tải lên, 35 PDF của KB1, 10 trang web của KB2). Hỏi đáp dùng toàn bộ KB. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs`, nên có thể chụp lại khi hệ thống thay đổi.
 
 ## 6.2. Đăng nhập và phân quyền
 
@@ -36,22 +36,32 @@ Hệ thống được triển khai bằng Docker Compose trên một máy cá nh
 
 *Hình 6.6. Câu hỏi "Vốn điều lệ hiện nay của công ty là bao nhiêu?". Tác tử nhận ra đây là câu hỏi về thuộc tính một giá trị (luật R3), đọc giá trị đã được giải quyết mâu thuẫn trong KB và trích dẫn cả các giá trị cũ đã bị thay thế.*
 
+Câu hỏi dưới đây do một tài khoản nhân viên đặt. Đáp án không có trong tài liệu tải lên nào mà chỉ có trên một trang web công khai của KB2. Vector search trên tài liệu tải lên không tìm được bằng chứng, nên tác tử thử lại bằng truy xuất lai (luật R7 → R8). Đường đồ thị tìm thấy đoạn của trang web qua mốc thời gian "10/6/2015" (mục 4.16.3).
+
+![Trả lời từ trang web KB2](assets/ui/11_tra_loi_kb2.png)
+
+*Hình 6.7. Câu hỏi "Ngày 10/6/2015 công ty đổi tên thành gì?" của một nhân viên được trả lời từ trang web "Giới thiệu chung" của KB2.*
+
+![Trích dẫn trang web](assets/ui/12_trich_dan_web.png)
+
+*Hình 6.8. Trích dẫn từ KB2 ghi rõ nguồn "KB2 · Web" và mở trang web gốc bằng liên kết; trích dẫn từ tài liệu tải lên vẫn mở PDF có tô vàng (Hình 6.5).*
+
 ## 6.6. Từ chối khi không đủ căn cứ
 
 ![Từ chối câu hỏi ngoài phạm vi](assets/ui/10_tu_choi.png)
 
-*Hình 6.7. Câu hỏi ngoài phạm vi tài liệu nội bộ bị từ chối, không có trích dẫn. Vết xử lý cho thấy tác tử đã thử vector rồi thử lại bằng truy xuất lai trước khi từ chối (luật R7 → R8 → R9).*
+*Hình 6.9. Câu hỏi ngoài phạm vi tài liệu nội bộ bị từ chối, không có trích dẫn. Vết xử lý cho thấy tác tử đã thử vector rồi thử lại bằng truy xuất lai trước khi từ chối (luật R7 → R8 → R9).*
 
 ## 6.7. Tìm kiếm và quản trị
 
 ![Tìm kiếm ngữ nghĩa](assets/ui/04_tim_kiem.png)
 
-*Hình 6.8. Tìm kiếm ngữ nghĩa trên kho tài liệu.*
+*Hình 6.10. Tìm kiếm ngữ nghĩa trên kho tài liệu.*
 
 ![Quản lý người dùng](assets/ui/05_nguoi_dung.png)
 
-*Hình 6.9. Quản lý người dùng và vai trò (chỉ quản trị viên).*
+*Hình 6.11. Quản lý người dùng và vai trò (chỉ quản trị viên).*
 
 ## 6.8. KẾT LUẬN
 
-Các màn hình trên cho thấy hệ thống chạy được đầu–cuối trên dữ liệu thật: tài liệu tải lên được lập chỉ mục; câu hỏi được trả lời kèm trích dẫn mở được tới đúng vùng trên PDF gốc; câu hỏi về dữ kiện có nhiều phiên bản được trả lời từ giá trị đã giải quyết mâu thuẫn trong KB; câu hỏi ngoài phạm vi bị từ chối có kiểm soát. Mỗi câu trả lời hiển thị cách tác tử đã xử lý, giúp người dùng biết câu trả lời đến từ đâu và vì sao hệ thống chọn cách đó.
+Các màn hình trên cho thấy hệ thống chạy được đầu–cuối trên dữ liệu thật: tài liệu tải lên được lập chỉ mục; câu hỏi được trả lời kèm trích dẫn mở được tới đúng vùng trên PDF gốc; câu hỏi về dữ kiện có nhiều phiên bản được trả lời từ giá trị đã giải quyết mâu thuẫn trong KB; câu hỏi mà chỉ trang web công khai của KB2 có đáp án vẫn được trả lời, kèm liên kết tới trang gốc; câu hỏi ngoài phạm vi bị từ chối có kiểm soát. Mỗi câu trả lời hiển thị cách tác tử đã xử lý, giúp người dùng biết câu trả lời đến từ đâu và vì sao hệ thống chọn cách đó.

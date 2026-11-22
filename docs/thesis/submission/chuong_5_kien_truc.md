@@ -15,7 +15,7 @@ Chương 3 chọn mô hình biểu diễn, Chương 4 xây dựng cơ sở tri t
 
 Chương này giải quyết K1–K6 như sau:
 
-- **K1, K2:** kiến trúc nhiều dịch vụ trong Docker Compose, mỗi kết nối được trình bày bằng đoạn mã thật (mục 5.2–5.4).
+- **K1, K2:** kiến trúc nhiều dịch vụ trong Docker Compose, mỗi kết nối được trình bày bằng đoạn mã thật; cách triển khai nhiều bản sao sau bộ cân bằng tải (mục 5.2–5.4).
 - **K3:** tác tử hỏi đáp dựa trên luật (rule-based agent) gồm bốn bước nhận thức, chọn luật, hành động, quan sát, có ghi vết từng quyết định (mục 5.5).
 - **K4:** học lại chính sách chọn chiến lược bằng contextual bandit, một dạng học tăng cường, rồi so sánh với tác tử luật (mục 5.6).
 - **K5:** cấu hình mô hình qua biến môi trường, ba backend LLM có thứ tự dự phòng (mục 5.7).
@@ -148,7 +148,7 @@ Tác tử dùng ba công cụ: `RetrieveTool` gọi `RAGService.ask` (Qdrant + N
 | ---: | :--- | :--- | :--- |
 | 1 | Frontend | Gửi câu hỏi + lịch sử | `frontend/src/api/chat.ts` |
 | 2 | Backend | Xác thực JWT, giới hạn tần suất, gắn quyền, ghi nhật ký | `AiGatewayService.forward` |
-| 3 | AI – tác tử | Nhận thức câu hỏi, chọn luật | `app/agent/perception.py`, `rules.py` |
+| 3 | AI – tác tử | Nhận thức câu hỏi, chọn luật bằng truy vấn `SELECT_AGENT_RULE` trên các node `AgentRule` | `app/agent/perception.py`, `rules.py`, `09_inference.cypher` |
 | 4 | AI – công cụ KB | (nếu hỏi thuộc tính) đọc `Claim` đã chấp nhận | `app/agent/tools.py`, `05_retrieval.cypher: ATTRIBUTE_VALUES` |
 | 5 | AI – RAG | Nhúng câu hỏi, tìm Qdrant, tìm Neo4j, trộn RRF | `RAGService.retrieve_hits` |
 | 6 | AI – RAG | Cross-encoder chấm lại, cổng bằng chứng | `reranker_service.py`, `answer_policy.select_evidence` |
@@ -160,13 +160,46 @@ Tác tử dùng ba công cụ: `RetrieveTool` gọi `RAGService.ask` (Qdrant + N
 
 ## 5.4. Bảo mật, phân quyền và vận hành
 
+### 5.4.1. Bảo mật và phân quyền
+
 - **Xác thực:** JWT ký HMAC, lọc bởi `JwtAuthenticationFilter`; token hết hạn hoặc sai chữ ký bị từ chối (HTTP 401).
 - **Phân quyền tài liệu:** mỗi tài liệu có `allowed_roles`. Quyền được lọc ngay trong truy vấn: payload filter của Qdrant và điều kiện `allowed_roles` trong Cypher (`05_retrieval.cypher`), nên đoạn không được phép không bao giờ đến tay LLM.
-- **Chỉ trích dẫn tài liệu mở được:** đồ thị Neo4j chứa cả kho nghiên cứu KB1, KB2 (PDF và trang web không có trong backend) lẫn tài liệu tải lên. API hỏi đáp của người dùng chỉ lấy đoạn từ tài liệu tải lên (`CHAT_GRAPH_SOURCE_TYPE=upload`, áp dụng cho cả truy xuất đồ thị và công cụ `kb_attribute`), để mọi trích dẫn đều mở được PDF gốc trong backend. Các script đánh giá dùng toàn bộ đồ thị.
+- **Quyền của KB1, KB2:** tài liệu tải lên mang quyền do backend đặt; PDF của KB1 và trang web của KB2 lấy quyền mặc định từ node `SourceType` của bản thể (tài liệu công khai, mọi vai trò đều đọc được). Vì vậy API hỏi đáp của người dùng dùng toàn bộ KB. Mỗi trích dẫn mang `source_type` và `source_uri` để giao diện mở đúng cách: PDF tô vàng cho tài liệu tải lên, liên kết gốc cho trang web, đường dẫn tệp cho PDF của KB1.
 - **Bảo vệ dịch vụ nội bộ:** dịch vụ AI chỉ lắng nghe trên `127.0.0.1` và kiểm tra `X-Internal-Token`.
 - **Giới hạn tần suất:** `AiRateLimiter` theo email, trả HTTP 429 khi vượt ngưỡng.
 - **Kiểm toán:** bảng `ai_audit_logs` ghi mọi lời gọi AI. Trang quản trị đọc qua `GET /api/ai/audit`.
 - **Quan sát:** `GET /api/v1/metrics/latency` trả p50/p95 từng bước (nhúng, tìm vector, đồ thị, chấm lại, sinh, kiểm định). Mỗi câu trả lời kèm `timings_ms` và `agent_trace`.
+
+### 5.4.2. Triển khai, mở rộng và cân bằng tải
+
+Bản triển khai hiện tại chạy mỗi dịch vụ **một bản sao** trên một máy, khởi động bằng Docker Compose. Nginx trong container `frontend` vừa phục vụ giao diện tĩnh, vừa là reverse proxy chuyển `/api/` tới `backend:8080`. Hiện chưa có bộ cân bằng tải vì chỉ có một upstream. Bảng 5.3 xét từng dịch vụ: có mở rộng ngang được không, và cần điều kiện gì.
+
+| Dịch vụ | Trạng thái giữ trong tiến trình | Mở rộng ngang | Điều kiện cần có |
+| :--- | :--- | :--- | :--- |
+| `frontend` (Nginx) | Không | Được: tệp tĩnh | Không |
+| `backend` | Không giữ phiên (`SessionCreationPolicy.STATELESS`, JWT); bộ đếm tần suất nằm trên Redis dùng chung | Được, sau một upstream nhiều máy chủ | (1) Tác vụ nạp đang chạy bằng `@Async` trong tiến trình sẽ mất nếu bản sao tắt, nên cần hàng đợi bền (Redis Streams hoặc RabbitMQ) và worker riêng; bảng `ingestion_tasks` đã có sẵn trạng thái để tiếp tục. (2) Tệp PDF đang ở volume cục bộ `backend_uploads`, nên cần volume dùng chung hoặc kho đối tượng (MinIO, S3) |
+| `ai-service` | Mô hình nhúng và cross-encoder nạp trong bộ nhớ; bộ đệm bản thể có thời hạn 300 s | Được; mỗi bản sao tự nạp mô hình | Chọn `least_conn` vì thời gian xử lý mỗi câu hỏi chênh lệch lớn (từ dưới 1 s tới hơn 10 s). Bản thể và luật đọc từ Neo4j nên mọi bản sao thấy cùng tri thức |
+| `postgres`, `redis` | Có (dữ liệu) | Không cần ở quy mô hiện tại | Bản sao chỉ đọc (read replica) khi tải đọc tăng |
+| `qdrant` | Có (vector) | Qdrant hỗ trợ chế độ cụm phân mảnh | Khi số vector vượt bộ nhớ một máy |
+| `neo4j` | Có (KB) | Bản Community không có cụm | Neo4j Enterprise (cụm nhân bản đọc), hoặc giữ một máy vì KB chỉ có 2.205 nút |
+
+*Bảng 5.3. Khả năng mở rộng ngang của từng dịch vụ.*
+
+Với backend và ai-service, cấu hình mở rộng chỉ cần đổi hai chỗ. Compose chạy nhiều bản sao (`deploy.replicas`), và Nginx trỏ tới một nhóm upstream thay vì một máy chủ:
+
+```nginx
+upstream backend_pool {                 # Docker DNS trả về mọi bản sao của dịch vụ
+    server backend:8080;
+    keepalive 32;
+}
+upstream ai_pool {
+    least_conn;                         # câu hỏi dài, ngắn chênh lệch lớn
+    server ai-service:8001;
+}
+location /api/ { proxy_pass http://backend_pool; }
+```
+
+Backend gọi ai-service qua `app.ai-service-url`, nên khi có nhiều bản sao ai-service, địa chỉ này trỏ tới `ai_pool` thay vì một container. Trong đồ án, cấu hình này chưa được chạy với nhiều bản sao. Hai điều kiện ở dòng `backend` (hàng đợi bền cho tác vụ nạp và kho tệp dùng chung) là việc phải làm trước, nên được đưa vào hướng phát triển (mục 5.9).
 
 ## 5.5. Tác tử hỏi đáp dựa trên luật
 
@@ -185,7 +218,7 @@ Một tác tử (agent) là thành phần **nhận thức** môi trường, **ch
 | Thành phần | Tệp | Vai trò |
 | :--- | :--- | :--- |
 | Nhận thức | `ai-service/app/agent/perception.py` | Chuyển câu hỏi thành sự kiện: dạng câu hỏi (đếm, thời gian, có/không, liệt kê, điều khoản), số điều, thuộc tính một giá trị, các thực thể KB |
-| Chính sách | `ai-service/app/agent/rules.py` | Bảng 9 luật IF–THEN có thứ tự ưu tiên |
+| Chính sách | `08_rules.cypher` (node `AgentRule`), `09_inference.cypher` (`SELECT_AGENT_RULE`), `ai-service/app/agent/rules.py` | Bảng 9 luật IF–THEN có thứ tự ưu tiên, lưu trong KB; Python chỉ gửi quan sát và nhận luật được chọn |
 | Công cụ | `ai-service/app/agent/tools.py` | `kb_attribute`, `retrieve:flat_rag`, `retrieve:hybrid_rag`, `refuse` |
 | Vòng lặp | `ai-service/app/agent/agent.py` | Nhận thức → chọn luật → hành động → quan sát, tối đa 4 bước, ghi `agent_trace` |
 
@@ -193,7 +226,7 @@ Một tác tử (agent) là thành phần **nhận thức** môi trường, **ch
 
 *Hình 5.1. Kiến trúc tác tử: nhận thức, chính sách, vòng lặp và bốn công cụ.*
 
-Nhận thức không dùng mô hình học máy mà dùng lại chính bộ trích thực thể của KB, nên tác tử "nhìn" câu hỏi bằng cùng từ vựng với đồ thị:
+Nhận thức không dùng mô hình học máy mà dùng lại chính bộ trích thực thể và bản thể của KB (mục 4.14.2), nên tác tử "nhìn" câu hỏi bằng cùng từ vựng với đồ thị:
 
 ```python
 # ai-service/app/agent/perception.py (hàm perceive, rút gọn)
@@ -202,15 +235,38 @@ for shape, pattern in _SHAPES:                       # đếm / thời gian / c�
         observation.shape = shape
         break
 article = re.search(r"\bdieu\s+(\d{1,3})\b", folded)  # "Điều 15" -> article = "15"
-for attribute, spec in SINGLE_VALUED.items():          # "vốn điều lệ ... bao nhiêu"
-    if fold_text(spec["phrase"]) in folded and any(cue in folded for cue in _VALUE_CUES):
-        observation.attribute = attribute
-observation.entities = [e["name"] for e in extract_entities(question) if e["type"] not in LOCAL_ENTITY_TYPES]
+for attribute in ontology.get().attributes:            # node Attribute của bản thể
+    if fold_text(attribute["phrase"]) in folded and any(cue in folded for cue in _VALUE_CUES):
+        observation.attribute = attribute["name"]          # "vốn điều lệ ... bao nhiêu"
+observation.entities = [e["name"] for e in extract_entities(question)
+                        if e["type"] not in local_entity_types()]
 ```
 
 ### 5.5.3. Bảng luật
 
-Luật được viết dưới dạng dữ liệu (`Rule(name, description, condition, action)`), duyệt theo thứ tự; luật đầu tiên có điều kiện đúng được kích hoạt. Bảng dưới được sinh tự động từ mã nguồn qua `GET /api/v1/chat/agent/rules`.
+Luật là **node `AgentRule` trong KB**, viết trong `08_rules.cypher`. Mỗi điều kiện là một thuộc tính của node; thuộc tính vắng mặt nghĩa là không xét điều kiện đó. Ở mỗi bước, tác tử gửi quan sát và trạng thái của nó làm tham số cho truy vấn `SELECT_AGENT_RULE`. Truy vấn trả về luật có `priority` nhỏ nhất mà mọi điều kiện đều đúng:
+
+```cypher
+// ai-service/app/knowledge_graph/cypher/09_inference.cypher (SELECT_AGENT_RULE, dòng 249-266, rút gọn)
+MATCH (r:AgentRule)
+WHERE (r.max_content_words IS NULL OR $obs.content_words <= r.max_content_words)
+  AND (r.needs_attribute IS NULL OR r.needs_attribute = ($obs.attribute IS NOT NULL))
+  AND (r.needs_article IS NULL OR r.needs_article = ($obs.article IS NOT NULL))
+  AND (r.needs_graph IS NULL OR r.needs_graph = $state.graph_available)
+  AND (r.flag IS NULL OR r.flag IN $flags)
+  AND (r.last_answered IS NULL OR r.last_answered = $state.last_answered)
+  AND (r.not_tried IS NULL OR NOT r.not_tried IN $state.tried)
+  ...
+RETURN r.id AS id, r.priority AS priority, r.action AS action, r.description AS description
+ORDER BY r.priority
+LIMIT 1;
+```
+
+![Luật của tác tử trong Neo4j Browser](assets/neo4j/neo4j_luat_tac_tu.png)
+
+*Hình 5.2. Chín node `AgentRule` trong Neo4j Browser: ưu tiên, điều kiện IF và hành động THEN.*
+
+Khi Neo4j không chạy, cùng bảng luật được đọc thẳng từ tệp `08_rules.cypher` và đánh giá bằng hàm `holds()`, bản sao từng điều kiện của truy vấn trên. Kiểm thử `tests/test_kb_inference.py` so hai đường trên 400 tổ hợp quan sát và trạng thái lấy mẫu ngẫu nhiên, và cả 400 đều cho cùng luật. Bảng dưới được sinh từ KB qua `GET /api/v1/chat/agent/rules`.
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
@@ -224,25 +280,25 @@ Luật được viết dưới dạng dữ liệu (`Rule(name, description, cond
 | 8 | R8_thu_lai_mo_rong | Lần trước bị cổng từ chối, chưa thử truy xuất lai | `retrieve:hybrid_rag` |
 | 9 | R9_tu_choi | Mọi trường hợp còn lại | từ chối |
 
-*Bảng 5.3. Chính sách của tác tử hỏi đáp.*
+*Bảng 5.4. Chính sách của tác tử hỏi đáp.*
 
-Hai tính chất được kiểm thử tự động (`ai-service/tests/test_agent.py`, 9 ca): bảng luật luôn kết thúc bằng luật bắt-tất-cả nên tác tử luôn dừng; và khi Neo4j không khả dụng, tác tử không bao giờ chọn công cụ cần đồ thị.
+Hai tính chất được kiểm thử tự động (`ai-service/tests/test_agent.py`, mỗi ca chạy với cả luật trong Neo4j lẫn luật đọc từ tệp): bảng luật luôn kết thúc bằng luật bắt-tất-cả nên tác tử luôn dừng; và khi Neo4j không khả dụng, tác tử không bao giờ chọn công cụ cần đồ thị.
 
 ### 5.5.4. Vòng lặp và ghi vết
 
 ![Vòng lặp của tác tử](assets/vp/H5_2_vong_lap_tac_tu.png)
 
-*Hình 5.2. Vòng lặp nhận thức – chọn luật – hành động – quan sát của tác tử.*
+*Hình 5.3. Vòng lặp nhận thức – chọn luật – hành động – quan sát của tác tử.*
 
 ```python
 # ai-service/app/agent/agent.py (vòng lặp chính, rút gọn)
 while state.steps < MAX_STEPS:
     state.steps += 1
-    rule = match(observation, state)                 # luật đầu tiên thỏa mãn
+    rule = match(observation, state, store=rule_store)   # SELECT_AGENT_RULE trên KB
     if rule.action in ("respond", "refuse"):
         break
     if rule.action == "kb_attribute":
-        response = self.kb_attribute(observation.attribute, query)
+        response = self.kb_attribute(observation.attribute, query, kwargs.get("allowed_roles"))
         state.attribute_found = response is not None
     elif rule.action.startswith("retrieve:"):
         response = self.retrieve(query, rule.action.split(":", 1)[1], **kwargs)
@@ -258,9 +314,9 @@ Nhận thức (bước 0): dạng câu hỏi: hỏi số lượng; thuộc tính
 | 1 | `R3_thuoc_tinh_mot_gia_tri` | tra dữ kiện trong KB | tìm thấy giá trị được chấp nhận | 2,2 s |
 | 2 | `R4_thuoc_tinh_da_co` | trả lời |  |  |
 
-*Bảng 5.4. Vết xử lý của câu hỏi vốn điều lệ (chạy lại ngày 16/11/2026).*
+*Bảng 5.5. Vết xử lý của câu hỏi vốn điều lệ (chạy lại ngày 16/11/2026).*
 
-Tác tử không truy xuất văn bản: luật R3 thấy câu hỏi về một thuộc tính một giá trị nên gọi `kb_attribute`, đọc nút `Claim` đã được phân định ở mục 4.15.7 và trả lời "13.074.049.490.000 đồng, theo Điều lệ năm 2026", kèm các giá trị cũ hơn đã bị thay thế. Ví dụ này chạy ở chế độ toàn đồ thị, chế độ dùng cho đánh giá (`CHAT_GRAPH_SOURCE_TYPE` để trống), vì Điều lệ 2025 và 2026 nằm trong KB1. Trong API hỏi đáp của người dùng, tác tử chỉ trích dẫn tài liệu tải lên (`CHAT_GRAPH_SOURCE_TYPE=upload`, mục 5.4) để mọi trích dẫn đều mở được PDF gốc.
+Tác tử không truy xuất văn bản: luật R3 thấy câu hỏi về một thuộc tính một giá trị nên gọi `kb_attribute`, đọc nút `Claim` đã được phân định ở mục 4.15.7 (lọc theo vai trò người hỏi) và trả lời "13.074.049.490.000 đồng, theo Điều lệ năm 2026", kèm các giá trị cũ hơn đã bị thay thế. Điều lệ 2025 và 2026 nằm trong KB1; mỗi giá trị được trích dẫn bằng tên và trang của tệp PDF nguồn (mục 5.4.1).
 
 Và của một câu hỏi không có thực thể, vector bị từ chối nên tác tử thử lại bằng truy xuất lai:
 
@@ -272,7 +328,7 @@ Nhận thức (bước 0): dạng câu hỏi: liệt kê; thực thể KB: khôn
 | 2 | `R8_thu_lai_mo_rong` | truy xuất lai | có bằng chứng, có trích dẫn (1 trích dẫn) | 11,5 s |
 | 3 | `R2_tra_loi_xong` | trả lời |  |  |
 
-*Bảng 5.5. Vết xử lý của một câu hỏi phải thử lại.*
+*Bảng 5.6. Vết xử lý của một câu hỏi phải thử lại.*
 
 Câu hỏi không chứa thực thể nên luật R7 chọn vector. Cổng bằng chứng từ chối kết quả, luật R8 thử lại bằng truy xuất lai và tìm được Điều 22 về an toàn, bảo mật thông tin. Với câu ngoài phạm vi "Công ty có bao nhiêu nhân viên?", chuỗi luật là `R7_mac_dinh_vector` → `R8_thu_lai_mo_rong` → `R9_tu_choi`: cả hai lần truy xuất đều bị cổng từ chối, tác tử từ chối thay vì đoán.
 
@@ -286,7 +342,7 @@ Trên 27 câu (26 câu của bộ đánh giá và câu vốn điều lệ), tác
 | `R7_mac_dinh_vector → R8_thu_lai_mo_rong → R2_tra_loi_xong` | 1 |
 | `R5_dan_chieu_dieu_khoan → R2_tra_loi_xong` | 1 |
 
-*Bảng 5.6. Tần suất các chuỗi luật của tác tử.*
+*Bảng 5.7. Tần suất các chuỗi luật của tác tử.*
 
 ## 5.6. Học chính sách bằng học tăng cường
 
@@ -319,7 +375,7 @@ Phần thưởng của mỗi nhánh lấy từ lần chạy đánh giá thật (
 | Bandit UCB1, leave-one-out | 0,432 |
 | Cận trên: biết trước nhánh tốt nhất | 0,749 |
 
-*Bảng 5.7. Phần thưởng trung bình của các chính sách chọn chiến lược (26 câu, 200 lượt học).*
+*Bảng 5.8. Phần thưởng trung bình của các chính sách chọn chiến lược (26 câu, 200 lượt học).*
 
 Chính sách mà bandit học được trên toàn bộ dữ liệu, theo từng ngữ cảnh:
 
@@ -337,9 +393,9 @@ Chính sách mà bandit học được trên toàn bộ dữ liệu, theo từng
 | có/không, không thực thể, không số điều | 2 | `flat_rag` | 0,53 / -0,04 / 0,12 |
 | có/không, có thực thể, không số điều | 3 | `flat_rag` | 0,64 / 0,15 / 0,30 |
 
-*Bảng 5.8. Chính sách bandit học được theo ngữ cảnh.*
+*Bảng 5.9. Chính sách bandit học được theo ngữ cảnh.*
 
-Tác tử luật đạt phần thưởng cao nhất trong các chính sách thực tế (0,618), nhỉnh hơn "luôn dùng truy xuất lai" (0,599) và "luôn dùng vector" (0,595). Bandit học bằng leave-one-out chỉ đạt 0,432, thấp hơn cả chính sách cố định đơn giản nhất. Nguyên nhân là dữ liệu quá ít: 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu, nên khi bỏ một câu ra để chấm thì ngữ cảnh đó gần như không còn dữ liệu học (Bảng 5.8).
+Tác tử luật đạt phần thưởng cao nhất trong các chính sách thực tế (0,618), nhỉnh hơn "luôn dùng truy xuất lai" (0,599) và "luôn dùng vector" (0,595). Bandit học bằng leave-one-out chỉ đạt 0,432, thấp hơn cả chính sách cố định đơn giản nhất. Nguyên nhân là dữ liệu quá ít: 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu, nên khi bỏ một câu ra để chấm thì ngữ cảnh đó gần như không còn dữ liệu học (Bảng 5.9).
 
 Khoảng cách tới cận trên (0,749) cho thấy việc chọn chiến lược theo câu hỏi vẫn còn dư địa. Học tăng cường cũng đã góp phần sửa luật: bandit cho thấy với câu hỏi có thực thể, truy xuất lai không vượt trội rõ so với vector. Kiểm chứng trên tác tử: bật luật R6 (đưa mọi câu có thực thể sang truy xuất lai) cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%. Vì vậy R6 được giữ trong bảng luật nhưng tắt mặc định (`AGENT_ENTITY_HYBRID=false`). Kết luận thực tế: với quy mô dữ liệu hiện tại, luật do con người viết dựa trên quan sát vẫn tốt hơn chính sách học; học tăng cường trở nên có ích khi thu được phản hồi thật của người dùng (mục 5.9).
 
@@ -350,10 +406,10 @@ Theo vấn đề K5 và hạn chế V4 của Chương 3 (không tự huấn luy�
 | Tầng | Mô hình đang dùng | Mô hình thay thế đã đo | Biến cấu hình |
 | :--- | :--- | :--- | :--- |
 | Nhúng (A) | `intfloat/multilingual-e5-small` | E5-Base, BKAI bi-encoder, MiniLM-L12 (Bảng 3.1–3.3) | `EMBEDDING_MODEL`, `EMBEDDING_QUERY_PREFIX` |
-| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.10) | `RERANKER_MODEL`, `RERANK_GATE` |
+| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.11) | `RERANKER_MODEL`, `RERANK_GATE` |
 | Sinh câu trả lời | Gemini (`gemini-3.5-flash`) | OpenAI; `qwen2.5:3b` cục bộ qua Ollama; trích đoạn không LLM | `GEMINI_MODEL`, `LLM_BASE_URL`, `LLM_MODEL` |
 
-*Bảng 5.9. Các mô hình được triển khai và cách thay thế.*
+*Bảng 5.10. Các mô hình được triển khai và cách thay thế.*
 
 Tầng sinh có thứ tự dự phòng rõ ràng:
 
@@ -388,7 +444,7 @@ Bộ đánh giá `ai-service/data/eval/eval_questions.json` có 26 câu: 18 câu
 | Truy xuất lai, tắt chấm lại | 57,7% | 0,516 | 0,611 | 77,8% | 37,5% | 5,6% | 0,9 s |
 | **Tác tử luật** | 73,1% | 0,690 | 0,778 | 77,8% | 62,5% | 0,0% | 5,6 s |
 
-*Bảng 5.10. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
+*Bảng 5.11. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
 
 Tác tử đạt tỷ lệ đạt cao nhất (73,1%, bằng cấu hình chỉ vector) và là cấu hình duy nhất vừa không từ chối nhầm câu có đáp án (0,0%) vừa giữ trích dẫn đúng ở mức cao nhất (77,8%, bằng cấu hình chỉ vector). So với chỉ vector, tác tử loại được lần từ chối nhầm (5,6% → 0,0%) nhờ luật R8 thử lại bằng truy xuất lai, và trả lời câu hỏi thuộc tính từ KB đã phân định.
 
@@ -400,15 +456,16 @@ Bộ chấm lại cross-encoder là thành phần đóng góp lớn nhất: tắ
 
 - **Tác tử đơn:** hệ thống có một tác tử điều phối các công cụ. Hướng phát triển là hệ đa tác tử, ví dụ một tác tử truy xuất, một tác tử kiểm định, một tác tử cập nhật KB, giao tiếp qua hàng đợi thông điệp.
 - **Học tăng cường ngoại tuyến, mẫu nhỏ:** chính sách bandit học từ 26 câu đã chấm sẵn. Hướng phát triển là thu phản hồi người dùng (nút "hữu ích/không hữu ích" trên giao diện) làm phần thưởng trực tuyến.
-- **Luật viết tay:** luật R5–R8 và ngưỡng phần thưởng dựa trên quan sát của nhóm. Khi bộ đánh giá lớn hơn, nên để chính sách học thay cho các luật này, giữ luật an toàn (R1, R9) làm ràng buộc cứng.
+- **Luật viết tay:** luật R5–R8 và ngưỡng phần thưởng dựa trên quan sát của nhóm. Vì luật là node trong KB, một chính sách học được có thể ghi đè trực tiếp `priority` hay điều kiện của chúng mà không sửa mã; khi bộ đánh giá lớn hơn, nên để chính sách học thay cho các luật này, giữ luật an toàn (R1, R9) làm ràng buộc cứng.
+- **Chưa mở rộng ngang:** mỗi dịch vụ chạy một bản sao. Muốn đặt backend và ai-service sau bộ cân bằng tải, cần làm trước hai việc: hàng đợi bền cho tác vụ nạp, và kho tệp dùng chung (mục 5.4.2).
 - **Đánh giá với LLM chưa đầy đủ:** quota miễn phí của Gemini không đủ cho một lượt đánh giá đầy đủ (khoảng 50 yêu cầu); số liệu sinh câu trả lời bằng LLM chưa được báo cáo.
 
 ## 5.10. KẾT LUẬN
 
 Chương 5 đã trả lời sáu vấn đề đặt ra ở mục 5.1:
 
-- **K1, K2 (kết nối module, bảo mật):** tám dịch vụ kết nối qua REST theo hợp đồng cố định; mỗi mối nối được chỉ ra bằng đoạn mã thật (mục 5.3). Backend là cổng duy nhất, tự gắn quyền từ JWT; dịch vụ AI chỉ nhận yêu cầu có `X-Internal-Token`; quyền được lọc ngay trong truy vấn Qdrant và Cypher (mục 5.4).
-- **K3 (chọn chiến lược):** tác tử dựa trên luật với chín luật, bốn bước nhận thức – chọn luật – hành động – quan sát, ghi vết từng quyết định. Tác tử đạt tỷ lệ đạt 73,1%, không từ chối nhầm câu nào và đọc được dữ kiện đã phân định trong KB (mục 5.5, 5.8).
+- **K1, K2 (kết nối module, bảo mật):** tám dịch vụ kết nối qua REST theo hợp đồng cố định; mỗi mối nối được chỉ ra bằng đoạn mã thật (mục 5.3). Backend là cổng duy nhất, tự gắn quyền từ JWT; dịch vụ AI chỉ nhận yêu cầu có `X-Internal-Token`; quyền được lọc ngay trong truy vấn Qdrant và Cypher. Backend và ai-service không giữ trạng thái phiên nên mở rộng ngang được sau Nginx, với hai điều kiện đã nêu (mục 5.4).
+- **K3 (chọn chiến lược):** tác tử dựa trên luật với chín luật lưu thành node `AgentRule` trong KB và được chọn bằng truy vấn Cypher; bốn bước nhận thức – chọn luật – hành động – quan sát, ghi vết từng quyết định. Tác tử đạt tỷ lệ đạt 73,1%, không từ chối nhầm câu nào và đọc được dữ kiện đã phân định trong KB (mục 5.5, 5.8).
 - **K4 (luật hay học):** contextual bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu; học tăng cường chưa thắng luật vì thiếu dữ liệu, nhưng đã giúp điều chỉnh luật R6 (mục 5.6).
 - **K5 (nhiều mô hình):** ba tầng mô hình (nhúng, chấm lại, sinh) thay được bằng biến môi trường; tầng sinh có thứ tự dự phòng và luôn có đường trích đoạn khi không có LLM (mục 5.7).
 - **K6 (kiểm chứng toàn hệ thống):** năm cấu hình được đo trên cùng bộ 26 câu với các chỉ số truy xuất, trích dẫn, từ chối và độ trễ (mục 5.8).
