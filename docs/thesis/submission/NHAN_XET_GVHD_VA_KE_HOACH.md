@@ -164,7 +164,7 @@ Kiến trúc hiện không có cân bằng tải hay API gateway. Nginx chỉ ph
 | Hạng mục | Trạng thái |
 | :--- | :--- |
 | 1. KB sang Cypher | **Xong (mã, 22/11/2026)**: xem mục 8. Chương 4 chưa viết lại (gộp vào hạng mục 4) |
-| 2. RAG ↔ KB1/KB2, truy vết câu hỏi | Chưa làm |
+| 2. RAG ↔ KB1/KB2, truy vết câu hỏi | **Xong (mã, 22/11/2026)**: xem mục 9. Mục "Truy vết một câu hỏi" trong luận văn và biểu đồ tuần tự H4_7 gộp vào hạng mục 3–4 |
 | 3. Biểu đồ phân tầng, BCE, ma trận truy vết | Chưa làm |
 | 4. Lưu trữ KB, cân bằng tải, dựng lại bản in | Chưa làm |
 
@@ -210,3 +210,59 @@ Cuối tệp `07_explore.cypher` có các truy vấn: đồ thị bản thể, b
 
 - Viết lại Chương 4 bằng Cypher kèm ảnh Neo4j Browser (hạng mục 4).
 - Phát hiện lại khi chạy thử: tác tử hỏi "vốn điều lệ" vẫn trả `not_found` vì `CHAT_GRAPH_SOURCE_TYPE=upload` lọc mất dữ kiện của KB1. Đây đúng là lỗi 4b, thuộc hạng mục 2.
+
+## 9. Kết quả hạng mục 2: RAG dùng toàn bộ KB (22/11/2026)
+
+### Trước khi sửa: hai chặn khiến KB1/KB2 không tới được người dùng
+
+1. `CHAT_GRAPH_SOURCE_TYPE="upload"`: truy xuất đồ thị chỉ trả đoạn của tài liệu upload.
+2. Tài liệu KB1/KB2 có `allowed_roles = null`, nên bộ lọc quyền trong `05_retrieval.cypher` loại chúng với mọi vai trò trừ ADMIN. Lỗi này bị chặn 1 che mất, chỉ lộ ra khi gỡ chặn 1.
+
+Ngoài ra Qdrant chỉ chứa 7 tài liệu upload (321 đoạn). KB1 (35 PDF) và KB2 (10 trang web) chỉ nằm trong Neo4j, nên **đường duy nhất để chúng vào câu trả lời là đồ thị**: luật R3 (thuộc tính), R5 (Điều N) và R8 (thử lại lai).
+
+### Thay đổi
+
+| Tầng | Thay đổi |
+| :--- | :--- |
+| Bản thể (`00_ontology.cypher`) | `SourceType` có thêm `default_roles` (pdf/web: `['*']`, vì là tài liệu công bố công khai; upload: do backend đặt; unknown: `[]`, chỉ ADMIN) và `citation` (cách mở: `pdf_viewer` / `link` / `file_path`). Quyền đọc là tri thức trong KB, không nằm trong Python |
+| Nạp và suy diễn | `UPSERT_DOCUMENT` và `INFER_SOURCE_TRUST` gán `allowed_roles` từ `SourceType`. Tài liệu cũ được gán lại mỗi khi khởi động |
+| Truy xuất (`05_retrieval.cypher`) | `GRAPH_CANDIDATES` / `EXPAND_*` trả thêm `source_uri`; `ATTRIBUTE_VALUES` lọc theo vai trò (trước đây công cụ thuộc tính của tác tử không lọc quyền) |
+| Cấu hình | `CHAT_GRAPH_SOURCE_TYPE` mặc định rỗng, tức toàn bộ KB. Đặt `upload` để quay lại hành vi cũ |
+| Trích dẫn (`CitationItem`) | Thêm `title`, `source_type`, `source_uri`. Ngữ cảnh gửi LLM ghi tên tài liệu ở mỗi đoạn |
+| Giao diện | Thẻ trích dẫn ghi nguồn ("Tài liệu nội bộ" / "KB1 · PDF" / "KB2 · Web"). Upload mở PDF tô vàng như cũ; KB2 mở trang web gốc (chỉ chấp nhận `http(s)`); KB1 hiện tên và đường dẫn tệp |
+
+### Bằng chứng (API thật, vai trò EMPLOYEE)
+
+| Câu hỏi | Trước | Sau |
+| :--- | :--- | :--- |
+| Vốn điều lệ của công ty là bao nhiêu? | R3 `not_found` → vector, không trả lời được giá trị hiện hành | R3 `found`: **13.074.049.490.000 đồng** theo Điều lệ 2026 (KB1), kèm hai giá trị cũ bị thay thế (2025, phụ lục sửa đổi lần 5), cả ba có trích dẫn PDF |
+| Ngày 10/6/2015 công ty đổi tên thành gì? | Từ chối (không có trong upload) | R7 bị cổng từ chối → R8 lai → `GRAPH_CANDIDATES` tìm trang "Giới thiệu chung - Masan Consumer" (KB2). Trả lời "Công ty Cổ phần Hàng tiêu dùng Masan", trích dẫn mở được link |
+| Hội đồng Quản trị gồm bao nhiêu thành viên? | 03–11 thành viên (upload) | Không đổi |
+| Điều 15 của Điều lệ quy định gì? | Điều 15 (upload) | Không đổi; đồ thị nay trả thêm ứng viên từ KB1 |
+
+Kiểm thử:
+- **ai-service:** thêm `tests/test_kb_rag_sources.py` (6 ca; tổng ai-service 175/175). Các ca kiểm tra quyền suy từ `SourceType`; EMPLOYEE thấy KB1/KB2 nhưng không thấy upload giới hạn MANAGER; `ATTRIBUTE_VALUES` lọc vai trò; trích dẫn mang nguồn.
+- **Frontend:** thêm `CitationList.test.tsx` (4 ca; tổng frontend 30/30).
+- Các script đánh giá (`15_run_eval.py`, `18_evaluate_kb.py`) vốn đã chạy với toàn bộ đồ thị và không truyền vai trò, nên số liệu không đổi.
+
+### Truy vết một câu hỏi (mục 4c)
+
+`ai-service/scripts/23_trace_question.py` chạy câu hỏi qua đúng các đối tượng mà API dùng (`chat.get_agent()`). Script bọc `Neo4jStore._run` để ghi lại, không sửa gì. Kết quả ở `ai-service/data/eval/results/trace/trace_question.md` (kèm `.json`) gồm:
+
+- bảng vị trí mã của từng bước, **số dòng đọc từ mã nguồn lúc chạy** nên không lệch như bản cũ: `NEO4J_URI` → `GraphDatabase.driver` → `Neo4jStore._run` → các truy vấn trong `05_retrieval.cypher` → `rrf_fuse` → `_build_context_and_citations`;
+- luật tác tử được chọn ở từng bước, kèm truy vấn `SELECT_AGENT_RULE` và tham số;
+- mọi truy vấn Cypher theo tên, kèm tham số và các hàng Neo4j trả về;
+- hit vector (Qdrant), hit đồ thị (Neo4j), thứ hạng sau RRF;
+- đoạn qua cổng bằng chứng, ngữ cảnh đưa vào LLM, câu trả lời và trích dẫn.
+
+Đây là nguyên liệu cho mục "Truy vết một câu hỏi" trong luận văn và cho biểu đồ tuần tự H4_7 với tên phương thức thật.
+
+### Phát hiện từ bản truy vết (nên nêu trung thực trong luận văn)
+
+1. **Đồ thị đóng góp qua cổng bằng chứng, không qua RRF.** Với câu hỏi KB2, đoạn web đứng hạng 61/72 sau RRF, vì `GRAPH_RRF_WEIGHT = 0,2` và các đoạn upload chiếm đầu bảng. Nó vẫn được chọn vì `select_evidence` khớp chính xác "10/6/2015". Điều này khớp với mục 5.1 (cần bảng ablation có/không KB).
+2. **Phiên bản upload cũ vẫn được coi là hiện hành.** Rule `VS_chuoi_phien_ban` chỉ xét `pdf`/`web`, nên "Điều lệ công ty - 2021" (upload) không bị Điều lệ 2026 (KB1) thay thế. Hỏi "Điều 15" vẫn trích bản 2021. Có hai cách sửa:
+   - đưa `upload` vào chuỗi phiên bản; cần cân nhắc vì Qdrant không biết `is_current`;
+   - hoặc ghi rõ phạm vi này trong luận văn.
+3. **Thực thể rác do OCR.** `SIMILAR_ENTITIES` trả cả tên thực thể có chuỗi ký tự OCR lỗi (ví dụ "Người đại diện theo ủy quyền š8469…"). Nên lọc thực thể có tỷ lệ ký tự lạ cao khi nạp.
+4. LLM trong container đang lỗi kết nối (SSL/mạng), nên câu trả lời trong bản truy vết là bản trích xuất (`*-fallback`). Cần chạy lại script khi có mạng để có câu trả lời sinh bởi LLM.
+5. KB1 chưa mở được PDF gốc từ giao diện: tệp nằm trong `ai-service/data/documents`, mà backend không phục vụ tệp này. Muốn mở được cần thêm endpoint đọc tệp qua gateway.

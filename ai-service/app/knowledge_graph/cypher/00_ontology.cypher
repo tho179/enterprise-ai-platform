@@ -142,14 +142,20 @@ MERGE (a)-[:DESCRIBES]->(c);
 // Độ tin cậy của nguồn khi hai nguồn mâu thuẫn. Tài liệu nội bộ (PDF, tệp
 // tải lên) là bản chính thức; trang web công khai là bản tóm tắt, có thể cũ.
 // :name ONTOLOGY_SOURCE_TYPES
+// default_roles: vai trò được đọc tài liệu khi nguồn không tự khai báo.
+// KB1/KB2 là tài liệu công bố công khai nên mọi vai trò ('*') đều đọc được;
+// tài liệu upload mang allowed_roles do backend đặt (null = không có mặc định);
+// nguồn không rõ chỉ ADMIN thấy (danh sách rỗng, ADMIN không bị lọc vai trò).
+// citation: cách giao diện mở trích dẫn (pdf_viewer | link | file_path).
 UNWIND [
-  {name: 'pdf', trust: 1.0, label: 'PDF nghiệp vụ (KB1)'},
-  {name: 'upload', trust: 1.0, label: 'Tài liệu người dùng tải lên'},
-  {name: 'web', trust: 0.6, label: 'Trang web công khai (KB2)'},
-  {name: 'unknown', trust: 0.5, label: 'Không rõ nguồn'}
+  {name: 'pdf', trust: 1.0, label: 'PDF nghiệp vụ (KB1)', default_roles: ['*'], citation: 'file_path'},
+  {name: 'upload', trust: 1.0, label: 'Tài liệu người dùng tải lên', default_roles: null, citation: 'pdf_viewer'},
+  {name: 'web', trust: 0.6, label: 'Trang web công khai (KB2)', default_roles: ['*'], citation: 'link'},
+  {name: 'unknown', trust: 0.5, label: 'Không rõ nguồn', default_roles: [], citation: 'file_path'}
 ] AS row
 MERGE (s:SourceType {name: row.name})
-SET s.trust = row.trust, s.label = row.label;
+SET s.trust = row.trust, s.label = row.label,
+    s.default_roles = row.default_roles, s.citation = row.citation;
 
 // ---------------------------------------------------------------------
 // Độ tin cậy của từng phương pháp trích xuất, ghi lên cạnh MENTIONS. Số điều

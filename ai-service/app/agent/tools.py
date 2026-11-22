@@ -41,9 +41,9 @@ class KBAttributeTool:
         self.store_factory = store_factory
         self.source_type = source_type
 
-    def __call__(self, attribute: str, query: str) -> Optional[AskResponse]:
+    def __call__(self, attribute: str, query: str, allowed_roles: Optional[List[str]] = None) -> Optional[AskResponse]:
         try:
-            rows: List[Dict[str, Any]] = self.store_factory().attribute_values(attribute)
+            rows: List[Dict[str, Any]] = self.store_factory().attribute_values(attribute, allowed_roles)
         except Exception as exc:  # the graph is optional
             logger.warning("KB attribute lookup failed: %s", exc)
             return None
@@ -68,6 +68,9 @@ class KBAttributeTool:
                 section_path=list(row.get("section_path") or []),
                 pages=_pages(row),
                 snippet=row.get("text") or "",
+                title=row.get("title"),
+                source_type=row.get("source_type"),
+                source_uri=row.get("source_uri"),
             )
             for index, row in enumerate([best, *history[:2]], start=1)
         ]

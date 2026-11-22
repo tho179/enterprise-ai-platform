@@ -32,7 +32,8 @@ WITH c, d, matched + heading_matches AS matched, related
 WHERE matched > 0 OR related > 0
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
-       d.source_type AS source_type, c.page_start AS page_start,
+       d.source_type AS source_type, d.source_uri AS source_uri,
+       c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, related, 'entity' AS via
 ORDER BY matched DESC, related ASC, c.chunk_index
@@ -51,7 +52,8 @@ WHERE NOT c.chunk_id IN $seed_ids
 WITH c, d, count(DISTINCT seed) AS matched
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
-       d.source_type AS source_type, c.page_start AS page_start,
+       d.source_type AS source_type, d.source_uri AS source_uri,
+       c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, 1 AS related, 'references' AS via
 ORDER BY matched DESC, c.chunk_index
@@ -73,7 +75,8 @@ WHERE NOT c.chunk_id IN $seed_ids
 WITH c, d, count(DISTINCT e) AS matched
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
-       d.source_type AS source_type, c.page_start AS page_start,
+       d.source_type AS source_type, d.source_uri AS source_uri,
+       c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, 2 AS related, 'shared_entity' AS via
 ORDER BY matched DESC, c.chunk_index
@@ -95,14 +98,16 @@ ORDER BY name
 LIMIT $limit;
 
 // Giá trị đã được chọn sau khi giải quyết mâu thuẫn, kèm các giá trị bị loại.
+// $roles = null: không lọc quyền (ADMIN, script đánh giá).
 // :name ATTRIBUTE_VALUES
 MATCH (x:Claim {attribute: $attribute})<-[:ASSERTS]-(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
+WHERE $roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*')
 OPTIONAL MATCH (x)-[cf:CONFLICTS_WITH]->(w:Claim)
 RETURN x.value AS value, x.unit AS unit, x.status AS status,
        x.confidence AS confidence, x.flags AS flags, x.text AS text,
        c.chunk_id AS chunk_id, c.page_start AS page, c.page_end AS page_end,
        c.section_path AS section_path, d.doc_id AS document_id, d.title AS title,
-       d.source_type AS source_type,
+       d.source_type AS source_type, d.source_uri AS source_uri,
        d.effective_date AS effective_date, d.date_source AS date_source, cf.reason AS reason
 // Undated claims last: Cypher sorts null first in DESC order.
 ORDER BY CASE x.status WHEN 'accepted' THEN 0 ELSE 1 END, coalesce(d.effective_date, '') DESC;

@@ -126,8 +126,8 @@ class Neo4jStore:
     def agent_rules(self) -> List[Dict[str, Any]]:
         return [row["rule"] for row in self._run(schema.AGENT_RULES)]
 
-    def attribute_values(self, attribute: str) -> List[Dict[str, Any]]:
-        return self._run(schema.ATTRIBUTE_VALUES, attribute=attribute)
+    def attribute_values(self, attribute: str, allowed_roles: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+        return self._run(schema.ATTRIBUTE_VALUES, attribute=attribute, roles=allowed_roles)
 
     # ------------------------------------------------------------------ update
     def retire_missing(self, kb_id: str, source_type: str, prefix: str, present: Iterable[str]) -> List[str]:

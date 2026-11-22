@@ -78,7 +78,7 @@ class RuleBasedAgent:
                 trace.append(entry)
                 break
             if rule.action == "kb_attribute":
-                result = self.kb_attribute(observation.attribute, query)
+                result = self.kb_attribute(observation.attribute, query, kwargs.get("allowed_roles"))
                 state.attribute_found = result is not None
                 entry["result"] = "found" if result else "not_found"
                 if result is not None:

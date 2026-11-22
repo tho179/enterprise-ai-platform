@@ -21,13 +21,15 @@
 
 // ---------------------------------------------------------------------
 // Độ tin cậy của tài liệu suy ra từ loại nguồn. Đổi SourceType.trust rồi chạy
-// lại truy vấn này là mọi tài liệu cập nhật theo.
+// lại truy vấn này là mọi tài liệu cập nhật theo. Tài liệu chưa có quyền đọc
+// nhận SourceType.default_roles (KB1/KB2 công khai -> '*').
 // :name INFER_SOURCE_TRUST
 MATCH (d:Document)
 OPTIONAL MATCH (st:SourceType {name: d.source_type})
 OPTIONAL MATCH (fallback:SourceType {name: 'unknown'})
 WITH d, coalesce(st, fallback) AS source
-SET d.source_trust = coalesce(source.trust, 0.5)
+SET d.source_trust = coalesce(source.trust, 0.5),
+    d.allowed_roles = coalesce(d.allowed_roles, source.default_roles, [])
 WITH d, source
 WHERE source IS NOT NULL
 MERGE (d)-[:FROM_SOURCE]->(source)

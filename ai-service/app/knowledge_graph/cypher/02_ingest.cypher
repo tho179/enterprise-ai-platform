@@ -15,12 +15,14 @@ MERGE (d:Document {doc_id: $doc.doc_id})
   ON CREATE SET d.ingested_at = datetime()
 SET d += $doc
 MERGE (kb)-[:HAS_DOCUMENT]->(d)
-// Độ tin cậy của tài liệu lấy từ bản thể (SourceType), không do Python đặt.
+// Độ tin cậy và quyền mặc định của tài liệu lấy từ bản thể (SourceType),
+// không do Python đặt. Quyền do backend gửi kèm (upload) được giữ nguyên.
 WITH d
 OPTIONAL MATCH (st:SourceType {name: d.source_type})
 OPTIONAL MATCH (fallback:SourceType {name: 'unknown'})
 WITH d, coalesce(st, fallback) AS source
-SET d.source_trust = coalesce(source.trust, 0.5)
+SET d.source_trust = coalesce(source.trust, 0.5),
+    d.allowed_roles = coalesce($doc.allowed_roles, source.default_roles, [])
 FOREACH (_ IN CASE WHEN source IS NULL THEN [] ELSE [1] END | MERGE (d)-[:FROM_SOURCE]->(source))
 WITH d
 UNWIND $chunks AS c

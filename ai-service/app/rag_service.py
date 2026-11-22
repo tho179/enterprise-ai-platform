@@ -57,10 +57,10 @@ class RAGService:
         graph_source_type: Optional[str] = None,
     ):
         self.retriever = retriever or VectorRetriever()
-        # The graph also holds the research corpus (source_type pdf/web) whose
-        # IDs the backend does not know; the chat API restricts graph hits to
-        # uploaded documents so every citation can be opened. None = no filter
-        # (used by the evaluation scripts).
+        # Qdrant holds the uploaded documents; Neo4j holds the whole KB: the
+        # uploads plus KB1 (PDF) and KB2 (web). None = graph hits may come from
+        # any source; citations carry source_type/source_uri so the UI can open
+        # each one. A value (e.g. "upload") restricts the graph to that source.
         self.graph_source_type = graph_source_type
 
     @staticmethod
@@ -175,9 +175,13 @@ class RAGService:
             section_path = meta.get("section_path", [])
             path_str = " > ".join(section_path) if section_path else "Văn bản chung"
             doc_id = meta.get("document_id")
+            title = meta.get("title")
+            # Qdrant only stores documents ingested by the backend.
+            source_type = meta.get("source_type") or "upload"
 
             # Build context snippet for LLM
-            block = f"[{idx}] Vị trí: {pages_str} | Phả hệ: {path_str}\nNội dung: {content}"
+            source_str = f"Tài liệu: {title} | " if title else ""
+            block = f"[{idx}] {source_str}Vị trí: {pages_str} | Phả hệ: {path_str}\nNội dung: {content}"
             context_blocks.append(block)
 
             # Build structured citation object
@@ -192,7 +196,10 @@ class RAGService:
                 document_id=doc_id,
                 section_path=section_path,
                 pages=pages_str,
-                snippet=snippet
+                snippet=snippet,
+                title=title,
+                source_type=source_type,
+                source_uri=meta.get("source_uri"),
             ))
 
         formatted_context = "\n\n".join(context_blocks)

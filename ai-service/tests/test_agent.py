@@ -37,7 +37,8 @@ class FakeStore:
         self.rows = rows
         self.rules = rules
 
-    def attribute_values(self, attribute):
+    def attribute_values(self, attribute, allowed_roles=None):
+        self.roles = allowed_roles
         return self.rows
 
     def select_agent_rule(self, obs, state, flags):

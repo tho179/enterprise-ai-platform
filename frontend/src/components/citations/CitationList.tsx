@@ -1,4 +1,4 @@
-import { FileTextOutlined, LoadingOutlined } from '@ant-design/icons'
+import { FileTextOutlined, GlobalOutlined, LinkOutlined, LoadingOutlined } from '@ant-design/icons'
 import { Alert, Modal, Spin, Tag } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,6 +6,25 @@ import { documentsApi } from '@/api/documents'
 import { normalizeError } from '@/api/errors'
 import type { Citation } from '@/api/types'
 import { formatRelevance } from '@/lib/format'
+
+/** Citations without a source_type come from Qdrant, i.e. uploaded documents. */
+export function isUploadCitation(citation: Citation): boolean {
+  return !citation.source_type || citation.source_type === 'upload'
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  upload: 'Tài liệu nội bộ',
+  pdf: 'KB1 · PDF',
+  web: 'KB2 · Web',
+}
+
+export function sourceLabel(citation: Citation): string {
+  return SOURCE_LABELS[citation.source_type || 'upload'] ?? 'Nguồn khác'
+}
+
+function isWebUrl(uri?: string | null): uri is string {
+  return !!uri && /^https?:\/\//i.test(uri)
+}
 
 export function CitationCard({
   citation,
@@ -33,8 +52,9 @@ export function CitationCard({
         </span>
       </div>
       <div className="citation-card__meta">
+        <span title={citation.title ?? undefined}>{sourceLabel(citation)}</span>
         <span>{citation.pages || 'Không rõ trang'}</span>
-        {citation.document_id ? (
+        {citation.document_id && isUploadCitation(citation) ? (
           <span className="mono" style={{ fontSize: 10 }}>
             {citation.document_id.slice(0, 18)}
           </span>
@@ -114,6 +134,34 @@ function ChunkPdfViewer({ citation }: { citation: Citation }) {
   )
 }
 
+/** A KB1 PDF or KB2 web page: not stored by the backend, opened by its source_uri. */
+function KbSource({ citation }: { citation: Citation }) {
+  const web = isWebUrl(citation.source_uri)
+  return (
+    <div>
+      <div className="muted text-sm">Nguồn trong cơ sở tri thức</div>
+      <div className="row" style={{ marginTop: 4, flexWrap: 'wrap' }}>
+        <Tag icon={web ? <GlobalOutlined /> : <FileTextOutlined />}>{sourceLabel(citation)}</Tag>
+        <span style={{ fontWeight: 600 }}>{citation.title || 'Không rõ tiêu đề'}</span>
+      </div>
+      {web ? (
+        <a
+          href={citation.source_uri as string}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ display: 'inline-block', marginTop: 6 }}
+        >
+          <LinkOutlined /> Mở trang nguồn
+        </a>
+      ) : citation.source_uri ? (
+        <div className="mono text-sm" style={{ marginTop: 6, wordBreak: 'break-all' }}>
+          {citation.source_uri}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function CitationModal({
   citation,
   open,
@@ -139,7 +187,7 @@ export function CitationModal({
       width={960}
       styles={{ body: { maxHeight: '76vh', overflowY: 'auto' } }}
       footer={
-        citation?.document_id ? (
+        citation?.document_id && isUploadCitation(citation) ? (
           <Link to={`/documents/${citation.document_id}`} onClick={onClose}>
             <Tag color="blue" style={{ cursor: 'pointer', margin: 0 }}>
               <FileTextOutlined /> Thông tin tài liệu gốc
@@ -150,10 +198,14 @@ export function CitationModal({
     >
       {citation ? (
         <div className="stack" style={{ gap: 14 }}>
-          <div>
-            <div className="muted text-sm">PDF gốc với đoạn trích được tô vàng</div>
-            <ChunkPdfViewer citation={citation} />
-          </div>
+          {isUploadCitation(citation) ? (
+            <div>
+              <div className="muted text-sm">PDF gốc với đoạn trích được tô vàng</div>
+              <ChunkPdfViewer citation={citation} />
+            </div>
+          ) : (
+            <KbSource citation={citation} />
+          )}
           <div>
             <div className="muted text-sm">Đường dẫn mục</div>
             <div style={{ fontWeight: 600, marginTop: 2 }}>

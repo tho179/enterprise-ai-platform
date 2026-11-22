@@ -126,9 +126,10 @@ class Settings:
     # GraphRAG: đồng bộ chunk upload vào Neo4j và trộn ứng viên graph với vector.
     # Tắt mặc định để test/CLI chạy được khi không có Neo4j; compose bật true.
     GRAPH_ENABLED: bool = os.getenv("GRAPH_ENABLED", "false").lower() in ("1", "true", "yes")
-    # Graph documents the chat API may cite. "upload" = only documents the
-    # backend stores (their PDFs can be opened); empty = whole graph.
-    CHAT_GRAPH_SOURCE_TYPE: str = os.getenv("CHAT_GRAPH_SOURCE_TYPE", "upload")
+    # Graph documents the chat API may cite. Empty (default) = the whole KB:
+    # uploads, KB1 PDFs and KB2 web pages; each citation carries its
+    # source_type/source_uri. "upload" restricts the graph to uploaded documents.
+    CHAT_GRAPH_SOURCE_TYPE: str = os.getenv("CHAT_GRAPH_SOURCE_TYPE", "")
     GRAPH_SEARCH_LIMIT: int = int(os.getenv("GRAPH_SEARCH_LIMIT", "8"))
     GRAPH_RRF_WEIGHT: float = float(os.getenv("GRAPH_RRF_WEIGHT", "0.2"))
     # Top vector chunks used as starting points for graph traversal.

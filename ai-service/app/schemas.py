@@ -62,6 +62,12 @@ class CitationItem(BaseModel):
     section_path: List[str] = Field(default_factory=list)
     pages: str
     snippet: str
+    # Where the passage comes from, so the UI can open it: an uploaded PDF
+    # (source_type "upload", opened through the backend), a KB1 PDF file or a
+    # KB2 web page (source_uri). See SourceType in 00_ontology.cypher.
+    title: Optional[str] = None
+    source_type: Optional[str] = None
+    source_uri: Optional[str] = None
 
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, description="Natural language question")

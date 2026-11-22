@@ -69,6 +69,10 @@ export interface Citation {
   section_path: string[]
   pages: string
   snippet: string
+  /** Where the passage comes from (SourceType in the KB ontology). */
+  title?: string | null
+  source_type?: 'upload' | 'pdf' | 'web' | string | null
+  source_uri?: string | null
 }
 
 export interface ChatTurn {

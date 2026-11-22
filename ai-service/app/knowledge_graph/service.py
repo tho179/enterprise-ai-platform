@@ -155,6 +155,7 @@ def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any
             "title": row.get("title"),
             "document_type": row.get("document_type"),
             "source_type": row.get("source_type"),
+            "source_uri": row.get("source_uri"),
             "page_start": row.get("page_start"),
             "page_end": row.get("page_end"),
             "section_path": [

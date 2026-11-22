@@ -179,7 +179,10 @@ class VectorRetriever:
                         "page_start": payload.get("page_start"),
                         "page_end": payload.get("page_end"),
                         "section_path": payload.get("section_path", []),
-                        "document_type": payload.get("document_type")
+                        "document_type": payload.get("document_type"),
+                        "title": payload.get("title"),
+                        # Qdrant holds only documents ingested by the backend.
+                        "source_type": "upload",
                     }
                 })
         except Exception as e:
