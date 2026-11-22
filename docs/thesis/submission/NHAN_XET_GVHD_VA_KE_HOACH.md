@@ -165,7 +165,7 @@ Kiến trúc hiện không có cân bằng tải hay API gateway. Nginx chỉ ph
 | :--- | :--- |
 | 1. KB sang Cypher | **Xong (mã, 22/11/2026)**: xem mục 8. Chương 4 chưa viết lại (gộp vào hạng mục 4) |
 | 2. RAG ↔ KB1/KB2, truy vết câu hỏi | **Xong (mã, 22/11/2026)**: xem mục 9. Mục "Truy vết một câu hỏi" trong luận văn và biểu đồ tuần tự H4_7 gộp vào hạng mục 3–4 |
-| 3. Biểu đồ phân tầng, BCE, ma trận truy vết | Chưa làm |
+| 3. Biểu đồ phân tầng, BCE, ma trận truy vết | **Xong (22/11/2026)**: xem mục 10. Mục 2.10 của `chuong_2_thiet_ke.md` đã viết lại; bản in dựng lại ở hạng mục 4 |
 | 4. Lưu trữ KB, cân bằng tải, dựng lại bản in | Chưa làm |
 
 ## 8. Kết quả hạng mục 1: KB đã chuyển sang Cypher (22/11/2026)
@@ -266,3 +266,25 @@ Kiểm thử:
 3. **Thực thể rác do OCR.** `SIMILAR_ENTITIES` trả cả tên thực thể có chuỗi ký tự OCR lỗi (ví dụ "Người đại diện theo ủy quyền š8469…"). Nên lọc thực thể có tỷ lệ ký tự lạ cao khi nạp.
 4. LLM trong container đang lỗi kết nối (SSL/mạng), nên câu trả lời trong bản truy vết là bản trích xuất (`*-fallback`). Cần chạy lại script khi có mạng để có câu trả lời sinh bởi LLM.
 5. KB1 chưa mở được PDF gốc từ giao diện: tệp nằm trong `ai-service/data/documents`, mà backend không phục vụ tệp này. Muốn mở được cần thêm endpoint đọc tệp qua gateway.
+
+## 10. Kết quả hạng mục 3: phân tích, phân tầng và lớp thiết kế (22/11/2026)
+
+Mục 2.10 của `chuong_2_thiet_ke.md` được viết lại thành **"Từ phân tích đến thiết kế lớp"**, thay hai hình cũ (`H2_13_lop_thiet_ke_backend`, `TK_goi`) và Bảng 2.19 cũ.
+
+| Nhận xét của thầy | Nội dung mới |
+| :--- | :--- |
+| "Không thấy phân tích hợp thiết kế" | **2.10.1** Ba biểu đồ lớp phân tích BCE (Hình 2.27–2.29) cho Hỏi đáp, Nạp tài liệu, Quản trị KB, vẽ đúng quy tắc robustness. **2.10.4** Ma trận truy vết 13 use case → lớp phân tích → lớp thiết kế → API → bảng PostgreSQL / Qdrant / node và khối Cypher của Neo4j (Bảng 2.20). **2.10.5** Sáu quyết định thiết kế, mỗi quyết định có phương án đã xét, tiêu chí và lý do (Bảng 2.21) |
+| "Biểu đồ thiết kế layer không có chi tiết" | **2.10.2** Kiến trúc 5 tầng × 3 dịch vụ với tên lớp thật (Hình 2.30) và bảng tầng → lớp → phương thức → phụ thuộc được phép, nêu cả ngoại lệ (Bảng 2.19). **2.10.3** Sáu biểu đồ lớp chi tiết có ngăn thuộc tính và phương thức, stereotype `«RestController»`, `«Service»`, `«Repository»`, `«Entity»`, `«DTO»`, `«module»`, `«Cypher»`, mỗi lớp đặt trong gói tầng của nó (Hình 2.31–2.36): backend tài liệu, backend nạp tài liệu, AI Gateway, xác thực, ai-service hỏi đáp, ai-service tri thức |
+
+Cách làm:
+
+- **Hình là Visual Paradigm thật.** VP chạy headless trước đây không vẽ được ngăn thuộc tính và phương thức. Sau khi thử, đã tìm ra điều kiện:
+  - thành viên phải là model con `composite`;
+  - shape của lớp phải có `requestFitSize`.
+
+  Bộ sinh nằm ở `tools/vp_gen/classgen.py`; project là `assets/vp/EAKWP_thiet_ke_lop.vpp`.
+- **Không chép tay thành viên lớp.** `tools/vp_gen/code_model.py` đọc thuộc tính và phương thức từ mã Java (annotation Spring, record DTO, interface Repository) và Python (AST, hàm của module, khối `// :name` của tệp `.cypher`). Nếu chọn một thành viên không có trong mã, bộ sinh báo lỗi. Hình vì vậy luôn khớp mã; khi đổi mã chỉ cần chạy lại `tools/vp_gen/build_tk.py`.
+- Đã đối chiếu từng mũi tên phụ thuộc với trường và lời gọi thật trong mã. Ví dụ: `JwtAuthenticationFilter` (không phải `JwtService`) đọc `UserRepository`; `AiRateLimiter` đếm theo cửa sổ 1 phút.
+- Đánh lại số trong Chương 2: hình phía sau 2.10 tăng thêm 8 (ERD thành Hình 2.37), bảng phía sau tăng thêm 2. Hiện có 40 hình và 33 bảng, liên tục, không trùng.
+
+Còn lại cho hạng mục 4: dựng lại bản in, ghép Chương 6, viết mục "Lưu trữ KB" và mục cân bằng tải, chụp ảnh Neo4j Browser cho Chương 4.

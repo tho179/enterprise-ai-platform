@@ -1,0 +1,67 @@
+"""Build the section 2.10 diagrams: tk_diagrams.py -> XML -> fresh .vpp -> SVG -> PNG.
+
+    python build_tk.py                 # all PT_* and TK2_* figures into assets/vp
+    python build_tk.py --only TK2_2    # one figure
+    python build_tk.py --png <dir>     # PNG somewhere else (preview)
+
+Needs Visual Paradigm CE 18.1 (headless command line) and Edge for svg2png.py.
+"""
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SUBMISSION = HERE.parents[1]
+VP = Path(r"C:\Program Files\Visual Paradigm CE 18.1")
+PROJECT = SUBMISSION / "assets/vp/EAKWP_thiet_ke_lop.vpp"
+
+
+def vp(command: str, *args: str) -> None:
+    """Run a VP command-line tool from its bin directory (it resolves paths from there)."""
+    result = subprocess.run(
+        [str(VP / "jre/bin/java.exe"), "-cp", r"..\lib\*;..\ormlib\*", command, *args],
+        cwd=VP / "bin", capture_output=True, text=True, errors="replace",
+    )
+    bad = [line for line in (result.stdout + result.stderr).splitlines()
+           if any(word in line for word in ("Exception", "CommunityExpired", "not found"))]
+    if bad:
+        print("VP warning:", *bad[:3], sep="\n  ", file=sys.stderr)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--only", default="")
+    parser.add_argument("--png", default=str(SUBMISSION / "assets/vp"))
+    args = parser.parse_args()
+
+    tmp = Path(tempfile.gettempdir()) / "eakwp_tk"
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "svg").mkdir(parents=True)
+    (tmp / "fixed").mkdir()
+
+    subprocess.run([sys.executable, str(HERE / "tk_diagrams.py"), str(tmp / "tk.xml"), str(tmp / "names.txt")],
+                   check=True)
+    # A fresh project: class names must not clash with the Chapter 2 project.
+    PROJECT.unlink(missing_ok=True)
+    vp("com.vp.cmd.ImportXML", "-project", str(PROJECT), "-file", str(tmp / "tk.xml"))
+    vp("com.vp.cmd.ExportDiagramImage", "-project", str(PROJECT), "-out", str(tmp / "svg"),
+       "-diagram", "@" + str(tmp / "names.txt"), "-type", "svg")
+    for backup in PROJECT.parent.glob(PROJECT.name + ".bak_*"):   # VP's backup on save
+        backup.unlink()
+
+    for svg in (tmp / "svg").glob("*.svg"):
+        if svg.stem.startswith(args.only):
+            shutil.copy2(svg, HERE / "vp_svg" / svg.name)
+    prefixes = [args.only] if args.only else ["TK2_", "PT_"]
+    subprocess.run([sys.executable, str(HERE / "fix_vp_svg.py"), str(tmp / "svg"), str(tmp / "fixed"), *prefixes],
+                   check=True)
+    subprocess.run([sys.executable, str(HERE / "svg2png.py"), str(tmp / "fixed"), args.png], check=True)
+
+
+if __name__ == "__main__":
+    main()

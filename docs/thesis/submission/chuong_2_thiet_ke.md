@@ -510,36 +510,194 @@ Cột `status` chỉ có ba giá trị, nhưng `INGESTED` được tách thành 
 
 Nhiệm vụ nạp đi tuần tự qua bốn bước của Bảng 2.18. Lỗi ở bất kỳ bước nào đưa nhiệm vụ về `FAILED` và giữ nguyên số bước, nên giao diện cho biết pipeline dừng ở đâu.
 
-## 2.10. Thiết kế lớp
+## 2.10. Từ phân tích đến thiết kế lớp
 
-![Biểu đồ lớp backend](assets/vp/H2_13_lop_thiet_ke_backend.png)
+Mục này đi theo đúng thứ tự làm việc:
 
-*Hình 2.27. Biểu đồ lớp thiết kế của backend theo ba tầng.*
+1. Từ use case rút ra **lớp phân tích** (Boundary – Control – Entity). Các lớp này chỉ gồm khái niệm, chưa có công nghệ.
+2. Xếp các trách nhiệm đó vào **kiến trúc phân tầng**.
+3. Chi tiết hóa từng tầng thành **biểu đồ lớp thiết kế**, có thuộc tính, phương thức và stereotype.
+4. Lập **ma trận truy vết** từ use case đến API và kho dữ liệu, để mỗi lớp thiết kế đều có nguồn gốc ở yêu cầu.
+5. Ghi lại các **quyết định thiết kế** cùng phương án đã loại.
 
-Backend tổ chức theo gói chức năng (`auth`, `user`, `document`, `ai`, `security`, `config`), mỗi gói chia ba tầng: Controller nhận REST, Service chứa nghiệp vụ và giao dịch, Repository/Client truy cập dữ liệu hoặc dịch vụ khác.
+Mọi thuộc tính và phương thức trong các biểu đồ ở mục 2.10.3 được bộ sinh hình `tools/vp_gen/code_model.py` đọc thẳng từ mã nguồn (Java và Python), nên hình luôn khớp với mã.
 
-![Biểu đồ gói](assets/vp/TK_goi.png)
+### 2.10.1. Lớp phân tích (Boundary – Control – Entity)
 
-*Hình 2.28. Biểu đồ gói của backend và ai-service.*
+Phân tích dùng ba loại lớp của Jacobson:
+- **Boundary**: điểm tiếp xúc với tác nhân hoặc hệ thống ngoài.
+- **Control**: điều phối một kịch bản.
+- **Entity**: thông tin cần lưu giữ.
 
-Ở backend, `security` là gói trung tâm: mọi gói nghiệp vụ phụ thuộc vào nó để đọc người dùng hiện tại và vai trò. Các gói `document` và `ai` không phụ thuộc lẫn nhau. Ở ai-service, `api.v1` chỉ là lớp vỏ HTTP; logic nằm ở `agent`, gói truy xuất và `knowledge_graph`, và phụ thuộc chỉ đi một chiều từ tác tử xuống truy xuất rồi xuống đồ thị.
+Biểu đồ tuân theo quy tắc robustness: tác nhân chỉ nói chuyện với Boundary, Boundary không chạm trực tiếp Entity, mọi truy cập dữ liệu đi qua Control. Ba use case được chọn là ba luồng có nhiều quyết định nhất: hỏi đáp (M4), nạp tài liệu (M3) và quản trị cơ sở tri thức (M5).
 
-| Lớp | Tầng | Trách nhiệm |
-| :--- | :--- | :--- |
-| `DocumentController` | Controller | 13 endpoint tài liệu: danh sách, chi tiết, phiên bản, chunk, tệp, ảnh và PDF tô vàng, tải lên, thử lại, nạp lại, đặt hiện hành, xóa |
-| `DocumentService` | Service | Kiểm tra đầu vào, lưu tệp và băm SHA-256, phân quyền đọc (`canRead`), điều phối xóa |
-| `IngestionService` | Service | Pipeline nạp 5 bước, chạy `@Async`; dự phòng PDFBox; cập nhật `ingestion_tasks` |
-| `AiParseClient`, `AiIngestClient` | Client | Gọi `POST /api/v1/extract`, `POST /api/v1/ingest`, `DELETE /api/v1/ingest/documents/{id}` |
-| `PdfProcessor` | Tiện ích | Trích văn bản bằng PDFBox, vẽ trang và PDF có vùng tô vàng |
-| `AiGatewayService` | Service | Giới hạn tần suất, gắn quyền, chuyển tiếp, ghi kiểm toán cho mọi lời gọi AI |
-| `AiRateLimiter` | Service | Cửa sổ cố định 1 phút theo email trên Redis; Redis lỗi thì cho qua |
-| `AuthService`, `JwtService` | Service | Đăng ký, đăng nhập, sinh và kiểm tra JWT |
-| `JwtAuthenticationFilter` | Bảo mật | Đọc JWT ở mỗi yêu cầu, gắn `ROLE_<vai trò>` cho Spring Security |
-| `*Repository` | Repository | Spring Data JPA, mỗi lớp ứng với một bảng |
+![Lớp phân tích của use case Hỏi đáp có trích dẫn](assets/vp/PT_1_bce_hoi_dap.png)
 
-*Bảng 2.19. Trách nhiệm các lớp chính của backend.*
+*Hình 2.27. Lớp phân tích BCE của use case Hỏi đáp có trích dẫn.*
 
-Phía ai-service, các lớp chính là `RAGService` (truy xuất và sinh), `RuleBasedAgent` (tác tử), `EmbeddingService`, `RerankerService`, `QdrantService` và gói `knowledge_graph`. Các lớp này được trình bày cùng thuật toán ở Chương 3, 4 và 5.
+Kịch bản hỏi đáp (Bảng 2.15) được chia cho hai lớp điều khiển:
+- *Kiểm soát quyền và tần suất*: đọc *Người dùng và vai trò*, ghi *Nhật ký kiểm toán*. Lớp này ứng với ba use case «include» ở Bảng 2.8.
+- *Điều phối hỏi đáp*: chọn chiến lược theo *Luật tác tử*, rồi giao cho ba lớp điều khiển con.
+
+Ba lớp điều khiển con là:
+- *Truy xuất bằng chứng*: đọc *Đoạn tài liệu* và *Thực thể và quan hệ*.
+- *Tra giá trị thuộc tính*: đọc *Dữ kiện đã giải quyết mâu thuẫn*.
+- *Kiểm định và sinh câu trả lời*: là lớp duy nhất đi qua Boundary *Giao tiếp mô hình ngôn ngữ* tới mô hình ngôn ngữ bên ngoài.
+
+Tách lớp điều phối khỏi lớp truy xuất là điểm gốc của tác tử dựa trên luật ở Chương 5.
+
+![Lớp phân tích của use case Nạp tài liệu](assets/vp/PT_2_bce_nap_tai_lieu.png)
+
+*Hình 2.28. Lớp phân tích BCE của use case Tải lên và nạp tài liệu.*
+
+Use case nạp tài liệu có hai lớp điều khiển, ứng với hai thời điểm của kịch bản:
+- *Kiểm tra và lưu tệp* chạy trong lúc người dùng chờ và tạo *Tài liệu*, *Phiên bản tài liệu*.
+- *Điều phối nạp bất đồng bộ* chạy sau khi trả mã nhiệm vụ. Lớp này ghi *Nhiệm vụ nạp* và gọi lần lượt *Trích xuất và chia đoạn*, *Lập chỉ mục vector*, *Đồng bộ đồ thị tri thức*.
+
+Ranh giới giữa hai lớp này chính là ranh giới giữa lời gọi đồng bộ và `@Async` ở thiết kế (Hình 2.32).
+
+![Lớp phân tích của use case Quản trị cơ sở tri thức](assets/vp/PT_3_bce_quan_tri_kb.png)
+
+*Hình 2.29. Lớp phân tích BCE của use case Quản trị cơ sở tri thức.*
+
+Ở use case quản trị KB:
+- *Xây dựng KB từ nguồn* đọc trang web qua Boundary *Giao tiếp trang web* và tạo *Tài liệu và đoạn*.
+- *Suy diễn và bảo trì KB* điều phối ba lớp điều khiển: hợp nhất thực thể, phát hiện trùng lặp và phiên bản, giải quyết mâu thuẫn.
+
+Cả ba lớp đều đọc cùng một Entity là *Bản thể và luật*. Ngay ở bước phân tích, luật đã là **dữ liệu** chứ không phải mã. Thiết kế giữ nguyên điều đó: luật là các node `Rule` trong Neo4j (Chương 4).
+
+### 2.10.2. Kiến trúc phân tầng
+
+![Kiến trúc phân tầng](assets/vp/TK2_1_kien_truc_phan_tang.png)
+
+*Hình 2.30. Kiến trúc phân tầng của EAKWP và các lớp thuộc mỗi tầng.*
+
+Cả ba dịch vụ được tổ chức theo năm tầng. Quy tắc phụ thuộc gồm ba điểm:
+- **Mỗi tầng chỉ gọi tầng ngay dưới nó.** Trình bày → API → nghiệp vụ → truy cập dữ liệu → lưu trữ.
+- **Backend và ai-service chỉ gặp nhau ở một điểm.** Các lớp Client của tầng 4 backend (`AiParseClient`, `AiIngestClient`, `AiGatewayClient`) gọi tầng API của ai-service qua HTTP nội bộ, có kèm `X-Internal-Token`. Không lớp nào của backend đọc trực tiếp Qdrant hay Neo4j, và ai-service không đọc PostgreSQL.
+- **Frontend chỉ gọi backend.** Mọi yêu cầu mang JWT, và backend tự gắn vai trò trước khi chuyển sang ai-service, nên trình duyệt không thể tự khai vai trò.
+
+Bảng 2.19 ghi cụ thể các lớp, phương thức chính và các phụ thuộc được phép. Các ngoại lệ đã biết được nêu ở cột cuối.
+
+| Tầng | Lớp (backend / ai-service) | Phương thức chính | Phụ thuộc được phép |
+| :--- | :--- | :--- | :--- |
+| 1. Trình bày | `LoginPage`, `ChatPage`, `SearchPage`, `DocumentsPage`, `UploadPage`, `UsersPage` (React) | gọi `chatApi.ask`, `documentsApi.*` | Chỉ REST của backend (tầng 2) |
+| 2. API | `AuthController`, `UserController`, `DocumentController`, `IngestionController`, `AiGatewayController` / router `chat`, `search`, `extract`, `ingest`, `knowledge_graph` | `login`, `upload`, `setCurrent`, `chat` / `ask_document_question`, `ingest_chunks`, `load_pdf_path` | Tầng 3. Kiểm tra quyền bằng `SecurityConfig` (backend) và `X-Internal-Token` (ai-service) |
+| 3. Nghiệp vụ | `AuthService`, `UserService`, `DocumentService`, `IngestionService`, `AiGatewayService` / `RuleBasedAgent`, `RAGService`, `answer_policy`, `pipeline`, `extract`, `consistency` | `DocumentService.upload`, `IngestionService.process` (`@Async`), `AiGatewayService.chat` / `RuleBasedAgent.ask`, `RAGService.retrieve_hits`, `select_evidence`, `pipeline.maintain` | Tầng 4. Gọi ngang trong cùng tầng được phép khi chuyển sang luồng bất đồng bộ (`DocumentService` → `IngestionService`) hoặc chuyển giao chiến lược (`RuleBasedAgent` → công cụ → `RAGService`) |
+| 4. Truy cập dữ liệu và tích hợp | `*Repository`, `AiParseClient`, `AiIngestClient`, `AiGatewayClient`, `AiRateLimiter`, `PdfProcessor` / `VectorRetriever`, `EmbeddingService`, `RerankerService`, `QdrantService`, `Neo4jStore`, `llm_client` | `findByDocumentIdAndCurrentTrue`, `parse`, `ingest`, `allow` / `search`, `rerank`, `graph_candidates`, `attribute_values`, `chat_completion` | Tầng 5. `Neo4jStore` chỉ chạy truy vấn có tên trong các tệp `.cypher`. Ngoại lệ: `KBAttributeTool` và `rules.match` đọc thẳng `Neo4jStore` (chỉ đọc, bỏ qua tầng 3) |
+| 5. Lưu trữ | PostgreSQL, Redis, tệp PDF / Qdrant, Neo4j (KB viết bằng Cypher), API mô hình ngôn ngữ | SQL qua JPA, `INCR` / gRPC-HTTP Qdrant, Bolt + Cypher, HTTPS | Không phụ thuộc ngược lên |
+
+*Bảng 2.19. Tầng, lớp, phương thức chính và phụ thuộc được phép.*
+
+### 2.10.3. Biểu đồ lớp thiết kế theo module
+
+Mỗi biểu đồ dưới đây vẽ một module, trong đó các lớp được đặt vào đúng tầng của Hình 2.30:
+- stereotype lấy từ annotation Spring (`«RestController»`, `«Service»`, `«Component»`, `«Repository»`, `«Entity»`) hoặc từ vai trò trong Python (`«module»` cho module chỉ gồm hàm, `«router»` cho FastAPI router, `«Cypher»` cho tệp truy vấn của KB);
+- dấu `-` là thành viên private, `+` là public;
+- mũi tên nét đứt là phụ thuộc (gọi hoặc giữ tham chiếu).
+
+Với Controller, kiểu trả về `ResponseEntity<…>` được lược bớt để hình không quá rộng. Tham số quá ba cái được thay bằng "…".
+
+![Lớp backend: quản lý tài liệu](assets/vp/TK2_2_lop_backend_tai_lieu.png)
+
+*Hình 2.31. Biểu đồ lớp module tài liệu của backend: truy vấn, phiên bản và PDF.*
+
+Hình 2.31 cho thấy:
+- `DocumentService` là lớp nghiệp vụ duy nhất mà hai Controller gọi.
+- Mỗi Repository đứng thẳng trên Entity mà nó quản lý; bốn Entity ánh xạ bốn bảng ở mục 2.11.4.
+- Quan hệ `DocumentEntity 1 : 1..* DocumentVersionEntity 1 : 0..* DocumentChunkEntity` chính là vòng đời phiên bản ở Hình 2.24.
+- Thuộc tính `current` cùng phương thức `setCurrent` hiện thực ràng buộc "mỗi tài liệu có đúng một phiên bản hiện hành".
+
+![Lớp backend: nạp tài liệu](assets/vp/TK2_3_lop_backend_nap_tai_lieu.png)
+
+*Hình 2.32. Biểu đồ lớp luồng nạp tài liệu: từ backend sang API nội bộ của ai-service.*
+
+Hình 2.32 hiện thực lớp phân tích ở Hình 2.28:
+- `DocumentService.upload` lưu tệp, tạo phiên bản và nhiệm vụ, rồi giao `IngestionService.process` chạy `@Async`.
+- `IngestionService` dùng `AiParseClient.parse` (gọi `POST /api/v1/extract`), `AiIngestClient.ingest` (gọi `POST /api/v1/ingest`) và `PdfProcessor` làm đường dự phòng khi ai-service không đọc được PDF.
+- Tầng dưới cùng là hai router của ai-service nhận các lời gọi này. Đây là điểm duy nhất hai dịch vụ nối với nhau trong luồng nạp.
+
+![Lớp backend: AI Gateway](assets/vp/TK2_4_lop_backend_ai_gateway.png)
+
+*Hình 2.33. Biểu đồ lớp module AI Gateway của backend.*
+
+`AiGatewayService` gom bốn trách nhiệm xuyên suốt của use case hỏi đáp và tìm kiếm, mỗi trách nhiệm giao cho một lớp riêng:
+- giới hạn tần suất: `AiRateLimiter`, đếm bằng `INCR` trên Redis theo cửa sổ cố định 1 phút cho mỗi email;
+- lấy người dùng hiện tại: `CurrentUser`, đọc từ `SecurityContextHolder`;
+- chuyển tiếp: `AiGatewayClient`, tới router `chat` của ai-service;
+- ghi kiểm toán: `AiAuditLogRepository`.
+
+Đây là thiết kế của lớp phân tích *Kiểm soát quyền và tần suất* ở Hình 2.27.
+
+![Lớp backend: xác thực và người dùng](assets/vp/TK2_5_lop_backend_xac_thuc.png)
+
+*Hình 2.34. Biểu đồ lớp module xác thực và người dùng.*
+
+`JwtAuthenticationFilter` đứng cùng tầng với Controller vì nó chặn mọi yêu cầu trước khi đến Controller. Nó dùng `JwtService` để kiểm tra token và `UserRepository` để xác nhận tài khoản còn hoạt động. `AuthService` và `UserService` dùng chung `UserRepository`; mật khẩu chỉ được lưu dưới dạng băm BCrypt trong `User.password`.
+
+![Lớp ai-service: hỏi đáp](assets/vp/TK2_6_lop_ai_hoi_dap.png)
+
+*Hình 2.35. Biểu đồ lớp luồng hỏi đáp của ai-service: tác tử, RAG và truy cập kho.*
+
+Hình 2.35 là thiết kế của các lớp điều khiển ở Hình 2.27:
+- `RuleBasedAgent.ask` (*Điều phối hỏi đáp*) nhận `Observation` từ `perception.perceive`, rồi hỏi `rules.match`. Hàm này chạy truy vấn `SELECT_AGENT_RULE` trên các node `AgentRule`.
+- Theo luật được chọn, tác tử gọi một trong hai công cụ:
+  - `RetrieveTool` → `RAGService` (*Truy xuất bằng chứng*, *Kiểm định và sinh câu trả lời*);
+  - `KBAttributeTool` → `Neo4jStore.attribute_values` (*Tra giá trị thuộc tính*).
+- `RAGService.retrieve_hits` gọi song song:
+  - `VectorRetriever.search` (Qdrant);
+  - `graph_service.graph_search`, hàm này gọi `Neo4jStore.graph_candidates` và `expand_from_chunks` (Neo4j).
+- Hai kết quả được trộn bằng `_fuse_hits` (RRF). `answer_policy.select_evidence` lọc bằng chứng, cuối cùng `llm_client.chat_completion` sinh câu trả lời.
+- Đường đi của một câu hỏi thật qua từng lớp này, kèm tham số Cypher và các hàng Neo4j trả về, được ghi trong `ai-service/data/eval/results/trace/trace_question.md`, sinh bằng `scripts/23_trace_question.py`.
+
+![Lớp ai-service: cơ sở tri thức](assets/vp/TK2_7_lop_ai_tri_thuc.png)
+
+*Hình 2.36. Biểu đồ lớp phần cơ sở tri thức của ai-service và các tệp Cypher.*
+
+Hình 2.36 cho thấy nguyên tắc **Python đo, Cypher quyết định**:
+- `extract` và `consistency` chỉ đọc văn bản và đo (thực thể, độ chồng lấp, giá trị số).
+- Mọi quyết định do các truy vấn trong tầng dưới cùng thực hiện: hợp nhất, trùng lặp, chuỗi phiên bản, giải quyết mâu thuẫn và chọn luật tác tử. Các truy vấn này nằm trong `09_inference.cypher`, và đọc bản thể ở `00_ontology.cypher` cùng luật ở `08_rules.cypher`.
+- `Neo4jStore` không chứa câu Cypher nào. Lớp này chỉ chạy các khối có tên mà `cypher_loader` đọc từ tệp, ví dụ `query(name)`.
+- `ontology.get()` đọc bản thể từ Neo4j. Khi Neo4j không chạy, nó đọc thẳng tệp `00_ontology.cypher`, nên tri thức chỉ có một nguồn.
+
+### 2.10.4. Ma trận truy vết
+
+Bảng 2.20 nối mỗi use case với lớp phân tích, lớp thiết kế, API và nơi lưu dữ liệu. Đọc theo hàng để biết một yêu cầu được hiện thực ở đâu; đọc theo cột để biết một lớp hay một bảng phục vụ yêu cầu nào.
+
+| Use case | Lớp phân tích (B / C / E) | Lớp thiết kế | API | PostgreSQL / Qdrant / Neo4j |
+| :--- | :--- | :--- | :--- | :--- |
+| Đăng nhập (M1) | Màn hình đăng nhập / Xác thực / Người dùng và vai trò | `LoginPage`, `AuthController.login`, `AuthService.login`, `JwtService.generateToken`, `UserRepository.findByEmail` | `POST /api/auth/login` | `users` |
+| Quản lý người dùng (M1) | Màn hình người dùng / Quản lý tài khoản / Người dùng và vai trò | `UsersPage`, `UserController`, `UserService.createUser`, `updateRole`, `setActive` | `GET`, `POST /api/users`, `PATCH /api/users/{id}/role`, `/status` | `users` |
+| Tải lên tài liệu mới (M2) | Màn hình tải tài liệu / Kiểm tra và lưu tệp, Điều phối nạp bất đồng bộ / Tài liệu, Phiên bản, Nhiệm vụ nạp | `UploadPage`, `DocumentController.upload`, `DocumentService.upload`, `IngestionService.process` | `POST /api/documents/upload` | `documents`, `document_versions`, `ingestion_tasks` |
+| Nạp tài liệu 5 bước (M3) | Trích xuất và chia đoạn, Lập chỉ mục vector, Đồng bộ đồ thị / Đoạn tài liệu, Vector nhúng, Thực thể và quan hệ | `AiParseClient.parse`, `AiIngestClient.ingest`; ai-service `extract_pdf`, `ingest_chunks`, `QdrantService.upsert_chunks`, `sync_ingest_chunks` → `Neo4jStore.upsert_record` | `POST /api/v1/extract`, `POST /api/v1/ingest` | `document_chunks`; collection `enterprise_documents`; `Document`, `Chunk`, `Entity`, `MENTIONS` (`UPSERT_DOCUMENT`, `UPSERT_ENTITIES`) |
+| Theo dõi tiến trình nạp (M3) | Màn hình tải tài liệu / Điều phối nạp / Nhiệm vụ nạp | `IngestionController.status`, `DocumentService.status` | `GET /api/ai/status/{taskId}` | `ingestion_tasks` |
+| Đặt phiên bản hiện hành (M2) | Màn hình chi tiết tài liệu / Quản lý phiên bản / Phiên bản tài liệu | `DocumentController.setCurrent`, `DocumentService.setCurrent`, `IngestionService.dropSupersededVectors` | `PATCH /api/documents/versions/{id}/current` | `document_versions.is_current`; xóa điểm Qdrant của phiên bản cũ |
+| Xóa tài liệu (M2) | Màn hình danh sách / Xóa tài liệu / Tài liệu, Đoạn, Vector | `DocumentService.delete`, `AiIngestClient.deleteDocumentVectors`; ai-service `delete_document_vectors`, `Neo4jStore.delete_document` | `DELETE /api/documents`, `DELETE /api/v1/ingest/documents/{id}` | 4 bảng tài liệu; Qdrant; `DELETE_DOCUMENT_CHUNKS` |
+| Hỏi đáp có trích dẫn (M4) | Màn hình hỏi đáp / Kiểm soát quyền và tần suất, Điều phối hỏi đáp, Truy xuất bằng chứng, Tra giá trị thuộc tính, Kiểm định và sinh / Người dùng, Nhật ký, Đoạn, Thực thể, Dữ kiện, Luật tác tử | `ChatPage`, `AiGatewayService.chat`, `AiRateLimiter.allow`, `AiGatewayClient.post`; `chat.ask_document_question`, `RuleBasedAgent.ask`, `rules.match`, `RetrieveTool`, `KBAttributeTool`, `RAGService.retrieve_hits`, `VectorRetriever.search`, `graph_search`, `select_evidence`, `chat_completion` | `POST /api/ai/chat` → `POST /api/v1/chat/ask` | `ai_audit_logs`; Qdrant; `AgentRule` (`SELECT_AGENT_RULE`), `Entity`/`Chunk` (`GRAPH_CANDIDATES`, `EXPAND_*`), `Claim` (`ATTRIBUTE_VALUES`) |
+| Tìm kiếm ngữ nghĩa (M4) | Màn hình tìm kiếm / Kiểm soát quyền, Truy xuất bằng chứng / Đoạn tài liệu | `SearchPage`, `AiGatewayService.search`, router `search`, `VectorRetriever.search` | `POST /api/ai/search` → `POST /api/v1/search` | `ai_audit_logs`; Qdrant |
+| Xem trích dẫn trên PDF (M4) | Màn hình hỏi đáp / Hiển thị bằng chứng / Đoạn tài liệu | `CitationModal`, `DocumentController.chunkHighlightedPdf`, `DocumentService.renderChunkPdf`, `PdfProcessor.renderPdfWithHighlight` | `GET /api/documents/{id}/chunks/{chunkId}/highlighted` | `document_chunks.highlight_json` |
+| Xem nhật ký truy vấn (M5) | Màn hình tổng quan / Kiểm toán / Nhật ký kiểm toán | `AiGatewayController.audit`, `AiGatewayService.recentAudit`, `AiAuditLogRepository` | `GET /api/ai/audit` | `ai_audit_logs` |
+| Quản trị KB đồ thị (M5) | Giao diện quản trị KB / Xây dựng KB từ nguồn, Suy diễn và bảo trì KB (hợp nhất, trùng lặp, mâu thuẫn) / Tài liệu và đoạn, Thực thể, Bản thể và luật, Dữ kiện | router `knowledge_graph`, `pipeline.load_pdf_folder`, `load_links`, `merge`, `maintain`; `extract`, `consistency`; `Neo4jStore.seed_knowledge`, `infer_*` | `/api/v1/knowledge-graph/kb1/load-path`, `/kb2/load-links`, `/kb/merge`; `maintain` qua `scripts/10_build_neo4j_kb.py` | `KnowledgeBase`, `Document`, `Concept`, `Alias`, `Rule`, `AgentRule`, `Claim`; khối `ONTOLOGY_*`, `RULES_*`, `INFER_*` |
+| Đánh giá cấu hình truy xuất (M5) | Giao diện quản trị / Đánh giá / Bộ câu hỏi chuẩn | router `evaluation`, `RAGService.retrieve_hits` với `flat_rag`, `graph_rag`, `hybrid_rag` | `/api/v1/eval/*` | Đọc Qdrant và Neo4j; kết quả ở `data/eval/results` |
+
+*Bảng 2.20. Ma trận truy vết từ use case đến lớp, API và kho dữ liệu.*
+
+Ma trận cho thấy hai điều:
+- Không lớp thiết kế nào trong Hình 2.31–2.36 nằm ngoài một use case.
+- Use case *Hỏi đáp có trích dẫn* là use case duy nhất chạm cả ba kho (PostgreSQL, Qdrant, Neo4j). Vì vậy Chương 4 và Chương 5 tập trung vào luồng này.
+
+### 2.10.5. Quyết định thiết kế
+
+| Quyết định | Phương án đã xét | Tiêu chí | Lý do chọn |
+| :--- | :--- | :--- | :--- |
+| Tách backend (Java) và ai-service (Python) thành hai dịch vụ | Một ứng dụng nguyên khối Python hoặc Java | Hệ sinh thái thư viện, khả năng mở rộng riêng, cô lập lỗi | Thư viện OCR, embedding và LLM chủ yếu có ở Python. Nghiệp vụ, giao dịch và phân quyền thuận tiện hơn với Spring. ai-service tốn CPU/RAM nên cần mở rộng độc lập. Lỗi của mô hình không làm sập phần quản lý tài liệu (mục 2.3.3) |
+| Lưu trữ đa kho: PostgreSQL, Qdrant, Neo4j, Redis | Chỉ PostgreSQL (kèm pgvector), hoặc chỉ Neo4j (kèm chỉ mục vector) | Đúng mô hình dữ liệu, hiệu năng truy vấn đặc thù, độ phức tạp vận hành | Mỗi loại truy vấn dùng kho hợp nhất: giao dịch nghiệp vụ dùng PostgreSQL; tìm láng giềng gần dùng Qdrant (lọc payload theo quyền); duyệt nhiều bước và suy diễn dùng Neo4j; bộ đếm có thời hạn dùng Redis. Cái giá là phải giữ nhất quán qua `chunk_id` chung (mục 2.11.6) |
+| Cơ sở tri thức trên Neo4j, viết bằng Cypher (bản thể, luật, suy diễn) | Luật và từ điển viết thẳng trong mã Python; RDF/OWL với bộ suy diễn | Tri thức tách khỏi mã, sửa luật không cần sửa mã, truy vết được, chi phí học | Bản thể và luật là node; suy diễn là truy vấn có tên. Đổi ưu tiên một luật trong KB là kết luận đổi theo, không sửa dòng mã nào (có kiểm thử). Cypher đủ diễn đạt các luật cần dùng mà không phải thêm một hệ OWL riêng |
+| Tác tử dựa trên luật chọn chiến lược truy xuất | Luôn dùng một chiến lược (vector hoặc lai); để LLM tự chọn công cụ | Giải thích được, chi phí, độ ổn định | Mỗi quyết định ghi rõ luật nào khớp (`agent_trace`). Không tốn thêm lời gọi LLM. Bảng luật là dữ liệu trong KB nên chỉnh được theo kết quả thực nghiệm (Chương 5) |
+| Truy xuất lai: vector + đồ thị trộn bằng RRF, sau đó cổng bằng chứng | Chỉ vector; chỉ đồ thị | Độ phủ, độ chính xác, khả năng dùng KB1/KB2 | Qdrant chỉ chứa tài liệu upload, còn Neo4j chứa toàn bộ KB. Đường đồ thị là cách duy nhất để KB1/KB2 vào câu trả lời. Cổng bằng chứng chặn đoạn nhiễu trước khi gọi LLM |
+| Gọi giữa dịch vụ qua HTTP đồng bộ, nạp tài liệu bằng `@Async` | Hàng đợi thông điệp (RabbitMQ, Kafka) | Độ phức tạp, yêu cầu tải hiện tại | Tải hiện tại nhỏ. `@Async` cùng bảng `ingestion_tasks` đủ để theo dõi và thử lại. Hạn chế: nhiệm vụ đang chạy mất khi backend khởi động lại, nên hàng đợi được đưa vào hướng phát triển |
+
+*Bảng 2.21. Các quyết định thiết kế chính, phương án thay thế và lý do chọn.*
 
 ## 2.11. Thiết kế cơ sở dữ liệu
 
@@ -554,7 +712,7 @@ Hệ thống không dùng một loại cơ sở dữ liệu cho mọi thứ mà 
 | Neo4j 5 | NoSQL – cơ sở dữ liệu đồ thị | Nút, cạnh có nhãn và thuộc tính | Tài liệu, chunk, thực thể, khẳng định và quan hệ của KB (Chương 4) | Truy vấn nhiều bước nhảy (chunk → thực thể → chunk khác) bằng Cypher; nếu làm bằng SQL phải nối bảng đệ quy, khó viết và chậm |
 | Redis 7 | NoSQL – key-value trong bộ nhớ | Khóa chuỗi → số nguyên, có TTL | Bộ đếm giới hạn tần suất `ai:rate:{email}:{phút}` | Tăng bộ đếm nguyên tử (`INCR`) và tự hết hạn (`EXPIRE` 2 phút) với độ trễ dưới mili giây, dùng chung cho nhiều tiến trình backend |
 
-*Bảng 2.20. Lựa chọn SQL và NoSQL cho từng loại dữ liệu.*
+*Bảng 2.22. Lựa chọn SQL và NoSQL cho từng loại dữ liệu.*
 
 Nguyên tắc phân chia: **PostgreSQL là nguồn sự thật**, ba kho NoSQL là dữ liệu dẫn xuất hoặc tạm thời. Mất Qdrant hoặc Neo4j thì dựng lại được từ PostgreSQL và tệp PDF; mất Redis chỉ làm bộ đếm về 0 (backend cho qua khi Redis lỗi, xem `AiRateLimiter`). Ngược lại, dữ liệu nghiệp vụ không bao giờ chỉ nằm ở kho NoSQL.
 
@@ -567,7 +725,7 @@ Nguyên tắc phân chia: **PostgreSQL là nguồn sự thật**, ba kho NoSQL l
 | Qdrant | Chỉ mục vector dẫn xuất | Vector 384 chiều + payload của từng chunk | point id = UUIDv5(`chunk_id`) |
 | Neo4j | Đồ thị dẫn xuất | Tài liệu, chunk, thực thể, quan hệ (Chương 4) | `Chunk.chunk_id`, `Document.doc_id` = `documents.id` |
 
-*Bảng 2.21. Phân vai các kho dữ liệu.*
+*Bảng 2.23. Phân vai các kho dữ liệu.*
 
 Một định danh `chunk_id` sinh ở backend đi xuyên qua ba kho. Nhờ vậy, khi Qdrant hoặc Neo4j trả về một đoạn, backend tìm được đúng dòng `document_chunks`, đúng phiên bản và đúng tệp PDF để mở và tô vàng.
 
@@ -575,7 +733,7 @@ Một định danh `chunk_id` sinh ở backend đi xuyên qua ba kho. Nhờ vậ
 
 ![ERD PostgreSQL](assets/vp/H2_14_erd_postgresql.png)
 
-*Hình 2.29. Sơ đồ thực thể – quan hệ của cơ sở dữ liệu PostgreSQL (Flyway V1–V2).*
+*Hình 2.37. Sơ đồ thực thể – quan hệ của cơ sở dữ liệu PostgreSQL (Flyway V1–V2).*
 
 Lược đồ do Flyway quản lý: `V1__baseline.sql` tạo năm bảng gốc, `V2__document_access_and_ai_audit.sql` thêm cột `documents.allowed_roles` và bảng `ai_audit_logs`. Hibernate chạy ở chế độ `validate`, tức chỉ kiểm tra thực thể khớp lược đồ chứ không tự sửa lược đồ. Sơ đồ ghi kiểu theo kiểu chung của Visual Paradigm: `char(36)` tương ứng `uuid`, `bit` tương ứng `boolean`, `clob` tương ứng `text` của PostgreSQL.
 
@@ -595,7 +753,7 @@ Các quan hệ này là **khóa ngoại logic**: lược đồ không khai báo 
 | `active` | `boolean` | | `false` là bị khóa |
 | `created_at` | `timestamp` | NOT NULL | Thời điểm tạo |
 
-*Bảng 2.22. Bảng `users`.*
+*Bảng 2.24. Bảng `users`.*
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
@@ -607,7 +765,7 @@ Các quan hệ này là **khóa ngoại logic**: lược đồ không khai báo 
 | `created_by` | `varchar(255)` | NOT NULL | Người tạo |
 | `created_at`, `updated_at` | `timestamp` | NOT NULL | Thời điểm tạo, cập nhật |
 
-*Bảng 2.23. Bảng `documents`.*
+*Bảng 2.25. Bảng `documents`.*
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
@@ -623,7 +781,7 @@ Các quan hệ này là **khóa ngoại logic**: lược đồ không khai báo 
 | `error_message` | `varchar(2000)` | | Lý do lỗi khi `FAILED` |
 | `created_by`, `created_at` | `varchar(255)`, `timestamp` | NOT NULL | Người tải lên, thời điểm |
 
-*Bảng 2.24. Bảng `document_versions`.*
+*Bảng 2.26. Bảng `document_versions`.*
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
@@ -638,7 +796,7 @@ Các quan hệ này là **khóa ngoại logic**: lược đồ không khai báo 
 | `content` | `text` | NOT NULL | Nội dung chunk |
 | `highlight_json` | `text` | | Tọa độ dòng để tô vàng trên PDF |
 
-*Bảng 2.25. Bảng `document_chunks`.*
+*Bảng 2.27. Bảng `document_chunks`.*
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
@@ -650,7 +808,7 @@ Các quan hệ này là **khóa ngoại logic**: lược đồ không khai báo 
 | `message` | `varchar(2000)` | | Thông điệp tiến trình hoặc lỗi |
 | `updated_at` | `timestamp` | NOT NULL | Lần cập nhật cuối |
 
-*Bảng 2.26. Bảng `ingestion_tasks`.*
+*Bảng 2.28. Bảng `ingestion_tasks`.*
 
 | Cột | Kiểu | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
@@ -665,7 +823,7 @@ Các quan hệ này là **khóa ngoại logic**: lược đồ không khai báo 
 | `latency_ms` | `bigint` | NOT NULL | Độ trễ đầu–cuối tại backend |
 | `created_at` | `timestamp` | NOT NULL, index giảm dần | Thời điểm gọi |
 
-*Bảng 2.27. Bảng `ai_audit_logs`.*
+*Bảng 2.29. Bảng `ai_audit_logs`.*
 
 ### 2.11.5. Cấu trúc payload trong Qdrant
 
@@ -679,17 +837,17 @@ Mỗi chunk là một điểm trong collection `enterprise_documents` (vector 38
 | `allowed_roles` | `documents.allowed_roles` | Lọc quyền trong truy vấn |
 | `page_start`, `page_end`, `chunk_index`, `section_path` | `document_chunks` | Trích dẫn trang và mục |
 
-*Bảng 2.28. Payload của một điểm trong Qdrant.*
+*Bảng 2.30. Payload của một điểm trong Qdrant.*
 
 ![Cấu trúc Qdrant và Redis](assets/vp/CSDL_qdrant_redis.png)
 
-*Hình 2.30. Cấu trúc dữ liệu NoSQL: collection Qdrant và khóa Redis.*
+*Hình 2.38. Cấu trúc dữ liệu NoSQL: collection Qdrant và khóa Redis.*
 
-Hình trên vẽ lại Bảng 2.28 cùng khóa Redis dưới dạng sơ đồ để đặt cạnh ERD. Hai kho này không có quan hệ giữa các bản ghi: Qdrant liên kết về PostgreSQL qua `chunk_id`, `document_id`, `version_id`; khóa Redis chỉ sống 120 giây.
+Hình trên vẽ lại Bảng 2.30 cùng khóa Redis dưới dạng sơ đồ để đặt cạnh ERD. Hai kho này không có quan hệ giữa các bản ghi: Qdrant liên kết về PostgreSQL qua `chunk_id`, `document_id`, `version_id`; khóa Redis chỉ sống 120 giây.
 
 ![Lược đồ Neo4j](assets/vp/CSDL_neo4j.png)
 
-*Hình 2.31. Lược đồ đồ thị Neo4j: các loại nút và quan hệ chính.*
+*Hình 2.39. Lược đồ đồ thị Neo4j: các loại nút và quan hệ chính.*
 
 Trong Neo4j, mỗi hộp là một nhãn nút và mỗi đường nối là một loại cạnh. `Document.doc_id` bằng `documents.id` và `Chunk.chunk_id` bằng `document_chunks.chunk_id`, nên một kết quả truy xuất đồ thị vẫn mở được đúng trang PDF. Các thuộc tính và cách xây dựng đồ thị được trình bày ở Chương 4.
 
@@ -722,7 +880,7 @@ Hệ thống không dùng giao dịch phân tán. Nhất quán giữa PostgreSQL
 | | `GET /api/ai/health` | Đã đăng nhập | CN5.2 |
 | | `GET /api/ai/audit?limit=` | ADMIN | CN5.1 |
 
-*Bảng 2.29. API công khai của backend.*
+*Bảng 2.31. API công khai của backend.*
 
 ### 2.12.2. API nội bộ của ai-service
 
@@ -740,7 +898,7 @@ Mọi endpoint dưới đây (trừ `/health`) yêu cầu header `X-Internal-Tok
 | `/api/v1/eval/*` | Quản trị | Chạy và so sánh cấu hình truy xuất |
 | `GET /health`, `/health/dependencies`, `/api/v1/metrics/latency` | Docker, vận hành | Sức khỏe, phụ thuộc, độ trễ p50/p95 từng bước |
 
-*Bảng 2.30. API nội bộ của ai-service.*
+*Bảng 2.32. API nội bộ của ai-service.*
 
 ### 2.12.3. Quy ước chung
 
@@ -755,7 +913,7 @@ Giao diện là một ứng dụng trang đơn (React) dùng chung một khung: 
 
 ![Bố cục chung](assets/ui/06_tong_quan.png)
 
-*Hình 2.32. Bố cục chung của giao diện, minh họa bằng trang Tổng quan.*
+*Hình 2.40. Bố cục chung của giao diện, minh họa bằng trang Tổng quan.*
 
 | Màn hình | Đường dẫn | Vai trò | Chức năng |
 | :--- | :--- | :--- | :--- |
@@ -768,7 +926,7 @@ Giao diện là một ứng dụng trang đơn (React) dùng chung một khung: 
 | Tải tài liệu mới | `/documents/upload` | ADMIN | CN2.5, CN3.4 |
 | Người dùng | `/users` | ADMIN | CN1.3–CN1.6 |
 
-*Bảng 2.31. Các màn hình chính và chức năng tương ứng.*
+*Bảng 2.33. Các màn hình chính và chức năng tương ứng.*
 
 Màn hình chỉ dành cho `ADMIN` được chặn hai lớp: frontend không hiện mục menu và chuyển sang trang `/forbidden` (`RequireRole`), backend vẫn kiểm tra vai trò ở mỗi yêu cầu. Ảnh chụp các màn hình khi chạy thật được trình bày ở Chương 6.
 

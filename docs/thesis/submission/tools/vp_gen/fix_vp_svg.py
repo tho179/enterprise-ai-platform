@@ -341,6 +341,8 @@ class Diagram:
             if holders and txt:
                 min(holders, key=lambda s: s.box.w * s.box.h).extras.append(grp)
                 continue
+            if tb is None:      # an empty group (e.g. a blank compartment line)
+                continue
             # actor captions: the nearest actor above
             best, dist = None, 1e9
             for s in self.shapes:
@@ -1260,6 +1262,14 @@ def process(src: Path, dst: Path):
     drop_notes(d)
     lanes_to_back(d)
     name = src.stem
+    if name.startswith(("TK2_", "PT_")):
+        # Detailed class / BCE diagrams (tk_diagrams.py): VP already draws them
+        # at print size and left-aligns member compartments; re-centring text
+        # would break that, so only the clip-paths are removed.
+        print(name, "class diagram: clips stripped")
+        finalize(d)
+        d.write(dst / src.name)
+        return
     if name in LAYOUTS:
         area = layout_usecases(d, LAYOUTS[name])
         spec = LAYOUTS[name]

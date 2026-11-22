@@ -30,6 +30,12 @@ Hình và công thức:
   ```
 - Bản build chỉ xoay một hình VP 90° (kèm chú thích) khi xoay giúp hình in to hơn ít nhất 30% (`ROTATE_GAIN`).
 - Các hình không có khung ghi chú (note); phần giải thích nằm trong đoạn văn dưới hình. Logo "Powered By Visual Paradigm Community Edition" được giữ theo điều kiện của bản miễn phí.
+- **Mục 2.10: biểu đồ lớp phân tích và thiết kế** (`PT_*`, `TK2_*`). Bộ sinh gồm:
+  - `tools/vp_gen/code_model.py`: đọc thuộc tính và phương thức từ mã Java, Python và các khối `// :name` của tệp Cypher;
+  - `tools/vp_gen/classgen.py`: dựng lớp có ngăn thành viên, stereotype, gói tầng và icon BCE;
+  - `tools/vp_gen/tk_diagrams.py`: nội dung từng hình.
+
+  Dựng lại cả 10 hình bằng `python tools/vp_gen/build_tk.py`. Lệnh này tạo `assets/vp/EAKWP_thiet_ke_lop.vpp` mới, xuất SVG, làm sạch rồi vẽ PNG vào `assets/vp/`.
 - **Biểu đồ tuần tự** (H2.9–H2.11, H4.7) theo chuẩn Boundary – Control – Entity:
   - Bộ sinh và nội dung:
     - `tools/vp_gen/seqgen.py` dựng các thành phần sau:
