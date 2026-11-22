@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-from . import consistency, resolve
+from . import consistency, ontology
 from .extract import build_link_record, build_pdf_record, extract_entities, source_uri_for
 
 KB1 = "KB1"  # tài liệu PDF nghiệp vụ
@@ -111,40 +111,38 @@ def merge(store, sources: Sequence[str] = (KB1, KB2), target: str = KB) -> Dict[
 def maintain(store) -> Dict[str, Any]:
     """Settle the problems created by merging sources. Safe to re-run.
 
-    Order matters: duplicates and versions decide which documents are current,
-    and claims are resolved on top of that.
+    Python measures text (shingle overlap, numeric values); every decision is
+    a Cypher query of 09_inference.cypher driven by the Rule nodes of
+    08_rules.cypher. Order matters: duplicates and versions decide which
+    documents are current, and claims are resolved on top of that.
     """
-    docs = store.document_texts()
-    duplicates = consistency.find_duplicates(docs)
-    store.write_duplicates(duplicates)
+    store.infer_source_trust()
 
-    series = consistency.find_series(docs)
-    store.write_series(series)
+    overlaps = consistency.measure_overlaps(store.document_texts())
+    duplicates = store.infer_duplicates(overlaps)
 
-    entities = store.resolution_candidates(resolve.RESOLVABLE_TYPES)
-    pairs = resolve.resolve_pairs(entities, manual=store.manual_decisions())
-    store.write_entity_resolution(pairs)
+    series = store.infer_series()
+
+    pairs = store.infer_entity_resolution()
 
     weights = store.recompute_relation_weights()
 
-    keywords = [spec["phrase"] for spec in consistency.SINGLE_VALUED.values()]
-    keywords += ["điều lệ", "dieu le", "mệnh giá", "menh gia"]
-    chunks = [
-        chunk for chunk in store.claim_source_chunks(keywords)
-        if not chunk.get("duplicate_of")
+    attributes = ontology.get().attributes
+    claims = [
+        claim
+        for chunk in store.claim_source_chunks()
+        for claim in consistency.extract_claims(chunk, attributes)
     ]
-    claims = [claim for chunk in chunks for claim in consistency.extract_claims(chunk)]
-    claims, conflicts = consistency.resolve_conflicts(claims)
-    written = store.write_claims(claims, conflicts)
+    result = store.infer_claims(claims)
 
     return {
         "duplicates": duplicates,
         "series": series,
         "entity_pairs": pairs,
         "relation_weights": weights,
-        "claims": claims,
-        "conflicts": conflicts,
-        "written": written,
+        "claims": result["claims"],
+        "conflicts": result["conflicts"],
+        "written": {"claims": result["written"], "conflicts": len(result["conflicts"])},
     }
 
 

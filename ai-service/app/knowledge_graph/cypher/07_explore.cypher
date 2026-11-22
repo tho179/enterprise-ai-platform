@@ -11,7 +11,7 @@ RETURN p;
 MATCH (d:Document {title: 'Quy che hoat dong HDQT'})-[:HAS_CHUNK]->(c:Chunk)
 WITH d, c ORDER BY c.chunk_index LIMIT 25
 OPTIONAL MATCH p = (c)-[:MENTIONS]->(e:Entity)
-WHERE NOT e.type IN ['dieu_khoan', 'moc_thoi_gian']
+WHERE NOT EXISTS { MATCH (:EntityType {name: e.type, local: true}) }
 RETURN d, c, p;
 
 // 3. Láng giềng của một thực thể qua quan hệ đồng xuất hiện mạnh
@@ -48,3 +48,36 @@ MATCH (r:IngestRun)-[:UPDATED]->(kb)
 RETURN r.finished_at, kb.kb_id, r.source, r.inserted, r.skipped,
        r.new_version, r.retired, r.failed
 ORDER BY r.finished_at DESC LIMIT 10;
+
+// ---------------------------------------------------------------------
+// Bản thể và luật (00_ontology.cypher, 08_rules.cypher)
+
+// Đồ thị bản thể: lớp, khái niệm chuẩn và các tên gọi (Anh / Việt / viết tắt).
+MATCH p = (:Alias)-[:ALIAS_OF]->(:Concept {name: 'Hội đồng Quản trị'})-[:INSTANCE_OF]->(:EntityType)
+RETURN p;
+
+// Thực thể trong tài liệu nối về khái niệm chuẩn của bản thể.
+MATCH (c:Chunk)-[:MENTIONS]->(e:Entity)-[:REALIZES]->(k:Concept)<-[:ALIAS_OF]-(a:Alias {lang: 'en'})
+RETURN k.name AS khai_niem, collect(DISTINCT a.text) AS ten_tieng_anh, count(DISTINCT c) AS so_chunk
+ORDER BY so_chunk DESC;
+
+// Bảng luật giải quyết mâu thuẫn, theo thứ tự ưu tiên.
+MATCH (r:Rule {kind: 'conflict'})
+RETURN r.priority AS uu_tien, r.id AS luat, r.property AS so_sanh, r.decisive AS quyet_dinh,
+       r.description AS mo_ta
+ORDER BY uu_tien;
+
+// Giải thích một kết luận: vì sao một giá trị vốn điều lệ bị loại.
+MATCH (loser:Claim)-[c:CONFLICTS_WITH]->(winner:Claim)
+MATCH (rule:Rule {id: c.reason})
+MATCH (ld:Document {doc_id: loser.doc_id}), (wd:Document {doc_id: winner.doc_id})
+RETURN loser.attribute AS thuoc_tinh, loser.value AS gia_tri_bi_loai, ld.title AS nguon_bi_loai,
+       winner.value AS gia_tri_duoc_chon, wd.title AS nguon_duoc_chon, rule.id AS luat, rule.description AS ly_do
+ORDER BY thuoc_tinh, nguon_bi_loai;
+
+// Luật tác tử: điều kiện IF và hành động THEN.
+MATCH (r:AgentRule)
+RETURN r.priority AS uu_tien, r.id AS luat,
+       [k IN keys(r) WHERE NOT k IN ['id', 'priority', 'action', 'description'] | k + ' = ' + toString(r[k])] AS dieu_kien,
+       r.action AS hanh_dong
+ORDER BY uu_tien;

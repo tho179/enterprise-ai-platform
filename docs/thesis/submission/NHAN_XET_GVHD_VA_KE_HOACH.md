@@ -163,7 +163,50 @@ Kiến trúc hiện không có cân bằng tải hay API gateway. Nginx chỉ ph
 
 | Hạng mục | Trạng thái |
 | :--- | :--- |
-| 1. KB sang Cypher | Chưa làm |
+| 1. KB sang Cypher | **Xong (mã, 22/11/2026)**: xem mục 8. Chương 4 chưa viết lại (gộp vào hạng mục 4) |
 | 2. RAG ↔ KB1/KB2, truy vết câu hỏi | Chưa làm |
 | 3. Biểu đồ phân tầng, BCE, ma trận truy vết | Chưa làm |
 | 4. Lưu trữ KB, cân bằng tải, dựng lại bản in | Chưa làm |
+
+## 8. Kết quả hạng mục 1: KB đã chuyển sang Cypher (22/11/2026)
+
+Nguyên tắc: **Python đo, Cypher quyết định.** Python chỉ còn OCR, regex và đo văn bản (độ chồng lấp shingle, giá trị số); mọi tri thức và mọi quyết định nằm trong Neo4j.
+
+### Tệp mới
+
+| Tệp | Nội dung |
+| :--- | :--- |
+| `ai-service/app/knowledge_graph/cypher/00_ontology.cypher` | Bản thể (TBox): `EntityType`, `Concept`, `Alias` (vi / viết tắt / en), `Attribute` đơn trị, `SourceType {trust}`, `ExtractionMethod {confidence}`, `Lexicon`; cạnh `Entity-[:REALIZES]->Concept` |
+| `.../cypher/08_rules.cypher` | Luật dạng node: `Rule` R1–R5 (mâu thuẫn), hợp nhất mờ, trùng lặp, chuỗi phiên bản, độ tin cậy dữ kiện; `AgentRule` R1–R9 (điều kiện là thuộc tính node) |
+| `.../cypher/09_inference.cypher` | Suy diễn bằng Cypher + APOC: `INFER_DUPLICATES`, `INFER_SERIES`, `INFER_ENTITY_RESOLUTION`, `INFER_CLAIM_FEATURES`, `INFER_CONFLICTS`, `SELECT_AGENT_RULE` |
+| `ai-service/data/kb/kb_export.cypher` | Toàn bộ KB (2.205 node, 8.632 quan hệ), sinh bằng `scripts/22_export_kb.py` |
+
+### Tri thức đã rời khỏi Python
+
+| Trước (Python) | Sau (Neo4j) |
+| :--- | :--- |
+| `ROLE_ALIASES`, `TOPIC_ALIASES`, `ENGLISH_ALIASES`, `LAW_GAZETTEER` (`extract.py`) | `Concept`, `Alias`, `Concept {gazetteer: true}` |
+| `SOURCE_TRUST`, `CONFIDENCE` | `SourceType.trust`, `ExtractionMethod.confidence` |
+| `SINGLE_VALUED` (`consistency.py`) | `Attribute {single_valued: true}` |
+| `_priority`, `_reason`, `resolve_conflicts` | `Rule {kind: 'conflict'}` + `INFER_CONFLICTS` |
+| `resolve.py` (cả tệp, đã xóa) | `Rule ER_hop_nhat_mo` + `INFER_ENTITY_RESOLUTION` |
+| `find_duplicates`, `find_series` | `INFER_DUPLICATES`, `INFER_SERIES` |
+| `RULES` gồm 9 `lambda` (`agent/rules.py`) | `AgentRule` + `SELECT_AGENT_RULE` |
+
+Python đọc bản thể từ Neo4j (`ontology.py`). Khi Neo4j không chạy, nó đọc trực tiếp cùng tệp `00_ontology.cypher` / `08_rules.cypher`, nên vẫn chỉ có một nguồn tri thức. Có kiểm thử bảo đảm hai đường cho kết quả giống nhau.
+
+### Bằng chứng
+
+- **Dựng lại KB không cần Python.** Neo4j trống, chạy `cypher-shell -f kb_export.cypher` rồi `-f 01_schema.cypher`: được đúng 2.205 node và 8.632 quan hệ trong 45 giây; nội dung (bản thể, luật, kết quả suy diễn) trùng khớp KB gốc. Chạy suy diễn chỉ bằng cypher-shell trên KB dựng lại cho cùng kết quả (8 SAME_AS, 7 POSSIBLY_SAME_AS, 19 chấp nhận / 13 bị thay thế).
+- **Kết quả không đổi so với bản Python** (cùng dữ liệu, chạy lại `maintain()`): tài liệu trùng 7/7, SIMILAR_TO 10/10, chuỗi phiên bản 2/2, trạng thái 52 tài liệu, 32 dữ kiện (giá trị, trạng thái, độ tin cậy), 13 cạnh mâu thuẫn (kể cả luật được dẫn làm lý do). Độ chính xác trích xuất (`18_evaluate_kb.py`) vẫn 0,915.
+- **Khác biệt duy nhất: hợp nhất mờ.** Cypher không có `difflib.SequenceMatcher`, nên độ giống ký tự đổi sang trung bình Dice + Levenshtein (APOC), ngưỡng 0,76 / 0,90. Kết quả: 8 SAME_AS giữ nguyên; cặp chờ duyệt giảm từ 13 xuống 7. Cả 6 cặp bị bỏ đều là hai tiêu đề khác nhau (ví dụ "Mối quan hệ với Ban điều hành" và "Mối quan hệ với Ủy ban Kiểm toán"), tức là bớt 6 báo động giả cho người duyệt.
+- **Kiểm thử:** 169/169 qua (trước đó 150). Kiểm thử mới `tests/test_kb_inference.py` chạy truy vấn suy diễn thật trên Neo4j trong một giao dịch được rollback. Có một kiểm thử đổi thứ tự ưu tiên R2/R3 ngay trong KB và thấy kết luận đổi theo, chứng minh luật là dữ liệu chứ không nằm trong mã.
+
+### Truy vấn minh họa cho Chương 4 (Neo4j Browser)
+
+Cuối tệp `07_explore.cypher` có các truy vấn: đồ thị bản thể, bảng luật mâu thuẫn, **"vì sao một giá trị vốn điều lệ bị loại"** (giá trị bị loại, nguồn, giá trị được chọn, luật R1/R2 và lý do), và bảng luật tác tử IF/THEN.
+
+### Còn lại, chuyển sang các hạng mục khác
+
+- Viết lại Chương 4 bằng Cypher kèm ảnh Neo4j Browser (hạng mục 4).
+- Phát hiện lại khi chạy thử: tác tử hỏi "vốn điều lệ" vẫn trả `not_found` vì `CHAT_GRAPH_SOURCE_TYPE=upload` lọc mất dữ kiện của KB1. Đây đúng là lỗi 4b, thuộc hạng mục 2.

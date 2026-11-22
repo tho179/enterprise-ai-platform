@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 try:
@@ -13,6 +14,7 @@ except ImportError:  # scripts run with ai-service/ on sys.path
     from adaptive_chunker import AdaptiveChunker
     from document_parser import extract_text_from_pdf
 
+from . import ontology
 from .ids import chunk_id, document_id, entity_id, fold, fold_keep_length, sha1_text
 
 # Case-sensitive on purpose: "phần vốn góp" and "điều lệ." are ordinary text.
@@ -26,19 +28,6 @@ ARTICLE_RE = re.compile(r"\bĐiều\s+(\d{1,3})\b", re.IGNORECASE)
 DATE_RE = re.compile(r"\bngày\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})", re.IGNORECASE)
 # "Kỷ luật lao động" (labour discipline) is not the "Luật Lao động" statute.
 LAW_RE = re.compile(r"(?<![Kk]ỷ )(?<!KỶ )\b(Bộ luật|Luật)\s+([^\W\d_]+(?:\s+[^\W\d_]+)?)")
-# Multi-word statute names the two-word rule would cut short. Matched first,
-# accent-insensitively; the regex only handles names not listed here.
-LAW_GAZETTEER = [
-    "Luật Quản lý, sử dụng vốn nhà nước đầu tư vào sản xuất, kinh doanh tại doanh nghiệp",
-    "Luật An toàn thông tin mạng",
-    "Luật An ninh mạng",
-    "Luật Bảo vệ dữ liệu cá nhân",
-    "Luật Bảo hiểm xã hội",
-    "Luật Chứng khoán",
-    "Luật Doanh nghiệp",
-    "Bộ luật Lao động",
-    "Bộ luật Dân sự",
-]
 # OCR and line breaks split "155/2020/NĐ-CP" into "155/2020/NĐ- CP".
 DECREE_RE = re.compile(
     r"\b(Nghị định|Thông tư)\s+(?:số\s+)?(\d+/\d{4}/[^\s,.;)]*-\s?[A-ZĐ]{2,}|\d+/\d{4}/[^\s,.;)]+)",
@@ -47,127 +36,77 @@ DECREE_RE = re.compile(
 HEADING_TITLE_RE = re.compile(
     r"^(?:CHƯƠNG|Chương|PHẦN|Phần|MỤC|Mục|ĐIỀU|Điều)\s+(?:[IVXLC]+|l|\d+)(?![^\W\d_])\s*[\.:\-–]*\s*(.+)$",
 )
-# "Công ty Cổ phần" is a company type, not the topic "Cổ phần" (shares).
-ALIAS_EXCLUDED_AFTER = {"Cổ phần": ("cong ty",)}
 ARTICLE_HEADING_RE = re.compile(r"^\s*(?:ĐIỀU|Điều)\s+(\d{1,3})\b")
 EXTERNAL_LAW_RE = re.compile(r"Bộ luật|Luật|Nghị định|Thông tư")
-LAW_STOPWORDS = {"và", "số", "này", "của", "có", "về", "hoặc", "theo", "định", "pháp"}
 
-# Numbered entities repeat in every document, so they never bridge documents.
-LOCAL_ENTITY_TYPES = ("dieu_khoan", "moc_thoi_gian")
-
-# Canonical name -> (kind, aliases). Aliases are matched case-insensitively.
-ROLE_ALIASES = {
-    "Chủ tịch Hội đồng Quản trị": ("chuc_danh", ["Chủ tịch Hội đồng Quản trị", "Chủ tịch HĐQT"]),
-    "Hội đồng Quản trị": ("chuc_danh", ["Hội đồng Quản trị", "HĐQT"]),
-    "Tổng Giám đốc": ("chuc_danh", ["Tổng Giám đốc", "Tổng giám đốc", "TGĐ"]),
-    "Ban Kiểm soát": ("chuc_danh", ["Ban Kiểm soát", "Ban kiểm soát", "BKS"]),
-    "Đại hội đồng cổ đông": ("chuc_danh", ["Đại hội đồng cổ đông", "ĐHĐCĐ"]),
-    "Ủy ban Kiểm toán": ("chuc_danh", ["Ủy ban Kiểm toán", "Ủy ban kiểm toán"]),
-    "Người đại diện theo pháp luật": ("chuc_danh", ["Người đại diện theo pháp luật"]),
-    "Kế toán trưởng": ("chuc_danh", ["Kế toán trưởng"]),
-    "Kiểm soát viên": ("chuc_danh", ["Kiểm soát viên"]),
-    "Công đoàn": ("chuc_danh", ["Công đoàn"]),
-    "Người sử dụng lao động": ("chuc_danh", ["Người sử dụng lao động", "NSDLĐ"]),
-    "Người lao động": ("chuc_danh", ["Người lao động", "NLĐ"]),
-}
-
-# Domain terms give graph retrieval signal for questions that contain no role,
-# article number, or date. Keep this list curated: each alias becomes a graph
-# entity and a co-mention edge, so noisy generic words hurt more than they help.
-TOPIC_ALIASES = {
-    "Cổ tức": ("chu_de", ["cổ tức"]),
-    "Cổ phần": ("chu_de", ["cổ phần", "cổ phiếu"]),
-    "Vốn điều lệ": ("chu_de", ["vốn điều lệ"]),
-    "Trái phiếu": ("chu_de", ["trái phiếu"]),
-    "Hợp đồng lao động": ("chu_de", ["hợp đồng lao động"]),
-    "Tiền lương": ("chu_de", ["tiền lương", "mức lương"]),
-    "Bảo hiểm xã hội": ("chu_de", ["bảo hiểm xã hội", "BHXH"]),
-    "Nghỉ hằng năm": ("chu_de", ["nghỉ hằng năm", "nghỉ phép"]),
-    "An toàn thông tin": ("chu_de", ["an toàn thông tin", "bảo mật thông tin"]),
-    "Dữ liệu cá nhân": ("chu_de", ["dữ liệu cá nhân"]),
-    "Quyền truy cập": ("chu_de", ["quyền truy cập"]),
-    "Sự cố": ("chu_de", ["sự cố"]),
-    "Đào tạo": ("chu_de", ["đào tạo"]),
-    "Kỷ luật": ("chu_de", ["kỷ luật"]),
-}
-
-ENTITY_ALIASES = {**ROLE_ALIASES, **TOPIC_ALIASES}
-
-# English names map to the same canonical (Vietnamese) entity, so an English
-# web page and a Vietnamese PDF share one node instead of two.
-ENGLISH_ALIASES = {
-    "Chủ tịch Hội đồng Quản trị": ["Chairman of the Board of Directors", "Chairman of the Board"],
-    "Hội đồng Quản trị": ["Board of Directors"],
-    "Tổng Giám đốc": ["General Director", "Chief Executive Officer", "CEO"],
-    "Ban Kiểm soát": ["Supervisory Board", "Board of Supervisors"],
-    "Đại hội đồng cổ đông": ["General Meeting of Shareholders", "General Shareholders Meeting"],
-    "Ủy ban Kiểm toán": ["Audit Committee"],
-    "Người đại diện theo pháp luật": ["Legal representative"],
-    "Kế toán trưởng": ["Chief Accountant"],
-    "Người sử dụng lao động": ["Employer"],
-    "Người lao động": ["Employee", "Employees"],
-    "Cổ tức": ["dividend", "dividends"],
-    "Cổ phần": ["shares", "share capital"],
-    "Vốn điều lệ": ["charter capital"],
-    "Trái phiếu": ["bond", "bonds"],
-    "Hợp đồng lao động": ["labor contract", "labour contract", "employment contract"],
-    "Tiền lương": ["salary", "wage", "wages"],
-    "Bảo hiểm xã hội": ["social insurance"],
-    "Nghỉ hằng năm": ["annual leave"],
-    "An toàn thông tin": ["information security"],
-    "Dữ liệu cá nhân": ["personal data"],
-    "Quyền truy cập": ["access right", "access rights", "access control"],
-    "Sự cố": ["incident", "incidents"],
-    "Đào tạo": ["training"],
-    "Kỷ luật": ["discipline", "disciplinary"],
-}
-
-# Confidence of each extraction method. Rule output is not equally reliable:
-# a numbered article is unambiguous, an acronym or an accent-free match is not
-# ("công đoạn" folds to the same string as "công đoàn").
-CONFIDENCE = {
-    "regex_article": 0.95,
-    "regex_date": 0.95,
-    "regex_decree": 0.95,
-    "alias_full": 0.9,
-    "alias_en": 0.85,
-    "alias_abbrev": 0.75,
-    "gazetteer_law": 0.9,
-    "regex_law": 0.7,
-    "alias_folded": 0.6,
-    "heading": 0.6,
-}
+# Domain knowledge (aliases, English names, law gazetteer, method confidence,
+# local entity types, stopwords) lives in the knowledge base, not here:
+# 00_ontology.cypher, read through ontology.get(). This module only holds the
+# lexical machinery (regexes) that applies that knowledge to text.
 
 
 def _alias_pattern(alias: str) -> re.Pattern:
     return re.compile(rf"(?<!\w){re.escape(alias.casefold())}(?!\w)")
 
 
-def _is_abbreviation(alias: str) -> bool:
-    return len(alias) <= 5 and alias.upper() == alias
+@dataclass(frozen=True)
+class _Matchers:
+    """Regex rules compiled from one ontology snapshot."""
+
+    alias_rules: Tuple[tuple, ...]        # (canonical, kind, method, pattern, on_folded, excluded_after)
+    law_patterns: Tuple[tuple, ...]       # (name, pattern) longest first
+    canonical_forms: Dict[str, frozenset]     # canonical -> folded Vietnamese forms
+    confidence: Dict[str, float]
+    law_stopwords: frozenset
+    local_types: Tuple[str, ...]
 
 
-# (canonical, kind, method, compiled pattern, folded?)
-_ALIAS_RULES: List[tuple] = []
-for _canonical, (_kind, _aliases) in ENTITY_ALIASES.items():
-    for _alias in _aliases:
-        _method = "alias_abbrev" if _is_abbreviation(_alias) else "alias_full"
-        _ALIAS_RULES.append((_canonical, _kind, _method, _alias_pattern(_alias), False))
-        if not _is_abbreviation(_alias):
+_compiled: Dict[int, _Matchers] = {}
+
+
+def _matchers() -> _Matchers:
+    onto = ontology.get()
+    cached = _compiled.get(id(onto))
+    if cached is not None:
+        return cached
+    rules: List[tuple] = []
+    forms: Dict[str, set] = {}
+    for row in onto.aliases:
+        canonical, kind, alias = row["canonical"], row["type"], row["alias"]
+        vi_forms = forms.setdefault(canonical, {fold(canonical)})
+        if row["lang"] == "vi":
+            vi_forms.add(fold(alias))
+        excluded = row["excluded_after"]
+        if row["lang"] == "en":
+            rules.append((canonical, kind, "alias_en", _alias_pattern(alias), False, excluded))
+        elif row["kind"] == "abbrev":
+            rules.append((canonical, kind, "alias_abbrev", _alias_pattern(alias), False, excluded))
+        else:
+            rules.append((canonical, kind, "alias_full", _alias_pattern(alias), False, excluded))
             # OCR drops or swaps diacritics ("Vôn điều lệ", "cô phân"): match
             # the accent-free form too, at a lower confidence.
-            _ALIAS_RULES.append((_canonical, _kind, "alias_folded", _alias_pattern(fold(_alias)), True))
-for _canonical, _aliases in ENGLISH_ALIASES.items():
-    _kind = ENTITY_ALIASES[_canonical][0]
-    for _alias in _aliases:
-        _ALIAS_RULES.append((_canonical, _kind, "alias_en", _alias_pattern(_alias), False))
+            rules.append((canonical, kind, "alias_folded", _alias_pattern(fold(alias)), True, excluded))
+    # Matched on accent-free text; "," in a name may be absent after OCR.
+    laws = tuple(
+        (name, re.compile(r"(?<!\w)" + r",?\s+".join(map(re.escape, fold(name).replace(",", "").split())) + r"(?!\w)"))
+        for name in sorted(onto.gazetteer, key=len, reverse=True)
+    )
+    matchers = _Matchers(
+        alias_rules=tuple(rules),
+        law_patterns=laws,
+        canonical_forms={name: frozenset(values) for name, values in forms.items()},
+        confidence=dict(onto.confidence),
+        law_stopwords=frozenset(onto.lexicon("law_stopwords")),
+        local_types=tuple(onto.local_types),
+    )
+    _compiled.clear()
+    _compiled[id(onto)] = matchers
+    return matchers
 
-# Matched on accent-free text; "," in a name may be absent after OCR.
-_LAW_PATTERNS = [
-    (name, re.compile(r"(?<!\w)" + r",?\s+".join(map(re.escape, fold(name).replace(",", "").split())) + r"(?!\w)"))
-    for name in sorted(LAW_GAZETTEER, key=len, reverse=True)
-]
+
+def local_entity_types() -> Tuple[str, ...]:
+    """Numbered types (articles, dates) that repeat in every document."""
+    return _matchers().local_types
 
 
 def _is_heading(line: str) -> bool:
@@ -281,9 +220,11 @@ def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def _add(found: Dict[str, Dict[str, Any]], name: str, kind: str, method: str) -> None:
-    """Keep one record per entity, with the most reliable method that found it."""
+    """Keep one record per entity, with the most reliable method that found it.
+
+    The confidence of each method is ExtractionMethod.confidence in the KB."""
     eid = entity_id(name, kind)
-    confidence = CONFIDENCE[method]
+    confidence = _matchers().confidence[method]
     if eid not in found or found[eid]["confidence"] < confidence:
         found[eid] = {
             "entity_id": eid,
@@ -301,6 +242,7 @@ def extract_entities(text: str) -> List[Dict[str, Any]]:
     so the same article or date maps to one entity across documents.
     """
     text = text or ""
+    matchers = _matchers()
     lowered = text.casefold()
     folded = fold(text)
     found: Dict[str, Dict[str, Any]] = {}
@@ -308,9 +250,8 @@ def extract_entities(text: str) -> List[Dict[str, Any]]:
     for match in ARTICLE_RE.finditer(text):
         _add(found, f"Điều {int(match.group(1))}", "dieu_khoan", "regex_article")
 
-    for canonical, kind, method, pattern, on_folded in _ALIAS_RULES:
+    for canonical, kind, method, pattern, on_folded, excluded in matchers.alias_rules:
         haystack = folded if on_folded else lowered
-        excluded = ALIAS_EXCLUDED_AFTER.get(canonical, ())
         for match in pattern.finditer(haystack):
             before = fold(haystack[max(0, match.start() - 12):match.start()])
             if any(before.endswith(prefix + " ") or before.endswith(prefix) for prefix in excluded):
@@ -324,7 +265,7 @@ def extract_entities(text: str) -> List[Dict[str, Any]]:
 
     covered: List[tuple] = []
     aligned = fold_keep_length(text)
-    for name, pattern in _LAW_PATTERNS:
+    for name, pattern in matchers.law_patterns:
         for match in pattern.finditer(aligned):
             if any(start <= match.start() < end for start, end in covered):
                 continue
@@ -335,9 +276,9 @@ def extract_entities(text: str) -> List[Dict[str, Any]]:
         if any(start <= match.start() < end for start, end in covered):
             continue  # already named in full by the gazetteer
         words = match.group(2).split()
-        if not words[0][0].isupper() or words[0].casefold() in LAW_STOPWORDS:
+        if not words[0][0].isupper() or words[0].casefold() in matchers.law_stopwords:
             continue
-        if len(words) > 1 and words[1].casefold() in LAW_STOPWORDS:
+        if len(words) > 1 and words[1].casefold() in matchers.law_stopwords:
             words = words[:1]
         _add(found, " ".join([match.group(1), *words]), "van_ban", "regex_law")
 
@@ -366,15 +307,15 @@ def heading_entity(section_path: List[str]) -> Optional[Dict[str, str]]:
     if title.isupper():
         title = title.capitalize()
     folded = fold(title)
-    for canonical, (_kind, aliases) in ENTITY_ALIASES.items():
-        if folded in {fold(canonical), *(fold(alias) for alias in aliases)}:
-            return None  # already covered by the canonical entity
+    matchers = _matchers()
+    if any(folded in forms for forms in matchers.canonical_forms.values()):
+        return None  # already covered by the canonical entity
     eid = entity_id(title, "tieu_de")
     return {
         "entity_id": eid,
         "name": title,
         "type": "tieu_de",
-        "confidence": CONFIDENCE["heading"],
+        "confidence": matchers.confidence["heading"],
         "method": "heading",
     }
 
@@ -406,7 +347,7 @@ def link_chunks(chunks: List[Dict[str, Any]]) -> None:
         applies = {
             entity["entity_id"]
             for entity in extract_entities(heading)
-            if entity["type"] not in LOCAL_ENTITY_TYPES
+            if entity["type"] not in local_entity_types()
         }
         if topic:
             applies.add(topic["entity_id"])
@@ -428,10 +369,8 @@ def link_chunks(chunks: List[Dict[str, Any]]) -> None:
         ]
 
 
-# How much a source is trusted when two sources disagree. Internal documents
-# (PDF corpus, user uploads) are the official record; public web pages are
-# summaries that may lag behind.
-SOURCE_TRUST = {"pdf": 1.0, "upload": 1.0, "web": 0.6}
+# Document.source_trust is not set here: UPSERT_DOCUMENT derives it from
+# the SourceType node of the knowledge base (00_ontology.cypher).
 
 YEAR_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
 LONG_DATE_RE = re.compile(
@@ -516,7 +455,6 @@ def build_record_from_pages(
             "char_count": len(full_text),
             "is_current": True,
             "version": 1,
-            "source_trust": SOURCE_TRUST.get(source_type, 0.5),
             "effective_date": date,
             "date_source": date_source,
         },
@@ -636,7 +574,6 @@ def build_record_from_ingest_chunks(chunks: Iterable[Dict[str, Any]]) -> List[Di
                     "document_code": first_meta.get("document_code"),
                     "document_type": first_meta.get("document_type"),
                     "allowed_roles": list(first_meta.get("allowed_roles") or ["*"]),
-                    "source_trust": SOURCE_TRUST["upload"],
                     "effective_date": effective_date(
                         title, " ".join(chunk["text"] for chunk in chunk_records[:3])
                     )[0],

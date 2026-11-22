@@ -8,6 +8,7 @@ from app.agent import RuleBasedAgent
 from app.agent.rules import describe
 from app.api.v1.search import get_retriever
 from app.config import settings
+from app.knowledge_graph.service import _graph_enabled, get_store
 from app.rag_service import RAGService
 from app.schemas import AskRequest, AskResponse
 
@@ -71,4 +72,11 @@ def ask_document_question(
 
 @router.get("/agent/rules", summary="Rule table of the question-answering agent")
 def agent_rules() -> List[Dict[str, Any]]:
-    return describe()
+    """The AgentRule nodes of the KB (08_rules.cypher)."""
+    store = None
+    if _graph_enabled():
+        try:
+            store = get_store()
+        except Exception:
+            store = None
+    return describe(store)

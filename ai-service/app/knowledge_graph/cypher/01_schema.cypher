@@ -9,10 +9,17 @@
 //   (:Entity)-[:SAME_AS | POSSIBLY_SAME_AS {score}]-(:Entity) hợp nhất mờ
 //   (:Document)-[:NEW_VERSION_OF]->(:Document)                phiên bản
 //   (:Document)-[:DUPLICATE_OF {overlap}]->(:Document)        trùng nội dung
-//   (:Chunk)-[:ASSERTS]->(:Claim)-[:ABOUT]->(:Entity)         dữ kiện số
-//   (:Claim)-[:CONFLICTS_WITH {resolution}]->(:Claim)         mâu thuẫn
+//   (:Chunk)-[:ASSERTS]->(:Claim)-[:OF_ATTRIBUTE]->(:Attribute) dữ kiện số
+//   (:Claim)-[:CONFLICTS_WITH {resolution, reason}]->(:Claim) mâu thuẫn
 //   (:IngestRun)                                              nhật ký cập nhật
 //
+// Tầng bản thể và luật (00_ontology.cypher, 08_rules.cypher):
+//   (:Entity)-[:REALIZES]->(:Concept)-[:INSTANCE_OF]->(:EntityType)
+//   (:Alias)-[:ALIAS_OF]->(:Concept)
+//   (:Document)-[:FROM_SOURCE]->(:SourceType {trust})
+//   (:Attribute), (:ExtractionMethod), (:Lexicon), (:Rule), (:AgentRule)
+//
+// Thứ tự nạp: 01 -> 00 -> 08 (lược đồ, bản thể, luật), sau đó dữ liệu.
 // Chạy bằng: cypher-shell -f 01_schema.cypher, hoặc store.init_schema().
 // Mỗi khối "// :name X" là một truy vấn có tên được Python nạp theo tên.
 // =====================================================================
@@ -24,6 +31,15 @@ CREATE CONSTRAINT chunk_id IF NOT EXISTS FOR (c:Chunk) REQUIRE c.chunk_id IS UNI
 CREATE CONSTRAINT entity_id IF NOT EXISTS FOR (e:Entity) REQUIRE e.entity_id IS UNIQUE;
 CREATE CONSTRAINT claim_id IF NOT EXISTS FOR (c:Claim) REQUIRE c.claim_id IS UNIQUE;
 CREATE CONSTRAINT run_id IF NOT EXISTS FOR (r:IngestRun) REQUIRE r.run_id IS UNIQUE;
+CREATE CONSTRAINT entity_type_name IF NOT EXISTS FOR (t:EntityType) REQUIRE t.name IS UNIQUE;
+CREATE CONSTRAINT concept_name IF NOT EXISTS FOR (c:Concept) REQUIRE c.name IS UNIQUE;
+CREATE CONSTRAINT alias_text_lang IF NOT EXISTS FOR (a:Alias) REQUIRE (a.text, a.lang) IS UNIQUE;
+CREATE CONSTRAINT attribute_name IF NOT EXISTS FOR (a:Attribute) REQUIRE a.name IS UNIQUE;
+CREATE CONSTRAINT source_type_name IF NOT EXISTS FOR (s:SourceType) REQUIRE s.name IS UNIQUE;
+CREATE CONSTRAINT method_name IF NOT EXISTS FOR (m:ExtractionMethod) REQUIRE m.name IS UNIQUE;
+CREATE CONSTRAINT lexicon_name IF NOT EXISTS FOR (l:Lexicon) REQUIRE l.name IS UNIQUE;
+CREATE CONSTRAINT rule_id IF NOT EXISTS FOR (r:Rule) REQUIRE r.id IS UNIQUE;
+CREATE CONSTRAINT agent_rule_id IF NOT EXISTS FOR (r:AgentRule) REQUIRE r.id IS UNIQUE;
 
 // :name INDEXES
 CREATE INDEX doc_title IF NOT EXISTS FOR (d:Document) ON (d.title);

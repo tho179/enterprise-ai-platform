@@ -28,3 +28,6 @@ Thumbs.db
 .playwright-mcp/
 # Word lock files
 ~$*
+
+# Local database backups
+backups/

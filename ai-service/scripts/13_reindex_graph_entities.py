@@ -22,7 +22,6 @@ from app.embedding_service import EmbeddingService  # noqa: E402
 from app.knowledge_graph import schema  # noqa: E402
 from app.knowledge_graph.enrich import enrich_entities  # noqa: E402
 from app.knowledge_graph.extract import (  # noqa: E402
-    SOURCE_TRUST,
     effective_date,
     extract_entities,
     link_chunks,
@@ -88,13 +87,11 @@ def main() -> int:
         """
         UNWIND $docs AS doc
         MATCH (d:Document {doc_id: doc.doc_id})
-        SET d.source_trust = doc.source_trust, d.effective_date = doc.effective_date,
-            d.date_source = doc.date_source
+        SET d.effective_date = doc.effective_date, d.date_source = doc.date_source
         """,
         docs=[
             {
                 "doc_id": doc["doc_id"],
-                "source_trust": SOURCE_TRUST.get(doc["source_type"], 0.5),
                 "effective_date": date,
                 "date_source": source,
             }
@@ -102,6 +99,7 @@ def main() -> int:
             for date, source in [effective_date(doc["title"], "\n".join(doc["head"][:3]))]
         ],
     )
+    store.infer_source_trust()  # trust comes from the SourceType nodes
     for decision in manual:
         store._run(
             f"""

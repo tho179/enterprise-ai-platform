@@ -6,8 +6,8 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from app.embedding_service import fold_text
-from app.knowledge_graph.consistency import SINGLE_VALUED
-from app.knowledge_graph.extract import LOCAL_ENTITY_TYPES, extract_entities
+from app.knowledge_graph import ontology
+from app.knowledge_graph.extract import extract_entities, local_entity_types
 
 # Question words that ask for the value of an attribute, not for a procedure.
 _VALUE_CUES = ("bao nhieu", "la gi", "hien nay", "hien tai", "hien hanh", "muc", "la bao")
@@ -58,14 +58,15 @@ def perceive(question: str) -> Observation:
         observation.article = str(int(article.group(1)))
         observation.shape = "article"
 
-    for attribute, spec in SINGLE_VALUED.items():
-        if fold_text(spec["phrase"]) in folded and any(cue in folded for cue in _VALUE_CUES):
-            observation.attribute = attribute
+    # Single-valued attributes are Attribute nodes of the KB (00_ontology.cypher).
+    for attribute in ontology.get().attributes:
+        if fold_text(attribute["phrase"]) in folded and any(cue in folded for cue in _VALUE_CUES):
+            observation.attribute = attribute["name"]
             break
 
     observation.entities = [
         entity["name"]
         for entity in extract_entities(question)
-        if entity["type"] not in LOCAL_ENTITY_TYPES
+        if entity["type"] not in local_entity_types()
     ]
     return observation

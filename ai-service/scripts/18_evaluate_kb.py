@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.knowledge_graph.extract import ENGLISH_ALIASES, ENTITY_ALIASES  # noqa: E402
+from app.knowledge_graph import ontology  # noqa: E402
 from app.knowledge_graph.ids import fold  # noqa: E402
 from app.knowledge_graph.service import get_store  # noqa: E402
 
@@ -44,10 +44,7 @@ RETURN c.chunk_id AS chunk_id, d.title AS title, c.text AS text,
 
 def snippet(text: str, name: str, width: int = 140) -> str:
     """Text around the first surface form of the entity, for the reviewer."""
-    forms = [name]
-    if name in ENTITY_ALIASES:
-        forms += ENTITY_ALIASES[name][1]
-    forms += ENGLISH_ALIASES.get(name, [])
+    forms = ontology.get().forms_of(name)  # name + aliases from the KB
     folded = fold(text)
     flat = re.sub(r"\s+", " ", text)
     for form in forms:

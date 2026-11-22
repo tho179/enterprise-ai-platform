@@ -30,9 +30,28 @@ class Neo4jStore:
             return session.execute_write(lambda tx: [dict(row) for row in tx.run(query, **params)])
 
     def init_schema(self) -> None:
+        """Constraints and indexes, then the ontology and rules (00, 08)."""
         with self.driver.session(database=self.database) as session:
             for statement in schema.CONSTRAINTS + schema.INDEXES:
                 session.run(statement).consume()
+        self.seed_knowledge()
+
+    def seed_knowledge(self) -> None:
+        """Load 00_ontology.cypher and 08_rules.cypher in one transaction.
+
+        The files are the authored source: the old ontology and rules are
+        replaced, so readers see either the previous or the new KB, never a
+        half-loaded one."""
+
+        def write(tx) -> None:
+            for name in schema.SEED_BLOCKS:
+                tx.run(schema.QUERIES[name]).consume()
+
+        with self.driver.session(database=self.database) as session:
+            session.execute_write(write)
+        from . import ontology  # lazy: avoid an import cycle with extract
+
+        ontology.invalidate()
 
     def upsert_record(self, kb_id: str, kb_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
         rows = self._run(
@@ -58,51 +77,54 @@ class Neo4jStore:
         deleted = self._run(schema.DELETE_STALE_RELATIONS)
         return {**(rows[0] if rows else {}), "deleted": deleted[0]["deleted"] if deleted else 0}
 
-    def resolution_candidates(self, types: Iterable[str]) -> List[Dict[str, Any]]:
-        return self._run(schema.RESOLUTION_CANDIDATES, types=list(types))
-
-    def manual_decisions(self) -> Dict[tuple, str]:
-        return {(row["a"], row["b"]): row["relation"] for row in self._run(schema.MANUAL_DECISIONS)}
-
-    def write_entity_resolution(self, pairs: List[Dict[str, Any]]) -> int:
+    # Inference (09_inference.cypher). Each CLEAR_* runs first so a re-run
+    # replaces the previous machine decisions; manual ones are kept.
+    def infer_entity_resolution(self) -> List[Dict[str, Any]]:
         self._run(schema.CLEAR_ENTITY_RESOLUTION)
-        if not pairs:
-            return 0
-        rows = self._run(schema.WRITE_ENTITY_RESOLUTION, pairs=pairs)
-        return int(rows[0]["written"]) if rows else 0
+        return self._run(schema.INFER_ENTITY_RESOLUTION)
 
     def aliases_of(self, names: Iterable[str]) -> List[str]:
         return [row["name"] for row in self._run(schema.ALIASES_OF, names=list(names))]
 
     def document_texts(self) -> List[Dict[str, Any]]:
         rows = self._run(schema.DOCUMENT_TEXTS)
-        return [{**row, "text": "\n".join(row.pop("texts") or [])} for row in rows]
+        return [{"doc_id": row["doc_id"], "text": "\n".join(row["texts"] or [])} for row in rows]
 
-    def write_duplicates(self, pairs: List[Dict[str, Any]]) -> int:
+    def infer_source_trust(self) -> int:
+        rows = self._run(schema.INFER_SOURCE_TRUST)
+        return int(rows[0]["documents"]) if rows else 0
+
+    def infer_duplicates(self, overlaps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         self._run(schema.CLEAR_DUPLICATES)
-        if not pairs:
-            return 0
-        rows = self._run(schema.WRITE_DUPLICATES, pairs=pairs)
-        return int(rows[0]["written"]) if rows else 0
+        return self._run(schema.INFER_DUPLICATES, overlaps=overlaps) if overlaps else []
 
-    def write_series(self, links: List[Dict[str, Any]]) -> int:
+    def infer_series(self) -> List[Dict[str, Any]]:
         self._run(schema.CLEAR_SERIES)
-        if not links:
-            return 0
-        rows = self._run(schema.WRITE_SERIES, links=links)
-        return int(rows[0]["written"]) if rows else 0
+        return self._run(schema.INFER_SERIES)
 
-    def claim_source_chunks(self, keywords: Iterable[str]) -> List[Dict[str, Any]]:
-        return self._run(schema.CLAIM_SOURCE_CHUNKS, keywords=list(keywords))
+    def claim_source_chunks(self) -> List[Dict[str, Any]]:
+        return self._run(schema.CLAIM_SOURCE_CHUNKS)
 
-    def write_claims(self, claims: List[Dict[str, Any]], conflicts: List[Dict[str, Any]]) -> Dict[str, int]:
+    def infer_claims(self, claims: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Write raw claims, then derive confidence and resolve conflicts."""
         self._run(schema.CLEAR_CLAIMS)
         written = self._run(schema.WRITE_CLAIMS, claims=claims) if claims else []
-        edges = self._run(schema.WRITE_CONFLICTS, conflicts=conflicts) if conflicts else []
+        self._run(schema.INFER_CLAIM_FEATURES)
+        conflicts = self._run(schema.INFER_CONFLICTS)
+        self._run(schema.INFER_UNRESOLVED_WINNERS)
         return {
-            "claims": int(written[0]["written"]) if written else 0,
-            "conflicts": int(edges[0]["written"]) if edges else 0,
+            "written": int(written[0]["written"]) if written else 0,
+            "conflicts": conflicts,
+            "claims": self._run(schema.CLAIMS),
         }
+
+    # ------------------------------------------------------------- agent rules
+    def select_agent_rule(self, obs: Dict[str, Any], state: Dict[str, Any], flags: List[str]) -> Optional[Dict[str, Any]]:
+        rows = self._run(schema.SELECT_AGENT_RULE, obs=obs, state=state, flags=flags)
+        return rows[0] if rows else None
+
+    def agent_rules(self) -> List[Dict[str, Any]]:
+        return [row["rule"] for row in self._run(schema.AGENT_RULES)]
 
     def attribute_values(self, attribute: str) -> List[Dict[str, Any]]:
         return self._run(schema.ATTRIBUTE_VALUES, attribute=attribute)

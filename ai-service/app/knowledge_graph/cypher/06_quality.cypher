@@ -27,7 +27,7 @@ ORDER BY category, total DESC;
 // :name Q_COVERAGE
 MATCH (d:Document)-[:HAS_CHUNK]->(c:Chunk)
 WITH d, c,
-     COUNT { (c)-[:MENTIONS]->(e:Entity) WHERE NOT e.type IN ['dieu_khoan', 'moc_thoi_gian'] } AS semantic,
+     COUNT { (c)-[:MENTIONS]->(e:Entity) WHERE NOT EXISTS { MATCH (:EntityType {name: e.type, local: true}) } } AS semantic,
      COUNT { (c)-[:MENTIONS]->(:Entity) } AS any_entity
 WITH d.source_type AS source_type,
      count(c) AS chunks,

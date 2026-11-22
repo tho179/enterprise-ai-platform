@@ -19,7 +19,7 @@ MATCH (seed)-[:RELATES_TO*0..1]-(e:Entity)<-[m:MENTIONS]-(c:Chunk)<-[:HAS_CHUNK]
 MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d)
 WHERE kb.kb_id IN $kb_ids
   AND coalesce(m.confidence, 1.0) >= $min_confidence
-  AND (seed = e OR NOT seed.type IN ['dieu_khoan', 'moc_thoi_gian'])
+  AND (seed = e OR NOT EXISTS { MATCH (:EntityType {name: seed.type, local: true}) })
   AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
@@ -61,7 +61,7 @@ LIMIT $limit;
 // :name EXPAND_SHARED_ENTITIES
 UNWIND $seed_ids AS seed_id
 MATCH (seed:Chunk {chunk_id: seed_id})-[:MENTIONS]->(e:Entity)
-WHERE NOT e.type IN ['dieu_khoan', 'moc_thoi_gian']
+WHERE NOT EXISTS { MATCH (:EntityType {name: e.type, local: true}) }
   AND count { (e)<-[:MENTIONS]-(:Chunk) } <= $max_df
 MATCH (e)<-[m:MENTIONS]-(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
 WHERE NOT c.chunk_id IN $seed_ids
@@ -109,7 +109,7 @@ ORDER BY CASE x.status WHEN 'accepted' THEN 0 ELSE 1 END, coalesce(d.effective_d
 
 // :name ENTITIES_MISSING_EMBEDDING
 MATCH (e:Entity)
-WHERE e.embedding IS NULL AND NOT e.type IN ['dieu_khoan', 'moc_thoi_gian']
+WHERE e.embedding IS NULL AND NOT EXISTS { MATCH (:EntityType {name: e.type, local: true}) }
 OPTIONAL MATCH (e)<-[:MENTIONS]-(c:Chunk)
 WITH e, collect(c.text)[..3] AS samples
 RETURN e.entity_id AS entity_id, e.name AS name, e.type AS type, samples

@@ -37,6 +37,14 @@ class RuleBasedAgent:
         self.retrieve = RetrieveTool(self.rag)
         self.kb_attribute = KBAttributeTool(store_factory, source_type=source_type)
         self._graph_available = graph_available
+        self._store_factory = store_factory
+
+    def _rule_store(self):
+        try:
+            return self._store_factory()
+        except Exception as exc:
+            logger.warning("Agent: Neo4j unavailable for rule selection (%s)", exc)
+            return None
 
     @property
     def retriever(self):  # used by callers that share the cached retriever
@@ -50,9 +58,12 @@ class RuleBasedAgent:
         trace: List[Dict[str, Any]] = [{"step": 0, "perception": observation.as_dict()}]
         response: Optional[AskResponse] = None
 
+        # The policy is the AgentRule nodes of the KB; without a graph the same
+        # table is read from 08_rules.cypher.
+        rule_store = self._rule_store() if graph else None
         while state.steps < MAX_STEPS:
             state.steps += 1
-            rule = match(observation, state)
+            rule = match(observation, state, store=rule_store)
             step_started = time.time()
             entry: Dict[str, Any] = {"step": state.steps, "rule": rule.name, "action": rule.action}
 

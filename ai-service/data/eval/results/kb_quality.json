@@ -13,8 +13,18 @@
       },
       {
         "category": "node",
+        "kind": "Alias",
+        "total": 82
+      },
+      {
+        "category": "node",
         "kind": "Document",
         "total": 52
+      },
+      {
+        "category": "node",
+        "kind": "Concept",
+        "total": 35
       },
       {
         "category": "node",
@@ -23,8 +33,43 @@
       },
       {
         "category": "node",
+        "kind": "ExtractionMethod",
+        "total": 12
+      },
+      {
+        "category": "node",
+        "kind": "Rule",
+        "total": 9
+      },
+      {
+        "category": "node",
+        "kind": "AgentRule",
+        "total": 9
+      },
+      {
+        "category": "node",
+        "kind": "EntityType",
+        "total": 6
+      },
+      {
+        "category": "node",
+        "kind": "SourceType",
+        "total": 4
+      },
+      {
+        "category": "node",
         "kind": "KnowledgeBase",
         "total": 3
+      },
+      {
+        "category": "node",
+        "kind": "Lexicon",
+        "total": 3
+      },
+      {
+        "category": "node",
+        "kind": "Attribute",
+        "total": 2
       },
       {
         "category": "relationship",
@@ -58,13 +103,33 @@
       },
       {
         "category": "relationship",
+        "kind": "ALIAS_OF",
+        "total": 82
+      },
+      {
+        "category": "relationship",
+        "kind": "FROM_SOURCE",
+        "total": 52
+      },
+      {
+        "category": "relationship",
+        "kind": "INSTANCE_OF",
+        "total": 35
+      },
+      {
+        "category": "relationship",
+        "kind": "REALIZES",
+        "total": 33
+      },
+      {
+        "category": "relationship",
         "kind": "ASSERTS",
         "total": 32
       },
       {
         "category": "relationship",
-        "kind": "POSSIBLY_SAME_AS",
-        "total": 13
+        "kind": "OF_ATTRIBUTE",
+        "total": 32
       },
       {
         "category": "relationship",
@@ -88,12 +153,22 @@
       },
       {
         "category": "relationship",
+        "kind": "POSSIBLY_SAME_AS",
+        "total": 7
+      },
+      {
+        "category": "relationship",
         "kind": "MERGED_INTO",
         "total": 2
       },
       {
         "category": "relationship",
         "kind": "NEW_VERSION_OF",
+        "total": 2
+      },
+      {
+        "category": "relationship",
+        "kind": "DESCRIBES",
         "total": 2
       }
     ],
@@ -138,7 +213,7 @@
       {
         "duplicate_documents": 7,
         "same_as_pairs": 8,
-        "pending_review_pairs": 13,
+        "pending_review_pairs": 7,
         "claims": 32,
         "accepted_claims": 19,
         "superseded_claims": 13,

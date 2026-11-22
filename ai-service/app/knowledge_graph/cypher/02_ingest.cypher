@@ -15,6 +15,13 @@ MERGE (d:Document {doc_id: $doc.doc_id})
   ON CREATE SET d.ingested_at = datetime()
 SET d += $doc
 MERGE (kb)-[:HAS_DOCUMENT]->(d)
+// Độ tin cậy của tài liệu lấy từ bản thể (SourceType), không do Python đặt.
+WITH d
+OPTIONAL MATCH (st:SourceType {name: d.source_type})
+OPTIONAL MATCH (fallback:SourceType {name: 'unknown'})
+WITH d, coalesce(st, fallback) AS source
+SET d.source_trust = coalesce(source.trust, 0.5)
+FOREACH (_ IN CASE WHEN source IS NULL THEN [] ELSE [1] END | MERGE (d)-[:FROM_SOURCE]->(source))
 WITH d
 UNWIND $chunks AS c
 MERGE (ch:Chunk {chunk_id: c.chunk_id})
@@ -48,6 +55,10 @@ MERGE (en:Entity {entity_id: e.entity_id})
 MERGE (ch)-[m:MENTIONS]->(en)
 SET m.confidence = coalesce(e.confidence, 1.0),
     m.method = coalesce(e.method, 'unknown')
+// Thực thể thuộc bản thể thì nối với khái niệm chuẩn (ABox -> TBox).
+WITH ch, en
+OPTIONAL MATCH (concept:Concept {name: en.name, type: en.type})
+FOREACH (_ IN CASE WHEN concept IS NULL THEN [] ELSE [1] END | MERGE (en)-[:REALIZES]->(concept))
 WITH DISTINCT ch
 MATCH (ch)-[:MENTIONS]->(en)
 WITH ch, collect(DISTINCT en) AS entities
@@ -55,8 +66,8 @@ UNWIND entities AS a
 UNWIND entities AS b
 WITH a, b
 WHERE a.entity_id < b.entity_id
-  AND NOT a.type IN ['dieu_khoan', 'moc_thoi_gian']
-  AND NOT b.type IN ['dieu_khoan', 'moc_thoi_gian']
+  AND NOT EXISTS { MATCH (:EntityType {name: a.type, local: true}) }
+  AND NOT EXISTS { MATCH (:EntityType {name: b.type, local: true}) }
 MERGE (a)-[r:RELATES_TO]-(b)
   ON CREATE SET r.kind = 'co_mentions', r.weight = 1;
 

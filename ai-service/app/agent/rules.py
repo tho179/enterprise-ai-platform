@@ -1,8 +1,13 @@
-"""The agent's policy: an ordered table of production rules.
+"""The agent's policy: production rules stored in the knowledge base.
 
-Each rule is IF <condition on observation and state> THEN <action>. The first
-rule whose condition holds fires (priority = position in RULES). Rules are
-data, so the table can be printed for the report and tested one by one.
+The rules are (:AgentRule) nodes written in 08_rules.cypher. Each one is
+IF <conditions on observation and state> THEN <action>; the rule with the
+smallest priority whose conditions all hold fires. Selection is the Cypher
+query SELECT_AGENT_RULE (09_inference.cypher), so this module contains no rule.
+
+When Neo4j cannot be reached the same table is read from 08_rules.cypher and
+evaluated by `holds()`, which mirrors SELECT_AGENT_RULE condition by condition
+(test_agent_rules_cypher.py checks that both give the same answer).
 
 Actions
   refuse                  answer with the refusal text, no citation
@@ -12,12 +17,17 @@ Actions
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 from app.config import settings
+from app.knowledge_graph.cypher_loader import load_queries
+from app.knowledge_graph.ontology import literal_rows
 
 from .perception import Observation
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -34,85 +44,109 @@ class AgentState:
 class Rule:
     name: str
     description: str
-    condition: Callable[[Observation, AgentState], bool]
     action: str
+    priority: int
 
 
-def _retrieved_and_answered(obs: Observation, state: AgentState) -> bool:
-    return bool(state.last_action and state.last_action.startswith("retrieve:") and state.last_answered)
+# --------------------------------------------------------------- parameters
+def observation_params(obs: Observation) -> Dict[str, Any]:
+    return {
+        "content_words": obs.content_words,
+        "attribute": obs.attribute or None,
+        "article": obs.article or None,
+        "entities": list(obs.entities),
+    }
 
 
-RULES: List[Rule] = [
-    Rule(
-        "R1_cau_hoi_rong",
-        "Câu hỏi quá ngắn để tìm kiếm (dưới 2 từ có nghĩa)",
-        lambda o, s: o.content_words < 2,
-        "refuse",
-    ),
-    Rule(
-        "R2_tra_loi_xong",
-        "Lần truy xuất trước đã có câu trả lời qua cổng bằng chứng",
-        _retrieved_and_answered,
-        "respond",
-    ),
-    Rule(
-        "R3_thuoc_tinh_mot_gia_tri",
-        "Hỏi giá trị của thuộc tính chỉ có một giá trị (vốn điều lệ, mệnh giá): "
-        "đọc giá trị đã giải quyết mâu thuẫn trong KB",
-        lambda o, s: bool(o.attribute) and s.graph_available and s.attribute_found is None,
-        "kb_attribute",
-    ),
-    Rule(
-        "R4_thuoc_tinh_da_co",
-        "KB đã có giá trị được chấp nhận cho thuộc tính",
-        lambda o, s: s.last_action == "kb_attribute" and bool(s.attribute_found),
-        "respond",
-    ),
-    Rule(
-        "R5_dan_chieu_dieu_khoan",
-        "Câu hỏi nêu số điều (Điều N): cần đồ thị để theo cạnh REFERENCES",
-        lambda o, s: bool(o.article) and s.graph_available and "hybrid_rag" not in s.tried,
-        "retrieve:hybrid_rag",
-    ),
-    Rule(
-        "R6_co_thuc_the_trong_kb",
-        "Câu hỏi nhắc thực thể có trong KB (chức danh, chủ đề, văn bản): dùng truy xuất lai. "
-        "Tắt mặc định (AGENT_ENTITY_HYBRID) vì thực nghiệm bandit cho thấy vector tốt hơn ở ngữ cảnh này",
-        lambda o, s: settings.AGENT_ENTITY_HYBRID and o.has_semantic_entity
-        and s.graph_available and "hybrid_rag" not in s.tried,
-        "retrieve:hybrid_rag",
-    ),
-    Rule(
-        "R7_mac_dinh_vector",
-        "Không có thực thể nào: vector search là đủ, bỏ chi phí truy vấn đồ thị",
-        lambda o, s: not s.tried,
-        "retrieve:flat_rag",
-    ),
-    Rule(
-        "R8_thu_lai_mo_rong",
-        "Vector search bị cổng bằng chứng từ chối: thử lại với truy xuất lai",
-        lambda o, s: s.last_answered is False and "hybrid_rag" not in s.tried and s.graph_available,
-        "retrieve:hybrid_rag",
-    ),
-    Rule(
-        "R9_tu_choi",
-        "Đã thử hết công cụ mà không đủ căn cứ",
-        lambda o, s: True,
-        "refuse",
-    ),
-]
+def state_params(state: AgentState) -> Dict[str, Any]:
+    found = "unknown" if state.attribute_found is None else str(bool(state.attribute_found)).lower()
+    return {
+        "graph_available": bool(state.graph_available),
+        "last_action": state.last_action,
+        "last_answered": state.last_answered,
+        "attribute_found": found,
+        "tried": list(state.tried),
+    }
 
 
-def match(observation: Observation, state: AgentState) -> Rule:
-    for rule in RULES:
-        if rule.condition(observation, state):
-            return rule
-    raise RuntimeError("RULES must end with a catch-all rule")
+def enabled_flags() -> List[str]:
+    """Boolean settings that are switched on; AgentRule.flag must be one of them."""
+    return sorted(
+        name for name in dir(settings)
+        if name.isupper() and getattr(settings, name, None) is True
+    )
 
 
-def describe() -> List[Dict[str, Any]]:
+# ----------------------------------------------------------- the rule table
+def rules_from_file() -> List[Dict[str, Any]]:
+    return sorted(literal_rows(load_queries()["RULES_AGENT"]), key=lambda row: row["priority"])
+
+
+def holds(rule: Dict[str, Any], obs: Dict[str, Any], state: Dict[str, Any], flags: List[str]) -> bool:
+    """The WHERE clause of SELECT_AGENT_RULE, for the offline path."""
+    def absent_or(key: str, test: Callable[[Any], bool]) -> bool:
+        return rule.get(key) is None or test(rule[key])
+
+    return (
+        absent_or("max_content_words", lambda v: obs["content_words"] <= v)
+        and absent_or("needs_attribute", lambda v: v == (obs["attribute"] is not None))
+        and absent_or("needs_article", lambda v: v == (obs["article"] is not None))
+        and absent_or("needs_entity", lambda v: v == (len(obs["entities"]) > 0))
+        and absent_or("needs_graph", lambda v: v == state["graph_available"])
+        and absent_or("flag", lambda v: v in flags)
+        and absent_or("last_action", lambda v: v == state["last_action"])
+        and absent_or("last_action_prefix", lambda v: (state["last_action"] or "").startswith(v))
+        # Cypher: null = true is null (false), so an unknown result never matches.
+        and absent_or("last_answered", lambda v: state["last_answered"] is not None and v == state["last_answered"])
+        and absent_or("attribute_found", lambda v: v == state["attribute_found"])
+        and absent_or("not_tried", lambda v: v not in state["tried"])
+        and absent_or("nothing_tried", lambda v: v == (len(state["tried"]) == 0))
+    )
+
+
+def _as_rule(row: Dict[str, Any]) -> Rule:
+    return Rule(row["id"], row.get("description", ""), row["action"], int(row["priority"]))
+
+
+def _select_offline(obs: Dict[str, Any], state: Dict[str, Any]) -> Rule:
+    flags = enabled_flags()
+    for row in rules_from_file():
+        if holds(row, obs, state, flags):
+            return _as_rule(row)
+    raise RuntimeError("08_rules.cypher must end with a catch-all AgentRule")
+
+
+def match(observation: Observation, state: AgentState, store=None) -> Rule:
+    """Fire the first applicable rule: Cypher on the KB, else the file table."""
+    obs, st = observation_params(observation), state_params(state)
+    if store is not None:
+        try:
+            row = store.select_agent_rule(obs, st, enabled_flags())
+            if row is not None:
+                return _as_rule(row)
+            logger.warning("No AgentRule matched in Neo4j; using 08_rules.cypher")
+        except Exception as exc:
+            logger.warning("Agent rules: Neo4j unavailable (%s); using 08_rules.cypher", exc)
+    return _select_offline(obs, st)
+
+
+def describe(store=None) -> List[Dict[str, Any]]:
     """The rule table, for documentation and the /agent/rules endpoint."""
+    table: Optional[List[Dict[str, Any]]] = None
+    if store is not None:
+        try:
+            table = store.agent_rules()
+        except Exception as exc:
+            logger.warning("Agent rules: Neo4j unavailable (%s); using 08_rules.cypher", exc)
+    table = table or rules_from_file()
+    skip = {"id", "priority", "action", "description"}
     return [
-        {"priority": index, "name": rule.name, "if": rule.description, "then": rule.action}
-        for index, rule in enumerate(RULES, start=1)
+        {
+            "priority": row["priority"],
+            "name": row["id"],
+            "if": row.get("description", ""),
+            "conditions": {key: value for key, value in sorted(row.items()) if key not in skip},
+            "then": row["action"],
+        }
+        for row in table
     ]
