@@ -1,0 +1,15 @@
+............................                                             [100%]
+=============================== warnings summary ===============================
+tests/test_rag_chat_api.py::TestRAGChatApi::test_ask_empty_question_returns_400
+  /app/app/qdrant_service.py:39: UserWarning: Api key is used with an insecure connection.
+    client = QdrantClient(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 5 durations ==============================
+18.86s call     tests/test_rag_chat_api.py::TestRAGChatApi::test_ask_empty_question_returns_400
+13.06s call     tests/test_rag_chat_api.py::TestRAGChatApi::test_ask_valid_question_with_citations
+9.71s call     tests/test_rag_chat_api.py::TestRAGChatApi::test_ask_with_conversation_history
+8.12s call     tests/test_rag_chat_api.py::TestRAGChatApi::test_ask_unmatched_query_anti_hallucination
+1.29s call     tests/test_retrieval_api.py::TestRetrievalApi::test_search_valid_query
+28 passed, 1 warning in 61.80s (0:01:01)
+pytest exit=0

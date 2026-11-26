@@ -1,0 +1,10 @@
+........................................................................ [ 88%]
+.........                                                                [100%]
+============================= slowest 5 durations ==============================
+5.42s call     tests/test_graph_ingest.py::TestGraphIngest::test_build_record_derives_backend_index_and_version
+2.26s call     tests/test_kb_inference.py::test_cypher_rule_selection_matches_the_offline_table
+1.57s call     tests/test_kb_inference.py::test_case_and_punctuation_variants_are_same_as
+1.11s call     tests/test_kb_inference.py::test_newer_document_wins_and_older_value_is_superseded
+1.07s call     tests/test_kb_inference.py::test_upload_copy_is_kept_over_offline_pdf
+81 passed in 24.80s
+pytest exit=0
