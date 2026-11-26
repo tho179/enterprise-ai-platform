@@ -26,6 +26,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
 import type { DocumentVersion } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
+import { DocumentPdfModal } from '@/components/documents/DocumentPdfModal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
@@ -45,6 +46,7 @@ export function DocumentDetailPage() {
   const [versionFile, setVersionFile] = useState<File | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [tab, setTab] = useState('content')
+  const [pdfOpen, setPdfOpen] = useState(false)
   const previousStatus = useRef<string | undefined>(undefined)
 
   const documentQuery = useQuery({
@@ -282,7 +284,11 @@ export function DocumentDetailPage() {
         }
         description={`${document.documentCode} · ${document.category} · Cập nhật ${formatDateTime(document.updatedAt)}`}
         actions={
-          isAdmin ? (
+          <>
+            <Button icon={<FilePdfOutlined />} onClick={() => setPdfOpen(true)}>
+              Xem PDF
+            </Button>
+            {isAdmin ? (
             <>
               {document.currentVersion.status === 'FAILED' ? (
                 <Button
@@ -305,8 +311,17 @@ export function DocumentDetailPage() {
                 Tải phiên bản mới
               </Button>
             </>
-          ) : null
+            ) : null}
+          </>
         }
+      />
+      <DocumentPdfModal
+        target={pdfOpen ? { id: document.id, title: document.title } : null}
+        onClose={() => setPdfOpen(false)}
+        onAsk={(target) => {
+          setPdfOpen(false)
+          navigate(`/chat?draft=${encodeURIComponent(`Trong tài liệu “${target.title}”, `)}`)
+        }}
       />
 
       {document.currentVersion.status === 'FAILED' ? (

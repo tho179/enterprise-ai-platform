@@ -73,11 +73,11 @@ export const TICKET_PRIORITIES: TicketPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'UR
 export function defaultRouteForRole(role: Role | undefined): string {
   switch (role) {
     case 'MANAGER':
-      return DEMO_MODE ? '/approvals' : '/chat'
+      return '/approvals'
     case 'ADMIN':
       return '/documents'
     case 'IT_SUPPORT':
-      return DEMO_MODE ? '/tickets/queue' : '/chat'
+      return '/tickets/queue'
     default:
       return '/chat'
   }

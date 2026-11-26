@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
-import { DemoOnly } from '@/components/ui/DemoOnly'
 import { AppShell } from '@/components/layout/AppShell'
 import { RequireAuth, RequireRole } from '@/auth/guards'
 import { useAuth } from '@/auth/AuthContext'
@@ -13,6 +12,7 @@ import { DocumentsPage } from '@/pages/DocumentsPage'
 import { DocumentDetailPage } from '@/pages/DocumentDetailPage'
 import { UploadPage } from '@/pages/UploadPage'
 import { UsersPage } from '@/pages/UsersPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { LeavePage } from '@/pages/LeavePage'
 import { ApprovalsPage } from '@/pages/ApprovalsPage'
 import { TicketsPage } from '@/pages/TicketsPage'
@@ -65,21 +65,29 @@ export function AppRoutes() {
             }
           />
           <Route path="documents/:id" element={<DocumentDetailPage />} />
-          <Route path="leave" element={<DemoOnly><LeavePage /></DemoOnly>} />
+          <Route path="leave" element={<LeavePage />} />
           <Route
             path="approvals"
             element={
               <RequireRole roles={['MANAGER']}>
-                <DemoOnly><ApprovalsPage /></DemoOnly>
+                <ApprovalsPage />
               </RequireRole>
             }
           />
-          <Route path="tickets" element={<DemoOnly><TicketsPage /></DemoOnly>} />
+          <Route path="tickets" element={<TicketsPage />} />
           <Route
             path="tickets/queue"
             element={
               <RequireRole roles={['IT_SUPPORT']}>
-                <DemoOnly><TicketQueuePage /></DemoOnly>
+                <TicketQueuePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <RequireRole roles={['MANAGER', 'ADMIN']}>
+                <ReportsPage />
               </RequireRole>
             }
           />

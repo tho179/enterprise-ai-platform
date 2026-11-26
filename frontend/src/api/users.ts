@@ -68,6 +68,15 @@ export const usersApi = {
     }
   },
 
+  async setManager(id: string, managerId: string | null): Promise<User> {
+    try {
+      const { data } = await api.patch<User>(`/api/users/${id}/manager`, { managerId })
+      return data
+    } catch (error) {
+      throw normalizeError(error)
+    }
+  },
+
   async setActive(id: string, active: boolean): Promise<User> {
     try {
       const { data } = await api.patch<User>(`/api/users/${id}/status`, { active })

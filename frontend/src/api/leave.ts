@@ -1,15 +1,19 @@
 import { api } from '@/api/client'
-import type { LeaveRequest, LeaveStatus } from '@/api/types'
+import type { DecisionEntry, LeaveRequest, LeaveStatus } from '@/api/types'
 
 export interface LeaveBalance {
   total: number
   used: number
+  /** Paid days of requests still waiting for a decision. */
+  pending?: number
   remaining: number
 }
 
 interface ListParams {
   mine?: boolean
   status?: LeaveStatus
+  /** One employee's requests (managers): the history shown next to a pending request. */
+  userId?: string
 }
 
 interface CreateLeaveInput {
@@ -17,6 +21,8 @@ interface CreateLeaveInput {
   endDate: string
   totalDays: number
   reason: string
+  /** Set after the employee confirms that days beyond the allowance are unpaid. */
+  acceptUnpaid?: boolean
 }
 
 export const leaveApi = {
@@ -42,6 +48,11 @@ export const leaveApi = {
 
   async reject(id: string, comment: string): Promise<LeaveRequest> {
     const { data } = await api.patch<LeaveRequest>(`/api/leave-requests/${id}/reject`, { comment })
+    return data
+  },
+
+  async history(id: string): Promise<DecisionEntry[]> {
+    const { data } = await api.get<DecisionEntry[]>(`/api/leave-requests/${id}/history`)
     return data
   },
 

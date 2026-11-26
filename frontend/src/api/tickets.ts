@@ -1,6 +1,7 @@
 import { api } from '@/api/client'
 import type {
   Classification,
+  DecisionEntry,
   Ticket,
   TicketCategory,
   TicketPriority,
@@ -21,6 +22,8 @@ interface CreateTicketInput {
   priority: TicketPriority
   attachmentName?: string | null
   aiConfidence?: number | null
+  aiCategory?: TicketCategory | null
+  aiPriority?: TicketPriority | null
 }
 
 export const ticketsApi = {
@@ -56,6 +59,41 @@ export const ticketsApi = {
     const { data } = await api.patch<Ticket>(`/api/it-requests/${id}/resolve`, {
       resolutionNote,
     })
+    return data
+  },
+
+  async reclassify(
+    id: string,
+    input: { category: TicketCategory; priority: TicketPriority; comment?: string },
+  ): Promise<Ticket> {
+    const { data } = await api.patch<Ticket>(`/api/it-requests/${id}/classify`, input)
+    return data
+  },
+
+  async uploadAttachment(id: string, file: File): Promise<Ticket> {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await api.post<Ticket>(`/api/it-requests/${id}/attachment`, form)
+    return data
+  },
+
+  /** Downloads through the authenticated client, then hands the file to the browser. */
+  async downloadAttachment(ticket: Pick<Ticket, 'id' | 'attachmentName'>): Promise<void> {
+    const { data } = await api.get<Blob>(`/api/it-requests/${ticket.id}/attachment`, {
+      responseType: 'blob',
+    })
+    const url = URL.createObjectURL(data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = ticket.attachmentName || 'tep-dinh-kem'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  },
+
+  async history(id: string): Promise<DecisionEntry[]> {
+    const { data } = await api.get<DecisionEntry[]>(`/api/it-requests/${id}/history`)
     return data
   },
 

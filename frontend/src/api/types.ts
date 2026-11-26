@@ -16,6 +16,9 @@ export interface User {
   role: Role
   active: boolean
   createdAt: string
+  /** Direct manager, who approves this person's leave requests. */
+  managerId?: string | null
+  managerName?: string | null
 }
 
 export type DocumentStatus = 'UPLOADED' | 'PROCESSING' | 'INGESTED' | 'FAILED'
@@ -136,6 +139,8 @@ export interface LeaveRequest {
   startDate: string
   endDate: string
   totalDays: number
+  /** Working days beyond the yearly allowance, accepted as unpaid. */
+  unpaidDays?: number
   reason: string
   status: LeaveStatus
   createdAt: string
@@ -158,13 +163,58 @@ export interface Ticket {
   title: string
   description: string
   attachmentName?: string | null
+  attachmentSize?: number | null
+  hasAttachment?: boolean
   category: TicketCategory
   priority: TicketPriority
   aiConfidence?: number | null
+  aiCategory?: TicketCategory | null
+  aiPriority?: TicketPriority | null
   status: TicketStatus
   resolutionNote?: string | null
   createdAt: string
   resolvedAt?: string | null
+}
+
+/** One decision in the approvals log of a leave request or an IT ticket. */
+export interface DecisionEntry {
+  decision: string
+  actorName: string
+  actorRole: Role
+  comment?: string | null
+  createdAt: string
+}
+
+export interface EmployeeLeaveFigures {
+  userId: string
+  fullName: string
+  approvedDays: number
+  unpaidDays: number
+  pendingDays: number
+  remainingDays: number
+  requests: number
+}
+
+export interface ReportSummary {
+  year: number
+  scope: 'ALL' | 'TEAM'
+  leave: {
+    byStatus: Record<LeaveStatus, number>
+    approvedDays: number
+    unpaidDays: number
+    averageDecisionHours: number | null
+    employees: EmployeeLeaveFigures[]
+  }
+  tickets: {
+    byStatus: Record<TicketStatus, number>
+    byCategory: Record<Exclude<TicketCategory, 'UNCLASSIFIED'>, number>
+    byPriority: Record<TicketPriority, number>
+    averageResolutionHours: number | null
+    openUrgent: number
+    aiProposals: number
+    aiCategoryAgreement: number | null
+    reclassified: number
+  }
 }
 
 export interface Classification {
@@ -176,6 +226,8 @@ export interface Classification {
 export interface TicketSuggestion {
   steps: string[]
   citations: Citation[]
+  /** "kb": written from cited KB passages; "checklist": the default list for the category. */
+  source?: 'kb' | 'checklist' | 'none'
 }
 
 export interface AppNotification {

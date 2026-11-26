@@ -22,6 +22,10 @@ test('admin can review documents, users and chat history', async ({ page }) => {
 
   await page.goto('/chat')
   await expect(page.getByText('Hỏi trợ lý về tri thức nội bộ')).toBeVisible()
+  // Wide screens show the history column itself; the "Lịch sử" drawer is for narrow ones.
+  await expect(page.locator('.chat-sessions').getByText('Lịch sử trò chuyện')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cuộc trò chuyện mới' })).toBeVisible()
+  await page.setViewportSize({ width: 1024, height: 800 })
   await page.getByRole('button', { name: 'Lịch sử' }).click()
   await expect(page.locator('.ant-drawer').getByText('Lịch sử trò chuyện')).toBeVisible()
 })
@@ -41,7 +45,7 @@ test('IT support lands in the ticket queue with an AI suggestion', async ({ page
   await expect(page.getByRole('main').getByRole('heading', { name: 'Hàng đợi IT' })).toBeVisible()
   await expect(page.getByText('Không nhận được email nội bộ').first()).toBeVisible()
   await expect(page.getByText('AI gợi ý xử lý')).toBeVisible()
-  await expect(page.getByText('Đang mở')).toBeVisible()
+  await expect(page.getByText('Cần tiếp nhận')).toBeVisible()
 })
 
 test('employee lands on chat and cannot access admin screens', async ({ page }) => {
@@ -62,7 +66,7 @@ test('sidebar collapses into a drawer on tablet viewports', async ({ page }) => 
   await page.setViewportSize({ width: 1024, height: 800 })
   await login(page, 'nva@congty.vn')
   await page.getByRole('button', { name: 'Mở thanh điều hướng' }).click()
-  await expect(page.locator('.context-sidebar')).toBeVisible()
-  await page.locator('.context-close').click()
-  await expect(page.locator('.context-sidebar')).toBeHidden()
+  await expect(page.locator('.app-sidebar--open')).toBeVisible()
+  await page.locator('.app-sidebar__close').click()
+  await expect(page.locator('.app-sidebar--open')).toHaveCount(0)
 })

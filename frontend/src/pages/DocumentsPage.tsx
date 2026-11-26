@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   DeleteOutlined,
   EyeOutlined,
+  FilePdfOutlined,
   FileTextOutlined,
   ReloadOutlined,
   SearchOutlined,
@@ -14,6 +15,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
 import type { DocumentSummary } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
+import { DocumentPdfModal, type PdfTarget } from '@/components/documents/DocumentPdfModal'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -39,6 +41,7 @@ export function DocumentsPage() {
   const [category, setCategory] = useState(categoryParam)
   const [status, setStatus] = useState(statusParam)
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([])
+  const [pdfTarget, setPdfTarget] = useState<PdfTarget | null>(null)
 
   useEffect(() => {
     setCategory(categoryParam)
@@ -207,6 +210,17 @@ export function DocumentsPage() {
               Nạp lại
             </Button>
           ) : null}
+          <Tooltip title="Xem PDF gốc">
+            <Button
+              size="small"
+              icon={<FilePdfOutlined />}
+              aria-label={`Xem PDF ${document.title}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                setPdfTarget({ id: document.id, title: document.title })
+              }}
+            />
+          </Tooltip>
           <Button
             size="small"
             icon={<EyeOutlined />}
@@ -379,6 +393,15 @@ export function DocumentsPage() {
         <FileTextOutlined /> Chỉ tài liệu ở trạng thái <strong>Đã nạp</strong> mới
         được dùng để trả lời và tìm kiếm.
       </div>
+
+      <DocumentPdfModal
+        target={pdfTarget}
+        onClose={() => setPdfTarget(null)}
+        onAsk={(target) => {
+          setPdfTarget(null)
+          navigate(`/chat?draft=${encodeURIComponent(`Trong tài liệu “${target.title}”, `)}`)
+        }}
+      />
     </div>
   )
 }

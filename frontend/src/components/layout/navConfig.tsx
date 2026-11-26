@@ -1,7 +1,9 @@
 import {
   AppstoreOutlined,
+  BarChartOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
+  CloudUploadOutlined,
   CustomerServiceOutlined,
   FileTextOutlined,
   MessageOutlined,
@@ -18,8 +20,6 @@ export interface RailItem {
   to: string
   icon: ReactNode
   roles?: Role[]
-  /** Runs on browser mock data only; the backend has no such module yet. */
-  demoOnly?: boolean
 }
 
 export const RAIL_ITEMS: RailItem[] = [
@@ -28,12 +28,18 @@ export const RAIL_ITEMS: RailItem[] = [
   { key: 'search', label: 'Tìm kiếm tri thức', to: '/search', icon: <SearchOutlined /> },
   { key: 'documents', label: 'Kho tài liệu', to: '/documents', icon: <FileTextOutlined /> },
   {
+    key: 'upload',
+    label: 'Tải tài liệu lên',
+    to: '/documents/upload',
+    icon: <CloudUploadOutlined />,
+    roles: ['ADMIN'],
+  },
+  {
     key: 'leave',
     label: 'Nghỉ phép',
     to: '/leave',
     icon: <CalendarOutlined />,
     roles: ['EMPLOYEE', 'MANAGER'],
-    demoOnly: true,
   },
   {
     key: 'approvals',
@@ -41,14 +47,12 @@ export const RAIL_ITEMS: RailItem[] = [
     to: '/approvals',
     icon: <CheckSquareOutlined />,
     roles: ['MANAGER'],
-    demoOnly: true,
   },
   {
     key: 'tickets',
     label: 'Yêu cầu IT',
     to: '/tickets',
     icon: <CustomerServiceOutlined />,
-    demoOnly: true,
   },
   {
     key: 'queue',
@@ -56,7 +60,13 @@ export const RAIL_ITEMS: RailItem[] = [
     to: '/tickets/queue',
     icon: <ToolOutlined />,
     roles: ['IT_SUPPORT'],
-    demoOnly: true,
+  },
+  {
+    key: 'reports',
+    label: 'Thống kê',
+    to: '/reports',
+    icon: <BarChartOutlined />,
+    roles: ['MANAGER', 'ADMIN'],
   },
   {
     key: 'users',
@@ -185,6 +195,12 @@ export function getShellMeta(pathname: string): { title: string; subtitle: strin
     return {
       title: 'Yêu cầu IT',
       subtitle: 'Gửi và theo dõi yêu cầu hỗ trợ kỹ thuật',
+    }
+  }
+  if (pathname === '/reports') {
+    return {
+      title: 'Thống kê',
+      subtitle: 'Nghỉ phép của đội ngũ và tình hình xử lý yêu cầu IT',
     }
   }
   if (pathname === '/users') {

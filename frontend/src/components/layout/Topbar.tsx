@@ -29,7 +29,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const notificationsQuery = useQuery({
     queryKey: ['notifications'],
     queryFn: notificationsApi.list,
-    enabled: DEMO_MODE && session !== null,
+    enabled: session !== null,
   })
 
   if (!session) return null
@@ -126,13 +126,12 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       >
         <MenuOutlined />
       </button>
-      <nav className="topbar__left" aria-label="Vị trí hiện tại">
-        <span className="topbar__brand">EAKWP</span>
-        <span className="topbar__sep" aria-hidden="true">/</span>
+      <div className="topbar__left">
         <h1 className="topbar__title" title={meta.title}>
           {meta.title}
         </h1>
-      </nav>
+        <p className="topbar__subtitle hide-tablet">{meta.subtitle}</p>
+      </div>
       <div className="topbar__actions">
         <Input
           className="topbar__search hide-tablet"

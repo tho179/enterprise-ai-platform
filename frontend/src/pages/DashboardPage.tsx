@@ -15,7 +15,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
 import { healthApi } from '@/api/health'
 import { leaveApi } from '@/api/leave'
-import { DEMO_MODE } from '@/lib/constants'
 import { notificationsApi } from '@/api/notifications'
 import { ticketsApi } from '@/api/tickets'
 import { usersApi } from '@/api/users'
@@ -56,27 +55,27 @@ export function DashboardPage() {
   const leaveQuery = useQuery({
     queryKey: ['leave', 'mine'],
     queryFn: () => leaveApi.list({ mine: true }),
-    enabled: DEMO_MODE && isEmployeeLike,
+    enabled: isEmployeeLike,
   })
   const balanceQuery = useQuery({
     queryKey: ['leave', 'balance'],
     queryFn: leaveApi.balance,
-    enabled: DEMO_MODE && isEmployeeLike,
+    enabled: isEmployeeLike,
   })
   const pendingApprovalsQuery = useQuery({
     queryKey: ['leave', 'pending'],
     queryFn: () => leaveApi.list({ status: 'PENDING' }),
-    enabled: DEMO_MODE && role === 'MANAGER',
+    enabled: role === 'MANAGER',
   })
   const myTicketsQuery = useQuery({
     queryKey: ['tickets', 'mine'],
     queryFn: () => ticketsApi.list({ mine: true }),
-    enabled: DEMO_MODE && role !== 'ADMIN',
+    enabled: role !== 'ADMIN',
   })
   const queueQuery = useQuery({
     queryKey: ['tickets', 'queue'],
     queryFn: () => ticketsApi.list(),
-    enabled: DEMO_MODE && role === 'IT_SUPPORT',
+    enabled: role === 'IT_SUPPORT',
   })
   const usersQuery = useQuery({
     queryKey: ['users'],
@@ -86,11 +85,11 @@ export function DashboardPage() {
   const notificationsQuery = useQuery({
     queryKey: ['notifications'],
     queryFn: notificationsApi.list,
-    enabled: DEMO_MODE,
   })
   const healthQuery = useQuery({
     queryKey: ['health'],
     queryFn: healthApi.get,
+    refetchInterval: (query) => (query.state.data?.ai === 'healthy' ? 60_000 : 10_000),
   })
 
   const documents = documentsQuery.data?.items ?? []
@@ -440,12 +439,27 @@ export function DashboardPage() {
                 </div>
               </Panel>
 
-              <Panel title="Trạng thái hệ thống" extra={<Tag color={health?.ai === 'healthy' ? 'success' : 'red'}>{health?.ai === 'healthy' ? 'Ổn định' : 'Cần kiểm tra'}</Tag>}>
+              <Panel
+                title="Trạng thái hệ thống"
+                extra={
+                  healthQuery.isLoading ? (
+                    <Tag>Đang kiểm tra</Tag>
+                  ) : (
+                    <Tag color={health?.ai === 'healthy' ? 'success' : 'red'}>
+                      {health?.ai === 'healthy' ? 'Ổn định' : 'Cần kiểm tra'}
+                    </Tag>
+                  )
+                }
+              >
                 <div className="detail-list">
                   <div className="detail-row">
                     <span className="detail-row__label">AI service</span>
                     <span className="detail-row__value">
-                      {health?.ai === 'healthy' ? 'Đang phản hồi' : 'Không phản hồi'}
+                      {healthQuery.isLoading
+                        ? 'Đang kiểm tra…'
+                        : health?.ai === 'healthy'
+                          ? 'Đang phản hồi'
+                          : 'Không phản hồi'}
                       {health?.latencyMs !== undefined ? ` · ${health.latencyMs} ms` : ''}
                     </span>
                   </div>
@@ -454,7 +468,9 @@ export function DashboardPage() {
                     <span className="detail-row__value">
                       {health?.qdrantVectors !== undefined
                         ? `${formatNumber(health.qdrantVectors)} vector`
-                        : 'Chưa có dữ liệu'}
+                        : healthQuery.isLoading
+                          ? '…'
+                          : 'Chưa có dữ liệu'}
                     </span>
                   </div>
                   <div className="detail-row">

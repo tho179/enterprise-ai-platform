@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { ContextSidebar } from '@/components/layout/ContextSidebar'
-import { Rail } from '@/components/layout/Rail'
-import { StatusBar } from '@/components/layout/StatusBar'
+import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
+import { PageErrorBoundary } from '@/components/ui/PageErrorBoundary'
 import { useWorkspaceCounts } from '@/components/layout/useWorkspaceCounts'
+import { useNotificationSocket } from '@/lib/useNotificationSocket'
 
 export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { pathname } = useLocation()
   const counts = useWorkspaceCounts()
+  useNotificationSocket()
 
   useEffect(() => {
     setSidebarOpen(false)
@@ -17,8 +18,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      <Rail counts={counts} />
-      <ContextSidebar
+      <Sidebar
         open={sidebarOpen}
         counts={counts}
         onNavigate={() => setSidebarOpen(false)}
@@ -35,9 +35,10 @@ export function AppShell() {
       <div className="app-main">
         <Topbar onToggleSidebar={() => setSidebarOpen((value) => !value)} />
         <main className="app-content">
-          <Outlet />
+          <PageErrorBoundary key={pathname}>
+            <Outlet />
+          </PageErrorBoundary>
         </main>
-        <StatusBar />
       </div>
     </div>
   )

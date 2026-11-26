@@ -36,7 +36,8 @@ import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
 import { STATUS_LABELS } from '@/lib/constants'
-import { countInclusiveDays, formatDate, formatDateTime, rangesOverlap } from '@/lib/dates'
+import { countWorkingDays, formatDate, formatDateTime, rangesOverlap } from '@/lib/dates'
+import { normalizeError } from '@/api/errors'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -50,7 +51,7 @@ const LEAVE_STATUSES: LeaveStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'CANCE
 export function LeavePage() {
   usePageTitle('Nghỉ phép')
   const { session } = useAuth()
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [form] = Form.useForm<LeaveFormValues>()
@@ -81,7 +82,7 @@ export function LeavePage() {
     .reduce((total, leave) => total + leave.totalDays, 0)
 
   const requestedDays = watchedRange
-    ? countInclusiveDays(
+    ? countWorkingDays(
         watchedRange[0].format('YYYY-MM-DD'),
         watchedRange[1].format('YYYY-MM-DD'),
       )
@@ -99,14 +100,43 @@ export function LeavePage() {
     mutationFn: leaveApi.create,
     onSuccess: (created) => {
       message.success(
-        `Đã gửi đơn nghỉ ${created.totalDays} ngày và đang chờ quản lý duyệt.`,
+        created.unpaidDays
+          ? `Đã gửi đơn nghỉ ${created.totalDays} ngày (${created.unpaidDays} ngày không lương), đang chờ quản lý duyệt.`
+          : `Đã gửi đơn nghỉ ${created.totalDays} ngày và đang chờ quản lý duyệt.`,
       )
       form.resetFields()
       refreshLeaveQueries()
       setSearchParams({ tab: 'mine' }, { replace: true })
     },
-    onError: (error) => message.error(error.message),
+    onError: (error, variables) => {
+      // The server is the judge of the balance: when it says the request goes
+      // over it, ask the employee to accept the extra days as unpaid leave.
+      if (normalizeError(error).code === 'LEAVE_EXCEEDS_BALANCE' && !variables.acceptUnpaid) {
+        confirmUnpaid(error.message, () => createMutation.mutate({ ...variables, acceptUnpaid: true }))
+        return
+      }
+      message.error(error.message)
+    },
   })
+
+  const confirmUnpaid = (warning: string, onAccept: () => void) => {
+    modal.confirm({
+      title: 'Đơn vượt số ngày phép năm',
+      content: (
+        <div>
+          <p>{warning}</p>
+          <p>
+            Bạn vẫn có thể gửi đơn; phần vượt được tính là <strong>nghỉ không lương</strong> và
+            quản lý sẽ quyết định.
+          </p>
+        </div>
+      ),
+      okText: 'Đồng ý gửi đơn nghỉ không lương cho phần vượt phép',
+      okButtonProps: { danger: true },
+      cancelText: 'Chọn lại ngày',
+      onOk: onAccept,
+    })
+  }
 
   const cancelMutation = useMutation({
     mutationFn: leaveApi.cancel,
@@ -132,7 +162,10 @@ export function LeavePage() {
           <span className="table-title">
             {formatDate(leave.startDate)} – {formatDate(leave.endDate)}
           </span>
-          <span className="table-sub">{formatNumber(leave.totalDays)} ngày</span>
+          <span className="table-sub">
+            {formatNumber(leave.totalDays)} ngày làm việc
+            {leave.unpaidDays ? ` · ${formatNumber(leave.unpaidDays)} không lương` : ''}
+          </span>
         </div>
       ),
     },
@@ -209,9 +242,9 @@ export function LeavePage() {
     const [start, end] = values.range
     const startDate = start.format('YYYY-MM-DD')
     const endDate = end.format('YYYY-MM-DD')
-    const totalDays = countInclusiveDays(startDate, endDate)
+    const totalDays = countWorkingDays(startDate, endDate)
     if (totalDays <= 0) {
-      message.error('Khoảng thời gian nghỉ không hợp lệ.')
+      message.error('Khoảng ngày đã chọn chỉ gồm thứ Bảy, Chủ nhật; không cần xin nghỉ.')
       return
     }
     const conflict = leaves.find(
@@ -225,12 +258,19 @@ export function LeavePage() {
       )
       return
     }
-    createMutation.mutate({
-      startDate,
-      endDate,
-      totalDays,
-      reason: values.reason.trim(),
-    })
+    const input = { startDate, endDate, totalDays, reason: values.reason.trim() }
+    const available = balance
+      ? balance.total - balance.used - (balance.pending ?? 0)
+      : Number.POSITIVE_INFINITY
+    if (totalDays > available) {
+      const over = totalDays - Math.max(0, available)
+      confirmUnpaid(
+        `Đơn ${totalDays} ngày vượt ${over} ngày phép năm (còn có thể xin ${Math.max(0, available)} ngày, đã trừ đơn đang chờ duyệt).`,
+        () => createMutation.mutate({ ...input, acceptUnpaid: true }),
+      )
+      return
+    }
+    createMutation.mutate(input)
   }
 
   return (
@@ -396,8 +436,8 @@ export function LeavePage() {
                       />
                     </Form.Item>
                     <div className="leave-days-hint">
-                      <ClockCircleOutlined /> Số ngày nghỉ dự kiến:{' '}
-                      <strong>{requestedDays} ngày</strong>
+                      <ClockCircleOutlined /> Số ngày làm việc nghỉ (không tính thứ Bảy, Chủ
+                      nhật): <strong>{requestedDays} ngày</strong>
                     </div>
                     <Form.Item
                       label="Lý do nghỉ"

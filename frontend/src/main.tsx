@@ -6,6 +6,7 @@ import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
 import 'antd/dist/reset.css'
 import '@/styles/global.css'
+import '@/styles/shell.css'
 import App from '@/App'
 import { DEMO_MODE } from '@/lib/constants'
 

@@ -298,32 +298,7 @@ export function ChatPage() {
 
   const startNewChat = () => {
     resetChatState()
-    window.dispatchEvent(new CustomEvent('app:new-chat'))
   }
-
-  useEffect(() => {
-    const handleNewChat = () => {
-      resetChatState()
-    }
-    const handlePrompt = (event: Event) => {
-      const customEvent = event as CustomEvent<string>
-      if (customEvent.detail) {
-        void sendQuestion(customEvent.detail, { createNew: true })
-      }
-    }
-    window.addEventListener('app:new-chat', handleNewChat)
-    window.addEventListener('app:chat-prompt', handlePrompt)
-    return () => {
-      window.removeEventListener('app:new-chat', handleNewChat)
-      window.removeEventListener('app:chat-prompt', handlePrompt)
-    }
-  }, [sessions, activeId, sending])
-
-  useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent('app:chat-active', { detail: { key: activeId ? '' : 'new-chat' } }),
-    )
-  }, [activeId])
 
   if (!session) return null
 
@@ -452,22 +427,19 @@ export function ChatPage() {
     <div className="chat-page">
       <div className={`chat-workspace${showInspector ? ' chat-workspace--inspector' : ''}`}>
         <aside className="chat-sessions">
+          <Button
+            type="primary"
+            className="chat-sessions__new"
+            icon={<PlusOutlined />}
+            onClick={startNewChat}
+          >
+            Cuộc trò chuyện mới
+          </Button>
           <div className="chat-sessions__head">
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>Lịch sử trò chuyện</div>
-              <div className="muted" style={{ fontSize: 11 }}>
-                {sessions.length} cuộc trò chuyện
-              </div>
+            <div style={{ fontWeight: 600, fontSize: 13 }}>Lịch sử trò chuyện</div>
+            <div className="muted" style={{ fontSize: 11 }}>
+              {sessions.length} cuộc
             </div>
-            <Tooltip title="Cuộc trò chuyện mới">
-              <Button
-                type="text"
-                size="small"
-                icon={<PlusOutlined />}
-                onClick={startNewChat}
-                aria-label="Cuộc trò chuyện mới"
-              />
-            </Tooltip>
           </div>
           <div className="chat-sessions__list">{renderSessions()}</div>
         </aside>
@@ -532,6 +504,7 @@ export function ChatPage() {
                       onClick={() => handleSuggestion(suggestion.question)}
                     >
                       {suggestion.label}
+                      <span className="suggestion__source">{suggestion.source}</span>
                     </button>
                   ))}
                 </div>

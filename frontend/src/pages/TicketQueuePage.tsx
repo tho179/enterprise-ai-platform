@@ -5,6 +5,7 @@ import {
   ClockCircleOutlined,
   CustomerServiceOutlined,
   ExclamationCircleOutlined,
+  EditOutlined,
   FileSearchOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
@@ -23,10 +24,12 @@ import type { TableProps } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { ticketsApi } from '@/api/tickets'
-import type { Citation, Ticket } from '@/api/types'
+import type { Citation, Ticket, TicketCategory, TicketPriority } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { CitationCard, CitationModal } from '@/components/citations/CitationList'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
+import { TicketAttachment } from '@/components/workflow/TicketAttachment'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -114,10 +117,13 @@ export function TicketQueuePage() {
     }
   }, [filtered, selectedId])
 
+  // A suggestion runs a knowledge-base search (and an LLM call): only when asked
+  // for, not on every ticket the IT staff click through.
+  const [suggestionRequested, setSuggestionRequested] = useState<Set<string>>(() => new Set())
   const suggestionsQuery = useQuery({
     queryKey: ['ticket-suggestions', selectedId],
     queryFn: () => ticketsApi.suggestions(selectedId as string),
-    enabled: Boolean(selectedId),
+    enabled: Boolean(selectedId) && suggestionRequested.has(selectedId as string),
     staleTime: 5 * 60_000,
     retry: 0,
   })
@@ -148,6 +154,24 @@ export function TicketQueuePage() {
       setResolveOpen(false)
       resolveForm.resetFields()
       refreshQueue()
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const [reclassifyForm] = Form.useForm<{
+    category: TicketCategory
+    priority: TicketPriority
+    comment?: string
+  }>()
+  const [reclassifyOpen, setReclassifyOpen] = useState(false)
+  const reclassifyMutation = useMutation({
+    mutationFn: ({ id, ...input }: { id: string; category: TicketCategory; priority: TicketPriority; comment?: string }) =>
+      ticketsApi.reclassify(id, input),
+    onSuccess: () => {
+      message.success('Đã phân loại lại ticket.')
+      setReclassifyOpen(false)
+      refreshQueue()
+      void queryClient.invalidateQueries({ queryKey: ['ticket-history'] })
     },
     onError: (error) => message.error(error.message),
   })
@@ -345,6 +369,8 @@ export function TicketQueuePage() {
                   </div>
                 </div>
 
+                <TicketAttachment ticket={selectedTicket} />
+
                 {selectedTicket.resolutionNote ? (
                   <div>
                     <div className="muted text-sm">Kết quả xử lý</div>
@@ -391,7 +417,22 @@ export function TicketQueuePage() {
                     <Tag color="default" icon={<CheckCircleOutlined />}>
                       Ticket đã đóng
                     </Tag>
-                  ) : null}
+                  ) : (
+                    <Button
+                      icon={<EditOutlined />}
+                      onClick={() => {
+                        reclassifyForm.setFieldsValue({
+                          category:
+                            selectedTicket.category === 'UNCLASSIFIED' ? 'OTHER' : selectedTicket.category,
+                          priority: selectedTicket.priority,
+                          comment: '',
+                        })
+                        setReclassifyOpen(true)
+                      }}
+                    >
+                      Phân loại lại
+                    </Button>
+                  )}
                 </div>
 
                 <div className="queue-suggestion">
@@ -400,10 +441,26 @@ export function TicketQueuePage() {
                       AI gợi ý xử lý
                     </Tag>
                     <span className="muted text-sm">
-                      Dựa trên kho tri thức nội bộ
+                      {suggestion?.source === 'checklist'
+                        ? 'Danh sách kiểm tra theo danh mục — kho tri thức chưa có tài liệu phù hợp'
+                        : 'Dựa trên kho tri thức nội bộ'}
                     </span>
                   </div>
-                  {suggestionsQuery.isLoading ? (
+                  {!suggestionRequested.has(selectedTicket.id) && !suggestion ? (
+                    <div className="stack" style={{ gap: 8, alignItems: 'flex-start' }}>
+                      <span className="muted text-sm">
+                        AI tìm trong kho tri thức các bước xử lý cho sự cố này (có thể mất vài chục giây).
+                      </span>
+                      <Button
+                        icon={<BulbOutlined />}
+                        onClick={() =>
+                          setSuggestionRequested((current) => new Set(current).add(selectedTicket.id))
+                        }
+                      >
+                        Lấy gợi ý từ AI
+                      </Button>
+                    </div>
+                  ) : suggestionsQuery.isLoading ? (
                     <Skeleton active paragraph={{ rows: 3 }} />
                   ) : suggestionsQuery.isError ? (
                     <ErrorState
@@ -440,6 +497,16 @@ export function TicketQueuePage() {
                       )}
                     </div>
                   ) : null}
+                </div>
+
+                <div>
+                  <div className="muted text-sm" style={{ marginBottom: 8 }}>
+                    Nhật ký xử lý
+                  </div>
+                  <DecisionTimeline
+                    queryKey={['ticket-history', selectedTicket.id, selectedTicket.status, selectedTicket.category, selectedTicket.priority]}
+                    load={() => ticketsApi.history(selectedTicket.id)}
+                  />
                 </div>
               </div>
             </Panel>
@@ -511,6 +578,50 @@ export function TicketQueuePage() {
         <ExclamationCircleOutlined style={{ marginLeft: 8 }} /> Chỉ đóng ticket sau
         khi người gửi xác nhận.
       </div>
+      <Modal
+        title={selectedTicket ? `Phân loại lại ${selectedTicket.ticketCode}` : 'Phân loại lại'}
+        open={reclassifyOpen && selectedTicket !== null}
+        onCancel={() => setReclassifyOpen(false)}
+        okText="Lưu phân loại"
+        cancelText="Hủy"
+        confirmLoading={reclassifyMutation.isPending}
+        onOk={() => reclassifyForm.submit()}
+        destroyOnHidden
+      >
+        {selectedTicket?.aiCategory ? (
+          <div className="muted text-sm" style={{ marginBottom: 12 }}>
+            AI đề xuất ban đầu: {TICKET_CATEGORY_LABELS[selectedTicket.aiCategory]}
+            {selectedTicket.aiPriority ? ` · ${TICKET_PRIORITY_LABELS[selectedTicket.aiPriority]}` : ''}
+          </div>
+        ) : null}
+        <Form
+          form={reclassifyForm}
+          layout="vertical"
+          requiredMark={false}
+          onFinish={(values) =>
+            selectedTicket && reclassifyMutation.mutate({ id: selectedTicket.id, ...values })
+          }
+        >
+          <Form.Item label="Danh mục" name="category" rules={[{ required: true }]}>
+            <Select
+              options={(['NETWORK', 'HARDWARE', 'SOFTWARE', 'ACCOUNT', 'OTHER'] as TicketCategory[]).map(
+                (value) => ({ value, label: TICKET_CATEGORY_LABELS[value] }),
+              )}
+            />
+          </Form.Item>
+          <Form.Item label="Mức ưu tiên" name="priority" rules={[{ required: true }]}>
+            <Select
+              options={(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as TicketPriority[]).map((value) => ({
+                value,
+                label: TICKET_PRIORITY_LABELS[value],
+              }))}
+            />
+          </Form.Item>
+          <Form.Item label="Lý do (không bắt buộc)" name="comment" rules={[{ max: 1000 }]}>
+            <Input.TextArea rows={2} maxLength={1000} placeholder="Ví dụ: lỗi do tài khoản hết hạn, không phải mạng" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   )
 }

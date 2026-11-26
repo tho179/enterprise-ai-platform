@@ -29,6 +29,8 @@ import type { TableProps } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { ticketsApi } from '@/api/tickets'
+import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
+import { TicketAttachment } from '@/components/workflow/TicketAttachment'
 import type {
   Classification,
   Ticket,
@@ -97,17 +99,28 @@ export function TicketsPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: (values: TicketFormValues) =>
-      ticketsApi.create({
+    mutationFn: async (values: TicketFormValues) => {
+      const created = await ticketsApi.create({
         title: values.title.trim(),
         description: values.description.trim(),
         category: values.category,
         priority: values.priority,
         attachmentName: attachment?.name ?? null,
         aiConfidence: classification?.confidence ?? null,
-      }),
-    onSuccess: (ticket) => {
+        aiCategory: classification?.category ?? null,
+        aiPriority: classification?.priority ?? null,
+      })
+      if (!attachment) return { ticket: created, uploadError: null as string | null }
+      // The ticket exists even if the file fails; the employee is told and can retry later.
+      try {
+        return { ticket: await ticketsApi.uploadAttachment(created.id, attachment), uploadError: null }
+      } catch (error) {
+        return { ticket: created, uploadError: error instanceof Error ? error.message : 'lỗi không xác định' }
+      }
+    },
+    onSuccess: ({ ticket, uploadError }) => {
       message.success(`Đã gửi yêu cầu ${ticket.ticketCode}.`)
+      if (uploadError) message.warning(`Chưa tải được tệp đính kèm: ${uploadError}`)
       form.resetFields()
       setAttachment(null)
       setClassification(null)
@@ -486,7 +499,7 @@ export function TicketsPage() {
 
                     <Form.Item label="Tệp đính kèm (không bắt buộc)">
                       <Upload
-                        accept=".png,.jpg,.jpeg,.pdf,.txt,.log"
+                        accept=".png,.jpg,.jpeg,.pdf,.txt,.log,.docx,.xlsx"
                         maxCount={1}
                         showUploadList={false}
                         beforeUpload={(selected) => {
@@ -612,15 +625,7 @@ export function TicketsPage() {
               <div className="chunk-content mt-8">{selectedTicket.description}</div>
             </div>
 
-            {selectedTicket.attachmentName ? (
-              <div className="upload-file">
-                <PaperClipOutlined />
-                <div className="grow">
-                  <div style={{ fontWeight: 500 }}>{selectedTicket.attachmentName}</div>
-                  <div className="muted text-sm">Tệp đính kèm</div>
-                </div>
-              </div>
-            ) : null}
+            <TicketAttachment ticket={selectedTicket} />
 
             <div className="detail-list">
               <div className="detail-row">
@@ -651,6 +656,16 @@ export function TicketsPage() {
                 Tiến trình
               </div>
               <Timeline items={timelineItems} />
+            </div>
+
+            <div>
+              <div className="muted text-sm" style={{ marginBottom: 8 }}>
+                Nhật ký xử lý
+              </div>
+              <DecisionTimeline
+                queryKey={['ticket-history', selectedTicket.id, selectedTicket.status]}
+                load={() => ticketsApi.history(selectedTicket.id)}
+              />
             </div>
 
             {selectedTicket.status === 'RESOLVED' ||

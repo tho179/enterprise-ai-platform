@@ -11,41 +11,22 @@ async function login(page: Page, email: string) {
 test('admin can delete documents with selection and verify sidebar consistency', async ({ page }) => {
   await login(page, 'admin@congty.vn')
 
-  // 1. Kiểm tra sidebar trên trang Kho tài liệu
-  await expect(page.locator('.context-sidebar__title')).toHaveText('Kho tài liệu')
-  const groupLabels = page.locator('.context-group__label')
-  const groupLabelCount = await groupLabels.count()
-  // Kiểm tra mỗi group label không trùng với title (không duplicate)
-  const title = await page.locator('.context-sidebar__title').textContent()
-  const groupTexts = await groupLabels.allTextContents()
-  for (const text of groupTexts) {
-    expect(text.trim()).not.toBe(title?.trim())
-  }
+  // 1. Thanh điều hướng: "Kho tài liệu" đang được chọn và có số đếm tài liệu
+  const activeItem = page.locator('.app-sidebar__item--active')
+  await expect(activeItem).toHaveCount(1)
+  await expect(activeItem).toContainText('Kho tài liệu')
+  await expect(activeItem).toHaveAttribute('aria-current', 'page')
+  const countBefore = Number(await activeItem.locator('.app-sidebar__count').textContent())
+  expect(countBefore).toBeGreaterThan(0)
 
-  // 2. Kiểm tra active item màu xanh đậm
-  const activeItem = page.locator('.context-item--active')
-  await expect(activeItem).toBeVisible()
-  const activeStyles = await activeItem.evaluate((el) => {
-    const style = window.getComputedStyle(el)
-    return {
-      backgroundColor: style.backgroundColor,
-      color: style.color,
-      fontWeight: style.fontWeight,
-    }
-  })
-  // Màu xanh đậm #0B4F7A (RGB khoảng 11, 79, 122)
-  const bgRgb = activeStyles.backgroundColor.match(/\d+/g)?.map(Number)
-  expect(bgRgb).toBeTruthy()
-  expect(bgRgb?.[0]).toBeLessThan(20) // R=11
-  expect(bgRgb?.[1]).toBeGreaterThan(50) // G=79
-  expect(bgRgb?.[2]).toBeGreaterThan(100) // B=122
-  // Kiểm tra màu không phải light blue (#eaf3f9)
-  expect(bgRgb?.[0]).not.toBe(234) // R
-  expect(bgRgb?.[1]).not.toBe(243) // G
-  expect(bgRgb?.[2]).not.toBe(249) // B
-  // Kiểm tra text trắng
-  const color = activeStyles.color
-  expect(color).toBe('rgb(255, 255, 255)')
+  // 2. Mục đang chọn nổi bật: chữ trắng trên nền sáng hơn nền thanh điều hướng
+  const colors = await activeItem.evaluate((el) => ({
+    item: window.getComputedStyle(el).backgroundColor,
+    text: window.getComputedStyle(el).color,
+    nav: window.getComputedStyle(el.closest('.app-sidebar') as Element).backgroundColor,
+  }))
+  expect(colors.text).toBe('rgb(255, 255, 255)')
+  expect(colors.item).not.toBe(colors.nav)
 
   // 3. Kiểm tra có thể chọn tài liệu (checkbox)
   const documentRows = page.locator('.ant-table-row').filter({ hasText: 'THESIS-001' })
@@ -70,11 +51,6 @@ test('admin can delete documents with selection and verify sidebar consistency',
   // 7. Kiểm tra tài liệu đã biến mất
   await expect(documentRows).toHaveCount(0)
 
-  // 8. Kiểm tra sidebar context item vẫn không duplicate
-  await expect(page.locator('.context-sidebar__title')).toHaveText('Kho tài liệu')
-  const newGroupLabels = page.locator('.context-group__label')
-  const newGroupTexts = await newGroupLabels.allTextContents()
-  for (const text of newGroupTexts) {
-    expect(text.trim()).not.toBe('Kho tài liệu')
-  }
+  // 8. Số đếm trên thanh điều hướng giảm đúng 1, khớp với bảng
+  await expect(activeItem.locator('.app-sidebar__count')).toHaveText(String(countBefore - 1))
 })

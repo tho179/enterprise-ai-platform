@@ -9,6 +9,18 @@ import type {
   UploadTicket,
 } from '@/api/types'
 
+/** The backend stores a chunk's heading path as one string: "CHƯƠNG I > Điều 1". */
+type RawDocumentChunk = Omit<DocumentChunk, 'sectionPath'> & { sectionPath: unknown }
+
+export function toSectionPath(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean)
+  if (typeof value !== 'string') return []
+  return value
+    .split(/\s+>\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+}
+
 interface DocumentListResponse {
   items: DocumentSummary[]
   total: number
@@ -42,10 +54,10 @@ export const documentsApi = {
   },
 
   async chunks(id: string, q?: string): Promise<DocumentChunk[]> {
-    const { data } = await api.get<DocumentChunk[]>(`/api/documents/${id}/chunks`, {
+    const { data } = await api.get<RawDocumentChunk[]>(`/api/documents/${id}/chunks`, {
       params: q ? { q } : undefined,
     })
-    return data
+    return data.map((chunk) => ({ ...chunk, sectionPath: toSectionPath(chunk.sectionPath) }))
   },
 
   async upload(formData: FormData): Promise<UploadTicket> {

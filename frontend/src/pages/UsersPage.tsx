@@ -94,6 +94,20 @@ export function UsersPage() {
     onError: (error) => message.error(error.message),
   })
 
+  const managerMutation = useMutation({
+    mutationFn: ({ id, managerId }: { id: string; managerId: string | null }) =>
+      usersApi.setManager(id, managerId),
+    onSuccess: (user) => {
+      message.success(
+        user.managerName
+          ? `${user.fullName} báo cáo cho ${user.managerName}; đơn nghỉ sẽ chuyển đến người này.`
+          : `Đã bỏ quản lý trực tiếp của ${user.fullName}.`,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
   const statusMutation = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       usersApi.setActive(id, active),
@@ -229,6 +243,32 @@ export function UsersPage() {
       width: 140,
       responsive: ['md'],
       render: (role: Role) => <RoleTag role={role} />,
+    },
+    {
+      title: 'Quản lý trực tiếp',
+      key: 'manager',
+      width: 200,
+      responsive: ['lg'],
+      render: (_, user) =>
+        user.role === 'ADMIN' ? (
+          <span className="muted">—</span>
+        ) : (
+          <Select
+            size="small"
+            style={{ width: '100%' }}
+            allowClear
+            placeholder="Mọi quản lý"
+            value={user.managerId ?? undefined}
+            loading={managerMutation.isPending && managerMutation.variables?.id === user.id}
+            aria-label={`Quản lý trực tiếp của ${user.fullName}`}
+            options={users
+              .filter((candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== user.id)
+              .map((candidate) => ({ value: candidate.id, label: candidate.fullName }))}
+            onChange={(managerId?: string) =>
+              managerMutation.mutate({ id: user.id, managerId: managerId ?? null })
+            }
+          />
+        ),
     },
     {
       title: 'Trạng thái',

@@ -6,6 +6,7 @@ import {
   InboxOutlined,
 } from '@ant-design/icons'
 import {
+  Alert,
   App as AntApp,
   Badge,
   Button,
@@ -21,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { leaveApi } from '@/api/leave'
 import type { LeaveRequest } from '@/api/types'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
@@ -128,7 +130,14 @@ export function ApprovalsPage() {
           <span className="table-title">
             {formatDate(leave.startDate)} – {formatDate(leave.endDate)}
           </span>
-          <span className="table-sub">{formatNumber(leave.totalDays)} ngày</span>
+          <span className="table-sub">
+            {formatNumber(leave.totalDays)} ngày làm việc
+            {leave.unpaidDays ? (
+              <Tag color="orange" style={{ marginLeft: 6 }}>
+                {formatNumber(leave.unpaidDays)} ngày không lương
+              </Tag>
+            ) : null}
+          </span>
         </div>
       ),
     },
@@ -292,6 +301,14 @@ export function ApprovalsPage() {
                       rowKey="id"
                       columns={historyColumns}
                       dataSource={history}
+                      expandable={{
+                        expandedRowRender: (leave) => (
+                          <DecisionTimeline
+                            queryKey={['leave-history', leave.id]}
+                            load={() => leaveApi.history(leave.id)}
+                          />
+                        ),
+                      }}
                       loading={leavesQuery.isLoading}
                       pagination={{ pageSize: 8, hideOnSinglePage: true }}
                       scroll={{ x: 960 }}
@@ -341,6 +358,16 @@ export function ApprovalsPage() {
                 <span className="detail-row__value">{decision.request.reason}</span>
               </div>
             </div>
+            {decision.request.unpaidDays ? (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title={`Đơn vượt phép năm: ${formatNumber(decision.request.unpaidDays)} ngày tính nghỉ không lương`}
+                description="Nhân viên đã xác nhận đồng ý nghỉ không lương cho phần vượt phép."
+              />
+            ) : null}
+            <PastLeaves request={decision.request} />
             <Form
               form={form}
               layout="vertical"
@@ -374,6 +401,45 @@ export function ApprovalsPage() {
           </>
         ) : null}
       </Modal>
+    </div>
+  )
+}
+
+/** The employee's earlier requests, so the manager decides with the whole picture. */
+function PastLeaves({ request }: { request: LeaveRequest }) {
+  const query = useQuery({
+    queryKey: ['leave', 'employee', request.userId],
+    queryFn: () => leaveApi.list({ userId: request.userId }),
+  })
+  const earlier = (query.data ?? []).filter((leave) => leave.id !== request.id).slice(0, 5)
+  const approvedDays = (query.data ?? [])
+    .filter((leave) => leave.status === 'APPROVED')
+    .reduce((total, leave) => total + leave.totalDays, 0)
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div className="detail-row__label" style={{ marginBottom: 6 }}>
+        Các đơn trước của {request.employeeName}
+        {query.data ? ` · đã được duyệt ${formatNumber(approvedDays)} ngày` : ''}
+      </div>
+      {query.isLoading ? (
+        <span className="table-sub">Đang tải…</span>
+      ) : earlier.length === 0 ? (
+        <span className="table-sub">Chưa có đơn nào khác.</span>
+      ) : (
+        <div className="detail-list">
+          {earlier.map((leave) => (
+            <div className="detail-row" key={leave.id}>
+              <span className="detail-row__label">
+                {formatDate(leave.startDate)} – {formatDate(leave.endDate)}
+              </span>
+              <span className="detail-row__value">
+                {formatNumber(leave.totalDays)} ngày · <StatusTag status={leave.status} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
