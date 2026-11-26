@@ -46,6 +46,12 @@ public class CurrentUser {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản chưa có vai trò."));
     }
 
+    /** The signed-in account; 401 when the token's e-mail no longer exists. */
+    public User user() {
+        return userRepository.findByEmail(email())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập."));
+    }
+
     /**
      * Returns the full name of the currently authenticated user,
      * falling back to email if the user record is not found.

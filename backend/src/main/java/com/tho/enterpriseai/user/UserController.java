@@ -1,6 +1,7 @@
 package com.tho.enterpriseai.user;
 
 import com.tho.enterpriseai.user.dto.CreateUserRequest;
+import com.tho.enterpriseai.user.dto.UpdateManagerRequest;
 import com.tho.enterpriseai.user.dto.UpdateRoleRequest;
 import com.tho.enterpriseai.user.dto.UpdateStatusRequest;
 import com.tho.enterpriseai.user.dto.UserResponse;
@@ -43,6 +44,14 @@ public class UserController {
             @Valid @RequestBody UpdateRoleRequest request
     ) {
         return ResponseEntity.ok(userService.updateRole(id, request.getRole()));
+    }
+
+    @PatchMapping("/{id}/manager")
+    public ResponseEntity<UserResponse> updateManager(
+            @PathVariable UUID id,
+            @RequestBody UpdateManagerRequest request
+    ) {
+        return ResponseEntity.ok(userService.setManager(id, request.managerId()));
     }
 
     @PatchMapping("/{id}/status")

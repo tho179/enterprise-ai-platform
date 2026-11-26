@@ -54,6 +54,34 @@ public class UserService {
         return toResponse(userRepository.save(user));
     }
 
+    /**
+     * Sets the direct manager. Only a MANAGER account can be one, nobody manages
+     * themselves, and the chain must not loop back (A manages B manages A).
+     */
+    public UserResponse setManager(UUID id, UUID managerId) {
+        User user = findUser(id);
+        if (managerId == null) {
+            user.setManagerId(null);
+            return toResponse(userRepository.save(user));
+        }
+        if (managerId.equals(id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Một người không thể tự làm quản lý của mình.");
+        }
+        User manager = findUser(managerId);
+        if (!"MANAGER".equals(manager.getRole())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Người được chọn không có vai trò Quản lý.");
+        }
+        UUID cursor = manager.getManagerId();
+        for (int depth = 0; cursor != null && depth < 50; depth++) {
+            if (cursor.equals(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể gán: quan hệ quản lý sẽ bị vòng lặp.");
+            }
+            cursor = userRepository.findById(cursor).map(User::getManagerId).orElse(null);
+        }
+        user.setManagerId(managerId);
+        return toResponse(userRepository.save(user));
+    }
+
     public UserResponse setActive(UUID id, boolean active) {
         User user = findUser(id);
         user.setActive(active);
@@ -80,7 +108,10 @@ public class UserService {
                 user.getEmail(),
                 user.getRole(),
                 user.isActive(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.getManagerId(),
+                user.getManagerId() == null ? null
+                        : userRepository.findById(user.getManagerId()).map(User::getFullName).orElse(null)
         );
     }
 }

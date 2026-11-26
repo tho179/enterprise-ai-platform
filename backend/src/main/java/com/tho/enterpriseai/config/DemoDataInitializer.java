@@ -50,6 +50,21 @@ public class DemoDataInitializer implements CommandLineRunner {
                     .createdAt(LocalDateTime.now())
                     .build());
         }
+        linkDemoManager();
+    }
+
+    /** Demo employees and IT staff report to the demo manager, unless an admin set someone else. */
+    private void linkDemoManager() {
+        userRepository.findByEmail("manager@congty.vn").ifPresent(manager -> {
+            for (String email : List.of("nva@congty.vn", "lhb@congty.vn", "vtc@congty.vn", "it@congty.vn")) {
+                userRepository.findByEmail(email)
+                        .filter(user -> user.getManagerId() == null)
+                        .ifPresent(user -> {
+                            user.setManagerId(manager.getId());
+                            userRepository.save(user);
+                        });
+            }
+        });
     }
 
     private record SeedUser(String fullName, String email, String role) {

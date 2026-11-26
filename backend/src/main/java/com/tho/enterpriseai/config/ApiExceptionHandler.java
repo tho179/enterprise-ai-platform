@@ -3,6 +3,7 @@ package com.tho.enterpriseai.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
@@ -27,6 +29,12 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, String>> handleStatus(ResponseStatusException exception) {
         String message = exception.getReason() == null ? "Yêu cầu không hợp lệ." : exception.getReason();
         return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<Map<String, String>> handleBusiness(ApiException exception) {
+        return ResponseEntity.status(exception.getStatus())
+                .body(Map.of("code", exception.getCode(), "message", exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -61,10 +69,28 @@ public class ApiExceptionHandler {
                 .body(Map.of("message", "Dữ liệu đã tồn tại hoặc không hợp lệ."));
     }
 
+    /** Someone else changed the same request first (@Version on leave and ticket rows). */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, String>> handleConcurrentChange(OptimisticLockingFailureException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("code", "CONCURRENT_CHANGE",
+                        "message", "Yêu cầu vừa được người khác xử lý, vui lòng tải lại."));
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(NoResourceFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("message", "Không tìm thấy tài nguyên."));
+    }
+
+    /**
+     * The browser closed the connection (modal closed, page left) while a file was
+     * streaming. There is nobody to answer, and the response already carries the
+     * file's content type, so writing a JSON error would only raise a second error.
+     */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientAbort(AsyncRequestNotUsableException exception) {
+        logger.debug("Client closed the connection: {}", exception.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

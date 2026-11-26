@@ -37,6 +37,10 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** Direct manager, who approves this person's leave requests; null = any manager. */
+    @Column(name = "manager_id")
+    private UUID managerId;
+
     public boolean isActive() {
         return active == null || active;
     }

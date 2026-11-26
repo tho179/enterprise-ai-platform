@@ -47,6 +47,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        // The JWT of a WebSocket comes as ?token= and is checked in NotificationSocket.beforeHandshake.
+                        .requestMatchers("/ws/notifications").permitAll()
+                        .requestMatchers("/api/reports/**").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/it-requests/*/classify").hasAnyRole("IT_SUPPORT", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/ai/audit").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/users", "/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
@@ -56,6 +60,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/documents/versions/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/documents/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/leave-requests/*/approve", "/api/leave-requests/*/reject")
+                        .hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/it-requests/*/assign", "/api/it-requests/*/resolve")
+                        .hasAnyRole("IT_SUPPORT", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/it-requests/*/suggestions").hasAnyRole("IT_SUPPORT", "ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

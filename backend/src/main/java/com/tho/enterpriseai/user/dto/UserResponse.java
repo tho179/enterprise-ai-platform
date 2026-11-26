@@ -16,4 +16,6 @@ public class UserResponse {
     private String role;
     private boolean active;
     private LocalDateTime createdAt;
+    private UUID managerId;
+    private String managerName;
 }

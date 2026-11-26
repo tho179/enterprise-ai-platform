@@ -1,0 +1,64 @@
+package com.tho.enterpriseai.leave;
+
+import com.tho.enterpriseai.approval.ApprovalLog;
+import com.tho.enterpriseai.leave.LeaveDtos.CreateLeaveRequest;
+import com.tho.enterpriseai.leave.LeaveDtos.DecisionRequest;
+import com.tho.enterpriseai.leave.LeaveDtos.LeaveBalance;
+import com.tho.enterpriseai.leave.LeaveDtos.LeaveResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/leave-requests")
+public class LeaveController {
+
+    private final LeaveService service;
+
+    public LeaveController(LeaveService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<LeaveResponse> list(
+            @RequestParam(defaultValue = "false") boolean mine,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) UUID userId
+    ) {
+        return service.list(mine, status == null || status.isBlank() ? null : status, userId);
+    }
+
+    @GetMapping("/{id}/history")
+    public List<ApprovalLog.Entry> history(@PathVariable UUID id) {
+        return service.history(id);
+    }
+
+    @GetMapping("/balance")
+    public LeaveBalance balance() {
+        return service.balance();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public LeaveResponse create(@Valid @RequestBody CreateLeaveRequest request) {
+        return service.create(request);
+    }
+
+    @PatchMapping("/{id}/approve")
+    public LeaveResponse approve(@PathVariable UUID id, @Valid @RequestBody(required = false) DecisionRequest body) {
+        return service.approve(id, body == null ? null : body.comment());
+    }
+
+    @PatchMapping("/{id}/reject")
+    public LeaveResponse reject(@PathVariable UUID id, @Valid @RequestBody(required = false) DecisionRequest body) {
+        return service.reject(id, body == null ? null : body.comment());
+    }
+
+    @PatchMapping("/{id}/cancel")
+    public LeaveResponse cancel(@PathVariable UUID id) {
+        return service.cancel(id);
+    }
+}
