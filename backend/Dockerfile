@@ -1,7 +1,12 @@
+# syntax=docker/dockerfile:1
 # Stage 1: Build
 FROM maven:3.9-eclipse-temurin-17-alpine AS builder
 
 WORKDIR /build
+
+# Optional extra root CA (e.g. an antivirus that inspects TLS, see certs/README.md);
+# trusted by the build stage only, never copied into the runtime image.
+RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then       keytool -importcert -noprompt -cacerts -storepass changeit -alias extra-ca -file /run/secrets/extra_ca;     fi
 
 # Cache dependencies
 COPY pom.xml .

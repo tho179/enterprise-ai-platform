@@ -15,6 +15,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    mem_limit: 256m
     restart: unless-stopped
 
   # Redis backs the AI gateway rate limit
@@ -29,11 +30,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    mem_limit: 128m
     restart: unless-stopped
 
   # Qdrant for Vector Database
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.19.2   # pinned: the version the data in qdrant_data was written with
     environment:
       QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
     ports:
@@ -47,6 +49,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    mem_limit: 512m
     restart: unless-stopped
 
   # Neo4j for the optional knowledge graph (KB1/KB2 -> KB)
@@ -54,8 +57,14 @@ services:
     image: neo4j:5.26-community
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
-      NEO4J_server_memory_heap_initial__size: 512m
-      NEO4J_server_memory_heap_max__size: 1G
+      # The KB is ~7 MB on disk; 512 MB of heap is plenty and leaves RAM to the
+      # host, which otherwise pages the Docker VM out (the first question after
+      # a pause then took 100+ s just to embed).
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      # The KB is a few thousand nodes (~50 MB on disk); without a cap Neo4j
+      # takes about half of the Docker VM's memory for its page cache.
+      NEO4J_server_memory_pagecache_size: 256m
       # APOC core: text similarity for entity resolution (09_inference.cypher)
       # and apoc.export.cypher.all for the self-contained KB export.
       NEO4J_PLUGINS: '["apoc"]'
@@ -72,6 +81,7 @@ services:
       timeout: 10s
       retries: 10
       start_period: 30s
+    mem_limit: 1536m
     restart: unless-stopped
 
   # Optional local LLM (OpenAI-compatible). Start with:
@@ -96,11 +106,28 @@ services:
   ai-service:
     build:
       context: ./ai-service
+      secrets:
+        - extra_ca
       dockerfile: Dockerfile
     ports:
       - "127.0.0.1:${AI_SERVICE_PORT:-8001}:8001"
+    # Hard ceiling inside the Docker VM: above it only this container is
+    # restarted (restart: unless-stopped) instead of the whole engine stalling.
+    # Measured peak with both models loaded and a few concurrent questions:
+    # ~1.8 GB (app/singleton.py keeps one copy of each model).
+    mem_limit: ${AI_SERVICE_MEM_LIMIT:-3g}
     environment:
       - APP_NAME=Enterprise AI Service
+      # glibc gives every PyTorch thread its own malloc arena and keeps the
+      # memory; capped, the service stays near its model size instead of
+      # growing past 5 GB within minutes.
+      - MALLOC_ARENA_MAX=2
+      # PyTorch/tokenizers start one thread per CPU core for every request;
+      # on a shared laptop that is what makes the whole machine stutter.
+      # Two threads keep a question at about the same latency (small models).
+      - OMP_NUM_THREADS=${AI_TORCH_THREADS:-2}
+      - MKL_NUM_THREADS=${AI_TORCH_THREADS:-2}
+      - TOKENIZERS_PARALLELISM=false
       - APP_HOST=0.0.0.0
       - APP_PORT=8001
       - QDRANT_URL=http://qdrant:6333
@@ -127,6 +154,16 @@ services:
       - LLM_TIMEOUT_S=${LLM_TIMEOUT_S:-90}
       - LLM_MIN_INTERVAL_S=${LLM_MIN_INTERVAL_S:-0}
       - LLM_VERIFY_ANSWERS=${LLM_VERIFY_ANSWERS:-true}
+      # Fallback chain across models/providers (ai-service/app/config.py, LLM_CHAIN).
+      - LLM_CHAIN=${LLM_CHAIN:-}
+      - LLM_COOLDOWN_S=${LLM_COOLDOWN_S:-600}
+      - LLM_ANSWER_BUDGET_S=${LLM_ANSWER_BUDGET_S:-45}
+      - LLM_VERIFY_BUDGET_S=${LLM_VERIFY_BUDGET_S:-15}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_EFFORT=${ANTHROPIC_EFFORT:-low}
       - ANSWER_DOMAIN_RULES=${ANSWER_DOMAIN_RULES:-false}
     volumes:
       - ./ai-service/data:/app/data
@@ -135,6 +172,8 @@ services:
       - ./ai-service/scripts:/app/scripts
       - ./ai-service/tests:/app/tests
       - huggingface_cache:/root/.cache/huggingface
+      # Extra root CA for outbound HTTPS (certs/README.md); empty by default.
+      - ./certs:/certs:ro
     depends_on:
       qdrant:
         condition: service_healthy
@@ -153,9 +192,18 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      secrets:
+        - extra_ca
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     environment:
+      # Without -Xmx the JVM reserves up to a quarter of the Docker VM as heap.
+      # The app holds little in memory (PDFs are streamed to disk).
+      - JAVA_TOOL_OPTIONS=${BACKEND_JAVA_OPTS:--Xmx384m -Xss512k -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC}
+      # Timestamps are stored without a zone and shown as they are; without this the
+      # container's UTC made notifications and documents read 7 hours early, next to
+      # leave and tickets written in company time (ClockConfig).
+      - TZ=Asia/Ho_Chi_Minh
       - DB_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-enterprise_ai_db}
       - DB_USERNAME=${POSTGRES_USER:-admin}
       - DB_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -181,6 +229,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 40s
+    mem_limit: 768m
     restart: unless-stopped
 
   # Frontend (React + Vite, served by nginx)
@@ -188,6 +237,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      secrets:
+        - extra_ca
       args:
         VITE_USE_MOCKS: ${VITE_USE_MOCKS:-false}
         VITE_API_BASE_URL: ""
@@ -196,7 +247,13 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    mem_limit: 64m
     restart: unless-stopped
+
+# Optional extra root CA trusted at build time (certs/README.md).
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_FILE:-./certs/none.pem}
 
 volumes:
   postgres_data:

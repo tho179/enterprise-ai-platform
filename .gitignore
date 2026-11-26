@@ -31,3 +31,7 @@ Thumbs.db
 
 # Local database backups
 backups/
+
+# Local extra root certificates (see certs/README.md)
+certs/*.pem
+!certs/none.pem
