@@ -167,6 +167,7 @@ Kiến trúc hiện không có cân bằng tải hay API gateway. Nginx chỉ ph
 | 2. RAG ↔ KB1/KB2, truy vết câu hỏi | **Xong (mã, 22/11/2026)**: xem mục 9. Mục "Truy vết một câu hỏi" trong luận văn và biểu đồ tuần tự H4_7 gộp vào hạng mục 3–4 |
 | 3. Biểu đồ phân tầng, BCE, ma trận truy vết | **Xong (22/11/2026)**: xem mục 10. Mục 2.10 của `chuong_2_thiet_ke.md` đã viết lại; bản in dựng lại ở hạng mục 4 |
 | 4. Lưu trữ KB, cân bằng tải, dựng lại bản in | **Xong (23/11/2026)**: xem mục 11. Bản nộp: `DO_AN_IN_CHUONG_2_6.pdf` |
+| 5. Container, khóa ngoại, kiểm thử backend, bộ 100 câu và ablation | **Xong (23/11/2026)**: xem mục 12. Còn mở: chuỗi phiên bản upload–KB1, mốc tháng/năm KB2, "Kết luận 3.5đ" |
 
 ## 8. Kết quả hạng mục 1: KB đã chuyển sang Cypher (22/11/2026)
 
@@ -304,7 +305,65 @@ Bản nộp mới là **`DO_AN_IN_CHUONG_2_6.pdf`**: Chương 2–6, 260 trang, 
 Chi tiết kỹ thuật:
 
 - **Ảnh Neo4j Browser.** Browser đã đổi sang giao diện mới, nên viết script chụp mới `tools/neo4j_capture/capture_kb_v3.cjs`. Ảnh mới gồm: lược đồ 15 nhãn và 20 quan hệ, bản thể, khái niệm và tên gọi, 9 luật, 9 luật tác tử, giải thích mâu thuẫn. Ảnh hợp nhất mờ và vốn điều lệ được chụp lại theo dữ liệu hiện tại.
-- **Ảnh giao diện.** Build container frontend thất bại vì `npm ci` không xác thực được chứng chỉ TLS (cùng lỗi mạng với LLM và Hugging Face trong Docker). Ảnh được chụp từ Vite dev server trên máy host, chạy đúng mã nguồn hiện tại và gọi backend thật. **Container `frontend` đang chạy vẫn là bản build cũ**, chưa có phần trích dẫn theo nguồn.
+- **Ảnh giao diện.** Build container frontend thất bại vì `npm ci` không xác thực được chứng chỉ TLS (cùng lỗi mạng với LLM và Hugging Face trong Docker). Lúc đó ảnh được chụp từ Vite dev server trên máy host. Lỗi này đã được sửa ở mục 12, và ảnh Chương 6 đã được chụp lại từ container.
 - **Đánh số.** Bảng Chương 4 trước đây bắt đầu từ 4.10 (hở 4.1–4.9 ngay từ bản lần 2), nay đánh lại từ 4.1. Hình và bảng của Chương 2, 4, 5, 6 đều liên tục, không trùng.
 - Các bản in cũ (`DO_AN_IN_CHUONG_2_5.*`) được giữ để đối chiếu.
 
+
+## 12. Kết quả hạng mục 5: container, kiểm thử và đánh giá mở rộng (23/11/2026)
+
+### 12.1. Container chạy được đầy đủ
+
+| Vấn đề | Nguyên nhân | Cách sửa |
+| :--- | :--- | :--- |
+| Build `frontend` lỗi ở `npm ci`; LLM, Hugging Face và maven không gọi được từ container | Norton Web/Mail Shield chặn TLS và ký lại chứng chỉ bằng CA riêng, container không tin CA đó | Xuất CA gốc ra `certs/extra-ca.pem` (`certs/export_windows_ca.ps1`, tệp bị gitignore). Lúc build: BuildKit secret `extra_ca` (không bắt buộc), cho `npm ci` (`NODE_EXTRA_CA_CERTS`) và maven (`keytool`). Lúc chạy: `ai-service/app/_extra_ca.py` ghép certifi với CA này và đặt `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`. Máy không có Norton thì bỏ trống `EXTRA_CA_FILE`, mọi thứ chạy như cũ |
+| Container treo ở "health: starting", `docker exec` hết thời gian | Máy host hết RAM; Neo4j không giới hạn pagecache | `NEO4J_server_memory_pagecache_size: 256m` |
+| Sau khi backend khởi động lại, giao diện trả 504 | Nginx phân giải tên `backend` một lần lúc khởi động và giữ IP cũ | `frontend/nginx.conf` dùng `resolver 127.0.0.11` và biến trong `proxy_pass`, nên tên được phân giải lại (đã thử: khởi động lại backend, đăng nhập qua cổng 3000 vẫn trả 200) |
+| Phiên bản Qdrant trôi theo `latest` | Ảnh không ghim phiên bản | Ghim `qdrant/qdrant:v1.19.2` |
+
+Kết quả: cả 7 dịch vụ ở trạng thái healthy; giao diện trong container là bản mới (có trích dẫn "KB2 · Web"); LLM `gemini-3.5-flash` trả lời từ trong container.
+
+### 12.2. Cơ sở dữ liệu và kiểm thử backend
+
+- **Khóa ngoại.** Flyway `V3__foreign_keys.sql` thêm 5 khóa ngoại giữa `documents`, `document_versions`, `document_chunks`, `ingestion_tasks`, đều `ON DELETE CASCADE`. Trước khi thêm đã kiểm tra: không có bản ghi mồ côi. `users` và `ai_audit_logs` cố ý không nối, để nhật ký vẫn giữ e-mail người gọi sau khi tài khoản bị xóa.
+- **Kiểm thử backend.** Thêm 22 kiểm thử, tổng 34/34 đạt:
+  - `DocumentServiceTest` (12): tải lên, phiên bản, đặt bản hiện hành, xóa, lọc theo vai trò;
+  - `IngestionServiceTest` (5): dự phòng PDFBox, các trạng thái lỗi, lập chỉ mục lại;
+  - `SecurityConfigTest` (5): phân quyền theo vai trò đi qua `JwtAuthenticationFilter` thật.
+
+### 12.3. Bản in và bản nháp
+
+Các bản in cũ (`DO_AN_IN_CHUONG_2_5`, `DO_AN_IN_CHUONG_3_4`) và các bản nháp chương được chuyển vào `archive/` (kèm `archive/README.md`). Thư mục nộp chỉ còn một bản in: `DO_AN_IN_CHUONG_2_6`.
+
+### 12.4. Ảnh và truy vết có câu trả lời của LLM
+
+- Ảnh Chương 6 được chụp lại từ container (cổng 3000). Câu trả lời trong ảnh do `gemini-3.5-flash` sinh; câu hỏi thuộc tính vẫn được trả lời thẳng từ KB (`kb-attribute`).
+- `23_trace_question.py` chạy lại: câu hỏi KB2 nay có câu trả lời sinh bằng LLM thay cho câu trả lời trích đoạn; mục 4.16.3 đã cập nhật.
+
+### 12.5. Bộ câu hỏi mở rộng và ablation có/không KB
+
+- Bộ câu hỏi mở rộng lên **100 câu** (`ai-service/data/eval/eval_questions_kb.json`, sinh bằng `scripts/24_build_kb_questions.py`). Bộ gồm 26 câu cũ và 74 câu sinh từ cấu trúc KB, chia 6 nhóm: điều khoản upload, điều khoản PDF KB1, mốc thời gian web KB2, thuộc tính, ngoài phạm vi. Đoạn đúng của câu sinh thêm biết được ngay khi sinh, không gán tay.
+- `scripts/25_eval_by_group.py` chạy ablation có/không KB, chia theo nhóm. Kết quả ở `data/eval/results/kb_ablation.md`, đưa vào **Bảng 4.24 (mục 4.18.4)** và **mục 5.8.3**:
+  - Không KB (`flat_rag`): 0% câu PDF KB1. Có KB: 70%.
+  - Tỷ lệ đạt chung: 56% (không KB) lên 66% (tác tử). Từ chối nhầm: 29% xuống 15%.
+- Bảng nêu cả chỗ KB làm kết quả tệ hơn:
+  - Câu điều khoản upload: 97% xuống 77%. Đoạn upload đúng vẫn đứng hạng 1, nhưng cổng bằng chứng trích dẫn điều cùng tên trong Điều lệ 2026 của KB1. Đây là hạn chế chuỗi phiên bản (mục 4.18.5).
+  - Câu mốc tháng/năm trên web KB2: 0%, vì chỉ ngày đầy đủ mới thành thực thể `DATE`.
+
+### 12.6. Giao diện, chuỗi LLM dự phòng và bộ nhớ ai-service
+
+- **Giao diện làm lại.**
+  - Một thanh điều hướng duy nhất có chữ, chia nhóm, có số đếm, thay cho thanh icon cộng cột thứ hai lặp lại các mục. Trạng thái dịch vụ AI chuyển xuống chân thanh, thay cho thanh trạng thái kỹ thuật dưới đáy.
+  - Chat hiện sẵn cột lịch sử. Nhãn trạng thái tài liệu có màu rõ (sửa trong theme antd).
+  - Sửa lỗi Tổng quan báo "Không phản hồi" trong lúc còn đang kiểm tra.
+  - Nginx phân giải lại địa chỉ backend sau khi backend khởi động lại (trước đó trả 504).
+  - Ảnh Chương 6 đã chụp lại.
+- **Chuỗi LLM dự phòng (`LLM_CHAIN`, mục 5.7).** Gói miễn phí của Gemini chỉ cho 20 yêu cầu mỗi ngày cho mỗi model. Chuỗi thử lần lượt 4 model Gemini miễn phí, rồi Groq, OpenRouter, DeepSeek và Claude (Claude qua SDK `anthropic`). Model hết hạn mức được cho nghỉ, model sau trả lời thay. Thêm 10 kiểm thử dùng client giả.
+- **Token thật mỗi câu hỏi:** 2 lần gọi, khoảng 790 token vào và 70 token ra. Nạp tài liệu tốn 0 token. Chi phí ước tính theo model ở Bảng 5.11.
+- **Bộ nhớ ai-service.** Trước đây ai-service phình tới 5,6 GB, làm Docker treo hai lần. Nguyên nhân là mỗi luồng PyTorch được glibc cấp một vùng nhớ riêng. Đã đặt `MALLOC_ARENA_MAX=2` và giới hạn `mem_limit: 5g`; đo lại, đỉnh còn 1,8 GB qua cả lượt chụp ảnh.
+
+### 12.7. Còn mở
+
+- **Chuỗi phiên bản giữa upload và KB1** (Điều lệ 2021 tải lên chưa bị Điều lệ 2026 thay thế): giữ là hạn chế. Sửa cần thêm trạng thái hiện hành theo KB vào Qdrant; chưa làm.
+- **Mốc tháng/năm của KB2** chưa thành thực thể. Hướng sửa ở mục 4.18.4.
+- **"Kết luận: 3.5đ"** cần hỏi lại thầy muốn bổ sung gì cho phần kết luận.

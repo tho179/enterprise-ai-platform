@@ -406,27 +406,53 @@ Theo vấn đề K5 và hạn chế V4 của Chương 3 (không tự huấn luy�
 | Tầng | Mô hình đang dùng | Mô hình thay thế đã đo | Biến cấu hình |
 | :--- | :--- | :--- | :--- |
 | Nhúng (A) | `intfloat/multilingual-e5-small` | E5-Base, BKAI bi-encoder, MiniLM-L12 (Bảng 3.1–3.3) | `EMBEDDING_MODEL`, `EMBEDDING_QUERY_PREFIX` |
-| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.11) | `RERANKER_MODEL`, `RERANK_GATE` |
-| Sinh câu trả lời | Gemini (`gemini-3.5-flash`) | OpenAI; `qwen2.5:3b` cục bộ qua Ollama; trích đoạn không LLM | `GEMINI_MODEL`, `LLM_BASE_URL`, `LLM_MODEL` |
+| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.12) | `RERANKER_MODEL`, `RERANK_GATE` |
+| Sinh câu trả lời | Chuỗi dự phòng: 4 model Gemini miễn phí, sau đó Groq, OpenRouter, DeepSeek, Claude | OpenAI; `qwen2.5:3b` cục bộ qua Ollama; trích đoạn không LLM | `LLM_CHAIN` (hoặc `GEMINI_MODEL`, `LLM_BASE_URL`, `LLM_MODEL`) |
 
 *Bảng 5.10. Các mô hình được triển khai và cách thay thế.*
 
-Tầng sinh có thứ tự dự phòng rõ ràng:
+Tầng sinh là một **chuỗi dự phòng** (`LLM_CHAIN`), thử lần lượt từng mục dạng `nhà_cung_cấp:model`. Gói miễn phí của Gemini chỉ cho 20 yêu cầu mỗi ngày cho mỗi model (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), và mỗi câu hỏi dùng 2 yêu cầu (sinh câu trả lời, kiểm định). Một model đơn lẻ vì vậy chỉ đủ cho khoảng 10 câu hỏi mỗi ngày. Chuỗi cộng dồn hạn mức của nhiều model và nhiều nhà cung cấp:
 
-```python
-# ai-service/app/llm_client.py (resolve_llm, rút gọn)
-if settings.LLM_BASE_URL.strip() and settings.LLM_MODEL.strip():
-    return LLM(client=_client(settings.LLM_API_KEY or "local", settings.LLM_BASE_URL),
-               model=settings.LLM_MODEL, provider="openai-compatible")   # Ollama / vLLM
-if _usable(settings.GEMINI_API_KEY):
-    return LLM(client=_client(settings.GEMINI_API_KEY, GEMINI_BASE_URL),
-               model=settings.GEMINI_MODEL, provider="gemini")
-if _usable(settings.OPENAI_API_KEY):
-    return LLM(client=_client(settings.OPENAI_API_KEY), model=settings.OPENAI_MODEL, provider="openai")
-return None                                    # -> câu trả lời trích đoạn có trích dẫn
+```text
+# .env — thứ tự là thứ tự thử; mục thiếu khóa API được bỏ qua
+LLM_CHAIN=gemini:gemini-3.5-flash,gemini:gemini-3-flash-preview,gemini:gemini-3.1-flash-lite,
+          gemini:gemini-3.5-flash-lite@minimal,groq:llama-3.3-70b-versatile,
+          openrouter:deepseek/deepseek-chat-v3.1:free,deepseek:deepseek-chat,anthropic:claude-opus-5-5
 ```
 
-Khi không có LLM hoặc LLM lỗi, hệ thống vẫn trả lời bằng trích đoạn nguyên văn có trích dẫn. Khi LLM sinh câu trả lời mà bộ kiểm định không xác nhận được bằng ngữ cảnh, hệ thống cũng quay về trích đoạn (`RAGService.ask`).
+```python
+# ai-service/app/llm_client.py (chat_completion, rút gọn)
+for member in llm.members:
+    if _is_resting(member):          # vừa lỗi, đang nghỉ
+        continue
+    try:
+        return _call_one(member, messages, temperature, limit)
+    except Exception as exc:         # 429, 5xx, hết thời gian, câu trả lời rỗng, từ chối
+        last_error = exc
+        _rest(member, exc)           # nghỉ LLM_COOLDOWN_S; hết hạn mức ngày thì nghỉ ít nhất 1 giờ
+raise last_error                     # -> RAGService.ask trả trích đoạn có trích dẫn
+```
+
+Các nhà cung cấp dùng giao thức tương thích OpenAI, riêng Claude đi qua SDK chính thức `anthropic` (`app/llm_anthropic.py`). Lý do là Claude có ba khác biệt: lời nhắc hệ thống nằm ở trường riêng, model mới không nhận `temperature`, và lời từ chối vì an toàn trả về `stop_reason = "refusal"` chứ không phải lỗi HTTP. Claude được đặt cuối chuỗi vì tính tiền theo token, nên chỉ được gọi khi mọi mục miễn phí đã hết. Mỗi câu trả lời ghi lại model đã thực sự trả lời (`model_used`) và số token của mọi lần gọi (`llm_usage`).
+
+Chi phí được đo trên hệ thống thật (23/11/2026, 4 câu hỏi điển hình, đường RAG lai, model trả lời là `gemini-3-flash-preview`): trung bình mỗi câu hỏi dùng **2 lần gọi, khoảng 790 token đầu vào và 70 token đầu ra**. **Nạp tài liệu không gọi LLM** (OCR, phân đoạn và nhúng chạy cục bộ), nên tốn 0 token.
+
+| Model | Giá (USD / 1 triệu token, vào / ra) | Ước tính mỗi câu hỏi | Ước tính 1.000 câu hỏi |
+| :--- | ---: | ---: | ---: |
+| Gemini (gói miễn phí, 4 model) | 0 | 0 (khoảng 40 câu/ngày nếu mỗi model cho 20 yêu cầu) | vượt hạn mức miễn phí |
+| Claude Haiku 5.5 | 0,10 / 0,50 | 0,0001–0,0005 USD | 0,1–0,5 USD |
+| Claude Sonnet 5.5 | 2 / 10 | 0,002–0,010 USD | 2–10 USD |
+| Claude Opus 5.5 | 4 / 20 | 0,005–0,020 USD | 5–20 USD |
+
+*Bảng 5.11. Token mỗi câu hỏi (đo) và chi phí ước tính theo model.*
+
+Cận dưới của khoảng ước tính dùng đúng số token đã đo. Cận trên tính hai yếu tố chưa đo được vì chưa có khóa API Anthropic:
+- bộ tách từ của Claude có thể đếm văn bản tiếng Việt nhiều hơn, tới khoảng gấp đôi số token đầu vào;
+- Claude luôn suy nghĩ trước khi trả lời, và token suy nghĩ được tính như token đầu ra; ở mức `ANTHROPIC_EFFORT=low`, cận trên giả định khoảng 600 token cho cả hai lần gọi.
+
+Gói thuê bao Claude Pro (claude.ai) không kèm quyền gọi API. Muốn đưa Claude vào chuỗi, cần tạo khóa trên Claude Console và nạp tiền trả trước.
+
+Khi không còn LLM nào dùng được, hoặc LLM lỗi, hệ thống vẫn trả lời bằng trích đoạn nguyên văn có trích dẫn. Khi LLM sinh câu trả lời mà bộ kiểm định không xác nhận được bằng ngữ cảnh, hệ thống cũng quay về trích đoạn (`RAGService.ask`).
 
 ## 5.8. Đánh giá toàn hệ thống
 
@@ -444,13 +470,17 @@ Bộ đánh giá `ai-service/data/eval/eval_questions.json` có 26 câu: 18 câu
 | Truy xuất lai, tắt chấm lại | 57,7% | 0,516 | 0,611 | 77,8% | 37,5% | 5,6% | 0,9 s |
 | **Tác tử luật** | 73,1% | 0,690 | 0,778 | 77,8% | 62,5% | 0,0% | 5,6 s |
 
-*Bảng 5.11. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
+*Bảng 5.12. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
 
 Tác tử đạt tỷ lệ đạt cao nhất (73,1%, bằng cấu hình chỉ vector) và là cấu hình duy nhất vừa không từ chối nhầm câu có đáp án (0,0%) vừa giữ trích dẫn đúng ở mức cao nhất (77,8%, bằng cấu hình chỉ vector). So với chỉ vector, tác tử loại được lần từ chối nhầm (5,6% → 0,0%) nhờ luật R8 thử lại bằng truy xuất lai, và trả lời câu hỏi thuộc tính từ KB đã phân định.
 
 Bộ chấm lại cross-encoder là thành phần đóng góp lớn nhất: tắt nó, MRR giảm từ 0,745 xuống 0,516 và tỷ lệ đạt giảm xuống 57,7%; đổi lại độ trễ giảm còn 0,9 s. Từ chối đúng của tác tử, vector và truy xuất lai chỉ ở mức 62,5% (5/8 câu ngoài phạm vi): ba câu ngoài phạm vi vẫn tìm được đoạn có điểm vượt cổng. Cấu hình chỉ đồ thị từ chối đúng 87,5% nhưng chủ yếu vì nó từ chối nhiều, kể cả 27,8% câu có đáp án. Đây là hạn chế chính cần cải thiện, ví dụ bằng cổng bằng chứng theo ngưỡng riêng cho từng dạng câu hỏi.
 
 Độ trễ đo trên máy cá nhân chạy CPU, dao động giữa các lần chạy, nên chỉ dùng để so sánh tương đối.
+
+### 5.8.3. Bộ mở rộng 100 câu
+
+Bộ 26 câu chỉ có nhãn trỏ vào tài liệu upload. Bộ mở rộng 100 câu (mục 4.18.4) thêm câu hỏi mà đáp án chỉ có trong KB: điều khoản trong 35 PDF của KB1, mốc thời gian trên web KB2 và thuộc tính đã phân định. Trên bộ này, tác tử vẫn có tỷ lệ đạt cao nhất: 66%, so với 56% của cấu hình chỉ vector, 58% của chỉ đồ thị và 64% của truy xuất lai. Tác tử cũng có tỷ lệ từ chối nhầm thấp nhất (15%, so với 29% của chỉ vector). Đổi lại, tác tử từ chối đúng ít hơn: 80% câu ngoài phạm vi, so với 87% của chỉ vector, vì luật R8 thử lại bằng truy xuất lai cũng làm tăng khả năng tìm được một đoạn vượt cổng cho câu ngoài phạm vi. Chi tiết theo nhóm câu hỏi ở Bảng 4.24.
 
 ## 5.9. Hạn chế và hướng phát triển
 
@@ -468,6 +498,6 @@ Chương 5 đã trả lời sáu vấn đề đặt ra ở mục 5.1:
 - **K3 (chọn chiến lược):** tác tử dựa trên luật với chín luật lưu thành node `AgentRule` trong KB và được chọn bằng truy vấn Cypher; bốn bước nhận thức – chọn luật – hành động – quan sát, ghi vết từng quyết định. Tác tử đạt tỷ lệ đạt 73,1%, không từ chối nhầm câu nào và đọc được dữ kiện đã phân định trong KB (mục 5.5, 5.8).
 - **K4 (luật hay học):** contextual bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu; học tăng cường chưa thắng luật vì thiếu dữ liệu, nhưng đã giúp điều chỉnh luật R6 (mục 5.6).
 - **K5 (nhiều mô hình):** ba tầng mô hình (nhúng, chấm lại, sinh) thay được bằng biến môi trường; tầng sinh có thứ tự dự phòng và luôn có đường trích đoạn khi không có LLM (mục 5.7).
-- **K6 (kiểm chứng toàn hệ thống):** năm cấu hình được đo trên cùng bộ 26 câu với các chỉ số truy xuất, trích dẫn, từ chối và độ trễ (mục 5.8).
+- **K6 (kiểm chứng toàn hệ thống):** năm cấu hình được đo trên cùng bộ 26 câu với các chỉ số truy xuất, trích dẫn, từ chối và độ trễ; bốn cấu hình được đo thêm trên bộ 100 câu chia theo nhóm, trong đó tác tử đạt 66% (mục 5.8).
 
 Kết quả của chương là một hệ thống chạy đầu–cuối, trong đó mô hình của Chương 3 và cơ sở tri thức của Chương 4 được một tác tử điều phối, mọi câu trả lời đều truy vết được tới trang PDF gốc. Hướng phát triển là hệ đa tác tử và học tăng cường trực tuyến từ phản hồi người dùng.

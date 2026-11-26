@@ -1,6 +1,8 @@
-# Bộ hồ sơ in 2 chương (Chương 3–4) — EAKWP
+# Bộ hồ sơ đồ án (Chương 2–6) — EAKWP
 
-Cập nhật: 05/11/2026
+Cập nhật: 23/11/2026
+
+> **Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf`. Các bản cũ nhắc ở mục 0–3 dưới đây đã chuyển vào `archive/` (xem `archive/README.md`).
 
 ## 0a. Bản nộp lần 3 (23/11/2026): Chương 2–6, sửa theo nhận xét của GVHD
 

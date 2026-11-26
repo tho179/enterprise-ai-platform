@@ -864,7 +864,7 @@ Script `ai-service/scripts/23_trace_question.py` chạy câu hỏi qua đúng c�
 
 *Bảng 4.15. Truy vết câu hỏi "Ngày 10/6/2015 công ty đổi tên thành gì?" qua tác tử, Qdrant và Neo4j.*
 
-Câu trả lời là "Ngày 10/6/2015: Công ty thay đổi tên thành 'CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN'", trích dẫn trang web nguồn. Bản truy vết cũng cho thấy một điểm cần nói rõ: đoạn đúng đứng hạng 61 sau RRF, vì trọng số đồ thị chỉ 0,2 và các đoạn upload chiếm đầu bảng. Đoạn đó được giữ là nhờ cổng bằng chứng nhận ra mốc thời gian khớp đúng. Như vậy đóng góp của đồ thị ở câu hỏi này nằm ở việc **đưa đoạn đúng vào tập ứng viên**, không phải ở thứ hạng.
+Đoạn được chọn được đưa cho LLM (`gemini-3.5-flash`), và câu trả lời sinh ra là "Ngày 10/6/2015, công ty thay đổi tên thành 'CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN' [1]", với [1] trỏ tới trang web nguồn. Bản truy vết cũng cho thấy một điểm cần nói rõ: đoạn đúng đứng hạng 61 sau RRF, vì trọng số đồ thị chỉ 0,2 và các đoạn upload chiếm đầu bảng. Đoạn đó được giữ là nhờ cổng bằng chứng nhận ra mốc thời gian khớp đúng. Như vậy đóng góp của đồ thị ở câu hỏi này nằm ở việc **đưa đoạn đúng vào tập ứng viên**, không phải ở thứ hạng.
 
 Với câu "Vốn điều lệ của công ty là bao nhiêu?", tác tử không truy xuất văn bản. Luật `R3_thuoc_tinh_mot_gia_tri` gọi `ATTRIBUTE_VALUES`, truy vấn trả 14 dữ kiện kèm trạng thái và luật đã quyết định. Câu trả lời là giá trị được chấp nhận 13.074.049.490.000 đồng theo Điều lệ 2026 (KB1), kèm các giá trị cũ bị thay thế, mỗi giá trị có trích dẫn trang PDF.
 
@@ -1036,13 +1036,43 @@ Bộ 26 câu hỏi (18 câu có đoạn đúng, 8 câu phải từ chối) đư�
 
 Ba nhận xét. Thứ nhất, **đồ thị đứng một mình yếu** (MRR 0,296): truy xuất qua thực thể bỏ lỡ các câu hỏi không chứa thực thể, và nhãn đoạn đúng chỉ trỏ vào tài liệu upload (mục 4.18.5). Thứ hai, **ghép đồ thị với vector có ích cho xếp hạng**: MRR tăng từ 0,676 lên 0,745, Recall@1 từ 0,611 lên 0,667, Recall@3 từ 0,778 lên 0,833. Tỷ lệ đạt đầu–cuối của cấu hình lai (69,2%) vẫn thấp hơn vector (73,1%) một câu, nên lợi ích chủ yếu nằm ở thứ hạng đoạn đúng. Thứ ba, **xử lý không chắc chắn có tác dụng đo được**: chỉ dùng lượt nhắc có độ tin cậy từ 0,7 nâng MRR của đồ thị từ 0,222 lên 0,296 và của cấu hình lai từ 0,668 lên 0,745. Đây là bằng chứng định lượng cho việc gắn độ tin cậy vào từng phép trích xuất ở mục 4.15.5.
 
+**Ablation có/không có KB trên bộ 100 câu.** Bộ 26 câu chỉ có nhãn trỏ vào tài liệu upload, nên không đo được phần tri thức chỉ có trong KB. Bộ mở rộng `eval_questions_kb.json` (script `24_build_kb_questions.py`) giữ nguyên 26 câu cũ và sinh thêm 74 câu từ cấu trúc KB. Đoạn đúng của các câu sinh thêm được biết ngay khi sinh, không phải gán tay:
+
+- `dieu_khoan_upload` (30 câu): "Theo <tài liệu>, Điều N (<tên điều>) quy định những gì?", với tài liệu upload; đoạn đúng là các chunk của điều đó.
+- `dieu_khoan_kb1` (20 câu): cùng mẫu, với 35 PDF của KB1, vốn chỉ có trong Neo4j, không có trong Qdrant.
+- `kb2_web` (15 câu): sự kiện theo mốc thời gian trên trang web KB2.
+- `thuoc_tinh` (2 câu): vốn điều lệ và mệnh giá cổ phần, đoạn đúng là đoạn của dữ kiện được chấp nhận.
+- `out_of_scope` (15 câu, gồm 8 câu cũ): phải từ chối.
+
+Cấu hình "không có KB" là `flat_rag`: chỉ vector Qdrant của tài liệu upload. Cả bốn cấu hình chạy không LLM (`25_eval_by_group.py`, 23/11/2026).
+
+| Nhóm câu hỏi | Số câu | Không KB (`flat_rag`) | Chỉ KB (`graph_rag`) | Lai (`hybrid_rag`) | Tác tử |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 26 câu gốc (có đáp án) | 18 | 0,78 / 72% | 0,39 / 33% | 0,89 / 72% | 0,83 / **78%** |
+| Điều khoản, tài liệu upload | 30 | 1,00 / **97%** | 1,00 / 77% | 1,00 / 77% | 1,00 / 80% |
+| Điều khoản, PDF của KB1 | 20 | 0,00 / 0% | 0,95 / **70%** | 0,00 / **70%** | 0,00 / **70%** |
+| Mốc thời gian, web KB2 | 15 | 0,00 / 0% | 0,07 / 0% | 0,00 / 0% | 0,00 / 0% |
+| Thuộc tính một giá trị | 2 | 0,50 / 50% | 1,00 / 50% | 0,50 / 50% | 0,00 / **100%** |
+| Ngoài phạm vi (phải từ chối) | 15 | – / 87% | – / **93%** | – / 87% | – / 80% |
+| **Toàn bộ** | **100** | 0,53 / 56% | 0,69 / 58% | 0,55 / 64% | 0,53 / **66%** |
+
+*Bảng 4.24. Ablation có/không có KB trên 100 câu. Mỗi ô ghi Recall@5 / tỷ lệ đạt. Một câu đạt khi trích dẫn đúng đoạn và chứa đủ dữ kiện cần có; câu ngoài phạm vi đạt khi bị từ chối.*
+
+Bảng cho thấy KB thắng ở đâu và thua ở đâu:
+
+- **KB thắng ở tri thức chỉ có trong KB.** Không có KB, 20 câu về PDF của KB1 đều trượt (0%), vì các PDF này không có trong Qdrant. Có KB, cả ba cấu hình dùng đồ thị trả lời đúng 70%. Tác tử đạt cả hai câu thuộc tính nhờ đọc dữ kiện đã phân định (luật R3), trong khi truy xuất văn bản chỉ đạt một câu. Tính trên toàn bộ, tác tử đạt 66% so với 56% của cấu hình không KB, và từ chối nhầm câu có đáp án giảm từ 29% xuống 15%.
+- **Recall@5 thấp không có nghĩa là không tìm thấy.** Ở cấu hình lai, đoạn đúng của KB1 không nằm trong top 5 sau RRF (trọng số đồ thị 0,2, các đoạn upload chiếm đầu bảng), nhưng cổng bằng chứng vẫn chọn được nó, nên tỷ lệ đạt bằng cấu hình chỉ đồ thị. Hiện tượng này giống ở bản truy vết (mục 4.16.3, đoạn đúng đứng hạng 61).
+- **KB làm giảm điểm ở câu hỏi về tài liệu upload: 97% xuống 77%.** Ở 6 trong 6 câu bị mất, đoạn upload đúng vẫn đứng hạng 1, nhưng cổng bằng chứng trích dẫn điều cùng số và cùng tên trong Điều lệ 2026 hoặc phụ lục sửa đổi của KB1. Đó là văn bản mới hơn, nhưng nhãn chỉ chấp nhận bản 2021 đã tải lên. Đây là biểu hiện bằng số của hạn chế chuỗi phiên bản ở mục 4.18.5.
+- **Câu hỏi mốc thời gian trên web KB2 chưa trả lời được (0%).** Bộ trích xuất chỉ nhận ngày đầy đủ (`10/6/2015`) làm thực thể. Mốc tháng/năm (`4/1996`, `12/2015`) không thành thực thể, nên đường đồ thị không có gì để khớp; đoạn web cũng không có trong Qdrant. Câu tự viết về ngày 10/6/2015 vẫn được trả lời (mục 4.16.3, Hình 6.7), nhưng chưa tổng quát. Khắc phục: trích xuất mốc tháng/năm thành thực thể `DATE`, hoặc nhúng các đoạn KB1/KB2 vào một collection Qdrant riêng.
+
 ### 4.18.5. Hạn chế của đánh giá
 
 - **Nhãn do nhóm tự gán.** Nhãn precision và nhãn đoạn đúng của bộ câu hỏi do nhóm gán, chưa có người gán thứ hai để đo độ đồng thuận.
 - **Mẫu nhỏ.** 15 mẫu mỗi phương pháp cho khoảng tin cậy rộng (±15–25 điểm phần trăm).
 - **Chưa đo độ bao phủ (recall) của trích xuất.** Đo recall cần gán nhãn toàn bộ thực thể trong một tập đoạn, chưa làm.
-- **Bộ câu hỏi gắn với tài liệu upload.** Nhãn đoạn đúng chỉ trỏ vào chunk của 7 tài liệu upload. Đoạn đúng nội dung nhưng thuộc tài liệu KB1 vẫn bị tính là sai, nên đóng góp của đồ thị bị đánh giá thấp.
-- **Phiên bản của tài liệu upload.** Luật chuỗi phiên bản chỉ xét nguồn `pdf` và `web` (mục 4.15.3), nên một bản upload cũ (Điều lệ 2021) vẫn được coi là hiện hành dù KB1 đã có bản 2026.
+- **Nhãn chỉ chấp nhận một tài liệu.** Bộ 100 câu đã có nhãn trỏ vào KB1 và KB2, nhưng mỗi câu chỉ chấp nhận đoạn của đúng tài liệu được hỏi. Đoạn cùng nội dung trong một văn bản khác (bản sửa đổi, bản mới hơn) vẫn bị tính là sai, như 6 câu upload ở Bảng 4.24.
+- **Câu hỏi sinh theo mẫu.** 74 câu sinh thêm đọc như một tiêu đề ("Điều N (...) quy định những gì?"), không giống câu người dùng thật, và dễ hơn câu tự nhiên ở nhóm điều khoản. Tiêu đề điều lấy từ OCR nên còn lỗi chính tả ("Cỗ đông"). Bộ lọc đã loại tiêu đề lẫn nội dung điều khoản, nhưng không loại được hết lỗi OCR.
+- **Phiên bản của tài liệu upload.** Luật chuỗi phiên bản chỉ xét nguồn `pdf` và `web` (mục 4.15.3), nên một bản upload cũ (Điều lệ 2021) vẫn được coi là hiện hành dù KB1 đã có bản 2026. Đánh dấu bản upload là cũ thì phải loại nó khỏi Qdrant, nơi chưa có trường `is_current` theo chuỗi phiên bản của KB, nên việc này để lại.
 
 ## 4.19. KẾT LUẬN
 
@@ -1051,8 +1081,8 @@ Chương 4 đã trả lời bảy vấn đề đặt ra ở mục 4.1:
 - **T1 (tài liệu thô thành tri thức):** pipeline thu nhận, phân tích cấu trúc, phân đoạn thích ứng, làm giàu metadata và nhúng (mục 4.2–4.8) biến PDF quét và văn bản pháp quy thành chunk có đường dẫn mục và trang để trích dẫn.
 - **T2 (biểu diễn):** KB là một cơ sở dữ liệu Neo4j gồm ba tầng: dữ liệu (52 tài liệu, 1.665 chunk, 291 thực thể), bản thể (35 khái niệm, 82 tên gọi khác) và luật (9 luật suy diễn, 9 luật tác tử). Bản thể, luật và suy diễn đều viết bằng Cypher trong 10 tệp `.cypher`, Python chỉ đọc văn bản và đo. KB dựng lại được chỉ bằng `cypher-shell` từ bản xuất (mục 4.13–4.14).
 - **T3, T4 (tích hợp, không chắc chắn, mờ):** 7 tài liệu trùng được đánh dấu `DUPLICATE_OF`; 8 cặp thực thể được hợp nhất và 7 cặp chờ duyệt bằng hàm thuộc; 32 dữ kiện số được phân định thành 19 chấp nhận và 13 bị thay thế, không còn dữ kiện chưa phân định. Mọi kết luận ghi lại luật đã đưa ra nó (mục 4.15).
-- **T5 (nối KB với RAG):** RAG dùng toàn bộ KB (tài liệu tải lên, KB1, KB2) qua chuỗi `get_store` → `Neo4jStore` → truy vấn có tên; truy xuất lai vector + đồ thị nâng MRR từ 0,676 lên 0,745 trên cùng bộ câu hỏi, và một câu hỏi thật đã được truy vết qua từng truy vấn Cypher (mục 4.16, Bảng 4.23).
+- **T5 (nối KB với RAG):** RAG dùng toàn bộ KB (tài liệu tải lên, KB1, KB2) qua chuỗi `get_store` → `Neo4jStore` → truy vấn có tên; truy xuất lai vector + đồ thị nâng MRR từ 0,676 lên 0,745 trên cùng bộ câu hỏi, và một câu hỏi thật đã được truy vết qua từng truy vấn Cypher (mục 4.16, Bảng 4.23). Trên bộ 100 câu, KB nâng tỷ lệ đạt của câu hỏi về PDF KB1 từ 0% lên 70% và tỷ lệ đạt chung từ 56% lên 66% (tác tử, Bảng 4.24).
 - **T6 (cập nhật):** cập nhật theo hash nội dung với bốn tình huống thêm, sửa, xóa và trích xuất lại, đã chạy thật trên Neo4j (mục 4.17, Bảng 4.17).
 - **T7 (đánh giá):** KB được đánh giá theo sáu nhóm chỉ số; mọi chỉ số toàn vẹn bằng 0 và precision trích xuất đạt 0,976 (mục 4.18).
 
-Hạn chế chính là truy xuất chỉ bằng đồ thị còn yếu, bộ trích xuất theo luật chưa đo được độ bao phủ, và nhãn đánh giá do nhóm tự gán. Kết quả của chương là một cơ sở tri thức có nguồn gốc rõ ràng, nhất quán và cập nhật được; Chương 5 trình bày cách tác tử khai thác nó, chẳng hạn đọc thẳng giá trị vốn điều lệ hiện hành đã được phân định thay vì đoán từ văn bản.
+Hạn chế chính là truy xuất chỉ bằng đồ thị còn yếu, câu hỏi theo mốc tháng/năm trên web KB2 chưa trả lời được, bản upload cũ chưa bị bản KB1 mới hơn thay thế, bộ trích xuất theo luật chưa đo được độ bao phủ, và nhãn đánh giá do nhóm tự gán. Kết quả của chương là một cơ sở tri thức có nguồn gốc rõ ràng, nhất quán và cập nhật được; Chương 5 trình bày cách tác tử khai thác nó, chẳng hạn đọc thẳng giá trị vốn điều lệ hiện hành đã được phân định thay vì đoán từ văn bản.

@@ -2352,7 +2352,7 @@ Script `ai-service/scripts/23_trace_question.py` chạy câu hỏi qua đúng c�
 
 *Bảng 4.15. Truy vết câu hỏi "Ngày 10/6/2015 công ty đổi tên thành gì?" qua tác tử, Qdrant và Neo4j.*
 
-Câu trả lời là "Ngày 10/6/2015: Công ty thay đổi tên thành 'CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN'", trích dẫn trang web nguồn. Bản truy vết cũng cho thấy một điểm cần nói rõ: đoạn đúng đứng hạng 61 sau RRF, vì trọng số đồ thị chỉ 0,2 và các đoạn upload chiếm đầu bảng. Đoạn đó được giữ là nhờ cổng bằng chứng nhận ra mốc thời gian khớp đúng. Như vậy đóng góp của đồ thị ở câu hỏi này nằm ở việc **đưa đoạn đúng vào tập ứng viên**, không phải ở thứ hạng.
+Đoạn được chọn được đưa cho LLM (`gemini-3.5-flash`), và câu trả lời sinh ra là "Ngày 10/6/2015, công ty thay đổi tên thành 'CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN' [1]", với [1] trỏ tới trang web nguồn. Bản truy vết cũng cho thấy một điểm cần nói rõ: đoạn đúng đứng hạng 61 sau RRF, vì trọng số đồ thị chỉ 0,2 và các đoạn upload chiếm đầu bảng. Đoạn đó được giữ là nhờ cổng bằng chứng nhận ra mốc thời gian khớp đúng. Như vậy đóng góp của đồ thị ở câu hỏi này nằm ở việc **đưa đoạn đúng vào tập ứng viên**, không phải ở thứ hạng.
 
 Với câu "Vốn điều lệ của công ty là bao nhiêu?", tác tử không truy xuất văn bản. Luật `R3_thuoc_tinh_mot_gia_tri` gọi `ATTRIBUTE_VALUES`, truy vấn trả 14 dữ kiện kèm trạng thái và luật đã quyết định. Câu trả lời là giá trị được chấp nhận 13.074.049.490.000 đồng theo Điều lệ 2026 (KB1), kèm các giá trị cũ bị thay thế, mỗi giá trị có trích dẫn trang PDF.
 
@@ -2524,13 +2524,43 @@ Bộ 26 câu hỏi (18 câu có đoạn đúng, 8 câu phải từ chối) đư�
 
 Ba nhận xét. Thứ nhất, **đồ thị đứng một mình yếu** (MRR 0,296): truy xuất qua thực thể bỏ lỡ các câu hỏi không chứa thực thể, và nhãn đoạn đúng chỉ trỏ vào tài liệu upload (mục 4.18.5). Thứ hai, **ghép đồ thị với vector có ích cho xếp hạng**: MRR tăng từ 0,676 lên 0,745, Recall@1 từ 0,611 lên 0,667, Recall@3 từ 0,778 lên 0,833. Tỷ lệ đạt đầu–cuối của cấu hình lai (69,2%) vẫn thấp hơn vector (73,1%) một câu, nên lợi ích chủ yếu nằm ở thứ hạng đoạn đúng. Thứ ba, **xử lý không chắc chắn có tác dụng đo được**: chỉ dùng lượt nhắc có độ tin cậy từ 0,7 nâng MRR của đồ thị từ 0,222 lên 0,296 và của cấu hình lai từ 0,668 lên 0,745. Đây là bằng chứng định lượng cho việc gắn độ tin cậy vào từng phép trích xuất ở mục 4.15.5.
 
+**Ablation có/không có KB trên bộ 100 câu.** Bộ 26 câu chỉ có nhãn trỏ vào tài liệu upload, nên không đo được phần tri thức chỉ có trong KB. Bộ mở rộng `eval_questions_kb.json` (script `24_build_kb_questions.py`) giữ nguyên 26 câu cũ và sinh thêm 74 câu từ cấu trúc KB. Đoạn đúng của các câu sinh thêm được biết ngay khi sinh, không phải gán tay:
+
+- `dieu_khoan_upload` (30 câu): "Theo <tài liệu>, Điều N (<tên điều>) quy định những gì?", với tài liệu upload; đoạn đúng là các chunk của điều đó.
+- `dieu_khoan_kb1` (20 câu): cùng mẫu, với 35 PDF của KB1, vốn chỉ có trong Neo4j, không có trong Qdrant.
+- `kb2_web` (15 câu): sự kiện theo mốc thời gian trên trang web KB2.
+- `thuoc_tinh` (2 câu): vốn điều lệ và mệnh giá cổ phần, đoạn đúng là đoạn của dữ kiện được chấp nhận.
+- `out_of_scope` (15 câu, gồm 8 câu cũ): phải từ chối.
+
+Cấu hình "không có KB" là `flat_rag`: chỉ vector Qdrant của tài liệu upload. Cả bốn cấu hình chạy không LLM (`25_eval_by_group.py`, 23/11/2026).
+
+| Nhóm câu hỏi | Số câu | Không KB (`flat_rag`) | Chỉ KB (`graph_rag`) | Lai (`hybrid_rag`) | Tác tử |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 26 câu gốc (có đáp án) | 18 | 0,78 / 72% | 0,39 / 33% | 0,89 / 72% | 0,83 / **78%** |
+| Điều khoản, tài liệu upload | 30 | 1,00 / **97%** | 1,00 / 77% | 1,00 / 77% | 1,00 / 80% |
+| Điều khoản, PDF của KB1 | 20 | 0,00 / 0% | 0,95 / **70%** | 0,00 / **70%** | 0,00 / **70%** |
+| Mốc thời gian, web KB2 | 15 | 0,00 / 0% | 0,07 / 0% | 0,00 / 0% | 0,00 / 0% |
+| Thuộc tính một giá trị | 2 | 0,50 / 50% | 1,00 / 50% | 0,50 / 50% | 0,00 / **100%** |
+| Ngoài phạm vi (phải từ chối) | 15 | – / 87% | – / **93%** | – / 87% | – / 80% |
+| **Toàn bộ** | **100** | 0,53 / 56% | 0,69 / 58% | 0,55 / 64% | 0,53 / **66%** |
+
+*Bảng 4.24. Ablation có/không có KB trên 100 câu. Mỗi ô ghi Recall@5 / tỷ lệ đạt. Một câu đạt khi trích dẫn đúng đoạn và chứa đủ dữ kiện cần có; câu ngoài phạm vi đạt khi bị từ chối.*
+
+Bảng cho thấy KB thắng ở đâu và thua ở đâu:
+
+- **KB thắng ở tri thức chỉ có trong KB.** Không có KB, 20 câu về PDF của KB1 đều trượt (0%), vì các PDF này không có trong Qdrant. Có KB, cả ba cấu hình dùng đồ thị trả lời đúng 70%. Tác tử đạt cả hai câu thuộc tính nhờ đọc dữ kiện đã phân định (luật R3), trong khi truy xuất văn bản chỉ đạt một câu. Tính trên toàn bộ, tác tử đạt 66% so với 56% của cấu hình không KB, và từ chối nhầm câu có đáp án giảm từ 29% xuống 15%.
+- **Recall@5 thấp không có nghĩa là không tìm thấy.** Ở cấu hình lai, đoạn đúng của KB1 không nằm trong top 5 sau RRF (trọng số đồ thị 0,2, các đoạn upload chiếm đầu bảng), nhưng cổng bằng chứng vẫn chọn được nó, nên tỷ lệ đạt bằng cấu hình chỉ đồ thị. Hiện tượng này giống ở bản truy vết (mục 4.16.3, đoạn đúng đứng hạng 61).
+- **KB làm giảm điểm ở câu hỏi về tài liệu upload: 97% xuống 77%.** Ở 6 trong 6 câu bị mất, đoạn upload đúng vẫn đứng hạng 1, nhưng cổng bằng chứng trích dẫn điều cùng số và cùng tên trong Điều lệ 2026 hoặc phụ lục sửa đổi của KB1. Đó là văn bản mới hơn, nhưng nhãn chỉ chấp nhận bản 2021 đã tải lên. Đây là biểu hiện bằng số của hạn chế chuỗi phiên bản ở mục 4.18.5.
+- **Câu hỏi mốc thời gian trên web KB2 chưa trả lời được (0%).** Bộ trích xuất chỉ nhận ngày đầy đủ (`10/6/2015`) làm thực thể. Mốc tháng/năm (`4/1996`, `12/2015`) không thành thực thể, nên đường đồ thị không có gì để khớp; đoạn web cũng không có trong Qdrant. Câu tự viết về ngày 10/6/2015 vẫn được trả lời (mục 4.16.3, Hình 6.7), nhưng chưa tổng quát. Khắc phục: trích xuất mốc tháng/năm thành thực thể `DATE`, hoặc nhúng các đoạn KB1/KB2 vào một collection Qdrant riêng.
+
 ### 4.18.5. Hạn chế của đánh giá
 
 - **Nhãn do nhóm tự gán.** Nhãn precision và nhãn đoạn đúng của bộ câu hỏi do nhóm gán, chưa có người gán thứ hai để đo độ đồng thuận.
 - **Mẫu nhỏ.** 15 mẫu mỗi phương pháp cho khoảng tin cậy rộng (±15–25 điểm phần trăm).
 - **Chưa đo độ bao phủ (recall) của trích xuất.** Đo recall cần gán nhãn toàn bộ thực thể trong một tập đoạn, chưa làm.
-- **Bộ câu hỏi gắn với tài liệu upload.** Nhãn đoạn đúng chỉ trỏ vào chunk của 7 tài liệu upload. Đoạn đúng nội dung nhưng thuộc tài liệu KB1 vẫn bị tính là sai, nên đóng góp của đồ thị bị đánh giá thấp.
-- **Phiên bản của tài liệu upload.** Luật chuỗi phiên bản chỉ xét nguồn `pdf` và `web` (mục 4.15.3), nên một bản upload cũ (Điều lệ 2021) vẫn được coi là hiện hành dù KB1 đã có bản 2026.
+- **Nhãn chỉ chấp nhận một tài liệu.** Bộ 100 câu đã có nhãn trỏ vào KB1 và KB2, nhưng mỗi câu chỉ chấp nhận đoạn của đúng tài liệu được hỏi. Đoạn cùng nội dung trong một văn bản khác (bản sửa đổi, bản mới hơn) vẫn bị tính là sai, như 6 câu upload ở Bảng 4.24.
+- **Câu hỏi sinh theo mẫu.** 74 câu sinh thêm đọc như một tiêu đề ("Điều N (...) quy định những gì?"), không giống câu người dùng thật, và dễ hơn câu tự nhiên ở nhóm điều khoản. Tiêu đề điều lấy từ OCR nên còn lỗi chính tả ("Cỗ đông"). Bộ lọc đã loại tiêu đề lẫn nội dung điều khoản, nhưng không loại được hết lỗi OCR.
+- **Phiên bản của tài liệu upload.** Luật chuỗi phiên bản chỉ xét nguồn `pdf` và `web` (mục 4.15.3), nên một bản upload cũ (Điều lệ 2021) vẫn được coi là hiện hành dù KB1 đã có bản 2026. Đánh dấu bản upload là cũ thì phải loại nó khỏi Qdrant, nơi chưa có trường `is_current` theo chuỗi phiên bản của KB, nên việc này để lại.
 
 ## 4.19. KẾT LUẬN
 
@@ -2539,11 +2569,11 @@ Chương 4 đã trả lời bảy vấn đề đặt ra ở mục 4.1:
 - **T1 (tài liệu thô thành tri thức):** pipeline thu nhận, phân tích cấu trúc, phân đoạn thích ứng, làm giàu metadata và nhúng (mục 4.2–4.8) biến PDF quét và văn bản pháp quy thành chunk có đường dẫn mục và trang để trích dẫn.
 - **T2 (biểu diễn):** KB là một cơ sở dữ liệu Neo4j gồm ba tầng: dữ liệu (52 tài liệu, 1.665 chunk, 291 thực thể), bản thể (35 khái niệm, 82 tên gọi khác) và luật (9 luật suy diễn, 9 luật tác tử). Bản thể, luật và suy diễn đều viết bằng Cypher trong 10 tệp `.cypher`, Python chỉ đọc văn bản và đo. KB dựng lại được chỉ bằng `cypher-shell` từ bản xuất (mục 4.13–4.14).
 - **T3, T4 (tích hợp, không chắc chắn, mờ):** 7 tài liệu trùng được đánh dấu `DUPLICATE_OF`; 8 cặp thực thể được hợp nhất và 7 cặp chờ duyệt bằng hàm thuộc; 32 dữ kiện số được phân định thành 19 chấp nhận và 13 bị thay thế, không còn dữ kiện chưa phân định. Mọi kết luận ghi lại luật đã đưa ra nó (mục 4.15).
-- **T5 (nối KB với RAG):** RAG dùng toàn bộ KB (tài liệu tải lên, KB1, KB2) qua chuỗi `get_store` → `Neo4jStore` → truy vấn có tên; truy xuất lai vector + đồ thị nâng MRR từ 0,676 lên 0,745 trên cùng bộ câu hỏi, và một câu hỏi thật đã được truy vết qua từng truy vấn Cypher (mục 4.16, Bảng 4.23).
+- **T5 (nối KB với RAG):** RAG dùng toàn bộ KB (tài liệu tải lên, KB1, KB2) qua chuỗi `get_store` → `Neo4jStore` → truy vấn có tên; truy xuất lai vector + đồ thị nâng MRR từ 0,676 lên 0,745 trên cùng bộ câu hỏi, và một câu hỏi thật đã được truy vết qua từng truy vấn Cypher (mục 4.16, Bảng 4.23). Trên bộ 100 câu, KB nâng tỷ lệ đạt của câu hỏi về PDF KB1 từ 0% lên 70% và tỷ lệ đạt chung từ 56% lên 66% (tác tử, Bảng 4.24).
 - **T6 (cập nhật):** cập nhật theo hash nội dung với bốn tình huống thêm, sửa, xóa và trích xuất lại, đã chạy thật trên Neo4j (mục 4.17, Bảng 4.17).
 - **T7 (đánh giá):** KB được đánh giá theo sáu nhóm chỉ số; mọi chỉ số toàn vẹn bằng 0 và precision trích xuất đạt 0,976 (mục 4.18).
 
-Hạn chế chính là truy xuất chỉ bằng đồ thị còn yếu, bộ trích xuất theo luật chưa đo được độ bao phủ, và nhãn đánh giá do nhóm tự gán. Kết quả của chương là một cơ sở tri thức có nguồn gốc rõ ràng, nhất quán và cập nhật được; Chương 5 trình bày cách tác tử khai thác nó, chẳng hạn đọc thẳng giá trị vốn điều lệ hiện hành đã được phân định thay vì đoán từ văn bản.
+Hạn chế chính là truy xuất chỉ bằng đồ thị còn yếu, câu hỏi theo mốc tháng/năm trên web KB2 chưa trả lời được, bản upload cũ chưa bị bản KB1 mới hơn thay thế, bộ trích xuất theo luật chưa đo được độ bao phủ, và nhãn đánh giá do nhóm tự gán. Kết quả của chương là một cơ sở tri thức có nguồn gốc rõ ràng, nhất quán và cập nhật được; Chương 5 trình bày cách tác tử khai thác nó, chẳng hạn đọc thẳng giá trị vốn điều lệ hiện hành đã được phân định thay vì đoán từ văn bản.
 
 ---
 
@@ -2957,27 +2987,53 @@ Theo vấn đề K5 và hạn chế V4 của Chương 3 (không tự huấn luy�
 | Tầng | Mô hình đang dùng | Mô hình thay thế đã đo | Biến cấu hình |
 | :--- | :--- | :--- | :--- |
 | Nhúng (A) | `intfloat/multilingual-e5-small` | E5-Base, BKAI bi-encoder, MiniLM-L12 (Bảng 3.1–3.3) | `EMBEDDING_MODEL`, `EMBEDDING_QUERY_PREFIX` |
-| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.11) | `RERANKER_MODEL`, `RERANK_GATE` |
-| Sinh câu trả lời | Gemini (`gemini-3.5-flash`) | OpenAI; `qwen2.5:3b` cục bộ qua Ollama; trích đoạn không LLM | `GEMINI_MODEL`, `LLM_BASE_URL`, `LLM_MODEL` |
+| Chấm lại (B) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | tắt chấm lại (Bảng 5.12) | `RERANKER_MODEL`, `RERANK_GATE` |
+| Sinh câu trả lời | Chuỗi dự phòng: 4 model Gemini miễn phí, sau đó Groq, OpenRouter, DeepSeek, Claude | OpenAI; `qwen2.5:3b` cục bộ qua Ollama; trích đoạn không LLM | `LLM_CHAIN` (hoặc `GEMINI_MODEL`, `LLM_BASE_URL`, `LLM_MODEL`) |
 
 *Bảng 5.10. Các mô hình được triển khai và cách thay thế.*
 
-Tầng sinh có thứ tự dự phòng rõ ràng:
+Tầng sinh là một **chuỗi dự phòng** (`LLM_CHAIN`), thử lần lượt từng mục dạng `nhà_cung_cấp:model`. Gói miễn phí của Gemini chỉ cho 20 yêu cầu mỗi ngày cho mỗi model (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), và mỗi câu hỏi dùng 2 yêu cầu (sinh câu trả lời, kiểm định). Một model đơn lẻ vì vậy chỉ đủ cho khoảng 10 câu hỏi mỗi ngày. Chuỗi cộng dồn hạn mức của nhiều model và nhiều nhà cung cấp:
 
-```python
-# ai-service/app/llm_client.py (resolve_llm, rút gọn)
-if settings.LLM_BASE_URL.strip() and settings.LLM_MODEL.strip():
-    return LLM(client=_client(settings.LLM_API_KEY or "local", settings.LLM_BASE_URL),
-               model=settings.LLM_MODEL, provider="openai-compatible")   # Ollama / vLLM
-if _usable(settings.GEMINI_API_KEY):
-    return LLM(client=_client(settings.GEMINI_API_KEY, GEMINI_BASE_URL),
-               model=settings.GEMINI_MODEL, provider="gemini")
-if _usable(settings.OPENAI_API_KEY):
-    return LLM(client=_client(settings.OPENAI_API_KEY), model=settings.OPENAI_MODEL, provider="openai")
-return None                                    # -> câu trả lời trích đoạn có trích dẫn
+```text
+# .env — thứ tự là thứ tự thử; mục thiếu khóa API được bỏ qua
+LLM_CHAIN=gemini:gemini-3.5-flash,gemini:gemini-3-flash-preview,gemini:gemini-3.1-flash-lite,
+          gemini:gemini-3.5-flash-lite@minimal,groq:llama-3.3-70b-versatile,
+          openrouter:deepseek/deepseek-chat-v3.1:free,deepseek:deepseek-chat,anthropic:claude-opus-5-5
 ```
 
-Khi không có LLM hoặc LLM lỗi, hệ thống vẫn trả lời bằng trích đoạn nguyên văn có trích dẫn. Khi LLM sinh câu trả lời mà bộ kiểm định không xác nhận được bằng ngữ cảnh, hệ thống cũng quay về trích đoạn (`RAGService.ask`).
+```python
+# ai-service/app/llm_client.py (chat_completion, rút gọn)
+for member in llm.members:
+    if _is_resting(member):          # vừa lỗi, đang nghỉ
+        continue
+    try:
+        return _call_one(member, messages, temperature, limit)
+    except Exception as exc:         # 429, 5xx, hết thời gian, câu trả lời rỗng, từ chối
+        last_error = exc
+        _rest(member, exc)           # nghỉ LLM_COOLDOWN_S; hết hạn mức ngày thì nghỉ ít nhất 1 giờ
+raise last_error                     # -> RAGService.ask trả trích đoạn có trích dẫn
+```
+
+Các nhà cung cấp dùng giao thức tương thích OpenAI, riêng Claude đi qua SDK chính thức `anthropic` (`app/llm_anthropic.py`). Lý do là Claude có ba khác biệt: lời nhắc hệ thống nằm ở trường riêng, model mới không nhận `temperature`, và lời từ chối vì an toàn trả về `stop_reason = "refusal"` chứ không phải lỗi HTTP. Claude được đặt cuối chuỗi vì tính tiền theo token, nên chỉ được gọi khi mọi mục miễn phí đã hết. Mỗi câu trả lời ghi lại model đã thực sự trả lời (`model_used`) và số token của mọi lần gọi (`llm_usage`).
+
+Chi phí được đo trên hệ thống thật (23/11/2026, 4 câu hỏi điển hình, đường RAG lai, model trả lời là `gemini-3-flash-preview`): trung bình mỗi câu hỏi dùng **2 lần gọi, khoảng 790 token đầu vào và 70 token đầu ra**. **Nạp tài liệu không gọi LLM** (OCR, phân đoạn và nhúng chạy cục bộ), nên tốn 0 token.
+
+| Model | Giá (USD / 1 triệu token, vào / ra) | Ước tính mỗi câu hỏi | Ước tính 1.000 câu hỏi |
+| :--- | ---: | ---: | ---: |
+| Gemini (gói miễn phí, 4 model) | 0 | 0 (khoảng 40 câu/ngày nếu mỗi model cho 20 yêu cầu) | vượt hạn mức miễn phí |
+| Claude Haiku 5.5 | 0,10 / 0,50 | 0,0001–0,0005 USD | 0,1–0,5 USD |
+| Claude Sonnet 5.5 | 2 / 10 | 0,002–0,010 USD | 2–10 USD |
+| Claude Opus 5.5 | 4 / 20 | 0,005–0,020 USD | 5–20 USD |
+
+*Bảng 5.11. Token mỗi câu hỏi (đo) và chi phí ước tính theo model.*
+
+Cận dưới của khoảng ước tính dùng đúng số token đã đo. Cận trên tính hai yếu tố chưa đo được vì chưa có khóa API Anthropic:
+- bộ tách từ của Claude có thể đếm văn bản tiếng Việt nhiều hơn, tới khoảng gấp đôi số token đầu vào;
+- Claude luôn suy nghĩ trước khi trả lời, và token suy nghĩ được tính như token đầu ra; ở mức `ANTHROPIC_EFFORT=low`, cận trên giả định khoảng 600 token cho cả hai lần gọi.
+
+Gói thuê bao Claude Pro (claude.ai) không kèm quyền gọi API. Muốn đưa Claude vào chuỗi, cần tạo khóa trên Claude Console và nạp tiền trả trước.
+
+Khi không còn LLM nào dùng được, hoặc LLM lỗi, hệ thống vẫn trả lời bằng trích đoạn nguyên văn có trích dẫn. Khi LLM sinh câu trả lời mà bộ kiểm định không xác nhận được bằng ngữ cảnh, hệ thống cũng quay về trích đoạn (`RAGService.ask`).
 
 ## 5.8. Đánh giá toàn hệ thống
 
@@ -2995,13 +3051,17 @@ Bộ đánh giá `ai-service/data/eval/eval_questions.json` có 26 câu: 18 câu
 | Truy xuất lai, tắt chấm lại | 57,7% | 0,516 | 0,611 | 77,8% | 37,5% | 5,6% | 0,9 s |
 | **Tác tử luật** | 73,1% | 0,690 | 0,778 | 77,8% | 62,5% | 0,0% | 5,6 s |
 
-*Bảng 5.11. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
+*Bảng 5.12. Đánh giá đầu–cuối trên 26 câu hỏi (15/11/2026, chế độ trích đoạn, không LLM).*
 
 Tác tử đạt tỷ lệ đạt cao nhất (73,1%, bằng cấu hình chỉ vector) và là cấu hình duy nhất vừa không từ chối nhầm câu có đáp án (0,0%) vừa giữ trích dẫn đúng ở mức cao nhất (77,8%, bằng cấu hình chỉ vector). So với chỉ vector, tác tử loại được lần từ chối nhầm (5,6% → 0,0%) nhờ luật R8 thử lại bằng truy xuất lai, và trả lời câu hỏi thuộc tính từ KB đã phân định.
 
 Bộ chấm lại cross-encoder là thành phần đóng góp lớn nhất: tắt nó, MRR giảm từ 0,745 xuống 0,516 và tỷ lệ đạt giảm xuống 57,7%; đổi lại độ trễ giảm còn 0,9 s. Từ chối đúng của tác tử, vector và truy xuất lai chỉ ở mức 62,5% (5/8 câu ngoài phạm vi): ba câu ngoài phạm vi vẫn tìm được đoạn có điểm vượt cổng. Cấu hình chỉ đồ thị từ chối đúng 87,5% nhưng chủ yếu vì nó từ chối nhiều, kể cả 27,8% câu có đáp án. Đây là hạn chế chính cần cải thiện, ví dụ bằng cổng bằng chứng theo ngưỡng riêng cho từng dạng câu hỏi.
 
 Độ trễ đo trên máy cá nhân chạy CPU, dao động giữa các lần chạy, nên chỉ dùng để so sánh tương đối.
+
+### 5.8.3. Bộ mở rộng 100 câu
+
+Bộ 26 câu chỉ có nhãn trỏ vào tài liệu upload. Bộ mở rộng 100 câu (mục 4.18.4) thêm câu hỏi mà đáp án chỉ có trong KB: điều khoản trong 35 PDF của KB1, mốc thời gian trên web KB2 và thuộc tính đã phân định. Trên bộ này, tác tử vẫn có tỷ lệ đạt cao nhất: 66%, so với 56% của cấu hình chỉ vector, 58% của chỉ đồ thị và 64% của truy xuất lai. Tác tử cũng có tỷ lệ từ chối nhầm thấp nhất (15%, so với 29% của chỉ vector). Đổi lại, tác tử từ chối đúng ít hơn: 80% câu ngoài phạm vi, so với 87% của chỉ vector, vì luật R8 thử lại bằng truy xuất lai cũng làm tăng khả năng tìm được một đoạn vượt cổng cho câu ngoài phạm vi. Chi tiết theo nhóm câu hỏi ở Bảng 4.24.
 
 ## 5.9. Hạn chế và hướng phát triển
 
@@ -3019,7 +3079,7 @@ Chương 5 đã trả lời sáu vấn đề đặt ra ở mục 5.1:
 - **K3 (chọn chiến lược):** tác tử dựa trên luật với chín luật lưu thành node `AgentRule` trong KB và được chọn bằng truy vấn Cypher; bốn bước nhận thức – chọn luật – hành động – quan sát, ghi vết từng quyết định. Tác tử đạt tỷ lệ đạt 73,1%, không từ chối nhầm câu nào và đọc được dữ kiện đã phân định trong KB (mục 5.5, 5.8).
 - **K4 (luật hay học):** contextual bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu; học tăng cường chưa thắng luật vì thiếu dữ liệu, nhưng đã giúp điều chỉnh luật R6 (mục 5.6).
 - **K5 (nhiều mô hình):** ba tầng mô hình (nhúng, chấm lại, sinh) thay được bằng biến môi trường; tầng sinh có thứ tự dự phòng và luôn có đường trích đoạn khi không có LLM (mục 5.7).
-- **K6 (kiểm chứng toàn hệ thống):** năm cấu hình được đo trên cùng bộ 26 câu với các chỉ số truy xuất, trích dẫn, từ chối và độ trễ (mục 5.8).
+- **K6 (kiểm chứng toàn hệ thống):** năm cấu hình được đo trên cùng bộ 26 câu với các chỉ số truy xuất, trích dẫn, từ chối và độ trễ; bốn cấu hình được đo thêm trên bộ 100 câu chia theo nhóm, trong đó tác tử đạt 66% (mục 5.8).
 
 Kết quả của chương là một hệ thống chạy đầu–cuối, trong đó mô hình của Chương 3 và cơ sở tri thức của Chương 4 được một tác tử điều phối, mọi câu trả lời đều truy vết được tới trang PDF gốc. Hướng phát triển là hệ đa tác tử và học tăng cường trực tuyến từ phản hồi người dùng.
 
@@ -3031,7 +3091,9 @@ Kết quả của chương là một hệ thống chạy đầu–cuối, trong 
 
 ## 6.1. Môi trường triển khai
 
-Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j (7 tài liệu tải lên, 35 PDF của KB1, 10 trang web của KB2). Hỏi đáp dùng toàn bộ KB. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs`, nên có thể chụp lại khi hệ thống thay đổi.
+Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j (7 tài liệu tải lên, 35 PDF của KB1, 10 trang web của KB2). Hỏi đáp dùng toàn bộ KB. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs` trên chính các container (giao diện qua Nginx ở cổng 3000), nên có thể chụp lại khi hệ thống thay đổi. Câu trả lời trong các hình do chuỗi LLM dự phòng (mục 5.7) sinh từ các đoạn đã qua cổng bằng chứng. Tên mô hình đã thực sự trả lời hiện ngay dưới mỗi câu trả lời; trong các hình là `gemini-3.1-flash-lite`, vì hai model Gemini đứng trước trong chuỗi đã hết hạn mức miễn phí của ngày chụp. Riêng câu hỏi thuộc tính (Hình 6.6) được trả lời thẳng từ KB, không qua LLM, nên dòng này ghi `kb-attribute`.
+
+Giao diện có một thanh điều hướng duy nhất, chia nhóm *Làm việc* và *Quản trị*, có số đếm tài liệu. Mục quản trị chỉ hiện với vai trò quản trị viên. Ở chân thanh có trạng thái của dịch vụ AI. Trên máy tính bảng và điện thoại, thanh này thu vào thành ngăn kéo mở bằng nút ☰.
 
 ## 6.2. Đăng nhập và phân quyền
 

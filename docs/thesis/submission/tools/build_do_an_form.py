@@ -27,9 +27,9 @@ import build_docx as bd  # noqa: E402
 import render_code_images as rci  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent
-SOURCE_MD = BASE / "in_chuong_3_4.md"
-OUT_DOCX = BASE / "DO_AN_IN_CHUONG_3_4.docx"
-OUT_MD = BASE / "DO_AN_IN_CHUONG_3_4.md"
+SOURCE_MD = BASE / "in_chuong_2_6.md"
+OUT_DOCX = BASE / "DO_AN_IN_CHUONG_2_6.docx"
+OUT_MD = BASE / "DO_AN_IN_CHUONG_2_6.md"
 COVER_DIR = BASE / "assets" / "cover"
 CODE_DIR = BASE / "assets" / "code"
 

@@ -2,7 +2,9 @@
 
 ## 6.1. Môi trường triển khai
 
-Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j (7 tài liệu tải lên, 35 PDF của KB1, 10 trang web của KB2). Hỏi đáp dùng toàn bộ KB. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs`, nên có thể chụp lại khi hệ thống thay đổi.
+Hệ thống được triển khai bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không dùng GPU). Toàn bộ tám dịch vụ ở Bảng 5.1 khởi động bằng lệnh `docker compose up -d`. Dữ liệu dùng để chụp các màn hình dưới đây là dữ liệu thật của đồ án: 7 tài liệu đã tải lên qua giao diện, KB hợp nhất 52 tài liệu trong Neo4j (7 tài liệu tải lên, 35 PDF của KB1, 10 trang web của KB2). Hỏi đáp dùng toàn bộ KB. Tài khoản đăng nhập là các tài khoản mẫu do `DemoDataInitializer` tạo. Mọi màn hình được chụp tự động bằng script `docs/thesis/submission/tools/capture_ui.cjs` trên chính các container (giao diện qua Nginx ở cổng 3000), nên có thể chụp lại khi hệ thống thay đổi. Câu trả lời trong các hình do chuỗi LLM dự phòng (mục 5.7) sinh từ các đoạn đã qua cổng bằng chứng. Tên mô hình đã thực sự trả lời hiện ngay dưới mỗi câu trả lời; trong các hình là `gemini-3.1-flash-lite`, vì hai model Gemini đứng trước trong chuỗi đã hết hạn mức miễn phí của ngày chụp. Riêng câu hỏi thuộc tính (Hình 6.6) được trả lời thẳng từ KB, không qua LLM, nên dòng này ghi `kb-attribute`.
+
+Giao diện có một thanh điều hướng duy nhất, chia nhóm *Làm việc* và *Quản trị*, có số đếm tài liệu. Mục quản trị chỉ hiện với vai trò quản trị viên. Ở chân thanh có trạng thái của dịch vụ AI. Trên máy tính bảng và điện thoại, thanh này thu vào thành ngăn kéo mở bằng nút ☰.
 
 ## 6.2. Đăng nhập và phân quyền
 
