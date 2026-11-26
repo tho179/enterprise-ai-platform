@@ -1,4 +1,5 @@
 import hmac
+from contextlib import asynccontextmanager
 import logging
 
 import httpx
@@ -14,9 +15,11 @@ from app.api.v1.chat import router as chat_router
 from app.api.v1.extract import router as extract_router
 from app.api.v1.knowledge_graph import router as knowledge_graph_router
 from app.api.v1.evaluation import router as evaluation_router
+from app.api.v1.tickets import router as tickets_router
 from app.knowledge_graph.service import get_store
 from app.llm_client import resolve_llm
 from app.observability import latency_snapshot
+from app.warmup import start_in_background as start_warm_up
 
 # Configure logging
 logging.basicConfig(
@@ -25,7 +28,14 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@asynccontextmanager
+async def lifespan(_app):
+    start_warm_up()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.APP_NAME,
     version="0.1.0",
     description="Enterprise Knowledge Base & AI Semantic Retrieval Service"
@@ -114,6 +124,7 @@ app.include_router(chat_router, prefix="/api/v1")
 app.include_router(extract_router, prefix="/api/v1")
 app.include_router(knowledge_graph_router, prefix="/api/v1")
 app.include_router(evaluation_router, prefix="/api/v1")
+app.include_router(tickets_router, prefix="/api/v1")
 
 @app.get("/", tags=["Health"])
 def root():

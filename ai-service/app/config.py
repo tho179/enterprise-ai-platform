@@ -2,7 +2,12 @@ import os
 
 from dotenv import load_dotenv
 
+from app._extra_ca import install as _install_extra_ca
+
 load_dotenv()
+# Before any HTTPS client is created (Hugging Face, LLM): trust the extra root
+# CA mounted at /certs when the host inspects TLS (certs/README.md).
+_install_extra_ca()
 
 class Settings:
 
@@ -91,6 +96,35 @@ class Settings:
     LLM_MODEL: str = os.getenv("LLM_MODEL", "")
     LLM_TIMEOUT_S: float = float(os.getenv("LLM_TIMEOUT_S", "90"))
     LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "500"))
+    # Fallback chain, tried in order: "provider:model" separated by commas, e.g.
+    #   gemini:gemini-3.5-flash,gemini:gemini-3.5-flash-lite@minimal,deepseek:deepseek-chat
+    # ("@minimal" sets Gemini's reasoning effort for that entry only.)
+    # Providers: gemini, openai, deepseek, groq, openrouter, local (LLM_BASE_URL),
+    # anthropic. An entry whose key is missing is skipped. A model that answers
+    # 429 / 5xx / times out rests for LLM_COOLDOWN_S and the next one is tried.
+    # Empty: the single model chosen by the precedence in llm_client.resolve_llm.
+    LLM_CHAIN: str = os.getenv("LLM_CHAIN", "")
+    LLM_COOLDOWN_S: float = float(os.getenv("LLM_COOLDOWN_S", "600"))
+    # Time limits for one question, the whole chain included. When generation
+    # runs out, the answer falls back to the cited excerpt; when verification
+    # runs out, the generated answer is kept unverified. Keeps the chat well
+    # under the gateway's 180 s / nginx's 200 s limits on a slow free tier.
+    LLM_ANSWER_BUDGET_S: float = float(os.getenv("LLM_ANSWER_BUDGET_S", "45"))
+    LLM_VERIFY_BUDGET_S: float = float(os.getenv("LLM_VERIFY_BUDGET_S", "15"))
+    # IT ticket handling suggestions: past this the per-category checklist is
+    # returned, well under nginx's 60 s limit for /api/it-requests.
+    # Load models and touch Qdrant/Neo4j right after start (app/warmup.py).
+    AI_WARMUP_ON_START: bool = os.getenv("AI_WARMUP_ON_START", "true").lower() in ("1", "true", "yes")
+    TICKET_SUGGEST_BUDGET_S: float = float(os.getenv("TICKET_SUGGEST_BUDGET_S", "40"))
+    DEEPSEEK_API_KEY: str = os.getenv("DEEPSEEK_API_KEY", "")
+    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+    # Claude through the Anthropic API (console.anthropic.com, billed per token;
+    # a claude.ai Pro subscription does not include API access).
+    ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+    # Claude's thinking cannot be switched off on current models; "low" keeps a
+    # short cited answer cheap. Raise to "medium" if answers lose quality.
+    ANTHROPIC_EFFORT: str = os.getenv("ANTHROPIC_EFFORT", "low")
     # Second LLM pass that checks the answer against the cited context.
     LLM_VERIFY_ANSWERS: bool = os.getenv("LLM_VERIFY_ANSWERS", "true").lower() in ("1", "true", "yes")
 

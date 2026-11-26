@@ -52,7 +52,7 @@
      "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_5_1.pdf"
     }
    ],
-   "execution_time_ms": 238.33,
+   "execution_time_ms": 58454.67,
    "model_used": "kb-attribute",
    "graph_candidates": 0,
    "verified": null,
@@ -77,7 +77,7 @@
      "rule": "R3_thuoc_tinh_mot_gia_tri",
      "action": "kb_attribute",
      "result": "found",
-     "ms": 6.0
+     "ms": 1374.8
     },
     {
      "step": 2,
@@ -540,7 +540,7 @@
   "response": {
    "success": true,
    "query": "Ngày 10/6/2015 công ty đổi tên thành gì?",
-   "answer": "Theo quy định tại **Trang 1** [1]:\n\n> 2015 2015 Ngày 10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” 12/2015:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+   "answer": "Ngày 10/6/2015, công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” [1].",
    "citations": [
     {
      "index": 1,
@@ -555,17 +555,18 @@
      "source_uri": "https://masanconsumer.com/ve-masan-consumer/gioi-thieu-chung/"
     }
    ],
-   "execution_time_ms": 11880.5,
-   "model_used": "gemini-3.5-flash-fallback",
+   "execution_time_ms": 61275.18,
+   "model_used": "gemini-3.5-flash",
    "graph_candidates": 14,
-   "verified": null,
+   "verified": true,
    "timings_ms": {
-    "embed": 18.34,
-    "vector_search": 114.51,
-    "graph": 61.64,
-    "rerank": 804.12,
-    "answer_policy": 3258.72,
-    "llm_generate": 3425.96
+    "embed": 973.05,
+    "vector_search": 219.11,
+    "graph": 8699.42,
+    "rerank": 2931.29,
+    "answer_policy": 10929.8,
+    "llm_generate": 11129.77,
+    "llm_verify": 9057.39
    },
    "retrieved_chunk_ids": [],
    "retrieved_contents": [],
@@ -586,7 +587,7 @@
      "action": "retrieve:flat_rag",
      "result": "gate_refused",
      "citations": 0,
-     "ms": 4179.2
+     "ms": 17256.2
     },
     {
      "step": 2,
@@ -594,7 +595,7 @@
      "action": "retrieve:hybrid_rag",
      "result": "answered",
      "citations": 1,
-     "ms": 7690.4
+     "ms": 43937.3
     },
     {
      "step": 3,
@@ -2237,7 +2238,7 @@
   "response": {
    "success": true,
    "query": "Điều 15 của Điều lệ quy định gì?",
-   "answer": "Theo quy định tại **Điều 15. Người đại diện theo ủy quyền (Trang 13)** [1]:\n\n> Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyên và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp. Việc cử Người đại diện theo ủy quyền thực hiện theo quy định sau đây:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+   "answer": "Điều 15 của Điều lệ quy định về Người đại diện theo ủy quyền [1]. \n\nCụ thể, Người đại diện theo ủy quyền của Cổ đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyền và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp [1]. Việc cử Người đại diện theo ủy quyền được thực hiện theo quy định của Điều lệ [1].",
    "citations": [
     {
      "index": 1,
@@ -2255,17 +2256,18 @@
      "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68"
     }
    ],
-   "execution_time_ms": 5175.8,
-   "model_used": "gemini-3.5-flash-fallback",
+   "execution_time_ms": 20420.72,
+   "model_used": "gemini-3.5-flash",
    "graph_candidates": 12,
-   "verified": null,
+   "verified": true,
    "timings_ms": {
-    "embed": 38.11,
-    "vector_search": 117.65,
-    "graph": 115.88,
-    "rerank": 889.38,
-    "answer_policy": 569.11,
-    "llm_generate": 3429.76
+    "embed": 651.15,
+    "vector_search": 496.13,
+    "graph": 270.41,
+    "rerank": 2552.08,
+    "answer_policy": 1602.29,
+    "llm_generate": 7546.97,
+    "llm_verify": 7254.88
    },
    "retrieved_chunk_ids": [],
    "retrieved_contents": [],
@@ -2286,7 +2288,7 @@
      "action": "retrieve:hybrid_rag",
      "result": "answered",
      "citations": 1,
-     "ms": 5168.2
+     "ms": 20382.9
     },
     {
      "step": 2,
@@ -3086,16 +3088,16 @@
       "graph_related": 1
      },
      {
-      "chunk_id": "chk-f714b06aaf6bb5fe",
-      "content": "BẢN ĐIÊU CHỈNH ĐIÊU LỆ CÔNG TY CỎ PHÀN HÀNG TIÊU DÙNG MASAN (Lân thứ tám) Căn cứ Luật Doanh nghiệp năm 2014 đã được Quốc hội thông qua ngày 26/11/2014; Căn c…",
+      "chunk_id": "chk-dcbfb4874d300722",
+      "content": "Phát triển bền vững\n\nMasan Consumer cam kết tuân thủ luật môi trường của Việt Nam\n\nvà thúc đẩy các sáng kiến bảo vệ môi trường\n\nTài liệu\n\nMôi trường Tất cả\n\n…",
       "score": 0.61,
       "graph_via": "entity",
       "metadata": {
-       "document_id": "doc-17a4b8f7704a6703",
-       "title": "Phu luc sua doi dieu le lan 8 1",
+       "document_id": "doc-6ec5db9f0a8e5b8a",
+       "title": "Tài liệu Archives - Masan Consumer",
        "document_type": null,
-       "source_type": "pdf",
-       "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_8_1.pdf",
+       "source_type": "web",
+       "source_uri": "https://masanconsumer.com/tai-lieu/",
        "page_start": 1,
        "page_end": 1,
        "section_path": []

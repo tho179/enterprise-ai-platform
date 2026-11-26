@@ -92,6 +92,8 @@ class AskResponse(BaseModel):
     retrieved_contents: List[str] = Field(default_factory=list)
     # Các bước của tác tử: nhận thức, luật được kích hoạt, công cụ, kết quả.
     agent_trace: List[Dict[str, Any]] = Field(default_factory=list)
+    # Tokens of every LLM call made for this answer (generation + verification).
+    llm_usage: Dict[str, int] = Field(default_factory=dict)
 
 class ExtractedWord(BaseModel):
     """Một từ với tọa độ khung hình theo tỷ lệ 0..1 (x, y là góc trên-trái)."""

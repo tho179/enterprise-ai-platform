@@ -9,7 +9,7 @@ from app.config import settings
 from app.embedding_service import fold_text
 from app.knowledge_graph.pipeline import rrf_fuse
 from app.knowledge_graph.service import graph_search
-from app.llm_client import LLM, chat_completion, parse_json_object, resolve_llm
+from app.llm_client import LLM, chat_completion, last_model, last_usage, parse_json_object, resolve_llm
 from app.observability import StepTimer, record_timings
 from app.retriever import VectorRetriever
 from app.schemas import CitationItem, ChatMessage, AskResponse
@@ -43,6 +43,14 @@ Thời gian thử việc không quá 60 ngày đối với công việc có trì
 VERIFY_PROMPT = """Bạn là bộ kiểm định câu trả lời. Chỉ dựa vào NGỮ CẢNH, xác định mọi thông tin trong CÂU TRẢ LỜI có được ngữ cảnh hỗ trợ và có trả lời đúng CÂU HỎI hay không.
 Chỉ trả về JSON: {"supported": true} hoặc {"supported": false}."""
 
+
+
+def _add_usage(total: Dict[str, int], usage: Optional[Dict[str, int]]) -> None:
+    """Accumulate one call's tokens into the answer's total."""
+    for key, value in (usage or {}).items():
+        total[key] = total.get(key, 0) + int(value or 0)
+    if usage:
+        total["calls"] = total.get("calls", 0) + 1
 
 class RAGService:
     """
@@ -276,6 +284,7 @@ class RAGService:
                 ],
                 temperature=0.0,
                 max_tokens=40,
+                budget_s=settings.LLM_VERIFY_BUDGET_S,
             )
         except Exception as exc:
             logger.warning("Answer verification failed: %s", exc)
@@ -366,6 +375,7 @@ class RAGService:
         llm = resolve_llm() if use_llm else None
         model_name = llm.model if llm else "extractive-fallback"
         verified: Optional[bool] = None
+        llm_usage: Dict[str, int] = {}
 
         if not trusted:
             answer = REFUSAL_TEXT
@@ -382,19 +392,24 @@ class RAGService:
                     "content": f"NGỮ CẢNH TÀI LIỆU:\n{context_text}\n\nCÂU HỎI:\n{cleaned_query}",
                 })
                 with timer.step("llm_generate"):
-                    answer = chat_completion(llm, messages)
+                    answer = chat_completion(llm, messages, budget_s=settings.LLM_ANSWER_BUDGET_S)
+                # In a chain, the model that actually answered.
+                model_name = last_model() or llm.model
+                _add_usage(llm_usage, last_usage())
 
                 if "chưa tìm thấy" in answer.casefold():
                     citations = []
                 elif settings.LLM_VERIFY_ANSWERS:
                     with timer.step("llm_verify"):
                         verified = self._verify_answer(llm, cleaned_query, context_text, answer)
+                    if verified is not None:
+                        _add_usage(llm_usage, last_usage())
                     if verified is False:
                         # The evidence passed the gate but the generated wording
                         # did not: show the verbatim excerpt instead.
                         logger.warning("Verifier rejected generated answer; using excerpt")
                         answer = self._generate_extractive_fallback(cleaned_query, citations, selected_hits)
-                        model_name = f"{llm.model}-rejected-extractive"
+                        model_name = f"{model_name}-rejected-extractive"
             except Exception as exc:
                 logger.warning("LLM call failed (%s), reverting to extractive answer", exc)
                 answer = self._generate_extractive_fallback(cleaned_query, citations, selected_hits)
@@ -414,6 +429,7 @@ class RAGService:
             graph_candidates=len(graph_hits),
             verified=verified,
             timings_ms=timer.steps,
+            llm_usage=llm_usage,
             retrieved_chunk_ids=[
                 hit.get("chunk_id", "") for hit in hits[:RETRIEVAL_REPORT_DEPTH]
             ] if include_retrieval else [],

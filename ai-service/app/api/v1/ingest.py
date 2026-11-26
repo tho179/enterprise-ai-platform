@@ -1,7 +1,7 @@
 import json
 import logging
 from pathlib import Path
-from functools import lru_cache
+from app.singleton import shared
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas import IngestBatchRequest, IngestResponse, DeleteVectorsResponse
@@ -13,11 +13,11 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ingest", tags=["Ingest"])
 
-@lru_cache(maxsize=1)
+@shared
 def get_embedding_service() -> EmbeddingService:
     return EmbeddingService()
 
-@lru_cache(maxsize=1)
+@shared
 def get_qdrant_service() -> QdrantService:
     return QdrantService()
 

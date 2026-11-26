@@ -1,5 +1,5 @@
 import logging
-from functools import lru_cache
+from app.singleton import shared
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["Chat & RAG"])
 
 
-@lru_cache(maxsize=1)
+@shared
 def get_rag_service() -> RAGService:
     """
     Cached singleton provider for RAGService reusing the cached VectorRetriever.
@@ -29,7 +29,7 @@ def get_rag_service() -> RAGService:
     )
 
 
-@lru_cache(maxsize=1)
+@shared
 def get_agent() -> RuleBasedAgent:
     rag = get_rag_service()
     return RuleBasedAgent(rag=rag, source_type=rag.graph_source_type)

@@ -1,12 +1,29 @@
 import unittest
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 class TestRAGChatApi(unittest.TestCase):
+    """The API contract on the real KB, answered extractively.
+
+    The live LLM chain is switched off here: which free model answers changes
+    with the day's quotas, and a model that replies "chưa tìm thấy" drops the
+    citations by design, so asserting on citations would test the provider's
+    mood rather than this API. The LLM path has its own tests with fake
+    clients (test_answer_policy.py, test_llm_chain.py).
+    """
+
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(app)
+        cls._no_llm = patch("app.rag_service.resolve_llm", return_value=None)
+        cls._no_llm.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._no_llm.stop()
 
     def test_ask_valid_question_with_citations(self):
         payload = {

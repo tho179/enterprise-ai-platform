@@ -6,7 +6,7 @@ Sinh bởi `ai-service/scripts/23_trace_question.py` trên hệ thống đang ch
 
 | Bước | Vị trí |
 |---|---|
-| Cấu hình kết nối Neo4j (biến môi trường NEO4J_URI) | `ai-service/app/config.py:109` |
+| Cấu hình kết nối Neo4j (biến môi trường NEO4J_URI) | `ai-service/app/config.py:114` |
 | Tạo Neo4jStore từ cấu hình | `ai-service/app/knowledge_graph/service.py:33` |
 | Mở driver Bolt tới Neo4j | `ai-service/app/knowledge_graph/store.py:14` |
 | Mọi truy vấn Cypher đi qua | `ai-service/app/knowledge_graph/store.py:28-30` |
@@ -80,7 +80,7 @@ Vốn điều lệ hiện hành là **13.074.049.490.000 đồng**, theo Dieu le
 
 ## Ngày 10/6/2015 công ty đổi tên thành gì?
 
-Vai trò người hỏi: `['EMPLOYEE']`. Mô hình: `gemini-3.5-flash-fallback`.
+Vai trò người hỏi: `['EMPLOYEE']`. Mô hình: `gemini-3.5-flash`.
 
 ### 1. Tác tử chọn luật
 
@@ -236,11 +236,7 @@ Nội dung: 2015 2015 Ngày 10/6/2015: Công ty thay đổi tên thành “CÔNG
 
 ### 5. Câu trả lời
 
-Theo quy định tại **Trang 1** [1]:
-
-> 2015 2015 Ngày 10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” 12/2015:
-
-*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*
+Ngày 10/6/2015, công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” [1].
 
 | # | Nguồn | Tài liệu | Mở bằng | Trang |
 |---|---|---|---|---|
@@ -248,7 +244,7 @@ Theo quy định tại **Trang 1** [1]:
 
 ## Điều 15 của Điều lệ quy định gì?
 
-Vai trò người hỏi: `['EMPLOYEE']`. Mô hình: `gemini-3.5-flash-fallback`.
+Vai trò người hỏi: `['EMPLOYEE']`. Mô hình: `gemini-3.5-flash`.
 
 ### 1. Tác tử chọn luật
 
@@ -367,11 +363,9 @@ Nội dung: Điều 15. Người đại diện theo ủy quyền 1. Người đ�
 
 ### 5. Câu trả lời
 
-Theo quy định tại **Điều 15. Người đại diện theo ủy quyền (Trang 13)** [1]:
+Điều 15 của Điều lệ quy định về Người đại diện theo ủy quyền [1]. 
 
-> Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyên và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp. Việc cử Người đại diện theo ủy quyền thực hiện theo quy định sau đây:
-
-*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*
+Cụ thể, Người đại diện theo ủy quyền của Cổ đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyền và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp [1]. Việc cử Người đại diện theo ủy quyền được thực hiện theo quy định của Điều lệ [1].
 
 | # | Nguồn | Tài liệu | Mở bằng | Trang |
 |---|---|---|---|---|

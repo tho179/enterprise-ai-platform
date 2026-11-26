@@ -1,6 +1,6 @@
 import time
 import logging
-from functools import lru_cache
+from app.singleton import shared
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas import SearchRequest, SearchResponse, SearchResultItem
@@ -10,13 +10,16 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/search", tags=["Search"])
 
-@lru_cache(maxsize=1)
+@shared
 def get_retriever() -> VectorRetriever:
     """
-    Cached singleton provider for VectorRetriever to avoid reloading
-    embedding model into memory on each request.
+    The one VectorRetriever of the process (embedding model, reranker, Qdrant
+    client), built once even when the first requests arrive together. It
+    shares the embedding model with the ingest API.
     """
-    return VectorRetriever()
+    from app.api.v1.ingest import get_embedding_service, get_qdrant_service
+
+    return VectorRetriever(embedding_service=get_embedding_service(), qdrant_service=get_qdrant_service())
 
 @router.post("", response_model=SearchResponse, status_code=status.HTTP_200_OK)
 def search_documents(
