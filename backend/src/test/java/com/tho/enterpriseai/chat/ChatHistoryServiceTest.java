@@ -91,6 +91,26 @@ class ChatHistoryServiceTest {
     }
 
     @Test
+    void aConversationKeepsTheTabItStartedIn() {
+        service.ask(new HashMap<>(Map.of("query", "Cách kết nối VPN?", "scope", "it")));
+        ArgumentCaptor<ChatSessionEntity> created = ArgumentCaptor.forClass(ChatSessionEntity.class);
+        verify(sessions).save(created.capture());
+        assertEquals("it", created.getValue().getScope());
+        assertEquals("it", sentToAi().get("scope"));
+    }
+
+    @Test
+    void aFollowUpIsAskedInTheTabOfItsConversation() {
+        session.setScope("nhan_su");
+        when(sessions.findByIdAndUserEmail(session.getId(), "nva@congty.vn")).thenReturn(Optional.of(session));
+
+        service.ask(new HashMap<>(Map.of("query", "Còn nghỉ ốm?", "session_id", session.getId().toString(),
+                "scope", "tham_khao")));
+
+        assertEquals("nhan_su", sentToAi().get("scope"));
+    }
+
+    @Test
     void someoneElsesSessionLooksMissing() {
         when(sessions.findByIdAndUserEmail(session.getId(), "nva@congty.vn")).thenReturn(Optional.empty());
 

@@ -77,6 +77,12 @@ public class ChatHistoryService {
 
         Map<String, Object> body = new HashMap<>(request);
         body.remove("session_id");
+        // ADR 0009: a conversation stays in its tab; a follow-up is searched in
+        // the same scope whatever the client sends.
+        String scope = session == null
+                ? com.tho.enterpriseai.ai.ChatScope.of(request.get("scope")).key()
+                : session.getScope();
+        body.put("scope", scope);
         body.put("history", session == null ? List.of() : contextOf(session.getId()));
 
         Map<String, Object> response = gateway.chat(body);  // sanitises, rate-limits, audits
@@ -87,6 +93,7 @@ public class ChatHistoryService {
                     .id(UUID.randomUUID())
                     .userEmail(email)
                     .title(question.length() > 200 ? question.substring(0, 197) + "…" : question)
+                    .scope(scope)
                     .createdAt(now)
                     .updatedAt(now)
                     .build());
@@ -155,6 +162,7 @@ public class ChatHistoryService {
                         "title", session.getTitle(),
                         "createdAt", session.getCreatedAt().toString(),
                         "updatedAt", session.getUpdatedAt().toString(),
+                        "scope", session.getScope(),
                         "messageCount", messages.countBySessionId(session.getId())))
                 .toList();
     }
@@ -181,7 +189,8 @@ public class ChatHistoryService {
             view.put("citations", citedBy.getOrDefault(item.getId(), List.of()));
             return view;
         }).toList();
-        return Map.of("id", session.getId().toString(), "title", session.getTitle(), "messages", views);
+        return Map.of("id", session.getId().toString(), "title", session.getTitle(),
+                "scope", session.getScope(), "messages", views);
     }
 
     @Transactional

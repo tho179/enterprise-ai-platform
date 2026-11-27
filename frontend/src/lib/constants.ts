@@ -107,14 +107,25 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
 }
 
 /** Chat scope selector: what each choice sends to the AI. */
-export const CHAT_SCOPES: { key: string; label: string; domains?: Domain[]; authorities?: Authority[] }[] = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'rules', label: 'Quy định & quy chế', authorities: ['noi_bo_bat_buoc'] },
-  { key: 'it', label: 'IT', domains: ['cong_nghe_thong_tin'] },
-  { key: 'hr', label: 'Nhân sự', domains: ['nhan_su'] },
-  { key: 'business', label: 'Kinh doanh – Marketing', domains: ['kinh_doanh_marketing'] },
-  { key: 'guides', label: 'Hướng dẫn công việc', authorities: ['noi_bo_huong_dan'] },
+export type ChatScopeKey = 'chung' | 'quy_che' | 'nhan_su' | 'it' | 'marketing' | 'tham_khao'
+
+/**
+ * Chat tabs (ADR 0009). Which documents each covers is decided by the backend
+ * (ChatScope.java) from the key; `domain` only maps the AI's domain suggestion
+ * to a tab.
+ */
+export const CHAT_SCOPES: { key: ChatScopeKey; label: string; placeholder: string; domain?: Domain }[] = [
+  { key: 'chung', label: 'Chung', placeholder: 'Đặt câu hỏi về tài liệu nội bộ…' },
+  { key: 'quy_che', label: 'Quy chế – Quy định', placeholder: 'Hỏi về quy chế, quy định, điều lệ (trích Điều/Khoản)…' },
+  { key: 'nhan_su', label: 'Nhân sự', placeholder: 'Hỏi về nghỉ phép, lương, bảo hiểm, chế độ…', domain: 'nhan_su' },
+  { key: 'it', label: 'IT', placeholder: 'Hỏi về tài khoản, VPN, email, an toàn thông tin…', domain: 'cong_nghe_thong_tin' },
+  { key: 'marketing', label: 'Marketing – Kinh doanh', placeholder: 'Hỏi về bán hàng, thương hiệu, thương mại điện tử…', domain: 'kinh_doanh_marketing' },
+  { key: 'tham_khao', label: 'Tham khảo bên ngoài', placeholder: 'Hỏi trong luật, chuẩn, tài liệu tham khảo (không phải quy định công ty)…' },
 ]
+
+export function chatScope(key?: string | null) {
+  return CHAT_SCOPES.find((item) => item.key === key) ?? CHAT_SCOPES[0]
+}
 
 export const TICKET_CATEGORIES: TicketCategory[] = [
   'NETWORK',

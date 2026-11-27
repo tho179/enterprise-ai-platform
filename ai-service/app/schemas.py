@@ -106,6 +106,9 @@ class AskRequest(BaseModel):
     # The chat's scope selector (ADR 0003); None = all documents.
     domains: Optional[List[Domain]] = Field(default=None, description="Only documents of these domains")
     authorities: Optional[List[Authority]] = Field(default=None, description="Only documents of these authority levels")
+    # The chat tab (ADR 0009). The backend sets domains/authorities from it;
+    # here it only selects the answer style (app/chat_scopes.py).
+    scope: Optional[Literal["chung", "quy_che", "nhan_su", "it", "marketing", "tham_khao"]] = None
 
 class AskResponse(BaseModel):
     success: bool = True

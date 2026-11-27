@@ -30,4 +30,9 @@ public class ChatSessionEntity {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /** The chat tab (ADR 0009, migration V10). */
+    @Builder.Default
+    @Column(nullable = false, length = 32)
+    private String scope = "chung";
 }

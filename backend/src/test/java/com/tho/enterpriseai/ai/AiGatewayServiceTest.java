@@ -15,6 +15,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -181,5 +182,48 @@ class AiGatewayServiceTest {
         Map<String, Object> body = forwardedBody();
         assertEquals(List.of("cong_nghe_thong_tin"), body.get("domains"));
         assertEquals(List.of("noi_bo_bat_buoc"), body.get("authorities"));
+    }
+
+    @Test
+    void theTabSetsTheFiltersAndReplacesWhatTheClientSent() {
+        when(client.post(anyString(), any())).thenReturn(Map.of());
+
+        service.chat(new HashMap<>(Map.of("query", "q", "scope", "it",
+                "domains", List.of("quan_tri"), "authorities", List.of("noi_bo_bat_buoc"))));
+
+        Map<String, Object> body = forwardedBody();
+        assertEquals("it", body.get("scope"));
+        assertEquals(List.of("cong_nghe_thong_tin"), body.get("domains"));
+        assertFalse(body.containsKey("authorities"));
+    }
+
+    @Test
+    void theGeneralTabHasNoFilterAndAnUnknownTabIsRejected() {
+        when(client.post(anyString(), any())).thenReturn(Map.of());
+        service.chat(new HashMap<>(Map.of("query", "q", "scope", "chung", "domains", List.of("quan_tri"))));
+        assertFalse(forwardedBody().containsKey("domains"));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.chat(new HashMap<>(Map.of("query", "q", "scope", "bi_mat"))));
+        assertEquals(HttpStatus.BAD_REQUEST, HttpStatus.valueOf(error.getStatusCode().value()));
+    }
+
+    @Test
+    void tabsCountTheDocumentsTheUserMayRead() {
+        when(client.get("/api/v1/chat/scopes?roles=EMPLOYEE")).thenReturn(Map.of(
+                "total", 12,
+                "domains", Map.of("cong_nghe_thong_tin", 5, "nhan_su", 4),
+                "authorities", Map.of("noi_bo_bat_buoc", 7, "tham_khao_ngoai", 5)));
+
+        Map<String, Object> counts = new HashMap<>();
+        service.scopes().forEach(scope -> counts.put((String) scope.get("key"), scope.get("documents")));
+
+        assertEquals(Map.of("chung", 12, "quy_che", 7, "nhan_su", 4, "it", 5, "marketing", 0, "tham_khao", 5), counts);
+    }
+
+    @Test
+    void withoutCountsEveryTabStaysVisible() {
+        when(client.get(anyString())).thenThrow(new ResourceAccessException("down"));
+        assertTrue(service.scopes().stream().allMatch(scope -> scope.get("documents") == null));
     }
 }

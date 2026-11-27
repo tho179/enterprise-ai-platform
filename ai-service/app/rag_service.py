@@ -4,7 +4,7 @@ import time
 import logging
 from typing import List, Dict, Any, Optional, Tuple
 
-from app import document_scope, llm_policy
+from app import chat_scopes, document_scope, llm_policy
 from app.guardrails import FENCE_TAG, fence, injection_flags, trim_history
 from app.answer_policy import _answer_shape, _content_terms, select_evidence  # noqa: F401
 from app.config import settings
@@ -417,14 +417,18 @@ class RAGService:
         use_llm: bool = True,
         domains: Optional[List[str]] = None,
         authorities: Optional[List[str]] = None,
+        scope: Optional[str] = None,
     ) -> AskResponse:
         """Retrieve -> select evidence -> generate -> verify, with citations.
 
-        domains / authorities: the chat's scope selector (ADR 0003).
+        domains / authorities: the chat's scope selector (ADR 0003); scope: the
+        chat tab, which only changes the answer style (ADR 0009).
         """
         start_time = time.time()
         timer = StepTimer()
         cleaned_query = query.strip()
+        # Read before `scope` is reused below for the document named in the question.
+        scope_style = chat_scopes.style(scope)
 
         # "Theo <tài liệu>, ...": chỉ tìm trong tài liệu được nêu tên, và chấm
         # điểm bằng phần câu hỏi còn lại. Không thấy gì trong tài liệu đó thì
@@ -529,7 +533,8 @@ class RAGService:
             answer = self._generate_extractive_fallback(cleaned_query, citations, selected_hits)
         else:
             try:
-                messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+                system = f"{SYSTEM_PROMPT}\n\n{scope_style}" if scope_style else SYSTEM_PROMPT
+                messages = [{"role": "system", "content": system}]
                 messages.extend(trim_history(history))
                 messages.append({
                     "role": "user",

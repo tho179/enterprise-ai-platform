@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { App as AntApp } from 'antd'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +8,23 @@ import { ApiError } from '@/api/errors'
 import { ChatPage as ChatPageModule } from '@/pages/ChatPage'
 
 vi.mock('@/api/chat', () => ({ chatApi: { ask: vi.fn() } }))
+vi.mock('@/api/chatHistory', () => ({
+  chatHistoryApi: {
+    sessions: vi.fn().mockResolvedValue([]),
+    session: vi.fn(),
+    feedback: vi.fn(),
+    delete: vi.fn(),
+    // No marketing document readable: that tab is hidden (ADR 0009).
+    scopes: vi.fn().mockResolvedValue([
+      { key: 'chung', label: 'Chung', documents: 20 },
+      { key: 'quy_che', label: 'Quy chế – Quy định', documents: 12 },
+      { key: 'nhan_su', label: 'Nhân sự', documents: 4 },
+      { key: 'it', label: 'IT', documents: 5 },
+      { key: 'marketing', label: 'Marketing – Kinh doanh', documents: 0 },
+      { key: 'tham_khao', label: 'Tham khảo bên ngoài', documents: 6 },
+    ]),
+  },
+}))
 vi.mock('@/auth/AuthContext', () => ({
   useAuth: () => ({
     session: {
@@ -22,12 +40,15 @@ vi.mock('@/auth/AuthContext', () => ({
 const ask = vi.mocked(chatApi.ask)
 
 function renderChat() {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <MemoryRouter>
-      <AntApp>
-        <ChatPageModule />
-      </AntApp>
-    </MemoryRouter>,
+    <QueryClientProvider client={queries}>
+      <MemoryRouter>
+        <AntApp>
+          <ChatPageModule />
+        </AntApp>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -105,6 +126,39 @@ describe('ChatPage', () => {
 
     expect(await screen.findByText(/chưa tìm thấy thông tin/)).toBeInTheDocument()
     expect(screen.queryByText(/Nguồn \(/)).not.toBeInTheDocument()
+  })
+
+  it('asks in the chosen tab and hides tabs without documents', async () => {
+    ask.mockResolvedValue({
+      success: true, query: 'q', answer: 'a', citations: [], execution_time_ms: 1, model_used: 'm',
+    })
+
+    renderChat()
+    fireEvent.click(await screen.findByText('IT'))
+    submit('Cách kết nối VPN?')
+
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1))
+    expect(ask.mock.calls[0][0].scope).toBe('it')
+    expect(screen.queryByText('Marketing – Kinh doanh')).not.toBeInTheDocument()
+  })
+
+  it('warns when every source is an external reference', async () => {
+    ask.mockResolvedValue({
+      success: true,
+      query: 'NIST CSF có mấy chức năng?',
+      answer: 'Theo tài liệu tham khảo bên ngoài: 6 chức năng [1].',
+      citations: [{
+        index: 1, chunk_id: 'c1', score: 0.9, document_id: 'nist', section_path: ['Functions'],
+        pages: 'Trang 2', snippet: 'Govern, Identify, Protect, Detect, Respond, Recover', authority: 'tham_khao_ngoai',
+      }],
+      execution_time_ms: 1,
+      model_used: 'm',
+    })
+
+    renderChat()
+    submit('NIST CSF có mấy chức năng?')
+
+    expect(await screen.findByText(/không phải quy định của công ty/)).toBeInTheDocument()
   })
 
   it('reports a backend failure to the user', async () => {

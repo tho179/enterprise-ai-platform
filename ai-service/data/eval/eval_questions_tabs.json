@@ -1,0 +1,185 @@
+[
+ {
+  "id": "t001",
+  "question": "Quy trình ký số web-form diễn ra như thế nào?",
+  "ground_truth": "Mục '1.5.1' của Hướng dẫn tích hợp chữ ký số vSign-web.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Hướng dẫn tích hợp chữ ký số vSign-web",
+  "gold_chunk_ids": [
+   "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c5"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t002",
+  "question": "Làm thế nào để tạo mới mẫu chữ ký PDF trong plugin ký số?",
+  "ground_truth": "Mục 'Tạo mới mẫu chữ ký' của Hướng dẫn tích hợp chữ ký số vSign-web.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Hướng dẫn tích hợp chữ ký số vSign-web",
+  "gold_chunk_ids": [
+   "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c18"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t003",
+  "question": "Không gọi được các hàm thực thi của Plugin ký số thì xử lý thế nào?",
+  "ground_truth": "Mục '4.1.' của Hướng dẫn tích hợp chữ ký số vSign-web.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Hướng dẫn tích hợp chữ ký số vSign-web",
+  "gold_chunk_ids": [
+   "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c20"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t004",
+  "question": "Hướng dẫn cài đặt phần mềm plugin ký số",
+  "ground_truth": "Mục '3.1.' của Hướng dẫn tích hợp chữ ký số vSign-web.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Hướng dẫn tích hợp chữ ký số vSign-web",
+  "gold_chunk_ids": [
+   "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c14"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t005",
+  "question": "Cấu hình kết nối mạng qua máy chủ Proxy cho plugin ký số như thế nào?",
+  "ground_truth": "Mục 'Proxy' của Hướng dẫn tích hợp chữ ký số vSign-web.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Hướng dẫn tích hợp chữ ký số vSign-web",
+  "gold_chunk_ids": [
+   "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c15"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t006",
+  "question": "vSign-web đáp ứng những chuẩn nào?",
+  "ground_truth": "Mục '1.4.' của Hướng dẫn tích hợp chữ ký số vSign-web.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Hướng dẫn tích hợp chữ ký số vSign-web",
+  "gold_chunk_ids": [
+   "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c3"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t007",
+  "question": "Which VPN is used to control access to internal systems on Linux?",
+  "ground_truth": "Mục 'Managing work devices' của Basecamp handbook - Managing work devices.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Managing work devices",
+  "gold_chunk_ids": [
+   "doc-4e7846f0-89e0-4c13-aa89-b07074459b81-v1-c0",
+   "doc-4e7846f0-89e0-4c13-aa89-b07074459b81-v1-c1"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t008",
+  "question": "Can I store company code or secrets on an unmanaged Windows or Android device?",
+  "ground_truth": "Mục 'Mobile devices' của Basecamp handbook - Managing work devices.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Managing work devices",
+  "gold_chunk_ids": [
+   "doc-4e7846f0-89e0-4c13-aa89-b07074459b81-v1-c3"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t009",
+  "question": "What is Queenbee used for?",
+  "ground_truth": "Mục 'Queenbee' của Basecamp handbook - Our internal systems.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Our internal systems",
+  "gold_chunk_ids": [
+   "doc-3bd0621c-8e75-4130-af3e-3bff5e3153bf-v1-c1"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t010",
+  "question": "Where do we monitor system health and alerting rules?",
+  "ground_truth": "Mục 'Grafana' của Basecamp handbook - Our internal systems.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Our internal systems",
+  "gold_chunk_ids": [
+   "doc-3bd0621c-8e75-4130-af3e-3bff5e3153bf-v1-c3"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t011",
+  "question": "How long is the paid sabbatical and how often can employees take it?",
+  "ground_truth": "Mục 'Sabbatical' của Basecamp handbook - Benefits and perks.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Benefits and perks",
+  "gold_chunk_ids": [
+   "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c10"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t012",
+  "question": "How many days of bereavement leave for an immediate family member?",
+  "ground_truth": "Mục 'Bereavement' của Basecamp handbook - Benefits and perks.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Benefits and perks",
+  "gold_chunk_ids": [
+   "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c15"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t013",
+  "question": "When do summer hours with 4-day work weeks apply?",
+  "ground_truth": "Mục 'Summer Hours' của Basecamp handbook - Benefits and perks.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Benefits and perks",
+  "gold_chunk_ids": [
+   "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c12"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "t014",
+  "question": "Is there a stipend for a coworking space?",
+  "ground_truth": "Mục 'Coworking' của Basecamp handbook - Benefits and perks.",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Basecamp handbook - Benefits and perks",
+  "gold_chunk_ids": [
+   "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c22"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_dinh_dang"
+ }
+]

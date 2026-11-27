@@ -8,6 +8,8 @@ export interface ChatSessionSummary {
   createdAt: string
   updatedAt: string
   messageCount: number
+  /** Chat tab the conversation belongs to (ADR 0009). */
+  scope?: string
 }
 
 export interface StoredMessage {
@@ -26,10 +28,24 @@ export interface StoredMessage {
 export interface StoredSession {
   id: string
   title: string
+  scope?: string
   messages: StoredMessage[]
 }
 
+/** A chat tab with how many documents the user may read in it (null: unknown). */
+export interface ScopeCount {
+  key: string
+  label: string
+  documents: number | null
+}
+
 export const chatHistoryApi = {
+  /** Tabs and readable documents per tab, to hide empty ones (ADR 0009). */
+  async scopes(): Promise<ScopeCount[]> {
+    const { data } = await api.get<ScopeCount[]>('/api/ai/scopes')
+    return data
+  },
+
   async sessions(): Promise<ChatSessionSummary[]> {
     const { data } = await api.get<ChatSessionSummary[]>('/api/chat/sessions')
     return data

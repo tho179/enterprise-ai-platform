@@ -300,6 +300,10 @@ class Neo4jStore:
         """Current, non-duplicate documents: doc_id, title, source_type."""
         return self._run(schema.DOCUMENT_TITLES, kb_id=kb_id)
 
+    def scope_counts(self, kb_id: str, roles: Optional[List[str]]) -> List[Dict[str, Any]]:
+        """Readable documents per (domain, authority) label (ADR 0009)."""
+        return self._run(schema.SCOPE_COUNTS, kb_id=kb_id, roles=roles)
+
     def entity_names(self, kb_id: str, limit: int = 5000) -> List[str]:
         rows = self._run(schema.ENTITY_NAMES, kb_id=kb_id, limit=limit)
         return [row["name"] for row in rows if row.get("name")]

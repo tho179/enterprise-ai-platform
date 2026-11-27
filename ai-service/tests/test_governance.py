@@ -63,7 +63,7 @@ def hit(chunk_id, text, **labels):
             "metadata": {"title": chunk_id, "section_path": ["Điều 4. Mật khẩu"], **labels}}
 
 
-def ask(hits, llm=None, question="Điều 4 quy định mật khẩu tối thiểu bao nhiêu ký tự?"):
+def ask(hits, llm=None, question="Điều 4 quy định mật khẩu tối thiểu bao nhiêu ký tự?", scope=None):
     rag = RAGService.__new__(RAGService)
     rag.retriever = SimpleNamespace(reranker=SimpleNamespace(enabled=False))
     rag.graph_source_type = None
@@ -77,7 +77,7 @@ def ask(hits, llm=None, question="Điều 4 quy định mật khẩu tối thi�
             patch("app.rag_service.resolve_llm", return_value=llm), \
             patch("app.rag_service.chat_completion", side_effect=fake_completion), \
             patch.object(RAGService, "_verify_answer", return_value=True):
-        return rag.ask(question), calls
+        return rag.ask(question, scope=scope), calls
 
 
 def test_internal_rule_is_cited_before_an_external_reference():
@@ -95,6 +95,35 @@ def test_the_prompt_tells_the_llm_which_passage_is_binding():
     _, calls = ask(hits, llm=chain("groq"))
     prompt = calls[0][1][-1]["content"]
     assert "Loại nguồn: Quy định nội bộ (bắt buộc)" in prompt
+
+
+def test_each_chat_tab_adds_its_answer_style_to_the_prompt():
+    hits = [hit("attt", "Điều 4. Mật khẩu tối thiểu 12 ký tự.", authority="noi_bo_bat_buoc", sensitivity="noi_bo")]
+    _, it_calls = ask(hits, llm=chain("groq"), scope="it")
+    _, general = ask(hits, llm=chain("groq"), scope="chung")
+    _, external = ask(hits, llm=chain("groq"), scope="tham_khao")
+    assert "các bước đánh số" in it_calls[0][1][0]["content"]
+    assert "Phạm vi:" not in general[0][1][0]["content"]
+    assert "không phải quy định của công ty" in external[0][1][0]["content"]
+
+
+def test_unknown_chat_tab_is_rejected():
+    response = TestClient(app).post("/api/v1/chat/ask", json={"query": "q", "scope": "bi_mat"})
+    assert response.status_code in (400, 422)
+
+
+def test_scope_counts_add_up_per_domain_and_authority():
+    rows = [
+        {"domain": "cong_nghe_thong_tin", "authority": "noi_bo_bat_buoc", "documents": 1},
+        {"domain": "cong_nghe_thong_tin", "authority": "tham_khao_ngoai", "documents": 4},
+        {"domain": "nhan_su", "authority": "noi_bo_bat_buoc", "documents": 2},
+    ]
+    store = SimpleNamespace(scope_counts=lambda kb, roles: rows)
+    with patch("app.api.v1.chat._graph_enabled", return_value=True), \
+            patch("app.api.v1.chat.get_store", return_value=store):
+        body = TestClient(app).get("/api/v1/chat/scopes", params={"roles": ["EMPLOYEE"]}).json()
+    assert body == {"total": 7, "domains": {"cong_nghe_thong_tin": 5, "nhan_su": 2},
+                    "authorities": {"noi_bo_bat_buoc": 3, "tham_khao_ngoai": 4}}
 
 
 def test_confidential_passages_are_answered_verbatim_not_by_a_cloud_llm():

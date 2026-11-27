@@ -219,3 +219,11 @@ RETURN count(DISTINCT d) AS documents,
        count(DISTINCT r) AS relationships,
        count(DISTINCT ref) AS references,
        count(DISTINCT applies) AS applies_to;
+
+// Tài liệu theo nhãn mà vai trò được đọc, để giao diện ẩn tab hỏi đáp trống (ADR 0009).
+// :name SCOPE_COUNTS
+MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
+WHERE coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+RETURN coalesce(d.domain, 'chung') AS domain, coalesce(d.authority, 'noi_bo_bat_buoc') AS authority,
+       count(DISTINCT d) AS documents;

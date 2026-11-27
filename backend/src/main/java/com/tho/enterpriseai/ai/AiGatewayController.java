@@ -40,6 +40,11 @@ public class AiGatewayController {
         return gateway.search(request);
     }
 
+    @GetMapping("/scopes")
+    public List<Map<String, Object>> scopes() {
+        return gateway.scopes();
+    }
+
     @GetMapping("/health")
     public Map<String, Object> health() {
         return gateway.status();

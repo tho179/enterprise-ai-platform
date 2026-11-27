@@ -31,7 +31,7 @@ public class AiGatewayService {
     // Only these fields reach the AI service; anything else the client sends
     // (user_roles, a forged "system" turn, unknown options) is dropped.
     private static final Set<String> CHAT_FIELDS = Set.of(
-            "query", "top_k", "document_id", "min_score", "history", "domains", "authorities");
+            "query", "top_k", "document_id", "min_score", "history", "domains", "authorities", "scope");
     private static final Set<String> SEARCH_FIELDS = Set.of(
             "query", "top_k", "document_id", "min_score", "domains", "authorities");
     private static final Set<String> HISTORY_ROLES = Set.of("user", "assistant");
@@ -85,7 +85,59 @@ public class AiGatewayService {
         if (allowed.contains("history")) {
             body.put("history", sanitizeHistory(request.get("history")));
         }
+        if (allowed.contains("scope") && request.containsKey("scope")) {
+            // ADR 0009: the tab decides the filters; any the client sent are replaced.
+            ChatScope scope = ChatScope.of(request.get("scope"));
+            body.put("scope", scope.key());
+            body.remove("domains");
+            body.remove("authorities");
+            if (!scope.domains().isEmpty()) {
+                body.put("domains", scope.domains());
+            }
+            if (!scope.authorities().isEmpty()) {
+                body.put("authorities", scope.authorities());
+            }
+        }
         return body;
+    }
+
+    /** The chat tabs with how many documents the current user may read in each (ADR 0009). */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> scopes() {
+        String role = currentUser.role();
+        Map<String, Object> counts;
+        try {
+            counts = client.get("ADMIN".equals(role) ? "/api/v1/chat/scopes" : "/api/v1/chat/scopes?roles=" + role);
+        } catch (RestClientException exception) {
+            logger.warn("Scope counts unavailable: {}", exception.getMessage());
+            counts = Map.of();
+        }
+        int total = counts.get("total") instanceof Number number ? number.intValue() : 0;
+        Map<String, Integer> byDomain = integers(counts.get("domains"));
+        Map<String, Integer> byAuthority = integers(counts.get("authorities"));
+        boolean known = counts.containsKey("total");
+        List<Map<String, Object>> scopes = new ArrayList<>();
+        for (ChatScope scope : ChatScope.values()) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("key", scope.key());
+            item.put("label", scope.label());
+            // Counts unknown (ai-service down): show every tab rather than hide them all.
+            item.put("documents", known ? scope.documents(total, byDomain, byAuthority) : null);
+            scopes.add(item);
+        }
+        return scopes;
+    }
+
+    private static Map<String, Integer> integers(Object raw) {
+        Map<String, Integer> result = new HashMap<>();
+        if (raw instanceof Map<?, ?> map) {
+            map.forEach((key, value) -> {
+                if (value instanceof Number number) {
+                    result.put(String.valueOf(key), number.intValue());
+                }
+            });
+        }
+        return result;
     }
 
     private static List<Map<String, String>> sanitizeHistory(Object raw) {

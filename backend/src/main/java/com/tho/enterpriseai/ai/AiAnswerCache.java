@@ -45,7 +45,7 @@ public class AiAnswerCache {
     private static final String PREFIX = "ai:answers:";
     /** Request fields besides the question that change the answer. */
     private static final List<String> SCOPE_FIELDS = List.of(
-            "top_k", "document_id", "min_score", "domains", "authorities");
+            "top_k", "document_id", "min_score", "domains", "authorities", "scope");
 
     private final StringRedisTemplate redis;
     private final ObjectMapper json;

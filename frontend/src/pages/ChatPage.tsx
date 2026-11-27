@@ -29,8 +29,9 @@ import { useAuth } from '@/auth/AuthContext'
 import { CitationCard, CitationModal } from '@/components/citations/CitationList'
 import { CHAT_SUGGESTIONS } from '@/components/layout/navConfig'
 import { linkCitationMarkers } from '@/lib/citations'
-import { CHAT_SCOPES, DOMAIN_LABELS } from '@/lib/constants'
+import { CHAT_SCOPES, type ChatScopeKey, DOMAIN_LABELS, chatScope } from '@/lib/constants'
 import type { Domain } from '@/api/types'
+import { useQuery } from '@tanstack/react-query'
 import { formatRelative } from '@/lib/dates'
 import { initials, truncate } from '@/lib/format'
 import { readChatStorage, writeChatStorage } from '@/lib/storage'
@@ -60,6 +61,13 @@ interface ChatSession {
   serverId?: string
   /** Messages fetched from the server (sessions listed from another device). */
   loaded?: boolean
+  /** Chat tab (ADR 0009); fixed once the conversation has a question. */
+  scope?: ChatScopeKey
+}
+
+/** Every cited passage is an external reference (ADR 0009): say so above the answer. */
+function isExternalOnly(citations?: Citation[]): boolean {
+  return Boolean(citations?.length) && citations!.every((item) => item.authority === 'tham_khao_ngoai')
 }
 
 function createId(prefix: string): string {
@@ -127,12 +135,17 @@ export function ChatPage() {
   )
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
-  // Scope selector (ADR 0003) and the domain the AI suggests narrowing to.
-  const [scope, setScope] = useState('all')
+  // Chat tab (ADR 0009) for a new conversation, and the domain the AI suggests.
+  const [newScope, setNewScope] = useState<ChatScopeKey>('chung')
   const [suggestedDomain, setSuggestedDomain] = useState<Domain | null>(null)
-  const suggestedScope = suggestedDomain
-    ? CHAT_SCOPES.find((item) => item.domains?.length === 1 && item.domains[0] === suggestedDomain)
-    : undefined
+  // Tabs with no document the user may read are hidden ("Chung" always shows).
+  const scopesQuery = useQuery({
+    queryKey: ['chat-scopes'],
+    queryFn: () => chatHistoryApi.scopes(),
+    staleTime: 5 * 60 * 1000,
+  })
+  const documentsIn = (key: string) => scopesQuery.data?.find((item) => item.key === key)?.documents ?? null
+  const visibleScopes = CHAT_SCOPES.filter((item) => item.key === 'chung' || documentsIn(item.key) !== 0)
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null)
   const [sendError, setSendError] = useState<string | null>(null)
   const [retryState, setRetryState] = useState<{
@@ -155,6 +168,12 @@ export function ChatPage() {
     [sessions],
   )
   const activeSession = sessions.find((item) => item.id === activeId) ?? null
+  // A conversation stays in the tab it started in; the selector shows that tab.
+  const activeStarted = Boolean(activeSession && (activeSession.messages.length > 0 || activeSession.serverId))
+  const scope: ChatScopeKey = activeStarted ? (activeSession?.scope ?? 'chung') : newScope
+  const suggestedScope = suggestedDomain
+    ? visibleScopes.find((item) => item.domain === suggestedDomain && item.key !== scope)
+    : undefined
   const messages = activeSession?.messages ?? []
   const latestAnswer = [...messages]
     .reverse()
@@ -194,6 +213,7 @@ export function ChatPage() {
               updatedAt: item.updatedAt,
               messages: [],
               loaded: false,
+              scope: chatScope(item.scope).key,
             }))
           return fresh.length > 0 ? [...previous, ...fresh] : previous
         })
@@ -282,6 +302,7 @@ export function ChatPage() {
         createdAt: now,
         updatedAt: now,
         messages: appendUser ? [userMessage] : [],
+        scope: newScope,
       }
       setSessions((previous) => [newSession, ...previous])
       setActiveId(targetId)
@@ -313,16 +334,15 @@ export function ChatPage() {
     setActiveCitationKey(null)
 
     try {
-      const selectedScope = CHAT_SCOPES.find((item) => item.key === scope) ?? CHAT_SCOPES[0]
+      const askedScope = target?.scope ?? newScope
       const response = await chatApi.ask({
         question: trimmed,
         history,
         sessionId: target?.serverId,
-        domains: selectedScope.domains,
-        authorities: selectedScope.authorities,
+        scope: askedScope,
       })
       // A suggestion only (ADR 0003): narrowing is the user's choice.
-      setSuggestedDomain(scope === 'all' ? (response.detected_domain ?? null) : null)
+      setSuggestedDomain(askedScope === 'chung' ? (response.detected_domain ?? null) : null)
       const answer: ChatMessage = {
         id: createId('msg'),
         role: 'assistant',
@@ -394,6 +414,16 @@ export function ChatPage() {
 
   const startNewChat = () => {
     resetChatState()
+  }
+
+  // ADR 0009: a conversation belongs to one tab, so another tab means a new
+  // conversation; `reask` puts the last question back in the composer.
+  const switchScope = (key: ChatScopeKey, reask = false) => {
+    const lastQuestion = [...(activeSession?.messages ?? [])].reverse().find((item) => item.role === 'user')?.content
+    if (activeStarted) resetChatState()
+    setNewScope(key)
+    setSuggestedDomain(null)
+    if (reask && lastQuestion) setInput(lastQuestion)
   }
 
   if (!session) return null
@@ -501,7 +531,12 @@ export function ChatPage() {
             onClick={() => selectSession(item.id)}
           >
             <span className="chat-session__body">
-              <span className="chat-session__title">{item.title}</span>
+              <span className="chat-session__title">
+                {item.scope && item.scope !== 'chung' ? (
+                  <Tag style={{ marginInlineEnd: 4, fontSize: 10, lineHeight: '16px' }}>{chatScope(item.scope).label}</Tag>
+                ) : null}
+                {item.title}
+              </span>
               <span className="chat-session__meta">
                 {item.messages.length} tin nhắn · {formatRelative(item.updatedAt)}
                 {pendingSessionId === item.id ? ' · đang trả lời…' : ''}
@@ -645,6 +680,14 @@ export function ChatPage() {
                           {dayjs(message.createdAt).format('HH:mm')}
                         </span>
                       </div>
+                      {message.role === 'assistant' && isExternalOnly(message.citations) ? (
+                        <Alert
+                          type="warning"
+                          showIcon
+                          style={{ marginBottom: 8 }}
+                          title="Trả lời từ tài liệu tham khảo bên ngoài — không phải quy định của công ty."
+                        />
+                      ) : null}
                       {message.role === 'assistant' ? (
                         <div className="chat-answer">
                           <ReactMarkdown
@@ -754,21 +797,30 @@ export function ChatPage() {
               <Segmented
                 size="small"
                 value={scope}
-                onChange={(value) => {
-                  setScope(String(value))
-                  setSuggestedDomain(null)
-                }}
-                options={CHAT_SCOPES.map((item) => ({ value: item.key, label: item.label }))}
+                onChange={(value) => switchScope(value as ChatScopeKey)}
+                options={visibleScopes.map((item) => {
+                  const documents = documentsIn(item.key)
+                  return {
+                    value: item.key,
+                    label: (
+                      <Tooltip title={documents === null ? undefined : `${documents} tài liệu bạn được đọc`}>
+                        <span>{item.label}</span>
+                      </Tooltip>
+                    ),
+                  }
+                })}
               />
               {suggestedScope ? (
-                <Button size="small" type="link" onClick={() => {
-                  setScope(suggestedScope.key)
-                  setSuggestedDomain(null)
-                }}>
-                  Câu hỏi về {DOMAIN_LABELS[suggestedDomain as Domain]}? Chỉ tìm trong lĩnh vực này
+                <Button size="small" type="link" onClick={() => switchScope(suggestedScope.key, true)}>
+                  Câu hỏi về {DOMAIN_LABELS[suggestedDomain as Domain]}? Hỏi lại trong tab {suggestedScope.label}
                 </Button>
               ) : null}
             </div>
+            {activeStarted && scope !== 'chung' ? (
+              <div className="muted text-sm" style={{ margin: '0 0 6px 2px' }}>
+                Cuộc trò chuyện này chỉ tìm trong tab <b>{chatScope(scope).label}</b>; đổi tab sẽ mở cuộc trò chuyện mới.
+              </div>
+            ) : null}
             <div className="chat-composer__inner">
               <Input.TextArea
                 ref={(instance) => {
@@ -782,7 +834,7 @@ export function ChatPage() {
                     handleSend()
                   }
                 }}
-                placeholder="Đặt câu hỏi về tài liệu nội bộ…"
+                placeholder={chatScope(scope).placeholder}
                 autoSize={{ minRows: 1, maxRows: 6 }}
                 maxLength={2000}
                 aria-label="Câu hỏi cho trợ lý AI"

@@ -1,6 +1,6 @@
 import { AI_TIMEOUT_MS, api } from '@/api/client'
 import { normalizeError } from '@/api/errors'
-import type { AskResponse, Authority, ChatTurn, Domain } from '@/api/types'
+import type { AskResponse, ChatTurn } from '@/api/types'
 import { DEMO_MODE } from '@/lib/constants'
 
 interface AskInput {
@@ -8,9 +8,8 @@ interface AskInput {
   history?: ChatTurn[]
   /** Stored conversation to continue (ADR 0005); its context is rebuilt server-side. */
   sessionId?: string
-  /** Scope selector (ADR 0003); undefined = every document. */
-  domains?: Domain[]
-  authorities?: Authority[]
+  /** Chat tab (ADR 0009); the backend turns it into document filters. */
+  scope?: string
 }
 
 export const chatApi = {
@@ -24,8 +23,7 @@ export const chatApi = {
           min_score: 0.25,
           history: input.history?.slice(-4) ?? [],
           ...(input.sessionId ? { session_id: input.sessionId } : {}),
-          ...(input.domains ? { domains: input.domains } : {}),
-          ...(input.authorities ? { authorities: input.authorities } : {}),
+          ...(input.scope ? { scope: input.scope } : {}),
         },
         { timeout: AI_TIMEOUT_MS },
       )

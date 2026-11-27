@@ -1,8 +1,8 @@
 import logging
 from app.singleton import shared
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agent import RuleBasedAgent
 from app.agent.rules import describe
@@ -78,6 +78,7 @@ def ask_document_question(
             allowed_roles=payload.user_roles,
             domains=payload.domains,
             authorities=payload.authorities,
+            scope=payload.scope,
         )
     except Exception as exc:
         logger.error(f"Error executing RAG ask workflow: {exc}", exc_info=True)
@@ -90,6 +91,29 @@ def ask_document_question(
     if payload.domains is None:
         response.detected_domain = detect_domain(cleaned_query)
     return response
+
+
+@router.get("/scopes", summary="Readable documents per label, for the chat tabs (ADR 0009)")
+def scope_counts(roles: Optional[List[str]] = Query(default=None)) -> Dict[str, Any]:
+    """Counts by domain and by authority of the current documents the given roles
+    may read (no roles: an administrator, every document)."""
+    domains: Dict[str, int] = {}
+    authorities: Dict[str, int] = {}
+    total = 0
+    if _graph_enabled():
+        from app.knowledge_graph.pipeline import KB
+
+        try:
+            rows = get_store().scope_counts(KB, roles or None)
+        except Exception:
+            logger.warning("Scope counts unavailable", exc_info=True)
+            rows = []
+        for row in rows:
+            count = int(row["documents"])
+            domains[row["domain"]] = domains.get(row["domain"], 0) + count
+            authorities[row["authority"]] = authorities.get(row["authority"], 0) + count
+            total += count
+    return {"total": total, "domains": domains, "authorities": authorities}
 
 
 @router.get("/agent/rules", summary="Rule table of the question-answering agent")
