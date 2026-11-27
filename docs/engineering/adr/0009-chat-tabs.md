@@ -65,6 +65,24 @@ Quality gate (Chung): 93/100, unchanged. E2E: an IT conversation stays in IT
 when a follow-up is sent with another tab; "Tham khảo" answers open with the
 disclaimer; an unknown tab is refused.
 
+## Follow-up (2026-11-28): weak spots fixed
+
+| Weak spot | Root cause (measured) | Fix |
+|---|---|---|
+| IT: password questions q014/q020 | "3. Mật khẩu/ Passwords" was not a section, so the rule sat inside a chunk led by OCR'd English. Dropping the English was tested: no gain (CE −4.40 → −4.62) | Bilingual "N. Tiêu đề / English Title" lines are sub-sections of their Điều; the policy was re-indexed (2 gold ids re-found by content) |
+| IT: "vSign-web đáp ứng những chuẩn nào?" | The right section (a list of standard names) scores −3.07; a weaker neighbour scoring higher made the whole question refuse | A section whose title the question names (Vietnamese half, ≥ 2 words) is structural evidence (shape "heading", gate −4.0), and a weak best window no longer hides it |
+| Marketing: no content | No marketing document | Two public Vietnamese references ingested (UNDP code of conduct for e-commerce, UN Women e-commerce handbook) + 10 test questions with content-based gold |
+| Regression caught by the gate after adding them | External code answered "tiêu chí lựa chọn nhà cung cấp" over the company procedure, and "bảo hành xe máy điện" (out of scope) | Internal first: an internal window clearing its gate in the top 3 removes external ones; an external-only answer needs `EXTERNAL_GATE` −1.0 (provisional, read off data/eval) |
+
+After: quality gate 93/100; tabs — Quy chế 65/70, Nhân sự 22/22, IT 11/12,
+Marketing 10/10, Tham khảo 39/39; out-of-scope refused 15/15 in every narrow
+tab; citations inside the tab 100 % everywhere.
+
+Still open: q014 ("chia sẻ mật khẩu" vs the document's "chia sẻ bí mật
+chứng thực") is missed by vector search. Embedding the section path with each
+chunk ("ĐIỀU 4 › 3. Mật khẩu: …") is the standard fix; it needs every chunk
+re-embedded and the whole benchmark re-run, so it is a separate change.
+
 ## Consequences
 
 - Narrow tabs refuse out-of-scope questions better than "Chung" (15/15 vs 12/15).

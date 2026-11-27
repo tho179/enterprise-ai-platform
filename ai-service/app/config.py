@@ -102,6 +102,13 @@ class Settings:
     # exact match is the evidence, and the cross-encoder scores date-event pairs
     # low (-2.4 for the right timeline entry).
     ANCHOR_GATE: float = float(os.getenv("ANCHOR_GATE", "-4.0"))
+    # Gate for an answer resting on external references only (authority
+    # tham_khao_ngoai, no structural evidence): a wrong external answer reads
+    # like company policy, so it needs stronger evidence than an internal one.
+    # PROVISIONAL: unlike RERANK_GATE it was read off data/eval (correct
+    # external answers >= -0.36, "bảo hành xe máy điện" -1.39); re-check it on
+    # reviewed user questions (ADR 0008).
+    EXTERNAL_GATE: float = float(os.getenv("EXTERNAL_GATE", "-1.0"))
     # With an LLM: when RERANK_GATE refuses, evidence down to this score goes to
     # the LLM, and the answer stands only if the verifier confirms it. The
     # cross-encoder scores paraphrases low ("đi muộn"/"đi trễ": -3.8).

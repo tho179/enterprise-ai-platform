@@ -684,9 +684,18 @@ def select_evidence(
             or _heading_matches(query, candidate[3])
         )
 
+    def external(candidate: Tuple[Any, ...]) -> bool:
+        return (candidate[3].get("metadata") or {}).get("authority") == "tham_khao_ngoai"
+
     def passes_gate(candidate: Tuple[Any, ...]) -> bool:
         # Raw cross-encoder score: the bonuses in final_score only rank windows.
-        return not gate_active or candidate[5] >= (structural_gate if structural(candidate) else base_gate)
+        if structural(candidate):
+            threshold = structural_gate
+        elif external(candidate):
+            threshold = max(base_gate, settings.EXTERNAL_GATE)
+        else:
+            threshold = base_gate
+        return not gate_active or candidate[5] >= threshold
 
     article_mode = any(in_asked_article(candidate[3]) for candidate in candidates)
     if article_mode:
@@ -705,6 +714,13 @@ def select_evidence(
             candidates = [first] + [
                 candidate for candidate in candidates if candidate is not first
             ]
+
+    # ADR 0003: an internal rule answers before an external reference. When an
+    # internal window clears its gate among the three strongest, the external
+    # ones are not evidence ("tiêu chí lựa chọn nhà cung cấp": the company's own
+    # procedure, not the UNDP code).
+    if any(not external(c) and passes_gate(c) for c in candidates[:3]) and any(external(c) for c in candidates):
+        candidates = [candidate for candidate in candidates if not external(candidate)]
 
     if not candidates:
         return []

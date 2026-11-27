@@ -415,3 +415,27 @@ def test_bilingual_titles_match_on_their_vietnamese_half(generic_only):
     selected = select_evidence("Quy định về quản lý mật khẩu của nhân viên gồm những yêu cầu gì?", [hit], 3,
                                ScoredReranker({"Mật khẩu": -2.9}))
     assert [item["chunk_id"] for item in selected] == ["c63"]
+
+
+def labelled_hit(chunk_id, content, authority):
+    return {"chunk_id": chunk_id, "content": content, "score": 1.0,
+            "metadata": {"section_path": ["Điều 5"], "authority": authority}}
+
+
+def test_an_internal_procedure_answers_before_an_external_code(generic_only):
+    hits = [
+        labelled_hit("undp", "Tiêu chí lựa chọn nhà cung cấp gồm uy tín, giá cả và chất lượng.", "tham_khao_ngoai"),
+        labelled_hit("noi_bo", "Tiêu chí đánh giá nhà cung cấp gồm năng lực, giá cả, tiến độ.", "noi_bo_bat_buoc"),
+    ]
+    reranker = ScoredReranker({"uy tín": 2.0, "năng lực": 0.5})
+    selected = select_evidence("Tiêu chí đánh giá nhà cung cấp gồm những gì?", hits, 3, reranker)
+    assert [item["chunk_id"] for item in selected] == ["noi_bo"]
+
+
+def test_an_external_only_answer_needs_stronger_evidence(generic_only):
+    hits = [labelled_hit("undp", "Nội dung tối thiểu của chính sách bảo hành bao gồm thời hạn và phạm vi.",
+                         "tham_khao_ngoai")]
+    question = "Chính sách bảo hành xe máy điện như thế nào?"
+    # -1.39 clears the ordinary gate (-1.5) but not the external one (-1.0).
+    assert select_evidence(question, hits, 3, ScoredReranker({"bảo hành": -1.39})) == []
+    assert [item["chunk_id"] for item in select_evidence(question, hits, 3, ScoredReranker({"bảo hành": -0.2}))] == ["undp"]

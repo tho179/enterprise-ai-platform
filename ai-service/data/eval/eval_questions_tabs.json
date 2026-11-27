@@ -181,5 +181,136 @@
   ],
   "answer_facts": [],
   "group": "thi_diem_dinh_dang"
+ },
+ {
+  "id": "m001",
+  "question": "Khi đóng gói hàng thương mại điện tử, có thể thay bóng xốp chèn sản phẩm bằng gì?",
+  "ground_truth": "Đoạn chứa \"bong sop chen san pham sang giay thung carton\" trong Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP)",
+  "gold_chunk_ids": [
+   "doc-81f9803e-5948-41df-8693-f52c9de9aa43-v1-c38"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m002",
+  "question": "Hàng hóa nhóm 2 là gì?",
+  "ground_truth": "Đoạn chứa \"duoc goi tat la hang hoa nhom 2\" trong Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP)",
+  "gold_chunk_ids": [
+   "doc-81f9803e-5948-41df-8693-f52c9de9aa43-v1-c22"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m003",
+  "question": "Hàng hóa giả mạo nhãn hiệu được hiểu như thế nào?",
+  "ground_truth": "Đoạn chứa \"hang hoa gia mao nhan hieu la hang hoa\" trong Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP)",
+  "gold_chunk_ids": [
+   "doc-81f9803e-5948-41df-8693-f52c9de9aa43-v1-c30"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m004",
+  "question": "Thực phẩm bao gói sẵn là gì?",
+  "ground_truth": "Đoạn chứa \"thuc pham bao goi san la thuc pham duoc bao goi\" trong Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP)",
+  "gold_chunk_ids": [
+   "doc-81f9803e-5948-41df-8693-f52c9de9aa43-v1-c28"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m005",
+  "question": "Người bán hàng nhỏ lẻ sử dụng Bộ Quy tắc kinh doanh thương mại điện tử như thế nào?",
+  "ground_truth": "Đoạn chứa \"co the su dung bo quy tac nhu mot cuon cam nang\" trong Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Bộ quy tắc kinh doanh có trách nhiệm trên thương mại điện tử (UNDP)",
+  "gold_chunk_ids": [
+   "doc-81f9803e-5948-41df-8693-f52c9de9aa43-v1-c12"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m006",
+  "question": "Affiliate marketing là gì?",
+  "ground_truth": "Đoạn chứa \"affiliate marketing (tiep thi lien ket) la mot mo hinh kinh doanh\" trong Sổ tay thương mại điện tử cho doanh nghiệp (UN Women).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
+  "gold_chunk_ids": [
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c107"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m007",
+  "question": "Khi lựa chọn nền tảng thương mại điện tử cần cân nhắc những yếu tố nào?",
+  "ground_truth": "Đoạn chứa \"can can nhac ve chi phi van hanh\" trong Sổ tay thương mại điện tử cho doanh nghiệp (UN Women).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
+  "gold_chunk_ids": [
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c47"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m008",
+  "question": "Phí thanh toán trên Shopee được tính như thế nào?",
+  "ground_truth": "Đoạn chứa \"4% x (tong tien san pham\" trong Sổ tay thương mại điện tử cho doanh nghiệp (UN Women).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
+  "gold_chunk_ids": [
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c77"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m009",
+  "question": "Đối thủ cạnh tranh gián tiếp trên thương mại điện tử là gì, ví dụ?",
+  "ground_truth": "Đoạn chứa \"doi thu gian tiep\" trong Sổ tay thương mại điện tử cho doanh nghiệp (UN Women).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
+  "gold_chunk_ids": [
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c34",
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c35"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
+ },
+ {
+  "id": "m010",
+  "question": "Nên chuẩn bị hình ảnh cho bài viết bán hàng trên mạng xã hội như thế nào?",
+  "ground_truth": "Đoạn chứa \"chuan bi hinh anh minh hoa cho cac bai viet\" trong Sổ tay thương mại điện tử cho doanh nghiệp (UN Women).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
+  "gold_chunk_ids": [
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c59"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_marketing"
  }
 ]
