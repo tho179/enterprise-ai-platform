@@ -26,8 +26,10 @@ except ImportError:
 
 try:
     from app.font_converter import normalize_vietnamese_text
+    from app.ocr_correction import correct_text, correct_words
 except ImportError:
     from font_converter import normalize_vietnamese_text
+    from ocr_correction import correct_text, correct_words
 
 logger = logging.getLogger(__name__)
 
@@ -162,8 +164,10 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30) -> list[dict]:
             # 2. Nhánh dự phòng OCR (PDF Scan)
             else:
                 ocr_result = ocr_page(page)
-                text = ocr_result["text"]
-                words_data = ocr_result["words"]
+                # Dropped stacked accents ("cô đông"); text and boxes alike so
+                # the highlight still finds the passage (app/ocr_correction.py).
+                text, _ = correct_text(ocr_result["text"])
+                words_data, _ = correct_words(ocr_result["words"])
                 source = "ocr"
                 ref_width, ref_height = ocr_result.get("pixel_size", (page_width, page_height))
 
