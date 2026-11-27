@@ -162,6 +162,13 @@ class Settings:
     # Claude's thinking cannot be switched off on current models; "low" keeps a
     # short cited answer cheap. Raise to "medium" if answers lose quality.
     ANTHROPIC_EFFORT: str = os.getenv("ANTHROPIC_EFFORT", "low")
+    # Providers allowed per document sensitivity (app/llm_policy.py, ADR 0004).
+    # Free tiers that may keep prompts (openrouter) and providers not yet assessed
+    # for cross-border transfer (deepseek) only see public documents.
+    LLM_ALLOWED_PROVIDERS: str = os.getenv(
+        "LLM_ALLOWED_PROVIDERS",
+        "mat=local;noi_bo=local,groq,gemini,anthropic,openai;cong_khai=*",
+    )
     # Passages the LLM reads (the gate and margin still decide which qualify);
     # the answer keeps only the ones it cites. Extractive answers use fewer.
     LLM_EVIDENCE: int = int(os.getenv("LLM_EVIDENCE", "5"))

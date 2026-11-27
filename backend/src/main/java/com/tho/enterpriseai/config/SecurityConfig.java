@@ -55,6 +55,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/users", "/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/users/**").hasRole("ADMIN")
+                        // Document review (ADR 0003): managers review; these come before
+                        // the ADMIN-only rules on /api/documents/versions/**.
+                        .requestMatchers(HttpMethod.GET, "/api/documents/reviews/pending").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/versions/*/approve",
+                                "/api/documents/versions/*/reject").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/*/retire", "/api/documents/*/restore").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/upload").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/*/versions").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/versions/**").hasRole("ADMIN")

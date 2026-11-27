@@ -13,6 +13,7 @@ public record DocumentDetailDto(
         LocalDateTime updatedAt,
         String createdBy,
         DocumentVersionDto currentVersion,
-        List<DocumentVersionDto> versions
+        List<DocumentVersionDto> versions,
+        DocumentGovernanceDto governance
 ) {
 }

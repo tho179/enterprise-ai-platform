@@ -16,6 +16,10 @@ public record DocumentVersionDto(
         String fileHash,
         LocalDateTime createdAt,
         String createdBy,
-        String errorMessage
+        String errorMessage,
+        String reviewStatus,
+        String reviewedBy,
+        LocalDateTime reviewedAt,
+        String reviewNote
 ) {
 }

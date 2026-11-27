@@ -26,8 +26,15 @@ import { documentsApi } from '@/api/documents'
 import type { UploadTicket } from '@/api/types'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
-import type { Role } from '@/api/types'
-import { DOCUMENT_CATEGORIES, MAX_UPLOAD_BYTES, ROLE_LABELS } from '@/lib/constants'
+import type { Authority, Domain, Role, Sensitivity } from '@/api/types'
+import {
+  AUTHORITY_LABELS,
+  DOCUMENT_CATEGORIES,
+  DOMAIN_LABELS,
+  MAX_UPLOAD_BYTES,
+  ROLE_LABELS,
+  SENSITIVITY_LABELS,
+} from '@/lib/constants'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -38,7 +45,14 @@ interface UploadFormValues {
   title: string
   category: string
   allowedRoles?: Role[]
+  authority: Authority
+  domain: Domain
+  sensitivity: Sensitivity
+  ownerEmail?: string
 }
+
+const toOptions = <T extends string>(labels: Record<T, string>) =>
+  (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }))
 
 const PIPELINE_STEPS = [
   { title: 'Tải tệp lên', description: 'Lưu PDF tạm và kiểm tra định dạng.' },
@@ -118,6 +132,12 @@ export function UploadPage() {
     formData.append('category', values.category)
     if (values.allowedRoles?.length) {
       formData.append('allowedRoles', values.allowedRoles.join(','))
+    }
+    formData.append('authority', values.authority)
+    formData.append('domain', values.domain)
+    formData.append('sensitivity', values.sensitivity)
+    if (values.ownerEmail?.trim()) {
+      formData.append('ownerEmail', values.ownerEmail.trim())
     }
     formData.append('file', file)
     uploadMutation.mutate(formData)
@@ -244,7 +264,12 @@ export function UploadPage() {
                 layout="vertical"
                 requiredMark={false}
                 onFinish={handleSubmit}
-                initialValues={{ category: 'Nội quy' }}
+                initialValues={{
+                  category: 'Nội quy',
+                  authority: 'noi_bo_bat_buoc',
+                  domain: 'chung',
+                  sensitivity: 'noi_bo',
+                }}
                 disabled={phase !== 'idle'}
               >
                 <div className="form-grid">
@@ -273,6 +298,41 @@ export function UploadPage() {
                         label: item,
                       }))}
                     />
+                  </Form.Item>
+                </div>
+                <div className="form-grid">
+                  <Form.Item
+                    label="Mức ràng buộc"
+                    name="authority"
+                    rules={[{ required: true, message: 'Chọn mức ràng buộc.' }]}
+                    extra="Quy định nội bộ luôn được ưu tiên hơn tài liệu tham khảo khi trả lời."
+                  >
+                    <Select options={toOptions(AUTHORITY_LABELS)} />
+                  </Form.Item>
+                  <Form.Item
+                    label="Lĩnh vực"
+                    name="domain"
+                    rules={[{ required: true, message: 'Chọn lĩnh vực.' }]}
+                  >
+                    <Select options={toOptions(DOMAIN_LABELS)} />
+                  </Form.Item>
+                </div>
+                <div className="form-grid">
+                  <Form.Item
+                    label="Mức nhạy cảm"
+                    name="sensitivity"
+                    rules={[{ required: true, message: 'Chọn mức nhạy cảm.' }]}
+                    extra="Mật: chỉ mô hình AI chạy nội bộ được đọc. Công khai: mọi mô hình."
+                  >
+                    <Select options={toOptions(SENSITIVITY_LABELS)} />
+                  </Form.Item>
+                  <Form.Item
+                    label="Người chịu trách nhiệm"
+                    name="ownerEmail"
+                    rules={[{ type: 'email', message: 'Email không hợp lệ.' }]}
+                    extra="Để trống: người tải lên."
+                  >
+                    <Input placeholder="ten@congty.vn" />
                   </Form.Item>
                 </div>
                 <Form.Item

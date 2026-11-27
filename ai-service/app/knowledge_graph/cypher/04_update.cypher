@@ -82,3 +82,30 @@ MATCH (x:Claim)
 WHERE NOT (x)<-[:ASSERTS]-(:Chunk)
 DETACH DELETE x
 RETURN count(x) AS deleted;
+
+// Governance labels (ADR 0003) for documents that have none: KB1 PDFs and KB2
+// web pages built by scripts, and uploads synced before the labels existed.
+// Only fills missing labels, so a label set by the backend is never replaced.
+//   authority   noi_bo_bat_buoc | noi_bo_huong_dan | tham_khao_ngoai
+//   sensitivity mat | noi_bo | cong_khai   (app/llm_policy.py)
+// :name BACKFILL_DOCUMENT_LABELS
+MATCH (d:Document)
+WHERE d.authority IS NULL OR d.domain IS NULL OR d.sensitivity IS NULL
+WITH d, toLower(coalesce(d.source_uri, '') + ' ' + coalesce(d.title, '')) AS key
+SET d.authority = coalesce(d.authority, CASE
+        WHEN d.source_type = 'web' THEN 'tham_khao_ngoai'
+        WHEN key CONTAINS 'huong_dan' OR key CONTAINS 'huong dan' THEN 'noi_bo_huong_dan'
+        ELSE 'noi_bo_bat_buoc' END),
+    d.sensitivity = coalesce(d.sensitivity, CASE WHEN d.source_type = 'web' THEN 'cong_khai' ELSE 'noi_bo' END),
+    d.domain = coalesce(d.domain, CASE
+        WHEN key CONTAINS 'an_ninh_thong_tin' OR key CONTAINS 'an ninh thong tin' OR key CONTAINS 'an ninh thông tin' THEN 'cong_nghe_thong_tin'
+        WHEN key CONTAINS 'thong-tin-tai-chinh' OR key CONTAINS 'bao-cao-thuong-nien' THEN 'tai_chinh_ke_toan'
+        WHEN key CONTAINS 'tin-tuc' OR key CONTAINS 'thong-cao' THEN 'kinh_doanh_marketing'
+        WHEN key CONTAINS 'nhan_su' OR key CONTAINS 'lao_dong' OR key CONTAINS 'lao động' OR key CONTAINS 'nhân quyền' THEN 'nhan_su'
+        WHEN key CONTAINS 'nha_cung_cap' OR key CONTAINS 'khieu_nai' OR key CONTAINS 'vu_viec'
+             OR key CONTAINS 'nhà cung cấp' OR key CONTAINS 'vụ việc' THEN 'van_hanh'
+        WHEN key CONTAINS 'dieu_le' OR key CONTAINS 'quan_tri' OR key CONTAINS 'hdqt' OR key CONTAINS 'co-dong'
+             OR key CONTAINS 'quan-tri' OR key CONTAINS 'điều lệ' OR key CONTAINS 'hội đồng quản trị'
+             OR key CONTAINS 'tai-lieu-doanh-nghiep' THEN 'quan_tri'
+        ELSE 'chung' END)
+RETURN count(d) AS labelled;

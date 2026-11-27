@@ -17,6 +17,8 @@ public interface DocumentVersionRepository extends JpaRepository<DocumentVersion
 
     List<DocumentVersionEntity> findByDocumentId(UUID documentId);
 
+    List<DocumentVersionEntity> findByReviewStatusOrderByCreatedAtAsc(String reviewStatus);
+
     @Transactional
     void deleteByDocumentId(UUID documentId);
 }

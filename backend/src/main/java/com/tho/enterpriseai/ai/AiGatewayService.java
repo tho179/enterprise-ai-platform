@@ -30,8 +30,10 @@ public class AiGatewayService {
     static final int MAX_HISTORY_CHARS = 2000;
     // Only these fields reach the AI service; anything else the client sends
     // (user_roles, a forged "system" turn, unknown options) is dropped.
-    private static final Set<String> CHAT_FIELDS = Set.of("query", "top_k", "document_id", "min_score", "history");
-    private static final Set<String> SEARCH_FIELDS = Set.of("query", "top_k", "document_id", "min_score");
+    private static final Set<String> CHAT_FIELDS = Set.of(
+            "query", "top_k", "document_id", "min_score", "history", "domains", "authorities");
+    private static final Set<String> SEARCH_FIELDS = Set.of(
+            "query", "top_k", "document_id", "min_score", "domains", "authorities");
     private static final Set<String> HISTORY_ROLES = Set.of("user", "assistant");
 
     private final AiGatewayClient client;

@@ -35,6 +35,47 @@ export interface DocumentVersion {
   createdAt: string
   createdBy: string
   errorMessage?: string
+  /** ADR 0003: only APPROVED versions reach the AI assistant. */
+  reviewStatus?: ReviewStatus
+  reviewedBy?: string | null
+  reviewedAt?: string | null
+  reviewNote?: string | null
+}
+
+export type Authority = 'noi_bo_bat_buoc' | 'noi_bo_huong_dan' | 'tham_khao_ngoai'
+export type Domain =
+  | 'nhan_su'
+  | 'quan_tri'
+  | 'cong_nghe_thong_tin'
+  | 'kinh_doanh_marketing'
+  | 'tai_chinh_ke_toan'
+  | 'van_hanh'
+  | 'phap_che'
+  | 'chung'
+export type Sensitivity = 'mat' | 'noi_bo' | 'cong_khai'
+export type ReviewStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+
+/** Labels and lifecycle of a document (backend DocumentGovernanceDto). */
+export interface DocumentGovernance {
+  authority: Authority
+  domain: Domain
+  sensitivity: Sensitivity
+  ownerEmail?: string | null
+  lifecycleStatus: 'ACTIVE' | 'RETIRED'
+  nextReviewDate?: string | null
+}
+
+export interface PendingReview {
+  documentId: string
+  documentCode: string
+  title: string
+  versionId: string
+  versionNumber: number
+  chunkCount: number
+  pageCount: number
+  uploadedBy: string
+  uploadedAt: string
+  governance: DocumentGovernance
 }
 
 export interface DocumentSummary {
@@ -46,6 +87,7 @@ export interface DocumentSummary {
   updatedAt: string
   createdBy: string
   currentVersion: DocumentVersion
+  governance?: DocumentGovernance
 }
 
 export interface DocumentDetail extends DocumentSummary {
@@ -76,6 +118,10 @@ export interface Citation {
   title?: string | null
   source_type?: 'upload' | 'pdf' | 'web' | string | null
   source_uri?: string | null
+  /** Governance labels of the source document (ADR 0003). */
+  authority?: Authority | null
+  domain?: Domain | null
+  sensitivity?: Sensitivity | null
 }
 
 export interface ChatTurn {
@@ -107,6 +153,10 @@ export interface AskResponse {
   execution_time_ms: number
   model_used: string
   agent_trace?: AgentTraceStep[]
+  /** Prompt-injection or LLM-policy flags (ai-service guardrails). */
+  guardrail_flags?: string[]
+  /** Domain the question most likely belongs to; a suggestion, never applied. */
+  detected_domain?: Domain | null
 }
 
 export interface SearchHit {

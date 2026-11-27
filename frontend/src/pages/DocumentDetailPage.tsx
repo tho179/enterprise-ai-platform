@@ -27,10 +27,11 @@ import { documentsApi } from '@/api/documents'
 import type { DocumentVersion } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { DocumentPdfModal } from '@/components/documents/DocumentPdfModal'
+import { GovernancePanel } from '@/components/documents/GovernancePanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
-import { MAX_UPLOAD_BYTES } from '@/lib/constants'
+import { MAX_UPLOAD_BYTES, REVIEW_STATUS_LABELS } from '@/lib/constants'
 import { formatDateTime } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -164,6 +165,20 @@ export function DocumentDetailPage() {
       render: (_, version) => <StatusTag status={version.status} />,
     },
     {
+      title: 'Duyệt',
+      key: 'review',
+      render: (_, version) => {
+        const status = version.reviewStatus ?? 'APPROVED'
+        const color = status === 'APPROVED' ? 'green' : status === 'REJECTED' ? 'red' : 'orange'
+        return (
+          <span title={version.reviewNote ?? undefined}>
+            <Tag color={color}>{REVIEW_STATUS_LABELS[status]}</Tag>
+            {version.reviewedBy ? <span className="muted">{version.reviewedBy}</span> : null}
+          </span>
+        )
+      },
+    },
+    {
       title: 'Chunk',
       dataIndex: 'chunkCount',
       key: 'chunkCount',
@@ -215,7 +230,8 @@ export function DocumentDetailPage() {
             </Button>
           )
         }
-        if (version.status === 'INGESTED' && !version.isCurrent) {
+        // Only an approved version may become current (ADR 0003).
+        if (version.status === 'INGESTED' && !version.isCurrent && (version.reviewStatus ?? 'APPROVED') === 'APPROVED') {
           return (
             <Button
               size="small"
@@ -322,6 +338,13 @@ export function DocumentDetailPage() {
           setPdfOpen(false)
           navigate(`/chat?draft=${encodeURIComponent(`Trong tài liệu “${target.title}”, `)}`)
         }}
+      />
+
+      <GovernancePanel
+        document={document}
+        role={session?.role}
+        userName={session?.fullName}
+        onChanged={refresh}
       />
 
       {document.currentVersion.status === 'FAILED' ? (

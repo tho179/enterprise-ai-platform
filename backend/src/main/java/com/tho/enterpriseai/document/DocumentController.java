@@ -90,10 +90,14 @@ public class DocumentController {
             @RequestParam String title,
             @RequestParam String category,
             @RequestParam(required = false) String allowedRoles,
+            @RequestParam(required = false) String authority,
+            @RequestParam(required = false) String domain,
+            @RequestParam(required = false) String sensitivity,
+            @RequestParam(required = false) String ownerEmail,
             @RequestParam("file") MultipartFile file
     ) {
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(documentService.upload(documentCode, title, category, allowedRoles, file));
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(documentService.upload(
+                documentCode, title, category, allowedRoles, authority, domain, sensitivity, ownerEmail, file));
     }
 
     @PostMapping("/{id}/versions")

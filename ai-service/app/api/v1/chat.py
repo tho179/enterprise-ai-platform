@@ -8,6 +8,7 @@ from app.agent import RuleBasedAgent
 from app.agent.rules import describe
 from app.api.v1.search import get_retriever
 from app.config import settings
+from app.domain_router import detect_domain
 from app.guardrails import injection_flags
 from app.knowledge_graph.service import _graph_enabled, get_store
 from app.rag_service import RAGService
@@ -75,6 +76,8 @@ def ask_document_question(
             min_score=payload.min_score,
             history=payload.history,
             allowed_roles=payload.user_roles,
+            domains=payload.domains,
+            authorities=payload.authorities,
         )
     except Exception as exc:
         logger.error(f"Error executing RAG ask workflow: {exc}", exc_info=True)
@@ -84,6 +87,8 @@ def ask_document_question(
             detail="Failed to generate answer",
         )
     response.guardrail_flags = sorted(set(input_flags) | set(response.guardrail_flags))
+    if payload.domains is None:
+        response.detected_domain = detect_domain(cleaned_query)
     return response
 
 

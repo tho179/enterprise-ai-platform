@@ -175,6 +175,10 @@ def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any
             "document_id": row.get("document_id"),
             "title": row.get("title"),
             "document_type": row.get("document_type"),
+            # Governance labels (ADR 0003): LLM policy, ordering and source badges.
+            "authority": row.get("authority"),
+            "domain": row.get("domain"),
+            "sensitivity": row.get("sensitivity"),
             "source_type": row.get("source_type"),
             "source_uri": row.get("source_uri"),
             "page_start": row.get("page_start"),
@@ -219,8 +223,13 @@ def graph_search(
     query_vector: Optional[List[float]] = None,
     seed_chunk_ids: Optional[List[str]] = None,
     allowed_roles: Optional[List[str]] = None,
+    domains: Optional[List[str]] = None,
+    authorities: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
-    """Question entities -> chunks, keyword hits, then 1-2 hops out from the seed chunks."""
+    """Question entities -> chunks, keyword hits, then 1-2 hops out from the seed chunks.
+
+    domains / authorities restrict the documents like allowed_roles does (ADR 0003).
+    """
     if enabled is None:
         enabled = True if store is not None else _graph_enabled()
     if not enabled or not (question or "").strip():
@@ -231,6 +240,8 @@ def graph_search(
         "source_type": source_type,
         "document_id": document_id,
         "allowed_roles": allowed_roles,
+        "domains": domains,
+        "authorities": authorities,
     }
     names = {entity["name"] for entity in extract_entities(question)}
     owns_store = store is None

@@ -11,6 +11,7 @@ public record DocumentSummaryDto(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         String createdBy,
-        DocumentVersionDto currentVersion
+        DocumentVersionDto currentVersion,
+        DocumentGovernanceDto governance
 ) {
 }

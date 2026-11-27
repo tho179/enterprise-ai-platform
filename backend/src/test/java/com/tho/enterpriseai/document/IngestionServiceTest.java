@@ -30,8 +30,10 @@ class IngestionServiceTest {
     private final PdfProcessor pdf = mock(PdfProcessor.class);
     private final AiParseClient parser = mock(AiParseClient.class);
     private final AiIngestClient indexer = mock(AiIngestClient.class);
+    private final org.springframework.context.ApplicationEventPublisher events =
+            mock(org.springframework.context.ApplicationEventPublisher.class);
     private final IngestionService service =
-            new IngestionService(documents, versions, chunks, tasks, pdf, parser, indexer);
+            new IngestionService(documents, versions, chunks, tasks, pdf, parser, indexer, events);
 
     private DocumentEntity document;
     private DocumentVersionEntity version;
@@ -42,7 +44,8 @@ class IngestionServiceTest {
         document = DocumentEntity.builder().id(UUID.randomUUID()).documentCode("QC-01").title("Quy chế")
                 .allowedRoles("*").build();
         version = DocumentVersionEntity.builder().id(UUID.randomUUID()).documentId(document.getId())
-                .versionNumber(1).status("PROCESSING").current(true).storagePath("/data/uploads/a.pdf").build();
+                .versionNumber(1).status("PROCESSING").current(true).storagePath("/data/uploads/a.pdf")
+                .reviewStatus(DocumentLabels.REVIEW_APPROVED).build();
         task = IngestionTaskEntity.builder().id("task-1").documentId(document.getId()).versionId(version.getId())
                 .status("PROCESSING").step(1).build();
         when(tasks.findById("task-1")).thenReturn(Optional.of(task));
@@ -125,5 +128,55 @@ class IngestionServiceTest {
         assertTrue(version.isCurrent());
         assertEquals(false, old.isCurrent());
         verify(indexer).deleteVersionVectors(document.getId(), old.getId());
+    }
+
+    // ------------------------------------------------------------ review gate
+
+    @Test
+    void aVersionWaitingForReviewIsChunkedButNotSentToTheAi() {
+        version.setReviewStatus(DocumentLabels.REVIEW_PENDING);
+        when(parser.parse(any(Path.class))).thenThrow(new RuntimeException("ai-service down"));
+        when(pdf.extract(any(Path.class))).thenReturn(twoPages());
+
+        service.process("task-1", false);
+
+        verify(chunks).saveAll(anyList());
+        verify(indexer, never()).ingest(any(), any(), anyList());
+        verify(events).publishEvent(new IngestionService.VersionAwaitingReview(document.getId(), version.getId()));
+        assertEquals("INGESTED", version.getStatus());
+        assertTrue(task.getMessage().contains("chờ duyệt"));
+    }
+
+    @Test
+    void publishingSendsTheStoredChunksAndMakesTheVersionCurrent() {
+        DocumentChunkEntity chunk = DocumentChunkEntity.builder().chunkId("c1").content("Điều 1").build();
+        when(chunks.findByVersionIdOrderByChunkIndexAsc(version.getId())).thenReturn(List.of(chunk));
+        version.setCurrent(false);
+
+        service.publish("task-1");
+
+        verify(indexer).ingest(document, version, List.of(chunk));
+        verify(pdf, never()).extract(any(Path.class));
+        assertTrue(version.isCurrent());
+        assertEquals("INGESTED", task.getStatus());
+    }
+
+    @Test
+    void anUnapprovedVersionIsNeverPublished() {
+        version.setReviewStatus(DocumentLabels.REVIEW_REJECTED);
+
+        service.publish("task-1");
+
+        verify(indexer, never()).ingest(any(), any(), anyList());
+        assertEquals("FAILED", task.getStatus());
+    }
+
+    @Test
+    void aRetiredDocumentIsNeverPublished() {
+        document.setLifecycleStatus(DocumentLabels.RETIRED);
+
+        service.publish("task-1");
+
+        verify(indexer, never()).ingest(any(), any(), anyList());
     }
 }

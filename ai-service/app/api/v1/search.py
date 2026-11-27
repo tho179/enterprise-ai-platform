@@ -45,6 +45,8 @@ def search_documents(
             document_id=payload.document_id,
             min_score=payload.min_score,
             allowed_roles=payload.user_roles,
+            domains=payload.domains,
+            authorities=payload.authorities,
         )
     except Exception as exc:
         logger.error(f"Error executing vector retrieval: {exc}", exc_info=True)

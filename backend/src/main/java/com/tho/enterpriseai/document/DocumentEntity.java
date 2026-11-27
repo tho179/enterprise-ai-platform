@@ -50,4 +50,36 @@ public class DocumentEntity {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    // ------------------------------------------------ governance (V7, DocumentLabels)
+
+    /** How binding the document is: noi_bo_bat_buoc, noi_bo_huong_dan, tham_khao_ngoai. */
+    @Builder.Default
+    @Column(nullable = false, length = 32)
+    private String authority = DocumentLabels.AUTHORITY_BINDING;
+
+    @Builder.Default
+    @Column(nullable = false, length = 32)
+    private String domain = DocumentLabels.DOMAIN_GENERAL;
+
+    /** Which LLM providers may read it (ai-service app/llm_policy.py): mat, noi_bo, cong_khai. */
+    @Builder.Default
+    @Column(nullable = false, length = 16)
+    private String sensitivity = DocumentLabels.SENSITIVITY_INTERNAL;
+
+    /** Who answers for the content and its periodic review. */
+    @Column(name = "owner_email")
+    private String ownerEmail;
+
+    /** ACTIVE, or RETIRED: kept for the record, removed from the AI stores. */
+    @Builder.Default
+    @Column(name = "lifecycle_status", nullable = false, length = 16)
+    private String lifecycleStatus = DocumentLabels.ACTIVE;
+
+    @Column(name = "next_review_date")
+    private java.time.LocalDate nextReviewDate;
+
+    public boolean isRetired() {
+        return DocumentLabels.RETIRED.equals(lifecycleStatus);
+    }
 }

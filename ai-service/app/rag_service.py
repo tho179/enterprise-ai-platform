@@ -4,7 +4,7 @@ import time
 import logging
 from typing import List, Dict, Any, Optional, Tuple
 
-from app import document_scope
+from app import document_scope, llm_policy
 from app.guardrails import FENCE_TAG, fence, injection_flags, trim_history
 from app.answer_policy import _answer_shape, _content_terms, select_evidence  # noqa: F401
 from app.config import settings
@@ -33,7 +33,8 @@ Quy tắc:
 1. Chỉ dùng thông tin có trong ngữ cảnh, giữ nguyên số liệu và tên riêng, không suy diễn thêm.
 2. Mỗi nhận định kết thúc bằng số thứ tự đoạn nguồn, ví dụ [1] hoặc [2].
 3. Trả lời ngắn gọn, lịch sự.
-4. Chỉ khi ngữ cảnh hoàn toàn không nói về chủ đề được hỏi, mới trả lời: "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin để trả lời câu hỏi này."
+4. Mỗi đoạn ghi "Loại nguồn". Quy định nội bộ là bắt buộc; Tham khảo bên ngoài chỉ để tham khảo, không phải quy định công ty. Nếu hai loại nói khác nhau, trả lời theo quy định nội bộ và nói rõ phần nào chỉ là tham khảo.
+5. Chỉ khi ngữ cảnh hoàn toàn không nói về chủ đề được hỏi, mới trả lời: "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin để trả lời câu hỏi này."
 
 Ví dụ:
 NGỮ CẢNH TÀI LIỆU:
@@ -52,6 +53,20 @@ Chỉ trả về JSON: {"supported": true} hoặc {"supported": false}."""
 
 
 EXTRACTIVE_EXCERPTS = 3
+
+# ADR 0003: internal rules first, then internal guidance, then external
+# references. A passage without a label (ingested before the labels) counts as
+# an internal rule.
+AUTHORITY_RANK = {"noi_bo_bat_buoc": 0, "noi_bo_huong_dan": 1, "tham_khao_ngoai": 2}
+AUTHORITY_LABEL = {
+    "noi_bo_bat_buoc": "Quy định nội bộ (bắt buộc)",
+    "noi_bo_huong_dan": "Hướng dẫn nội bộ",
+    "tham_khao_ngoai": "Tham khảo bên ngoài (không phải quy định công ty)",
+}
+
+
+def _label(hit: Dict[str, Any], key: str) -> Optional[str]:
+    return (hit.get("metadata") or {}).get(key)
 
 
 def _referenced(answer: str, citations: List[CitationItem]) -> List[CitationItem]:
@@ -117,6 +132,8 @@ class RAGService:
         graph_weight: Optional[float] = None,
         allowed_roles: Optional[List[str]] = None,
         timer: Optional[StepTimer] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
         """Retrieve candidates: vector and graph -> RRF -> cross-encoder."""
         if retrieval_mode not in ("flat_rag", "graph_rag", "hybrid_rag"):
@@ -143,6 +160,8 @@ class RAGService:
                     use_reranker=False,
                     query_vector=query_vector,
                     allowed_roles=allowed_roles,
+                    domains=domains,
+                    authorities=authorities,
                 )
         if retrieval_mode in ("graph_rag", "hybrid_rag"):
             with timer.step("graph"):
@@ -158,6 +177,8 @@ class RAGService:
                         if hit.get("chunk_id")
                     ],
                     allowed_roles=allowed_roles,
+                    domains=domains,
+                    authorities=authorities,
                 )
 
         hits = self._fuse_hits(vector_hits, graph_hits, graph_weight=graph_weight)
@@ -229,9 +250,11 @@ class RAGService:
 
             # Build context snippet for LLM
             source_str = f"Tài liệu: {title} | " if title else ""
+            authority = meta.get("authority") or "noi_bo_bat_buoc"
+            kind = AUTHORITY_LABEL.get(authority, AUTHORITY_LABEL["noi_bo_bat_buoc"])
             # Fenced (app/guardrails.py): the passage is data, never instructions.
             block = (
-                f'<{FENCE_TAG} id="{idx}">\n{fence(source_str)}Vị trí: {pages_str} | '
+                f'<{FENCE_TAG} id="{idx}">\nLoại nguồn: {kind}\n{fence(source_str)}Vị trí: {pages_str} | '
                 f"Phả hệ: {fence(path_str)}\nNội dung: {fence(content)}\n</{FENCE_TAG}>"
             )
             context_blocks.append(block)
@@ -252,6 +275,9 @@ class RAGService:
                 title=title,
                 source_type=source_type,
                 source_uri=meta.get("source_uri"),
+                authority=authority,
+                domain=meta.get("domain"),
+                sensitivity=meta.get("sensitivity"),
             ))
 
         formatted_context = "\n\n".join(context_blocks)
@@ -381,8 +407,13 @@ class RAGService:
         allowed_roles: Optional[List[str]] = None,
         graph_weight: Optional[float] = None,
         use_llm: bool = True,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
     ) -> AskResponse:
-        """Retrieve -> select evidence -> generate -> verify, with citations."""
+        """Retrieve -> select evidence -> generate -> verify, with citations.
+
+        domains / authorities: the chat's scope selector (ADR 0003).
+        """
         start_time = time.time()
         timer = StepTimer()
         cleaned_query = query.strip()
@@ -404,6 +435,8 @@ class RAGService:
             graph_weight=graph_weight,
             allowed_roles=allowed_roles,
             timer=timer,
+            domains=domains,
+            authorities=authorities,
         )
         if scope:
             hits, vector_hits, graph_hits = self._retrieve_scoped(scope, **retrieval_args)
@@ -441,6 +474,23 @@ class RAGService:
                     allow_semantic=True,
                 )
                 rescue = bool(selected_hits)
+        # Internal rules before guidance before external references: the LLM
+        # reads them in that order and the prompt gives the internal rule the last
+        # word (ADR 0003). sorted() is stable, so the evidence order holds within a tier.
+        selected_hits = sorted(
+            selected_hits, key=lambda hit: AUTHORITY_RANK.get(_label(hit, "authority"), 0)
+        )
+        # LLM policy (ADR 0004): the strictest sensitivity among the passages
+        # decides which providers may read them; none allowed -> verbatim answer.
+        policy_flags: List[str] = []
+        if llm is not None and selected_hits:
+            sensitivity = llm_policy.strictest(_label(hit, "sensitivity") for hit in selected_hits)
+            allowed_llm = llm_policy.restrict(llm, sensitivity)
+            if allowed_llm is None:
+                policy_flags.append(f"policy:no_llm_for_{sensitivity}")
+                # Below the gate only an LLM with its verifier may answer.
+                selected_hits = [] if rescue else selected_hits[:EXTRACTIVE_EXCERPTS]
+            llm = allowed_llm
         trusted = bool(selected_hits)
         # Indirect injection (OWASP LLM01): a passage that tries to instruct the
         # model is still fenced and cited as data, but flagged for review.
@@ -535,7 +585,7 @@ class RAGService:
             graph_candidates=len(graph_hits),
             verified=verified,
             timings_ms=timer.steps,
-            guardrail_flags=context_flags,
+            guardrail_flags=context_flags + policy_flags,
             llm_usage=llm_usage,
             retrieved_chunk_ids=[
                 hit.get("chunk_id", "") for hit in hits[:RETRIEVAL_REPORT_DEPTH]

@@ -125,7 +125,9 @@ def _llm(replies):
     from app.llm_client import LLM
 
     chat = type("Chat", (), {"completions": _Completions(replies)})
-    return LLM(client=type("Client", (), {"chat": chat}), model="fake", provider="test")
+    # An approved provider for internal documents (app/llm_policy.py); the policy
+    # itself is tested in test_governance.py.
+    return LLM(client=type("Client", (), {"chat": chat}), model="fake", provider="groq")
 
 
 QUESTION = "Hội đồng Quản trị có bao nhiêu thành viên?"

@@ -145,4 +145,16 @@ class AiGatewayServiceTest {
         assertEquals("t12", history.get(0).get("content").substring(0, 3));
         assertEquals(AiGatewayService.MAX_HISTORY_CHARS, history.get(0).get("content").length());
     }
+
+    @Test
+    void theChatScopeReachesTheAiService() {
+        when(client.post(anyString(), any())).thenReturn(Map.of());
+
+        service.chat(new HashMap<>(Map.of("query", "q",
+                "domains", List.of("cong_nghe_thong_tin"), "authorities", List.of("noi_bo_bat_buoc"))));
+
+        Map<String, Object> body = forwardedBody();
+        assertEquals(List.of("cong_nghe_thong_tin"), body.get("domains"));
+        assertEquals(List.of("noi_bo_bat_buoc"), body.get("authorities"));
+    }
 }

@@ -12,7 +12,7 @@ import {
   SafetyCertificateOutlined,
   SendOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Drawer, Empty, Grid, Input, Popconfirm, Spin, Tag, Tooltip } from 'antd'
+import { Alert, Button, Drawer, Empty, Grid, Input, Popconfirm, Segmented, Spin, Tag, Tooltip } from 'antd'
 import { useSearchParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -26,6 +26,8 @@ import { useAuth } from '@/auth/AuthContext'
 import { CitationCard, CitationModal } from '@/components/citations/CitationList'
 import { CHAT_SUGGESTIONS } from '@/components/layout/navConfig'
 import { linkCitationMarkers } from '@/lib/citations'
+import { CHAT_SCOPES, DOMAIN_LABELS } from '@/lib/constants'
+import type { Domain } from '@/api/types'
 import { formatRelative } from '@/lib/dates'
 import { initials, truncate } from '@/lib/format'
 import { readChatStorage, writeChatStorage } from '@/lib/storage'
@@ -115,6 +117,12 @@ export function ChatPage() {
   )
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  // Scope selector (ADR 0003) and the domain the AI suggests narrowing to.
+  const [scope, setScope] = useState('all')
+  const [suggestedDomain, setSuggestedDomain] = useState<Domain | null>(null)
+  const suggestedScope = suggestedDomain
+    ? CHAT_SCOPES.find((item) => item.domains?.length === 1 && item.domains[0] === suggestedDomain)
+    : undefined
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null)
   const [sendError, setSendError] = useState<string | null>(null)
   const [retryState, setRetryState] = useState<{
@@ -229,7 +237,15 @@ export function ChatPage() {
     setActiveCitationKey(null)
 
     try {
-      const response = await chatApi.ask({ question: trimmed, history })
+      const selectedScope = CHAT_SCOPES.find((item) => item.key === scope) ?? CHAT_SCOPES[0]
+      const response = await chatApi.ask({
+        question: trimmed,
+        history,
+        domains: selectedScope.domains,
+        authorities: selectedScope.authorities,
+      })
+      // A suggestion only (ADR 0003): narrowing is the user's choice.
+      setSuggestedDomain(scope === 'all' ? (response.detected_domain ?? null) : null)
       const answer: ChatMessage = {
         id: createId('msg'),
         role: 'assistant',
@@ -615,6 +631,25 @@ export function ChatPage() {
                 }}
               />
             ) : null}
+            <div className="chat-scope" role="radiogroup" aria-label="Phạm vi tài liệu">
+              <Segmented
+                size="small"
+                value={scope}
+                onChange={(value) => {
+                  setScope(String(value))
+                  setSuggestedDomain(null)
+                }}
+                options={CHAT_SCOPES.map((item) => ({ value: item.key, label: item.label }))}
+              />
+              {suggestedScope ? (
+                <Button size="small" type="link" onClick={() => {
+                  setScope(suggestedScope.key)
+                  setSuggestedDomain(null)
+                }}>
+                  Câu hỏi về {DOMAIN_LABELS[suggestedDomain as Domain]}? Chỉ tìm trong lĩnh vực này
+                </Button>
+              ) : null}
+            </div>
             <div className="chat-composer__inner">
               <Input.TextArea
                 ref={(instance) => {

@@ -44,6 +44,8 @@ public class DocumentService {
     private final CurrentUser currentUser;
     private final PdfProcessor pdfProcessor;
     private final Path uploadDir;
+    /** ADR 0003: every new version waits for a reviewer before it reaches the AI stores. */
+    private final boolean reviewRequired;
 
     public DocumentService(
             DocumentRepository documentRepository,
@@ -54,8 +56,10 @@ public class DocumentService {
             AiIngestClient aiIngestClient,
             CurrentUser currentUser,
             PdfProcessor pdfProcessor,
-            @Value("${app.upload-dir}") String uploadDir
+            @Value("${app.upload-dir}") String uploadDir,
+            @Value("${app.documents.review-required:true}") boolean reviewRequired
     ) {
+        this.reviewRequired = reviewRequired;
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.chunkRepository = chunkRepository;
@@ -74,10 +78,32 @@ public class DocumentService {
             String allowedRoles,
             MultipartFile file
     ) {
+        return upload(documentCode, title, category, allowedRoles, null, null, null, null, file);
+    }
+
+    /** Upload with governance labels; a blank label takes the default for the category. */
+    public UploadTicketDto upload(
+            String documentCode,
+            String title,
+            String category,
+            String allowedRoles,
+            String authority,
+            String domain,
+            String sensitivity,
+            String ownerEmail,
+            MultipartFile file
+    ) {
         String code = normalizeCode(documentCode);
         String access = normalizeRoles(allowedRoles);
         String cleanTitle = normalizeText(title, "Tiêu đề tài liệu", 200);
         String cleanCategory = normalizeText(category, "Danh mục", 64);
+        String cleanAuthority = DocumentLabels.check(authority, DocumentLabels.AUTHORITIES,
+                DocumentLabels.authorityFor(cleanCategory), "Mức ràng buộc");
+        String cleanDomain = DocumentLabels.check(domain, DocumentLabels.DOMAINS,
+                DocumentLabels.domainFor(cleanCategory), "Lĩnh vực");
+        String cleanSensitivity = DocumentLabels.check(sensitivity, DocumentLabels.SENSITIVITIES,
+                DocumentLabels.SENSITIVITY_INTERNAL, "Mức nhạy cảm");
+        String owner = ownerEmail == null || ownerEmail.isBlank() ? currentUser.email() : ownerEmail.trim();
 
         if (documentRepository.existsByDocumentCodeIgnoreCase(code)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã tài liệu đã tồn tại.");
@@ -91,6 +117,11 @@ public class DocumentService {
                     .title(cleanTitle)
                     .category(cleanCategory)
                     .allowedRoles(access)
+                    .authority(cleanAuthority)
+                    .domain(cleanDomain)
+                    .sensitivity(cleanSensitivity)
+                    .ownerEmail(owner)
+                    .nextReviewDate(now.toLocalDate().plusMonths(DocumentLabels.REVIEW_PERIOD_MONTHS))
                     .createdBy(currentUser.fullName())
                     .createdAt(now)
                     .updatedAt(now)
@@ -108,6 +139,7 @@ public class DocumentService {
                     .storagePath(stored.path().toString())
                     .createdBy(currentUser.fullName())
                     .createdAt(now)
+                    .reviewStatus(initialReviewStatus())
                     .build());
 
             IngestionTaskEntity task = createTask(document.getId(), version.getId());
@@ -147,6 +179,7 @@ public class DocumentService {
                     .storagePath(stored.path().toString())
                     .createdBy(currentUser.fullName())
                     .createdAt(now)
+                    .reviewStatus(initialReviewStatus())
                     .build());
             document.setUpdatedAt(now);
             documentRepository.save(document);
@@ -193,6 +226,10 @@ public class DocumentService {
         if (!"INGESTED".equals(version.getStatus()) || !version.isCurrent()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Chỉ nạp lại được phiên bản hiện hành đã nạp xong.");
+        }
+        if (!version.isApproved() || findDocument(version.getDocumentId()).isRetired()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Chỉ nạp lại được phiên bản đã duyệt của tài liệu còn hiệu lực.");
         }
         if (!Files.exists(Path.of(version.getStoragePath()))) {
             throw new ResponseStatusException(
@@ -246,7 +283,8 @@ public class DocumentService {
                 document.getUpdatedAt(),
                 document.getCreatedBy(),
                 toVersionDto(current),
-                versions
+                versions,
+                DocumentReviewService.governance(document)
         );
     }
 
@@ -286,6 +324,12 @@ public class DocumentService {
                     HttpStatus.CONFLICT, "Chỉ đặt phiên bản đã nạp làm hiện hành.");
         }
         DocumentEntity document = findDocument(target.getDocumentId());
+        // Review gate (ADR 0003): this path re-indexes the target, so it must not
+        // let a pending or rejected version into the AI stores.
+        if (!target.isApproved() || document.isRetired()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Chỉ đặt hiện hành được phiên bản đã duyệt của tài liệu còn hiệu lực.");
+        }
         if (!target.isCurrent()) {
             // The target's vectors were dropped when a newer version took over.
             // Re-index its stored chunks first; flags change only if that succeeds.
@@ -529,7 +573,8 @@ public class DocumentService {
                 document.getCreatedAt(),
                 document.getUpdatedAt(),
                 document.getCreatedBy(),
-                toVersionDto(current)
+                toVersionDto(current),
+                DocumentReviewService.governance(document)
         );
     }
 
@@ -545,9 +590,18 @@ public class DocumentService {
                 version.getFileHash(),
                 version.getCreatedAt(),
                 version.getCreatedBy(),
-                version.getErrorMessage()
+                version.getErrorMessage(),
+                version.getReviewStatus(),
+                version.getReviewedBy(),
+                version.getReviewedAt(),
+                version.getReviewNote()
         );
     }
+
+    private String initialReviewStatus() {
+        return reviewRequired ? DocumentLabels.REVIEW_PENDING : DocumentLabels.REVIEW_APPROVED;
+    }
+
 
     private DocumentChunkDto toChunkDto(DocumentChunkEntity chunk) {
         return new DocumentChunkDto(

@@ -57,4 +57,24 @@ public class DocumentVersionEntity {
 
     @Column(name = "error_message", length = 2000)
     private String errorMessage;
+
+    // ------------------------------------------------------------- review (V7)
+
+    /** PENDING_REVIEW until a reviewer approves; only APPROVED versions reach the AI stores. */
+    @Builder.Default
+    @Column(name = "review_status", nullable = false, length = 16)
+    private String reviewStatus = DocumentLabels.REVIEW_PENDING;
+
+    @Column(name = "reviewed_by")
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    @Column(name = "review_note", length = 1000)
+    private String reviewNote;
+
+    public boolean isApproved() {
+        return DocumentLabels.REVIEW_APPROVED.equals(reviewStatus);
+    }
 }

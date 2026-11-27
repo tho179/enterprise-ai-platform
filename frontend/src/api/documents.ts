@@ -2,10 +2,12 @@ import { api } from '@/api/client'
 import type {
   DocumentChunk,
   DocumentDetail,
+  DocumentGovernance,
   DocumentListParams,
   DocumentSummary,
   DocumentVersion,
   IngestionStatus,
+  PendingReview,
   UploadTicket,
 } from '@/api/types'
 
@@ -122,5 +124,39 @@ export const documentsApi = {
       responseType: 'blob',
     })
     return URL.createObjectURL(data as Blob)
+  },
+
+  // ------------------------------------------------ governance (ADR 0003)
+
+  async pendingReviews(): Promise<PendingReview[]> {
+    const { data } = await api.get<PendingReview[]>('/api/documents/reviews/pending')
+    return data
+  },
+
+  async approve(versionId: string, note?: string): Promise<UploadTicket> {
+    const { data } = await api.post<UploadTicket>(`/api/documents/versions/${versionId}/approve`, { note })
+    return data
+  },
+
+  async reject(versionId: string, note: string): Promise<void> {
+    await api.post(`/api/documents/versions/${versionId}/reject`, { note })
+  },
+
+  async updateLabels(
+    id: string,
+    labels: Partial<Pick<DocumentGovernance, 'authority' | 'domain' | 'sensitivity' | 'ownerEmail' | 'nextReviewDate'>>,
+  ): Promise<DocumentGovernance> {
+    const { data } = await api.patch<DocumentGovernance>(`/api/documents/${id}/labels`, labels)
+    return data
+  },
+
+  async retire(id: string): Promise<DocumentGovernance> {
+    const { data } = await api.post<DocumentGovernance>(`/api/documents/${id}/retire`)
+    return data
+  },
+
+  async restore(id: string): Promise<DocumentGovernance> {
+    const { data } = await api.post<DocumentGovernance>(`/api/documents/${id}/restore`)
+    return data
   },
 }

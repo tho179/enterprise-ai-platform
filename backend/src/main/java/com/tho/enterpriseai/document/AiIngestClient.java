@@ -68,6 +68,10 @@ public class AiIngestClient {
                 metadata.put("version_id", version.getId().toString());
                 metadata.put("version_number", version.getVersionNumber());
                 metadata.put("allowed_roles", document.allowedRoleList());
+                // Governance labels (ADR 0003): filters, LLM policy and source badges.
+                metadata.put("authority", document.getAuthority());
+                metadata.put("domain", document.getDomain());
+                metadata.put("sensitivity", document.getSensitivity());
                 metadata.put("page_start", chunk.getPageStart());
                 metadata.put("page_end", chunk.getPageEnd());
                 metadata.put("chunk_index", chunk.getChunkIndex());

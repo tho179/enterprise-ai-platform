@@ -11,6 +11,7 @@ import { SearchPage } from '@/pages/SearchPage'
 import { DocumentsPage } from '@/pages/DocumentsPage'
 import { DocumentDetailPage } from '@/pages/DocumentDetailPage'
 import { UploadPage } from '@/pages/UploadPage'
+import { ReviewQueuePage } from '@/pages/ReviewQueuePage'
 import { UsersPage } from '@/pages/UsersPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { LeavePage } from '@/pages/LeavePage'
@@ -61,6 +62,14 @@ export function AppRoutes() {
             element={
               <RequireRole roles={['ADMIN']}>
                 <UploadPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="documents/reviews"
+            element={
+              <RequireRole roles={['MANAGER', 'ADMIN']}>
+                <ReviewQueuePage />
               </RequireRole>
             }
           />

@@ -1,11 +1,14 @@
 import { AI_TIMEOUT_MS, api } from '@/api/client'
 import { normalizeError } from '@/api/errors'
-import type { AskResponse, ChatTurn } from '@/api/types'
+import type { AskResponse, Authority, ChatTurn, Domain } from '@/api/types'
 import { DEMO_MODE } from '@/lib/constants'
 
 interface AskInput {
   question: string
   history?: ChatTurn[]
+  /** Scope selector (ADR 0003); undefined = every document. */
+  domains?: Domain[]
+  authorities?: Authority[]
 }
 
 export const chatApi = {
@@ -18,6 +21,8 @@ export const chatApi = {
           top_k: 3,
           min_score: 0.25,
           history: input.history?.slice(-4) ?? [],
+          ...(input.domains ? { domains: input.domains } : {}),
+          ...(input.authorities ? { authorities: input.authorities } : {}),
         },
         { timeout: AI_TIMEOUT_MS },
       )

@@ -34,7 +34,8 @@ def _roles(tx):
 
 def _candidates(tx, roles):
     return list(tx.run(Q["GRAPH_CANDIDATES"], names=["Hội đồng Quản trị"], kb_ids=["KB"], limit=10,
-                       source_type=None, document_id=None, roles=roles, min_confidence=0.0))
+                       source_type=None, document_id=None, roles=roles, min_confidence=0.0,
+                       domains=None, authorities=None))
 
 
 def test_read_permission_comes_from_the_source_type(kb_tx):

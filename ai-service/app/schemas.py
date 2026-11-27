@@ -3,6 +3,11 @@ from pydantic import BaseModel, Field
 
 from app.config import settings
 
+# Governance codes (backend DocumentLabels, ADR 0003).
+Domain = Literal["nhan_su", "quan_tri", "cong_nghe_thong_tin", "kinh_doanh_marketing",
+                 "tai_chinh_ke_toan", "van_hanh", "phap_che", "chung"]
+Authority = Literal["noi_bo_bat_buoc", "noi_bo_huong_dan", "tham_khao_ngoai"]
+
 class ChunkMetadata(BaseModel):
     document_id: Optional[str] = None
     page_start: Optional[int] = None
@@ -16,6 +21,8 @@ class SearchRequest(BaseModel):
     document_id: Optional[str] = Field(default=None, description="Optional document ID to filter results")
     min_score: float = Field(default=0.3, ge=0.0, le=1.0, description="Minimum cosine similarity threshold")
     user_roles: Optional[List[str]] = Field(default=None, description="Set by the backend gateway; None means no role filter")
+    domains: Optional[List[Domain]] = Field(default=None, description="Only documents of these domains; None = all")
+    authorities: Optional[List[Authority]] = Field(default=None, description="Only documents of these authority levels; None = all")
 
 class SearchResultItem(BaseModel):
     chunk_id: Optional[str] = None
@@ -74,6 +81,11 @@ class CitationItem(BaseModel):
     title: Optional[str] = None
     source_type: Optional[str] = None
     source_uri: Optional[str] = None
+    # Governance labels (ADR 0003): the UI badge (internal rule / guidance /
+    # external reference) and the LLM policy (sensitivity).
+    authority: Optional[str] = None
+    domain: Optional[str] = None
+    sensitivity: Optional[str] = None
 
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=settings.MAX_QUERY_CHARS, description="Natural language question")
@@ -86,6 +98,9 @@ class AskRequest(BaseModel):
         description="Previous conversation messages for multi-turn chat",
     )
     user_roles: Optional[List[str]] = Field(default=None, description="Set by the backend gateway; None means no role filter")
+    # The chat's scope selector (ADR 0003); None = all documents.
+    domains: Optional[List[Domain]] = Field(default=None, description="Only documents of these domains")
+    authorities: Optional[List[Authority]] = Field(default=None, description="Only documents of these authority levels")
 
 class AskResponse(BaseModel):
     success: bool = True
@@ -105,6 +120,9 @@ class AskResponse(BaseModel):
     # Prompt-injection patterns seen in the question/history ("ignore_instructions")
     # or in a cited passage ("context:ignore_instructions"); see app/guardrails.py.
     guardrail_flags: List[str] = Field(default_factory=list)
+    # Domain the question most likely belongs to (app/domain_router.py), for the
+    # UI to offer narrowing the scope; never applied silently.
+    detected_domain: Optional[str] = None
     # Tokens of every LLM call made for this answer (generation + verification).
     llm_usage: Dict[str, int] = Field(default_factory=dict)
 

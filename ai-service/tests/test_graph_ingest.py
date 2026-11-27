@@ -171,7 +171,7 @@ class TestGraphIngest(unittest.TestCase):
                 return []
 
             def graph_candidates(self, names, kb_ids, limit, source_type=None, document_id=None,
-                                 allowed_roles=None, min_confidence=0.0):
+                                 allowed_roles=None, min_confidence=0.0, **scope):
                 self.names = list(names)
                 return [
                     {

@@ -53,7 +53,7 @@ class DocumentServiceTest {
     @BeforeEach
     void setUp() {
         service = new DocumentService(documents, versions, chunks, tasks, ingestion, aiIngest, user, pdf,
-                uploads.toString());
+                uploads.toString(), true);
         when(user.role()).thenReturn("ADMIN");
         when(user.fullName()).thenReturn("Quản trị viên");
         when(ingestion.newTaskId()).thenReturn("task-1");
@@ -81,7 +81,8 @@ class DocumentServiceTest {
 
     private static DocumentVersionEntity version(UUID documentId, String status, boolean current) {
         return DocumentVersionEntity.builder().id(UUID.randomUUID()).documentId(documentId).versionNumber(1)
-                .status(status).current(current).storagePath("/nonexistent.pdf").build();
+                .status(status).current(current).storagePath("/nonexistent.pdf")
+                .reviewStatus(DocumentLabels.REVIEW_APPROVED).build();
     }
 
     private static HttpStatus statusOf(ResponseStatusException error) {
@@ -272,5 +273,20 @@ class DocumentServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, statusOf(error));
         verify(aiIngest, never()).deleteDocumentVectors(anyString());
+    }
+
+    @Test
+    void aVersionWaitingForReviewCannotBeMadeCurrent() {
+        DocumentEntity doc = document("*");
+        DocumentVersionEntity pending = version(doc.getId(), "INGESTED", false);
+        pending.setReviewStatus(DocumentLabels.REVIEW_PENDING);
+        when(versions.findById(pending.getId())).thenReturn(Optional.of(pending));
+        when(documents.findById(doc.getId())).thenReturn(Optional.of(doc));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.setCurrent(pending.getId()));
+
+        assertEquals(HttpStatus.CONFLICT, statusOf(error));
+        verify(aiIngest, never()).ingest(any(), any(), any());
     }
 }

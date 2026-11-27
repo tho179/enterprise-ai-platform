@@ -2866,3 +2866,14 @@ select {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* Chat scope selector (ADR 0003) */
+.chat-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+}

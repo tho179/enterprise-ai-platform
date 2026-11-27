@@ -574,6 +574,10 @@ def build_record_from_ingest_chunks(chunks: Iterable[Dict[str, Any]]) -> List[Di
                     "document_code": first_meta.get("document_code"),
                     "document_type": first_meta.get("document_type"),
                     "allowed_roles": list(first_meta.get("allowed_roles") or ["*"]),
+                    # Governance labels from the backend (ADR 0003).
+                    "authority": first_meta.get("authority") or "noi_bo_bat_buoc",
+                    "domain": first_meta.get("domain") or "chung",
+                    "sensitivity": first_meta.get("sensitivity") or "noi_bo",
                     "effective_date": effective_date(
                         title, " ".join(chunk["text"] for chunk in chunk_records[:3])
                     )[0],

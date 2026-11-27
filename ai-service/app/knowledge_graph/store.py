@@ -35,6 +35,7 @@ class Neo4jStore:
             for statement in schema.CONSTRAINTS + schema.INDEXES:
                 session.run(statement).consume()
         self.seed_knowledge()
+        self._run(schema.BACKFILL_DOCUMENT_LABELS)
 
     def seed_knowledge(self) -> None:
         """Load 00_ontology.cypher and 08_rules.cypher in one transaction.
@@ -178,6 +179,8 @@ class Neo4jStore:
         source_type: Optional[str] = None,
         document_id: Optional[str] = None,
         allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
         min_confidence: float = 0.0,
     ) -> List[Dict[str, Any]]:
         return self._run(
@@ -188,6 +191,8 @@ class Neo4jStore:
             source_type=source_type,
             document_id=document_id,
             roles=allowed_roles,
+            domains=domains,
+            authorities=authorities,
             min_confidence=min_confidence,
         )
 
@@ -198,6 +203,8 @@ class Neo4jStore:
         source_type: Optional[str] = None,
         document_id: Optional[str] = None,
         allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
         max_entity_df: int = 25,
         min_confidence: float = 0.0,
     ) -> List[Dict[str, Any]]:
@@ -208,6 +215,8 @@ class Neo4jStore:
             "source_type": source_type,
             "document_id": document_id,
             "roles": allowed_roles,
+            "domains": domains,
+            "authorities": authorities,
         }
         shared_params = {**params, "min_confidence": min_confidence}
         return [
@@ -223,6 +232,8 @@ class Neo4jStore:
         source_type: Optional[str] = None,
         document_id: Optional[str] = None,
         allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """Keyword search over chunk text (Lucene syntax, full-text index chunk_text).
 
@@ -237,6 +248,8 @@ class Neo4jStore:
             source_type=source_type,
             document_id=document_id,
             roles=allowed_roles,
+            domains=domains,
+            authorities=authorities,
         )
 
     def vector_candidates(
@@ -248,6 +261,8 @@ class Neo4jStore:
         source_type: Optional[str] = None,
         document_id: Optional[str] = None,
         allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """Chunks nearest to the question embedding (vector index chunk_embedding)."""
         return self._run(
@@ -261,6 +276,8 @@ class Neo4jStore:
             source_type=source_type,
             document_id=document_id,
             roles=allowed_roles,
+            domains=domains,
+            authorities=authorities,
         )
 
     def chunks_missing_embedding(self, limit: int = 128) -> List[Dict[str, Any]]:

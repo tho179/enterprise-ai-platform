@@ -1,5 +1,6 @@
 import {
   AppstoreOutlined,
+  AuditOutlined,
   BarChartOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
@@ -33,6 +34,13 @@ export const RAIL_ITEMS: RailItem[] = [
     to: '/documents/upload',
     icon: <CloudUploadOutlined />,
     roles: ['ADMIN'],
+  },
+  {
+    key: 'reviews',
+    label: 'Duyệt tài liệu',
+    to: '/documents/reviews',
+    icon: <AuditOutlined />,
+    roles: ['MANAGER', 'ADMIN'],
   },
   {
     key: 'leave',
@@ -79,6 +87,8 @@ export const RAIL_ITEMS: RailItem[] = [
 
 export function isRailItemActive(pathname: string, to: string): boolean {
   if (to === '/tickets') return pathname === '/tickets'
+  // Upload and review have their own rail items under /documents.
+  if (to === '/documents' && (pathname === '/documents/upload' || pathname === '/documents/reviews')) return false
   return pathname === to || pathname.startsWith(`${to}/`)
 }
 
@@ -159,6 +169,12 @@ export function getShellMeta(pathname: string): { title: string; subtitle: strin
     return {
       title: 'Tải tài liệu',
       subtitle: 'Đưa tài liệu mới vào pipeline nạp tri thức',
+    }
+  }
+  if (pathname === '/documents/reviews') {
+    return {
+      title: 'Duyệt tài liệu',
+      subtitle: 'Phiên bản chờ duyệt trước khi đưa vào trợ lý AI',
     }
   }
   if (pathname.startsWith('/documents/')) {

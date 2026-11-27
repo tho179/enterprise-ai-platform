@@ -2,6 +2,7 @@ package com.tho.enterpriseai.document;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +27,7 @@ public class IngestionService {
     private final PdfProcessor pdfProcessor;
     private final AiParseClient aiParseClient;
     private final AiIngestClient aiIngestClient;
+    private final ApplicationEventPublisher events;
 
     public IngestionService(
             DocumentRepository documentRepository,
@@ -34,8 +36,10 @@ public class IngestionService {
             IngestionTaskRepository taskRepository,
             PdfProcessor pdfProcessor,
             AiParseClient aiParseClient,
-            AiIngestClient aiIngestClient
+            AiIngestClient aiIngestClient,
+            ApplicationEventPublisher events
     ) {
+        this.events = events;
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.chunkRepository = chunkRepository;
@@ -120,6 +124,20 @@ public class IngestionService {
             updateTask(task, "PROCESSING", 3, chunks.size(),
                     "Đã tạo " + chunks.size() + " đoạn trích, đang tạo embedding.");
 
+            // Review gate (ADR 0003): a version reaches the AI stores only once
+            // approved. Until then the previous approved version keeps answering.
+            if (!version.isApproved() || document.isRetired()) {
+                version.setStatus("INGESTED");
+                version.setErrorMessage(null);
+                versionRepository.save(version);
+                updateTask(task, "INGESTED", 5, chunks.size(),
+                        "Đã tạo " + chunks.size() + " đoạn trích. Phiên bản đang chờ duyệt trước khi đưa vào trợ lý AI.");
+                if (!document.isRetired()) {
+                    events.publishEvent(new VersionAwaitingReview(document.getId(), version.getId()));
+                }
+                return;
+            }
+
             aiIngestClient.ingest(document, version, chunks);
             updateTask(task, "PROCESSING", 4, chunks.size(), "Đang ghi kho vector.");
 
@@ -137,6 +155,48 @@ public class IngestionService {
             logger.error("PDF ingestion failed for task {}", taskId, exception);
             fail(task, version, friendlyMessage(exception));
         }
+    }
+
+    /**
+     * Send an approved version's stored chunks to the AI stores and make it the
+     * current version. No re-parsing: the chunks were made when it was uploaded.
+     */
+    @Async("ingestionExecutor")
+    public void publish(String taskId) {
+        IngestionTaskEntity task = taskRepository.findById(taskId).orElse(null);
+        if (task == null) {
+            logger.warn("Publish task {} no longer exists", taskId);
+            return;
+        }
+        DocumentEntity document = documentRepository.findById(task.getDocumentId()).orElse(null);
+        DocumentVersionEntity version = versionRepository.findById(task.getVersionId()).orElse(null);
+        if (document == null || version == null) {
+            fail(task, null, "Không tìm thấy tài liệu hoặc phiên bản.");
+            return;
+        }
+        if (!version.isApproved() || document.isRetired()) {
+            updateTask(task, "FAILED", task.getStep(), task.getChunkCount(),
+                    "Chỉ đưa vào trợ lý AI phiên bản đã duyệt của tài liệu còn hiệu lực.");
+            return;
+        }
+        try {
+            List<DocumentChunkEntity> chunks = chunkRepository.findByVersionIdOrderByChunkIndexAsc(version.getId());
+            updateTask(task, "PROCESSING", 4, chunks.size(), "Đang đưa phiên bản đã duyệt vào kho vector.");
+            aiIngestClient.ingest(document, version, chunks);
+            version.setStatus("INGESTED");
+            versionRepository.save(version);
+            markCurrent(document, version);
+            dropSupersededVectors(document.getId(), version.getId());
+            updateTask(task, "INGESTED", 5, chunks.size(),
+                    "Phiên bản đã duyệt, " + chunks.size() + " đoạn trích có trong trợ lý AI.");
+        } catch (Throwable exception) {
+            logger.error("Publishing version {} failed", version.getId(), exception);
+            fail(task, version, friendlyMessage(exception));
+        }
+    }
+
+    /** A version finished processing and waits for a reviewer. */
+    public record VersionAwaitingReview(UUID documentId, UUID versionId) {
     }
 
     private List<DocumentChunkEntity> buildAiChunks(

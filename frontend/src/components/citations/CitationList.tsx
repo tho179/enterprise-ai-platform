@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
 import { normalizeError } from '@/api/errors'
 import type { Citation } from '@/api/types'
+import { AUTHORITY_COLORS, AUTHORITY_LABELS } from '@/lib/constants'
 import { formatRelevance } from '@/lib/format'
 
 /** Citations without a source_type come from Qdrant, i.e. uploaded documents. */
@@ -52,6 +53,12 @@ export function CitationCard({
         </span>
       </div>
       <div className="citation-card__meta">
+        {citation.authority ? (
+          // ADR 0003: a binding rule, internal guidance or an external reference.
+          <Tag color={AUTHORITY_COLORS[citation.authority]} style={{ marginInlineEnd: 0 }}>
+            {AUTHORITY_LABELS[citation.authority]}
+          </Tag>
+        ) : null}
         <span title={citation.title ?? undefined}>{sourceLabel(citation)}</span>
         <span>{citation.pages || 'Không rõ trang'}</span>
         {citation.document_id && isUploadCitation(citation) ? (

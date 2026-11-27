@@ -88,9 +88,12 @@ class VectorRetriever:
         use_reranker: bool = True,
         query_vector: Optional[List[float]] = None,
         allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
         Search for document chunks with highest semantic similarity score.
+        domains / authorities restrict to documents with those labels (ADR 0003).
         """
         if not query or not query.strip():
             return []
@@ -114,6 +117,10 @@ class VectorRetriever:
                     match=MatchAny(any=[*allowed_roles, "*"]),
                 )
             )
+        if domains is not None:
+            conditions.append(FieldCondition(key="domain", match=MatchAny(any=list(domains))))
+        if authorities is not None:
+            conditions.append(FieldCondition(key="authority", match=MatchAny(any=list(authorities))))
         query_filter = Filter(must=conditions) if conditions else None
 
         # 3. Query Qdrant for nearest points
@@ -181,6 +188,11 @@ class VectorRetriever:
                         "section_path": payload.get("section_path", []),
                         "document_type": payload.get("document_type"),
                         "title": payload.get("title"),
+                        # Governance labels (ADR 0003); chunks ingested before them
+                        # carry none until re-indexed and count as internal.
+                        "authority": payload.get("authority"),
+                        "domain": payload.get("domain"),
+                        "sensitivity": payload.get("sensitivity"),
                         # Qdrant holds only documents ingested by the backend.
                         "source_type": "upload",
                     }

@@ -24,6 +24,8 @@ WHERE kb.kb_id IN $kb_ids
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+  AND ($domains IS NULL OR d.domain IN $domains)
+  AND ($authorities IS NULL OR d.authority IN $authorities)
 WITH c, d,
      count(DISTINCT CASE WHEN seed = e THEN seed END) AS matched,
      count(DISTINCT CASE WHEN seed <> e THEN e END) AS related,
@@ -32,6 +34,7 @@ WITH c, d, matched + heading_matches AS matched, related
 WHERE matched > 0 OR related > 0
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
+       d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
        c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
@@ -49,9 +52,12 @@ WHERE NOT c.chunk_id IN $seed_ids
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+  AND ($domains IS NULL OR d.domain IN $domains)
+  AND ($authorities IS NULL OR d.authority IN $authorities)
 WITH c, d, count(DISTINCT seed) AS matched
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
+       d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
        c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
@@ -72,9 +78,12 @@ WHERE NOT c.chunk_id IN $seed_ids
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+  AND ($domains IS NULL OR d.domain IN $domains)
+  AND ($authorities IS NULL OR d.authority IN $authorities)
 WITH c, d, count(DISTINCT e) AS matched
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
+       d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
        c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
@@ -95,9 +104,12 @@ WHERE kb.kb_id IN $kb_ids
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+  AND ($domains IS NULL OR d.domain IN $domains)
+  AND ($authorities IS NULL OR d.authority IN $authorities)
 WITH DISTINCT c, d, score
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
+       d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
        c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
@@ -118,9 +130,12 @@ WHERE kb.kb_id IN $kb_ids
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+  AND ($domains IS NULL OR d.domain IN $domains)
+  AND ($authorities IS NULL OR d.authority IN $authorities)
 WITH DISTINCT c, d, score
 RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
+       d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
        c.page_start AS page_start,
        c.page_end AS page_end, c.section_path AS section_path,
