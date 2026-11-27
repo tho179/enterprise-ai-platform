@@ -13,7 +13,7 @@ numbers compare retrieval and the answer policy only:
 
 The summary is broken down by question group, so it shows on which kind of
 question the KB makes the difference. Writes data/eval/results/kb_<run>.json
-and data/eval/results/kb_ablation.md.
+and data/eval/results/kb_ablation.md (with --tag T: kb_<run>_T.json, kb_ablation_T.md).
 """
 from __future__ import annotations
 
@@ -78,7 +78,11 @@ def fmt(value):
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", nargs="+", choices=RUNS)
+    # Results quoted in the thesis are kept: a tagged run writes kb_<run>_<tag>.json
+    # and kb_ablation_<tag>.md next to them.
+    parser.add_argument("--tag", help="suffix for the result files, e.g. 20261128")
     args = parser.parse_args()
+    suffix = f"_{args.tag}" if args.tag else ""
 
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     rag = RAGService()
@@ -92,7 +96,7 @@ def main() -> int:
                                    "false_refusal": summary.false_refusal_rate,
                                    "ms": summary.avg_latency_ms},
                        "groups": by_group(summary, questions)}
-        (RESULTS / f"kb_{run}.json").write_text(
+        (RESULTS / f"kb_{run}{suffix}.json").write_text(
             json.dumps({"tables": tables[run], "summary": summary.to_dict()}, ensure_ascii=False, indent=2),
             encoding="utf-8")
         print(run, json.dumps(tables[run]["overall"]), flush=True)
@@ -108,7 +112,7 @@ def main() -> int:
         n = len(questions) if group == "overall" else counts[group]
         lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
     report = "\n".join(lines)
-    (RESULTS / "kb_ablation.md").write_text(report + "\n", encoding="utf-8")
+    (RESULTS / f"kb_ablation{suffix}.md").write_text(report + "\n", encoding="utf-8")
     print(report)
     return 0
 

@@ -1,0 +1,3733 @@
+{
+  "tables": {
+    "overall": {
+      "n": 100,
+      "R@5": 0.9176,
+      "MRR": 0.8576,
+      "pass": 0.86,
+      "refusal": 0.8667,
+      "false_refusal": 0.0235,
+      "ms": 810.8333
+    },
+    "groups": {
+      "goc_26_cau": {
+        "n": 18,
+        "R@5": 0.6667,
+        "MRR": 0.488,
+        "pass": 0.3889
+      },
+      "out_of_scope": {
+        "n": 15,
+        "R@5": null,
+        "MRR": null,
+        "pass": 0.8667
+      },
+      "dieu_khoan_upload": {
+        "n": 30,
+        "R@5": 1.0,
+        "MRR": 1.0,
+        "pass": 1.0
+      },
+      "dieu_khoan_kb1": {
+        "n": 20,
+        "R@5": 1.0,
+        "MRR": 0.9667,
+        "pass": 1.0
+      },
+      "kb2_web": {
+        "n": 15,
+        "R@5": 0.9333,
+        "MRR": 0.8963,
+        "pass": 1.0
+      },
+      "thuoc_tinh": {
+        "n": 2,
+        "R@5": 1.0,
+        "MRR": 0.6667,
+        "pass": 0.5
+      }
+    }
+  },
+  "summary": {
+    "run_id": "eval_1795805127",
+    "config": {
+      "architecture": "graph_rag",
+      "use_reranker": true,
+      "graph_weight": 0.2,
+      "top_k": 3,
+      "use_llm": false,
+      "run_name": "kb_graph_rag",
+      "description": "",
+      "embedding_model": "intfloat/multilingual-e5-small",
+      "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "domain_rules": true,
+      "created_at": "2026-11-27T18:44:06.487564+00:00"
+    },
+    "total_questions": 100,
+    "passed_count": 86,
+    "pass_rate": 0.86,
+    "labelled_questions": 85,
+    "mrr": 0.8576,
+    "recall_at_1": 0.8235,
+    "recall_at_3": 0.8941,
+    "recall_at_5": 0.9176,
+    "recall_at_10": 0.9294,
+    "citation_hit_rate": 0.8588,
+    "avg_fact_recall": 0.8714,
+    "refusal_accuracy": 0.8667,
+    "false_refusal_rate": 0.0235,
+    "avg_faithfulness": 0.676,
+    "avg_answer_relevance": 0.944,
+    "avg_correctness": null,
+    "scoring_method": "token_overlap",
+    "avg_latency_ms": 810.8333,
+    "completed_at": "2026-11-27T18:45:27.612976+00:00",
+    "questions": [
+      {
+        "question_id": "q001",
+        "question": "Hội đồng Quản trị gồm bao nhiêu thành viên?",
+        "ground_truth": "Hội đồng Quản trị gồm từ 03 đến 11 thành viên.",
+        "predicted_answer": "Theo quy định tại **Điều 14. Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị (Trang 15)** [1]:\n\n> Hội đồng Quản trị có từ 03 đến 11 thành viên.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "count",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+          "chk-ff58adb592340d8c",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c45",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "chk-81acd270f309596e",
+          "chk-06a474607f67e26e",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36"
+        ],
+        "cited_chunk_ids": [
+          "chk-827cd831465c9f0c"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.3125,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 737.19,
+        "is_passed": false
+      },
+      {
+        "question_id": "q002",
+        "question": "Hội đồng Quản trị phải họp ít nhất bao nhiêu lần?",
+        "ground_truth": "Hội đồng Quản trị phải họp ít nhất mỗi quý một lần.",
+        "predicted_answer": "Theo quy định tại **Điều 22. Cuộc họp của Hội đồng Quản trị (Trang 17 → 18)** [1]:\n\n> Các cuộc họp thường kỳ: Chủ tịch Hội đồng Quản trị triệu tập các cuộc họp Hội đồng Quản trị, lập chương trình nghị sự, quyết định thời gian và địa điểm họp. Chủ tịch Hội đồng Quản trị có thể triệu tập họp bất kỳ khi nào thấy cần thiết. nhưng ít nhất là mỗi quý phải họp một lần.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "count",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-74765981d38754a5",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40",
+          "chk-b64f7f7c6473c374",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
+          "chk-29d0876c2323ca61",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c41",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39",
+          "chk-018108c16f17e8e1",
+          "chk-041b3d02545f77ff"
+        ],
+        "cited_chunk_ids": [
+          "chk-07acc3d1fbb234fe"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31"
+        ],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.66,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1121.88,
+        "is_passed": false
+      },
+      {
+        "question_id": "q003",
+        "question": "Số lượng thành viên Ban Kiểm soát của công ty là bao nhiêu?",
+        "ground_truth": "",
+        "predicted_answer": "Theo quy định tại **Điều 32. Thành phần Ủy ban Kiểm toán (Trang 28 → 29)** [1]:\n\n> Ủy ban Kiểm toán có từ 02 thành viên trở lên. Chủ tịch Ủy ban Kiểm toán phải là thành viên độc lập Hội đồng Quản trị. 28 Các thành viên khác của Ủy ban Kiểm toán phải là thành viên Hội đồng Quản trị không điều hành. Thành viên Ủy ban Kiểm toán phải có kiến thức về kế toán, kiểm toán, có hiệu biết chung về pháp luật và hoạt động của Công ty và không thuộc các trường hợp sau:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "out_of_scope",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-dac9e83df6368591",
+          "chk-8ca415bafbaf71a5",
+          "chk-d2b95bd662b28501",
+          "chk-e123322474139171",
+          "chk-6961a5e269eae583",
+          "chk-a590f4c0cd34b924",
+          "chk-84d0f68a57aaed5c",
+          "chk-28e445aa0f2a22cc",
+          "chk-983ea8903b2b0f3e",
+          "chk-00d3c42f8ca7ce34"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70"
+        ],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.6964,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 950.09,
+        "is_passed": false
+      },
+      {
+        "question_id": "q004",
+        "question": "Nghị quyết Đại hội đồng cổ đông được thông qua khi đạt tỷ lệ bao nhiêu?",
+        "ground_truth": "",
+        "predicted_answer": "Theo quy định tại **Điều 21. Điều kiện để nghị quyết Đại Hội đồng Cổ đông được thông qua (Trang 17 → 18)** [1]:\n\n> Điều 21. Điều kiện để nghị quyết Đại Hội đồng Cổ đông được thông qua 1. Nghị quyết về nội dung sau đây được thông qua nếu được số Cổ đông đại diện từ 65% tổng số cổ phần có quyền biểu quyết trở lên của tất cả Cổ đông dự họp tán thành, trừ trường hợp quy định tại khoản 3, 4 và 5 Điều 21 của Điều lệ này:\n\nTheo quy định tại **Điều 25. Hiệu lực nghị quyết của Đại Hội đồng Cổ đông (Trang 21)** [2]:\n\n> Hiệu lực nghị quyết của Đại Hội đồng Cổ đông 1. Nghị quyết Đại Hội đồng Cổ đông có hiệu lực kể từ ngày được thông qua hoặc từ thời điểm có hiệu lực ghi tại nghị quyết đó. 2. Nghị quyết Đại Hội đồng Cổ đông được thông qua bằng 100% tổng số cổ phần có quyền biểu quyết là hợp pháp và có hiệu lực ngay cả khi trình tự, thủ tục triệu tập họp và thông qua nghị quyết đó vi phạm quy định của Luật doanh nghiệp và Điều lệ này.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "out_of_scope",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-1d287679be270de3",
+          "chk-34ca9cde2e61fba2",
+          "chk-70281bf5c679976c",
+          "chk-e3825f5457c2b107",
+          "chk-4cd20f53d9d3399d",
+          "chk-10f10637e410e76b",
+          "chk-6babf54a8e2dc736",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "chk-a091457708f42357",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c34"
+        ],
+        "cited_chunk_ids": [
+          "chk-06bdf50d7cc23ddf",
+          "chk-1d287679be270de3"
+        ],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8056,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1263.69,
+        "is_passed": false
+      },
+      {
+        "question_id": "q005",
+        "question": "Một số tiêu chí cơ bản được dùng để đánh giá, lựa chọn nhà cung cấp dịch vụ gồm những gì?",
+        "ground_truth": "Các tiêu chí gồm chất lượng dịch vụ, độ tin cậy và uy tín, giá cả và hiệu quả chi phí, tuân thủ tiêu chuẩn ngành và pháp luật, khả năng đáp ứng nhanh, dịch vụ hỗ trợ sau bán hàng, công nghệ và đổi mới.",
+        "predicted_answer": "Theo quy định tại **Phần mở đầu (Trang 5)** [1]:\n\n> Cam kết giao hàng/ thực hiện dịch vụ đúng hạn (*) -_ Tốc độ phản hồi. tính linh hoạt. 4). Công nghệ tiên tiến, bảo mât thông tin. 5) Mức độ tin cậy, hài lòng. (*) 6) Được kiểm toán/ chứng từ rõ ràng. 7) Bền vững. (*): các tiêu chí quan trọng khi đánh giá. Sau khi đã đánh giá nhà cung cấp mới dựa trên số điểm đánh giá để lựa chọn nhà cung cấp: Lựa chọn các NCC mới có điểm xếp hạng từ cao xuống (tùy loại hình hàng hóa dịch vụ sẽ có sự lựa chọn phù hợp theo nhu cầu). '—9 ||\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "count",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c10",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c8",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c0",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c7",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c9",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c11",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c13",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c4",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c18",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c32"
+        ],
+        "cited_chunk_ids": [
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c10"
+        ],
+        "gold_chunk_ids": [
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c8",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c9"
+        ],
+        "retrieval_rank": 2,
+        "citation_hit": false,
+        "fact_recall": 0.5,
+        "refused": false,
+        "faithfulness": 0.84,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 716.52,
+        "is_passed": false
+      },
+      {
+        "question_id": "q006",
+        "question": "Nhiệm kỳ của thành viên Hội đồng Quản trị là bao lâu?",
+        "ground_truth": "Nhiệm kỳ của thành viên Hội đồng Quản trị không quá 05 năm và có thể được bầu lại với số nhiệm kỳ không hạn chế.",
+        "predicted_answer": "Theo quy định tại **Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị (Trang 21)** [1]:\n\n> Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị 1. Hội đồng Quản trị có từ 03 đến 11 thành viên. Số lượng cụ thê thành viên Hội đồng Quản trị của Công ty cho từng nhiệm kỳ sẽ được Đại Hội đồng Cổ đông quyết định. Nhiệm kỳ của thành viên Hội đồng Quản trị không quá năm (05) năm;\n\nTheo quy định tại **Điều chỉnh Điều lệ lần thứ hai ký ngày 23 tháng 6 năm 2017 và Bản Điều chỉnh Điều lệ (Trang 4)** [2]:\n\n> Quản Trị có từ 03 đến 11 thành viên. SỐ lượng cụ thẻ thành viên Hội Đồng Quản Trị của Công Ty cho từng nhiệm kỳ sẽ được Đại Hội Đồng Cổ Đông quyét định. Nhiệm kỳ của Hội Đồng Quản Trị là năm (05) năm. Nhiệm kỳ của thành viên Hội Đồng Quản Trị không quá năm (05) năm;\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "chk-06a474607f67e26e",
+          "chk-81acd270f309596e",
+          "chk-ff58adb592340d8c",
+          "chk-041b3d02545f77ff",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44",
+          "chk-64ccd4595104bdce"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.4906,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 784.03,
+        "is_passed": true
+      },
+      {
+        "question_id": "q007",
+        "question": "Thời hạn hoạt động của Công ty là bao lâu?",
+        "ground_truth": "Thời hạn hoạt động của Công ty là vô thời hạn kể từ Ngày Thành lập, trừ khi chấm dứt hoạt động theo Điều 51 của Điều lệ.",
+        "predicted_answer": "Theo quy định tại **Điều 2. Tên, hình thức, trụ sở, đại diện theo pháp luật, chi nhánh, văn phòng đại diện và thời (Trang 6)** [1]:\n\n> 6 6. Trừ khi chấm dứt hoạt động theo Điều 51 của Điều lệ này, thời hạn hoạt động của Công ty là vô thời hạn kể từ Ngày Thành lập.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-c8007aa03f2b024f",
+          "chk-67cc1005bc617793",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c11",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c6",
+          "chk-b0fd01579238d97c",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c2",
+          "chk-415d75cf13819022",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3"
+        ],
+        "cited_chunk_ids": [
+          "chk-c8007aa03f2b024f"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c11"
+        ],
+        "retrieval_rank": 3,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.4419,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 546.49,
+        "is_passed": false
+      },
+      {
+        "question_id": "q008",
+        "question": "Thời giờ làm việc bình thường của người lao động được quy định như thế nào?",
+        "ground_truth": "Thời giờ làm việc, thời giờ nghỉ ngơi thực hiện theo Nội quy lao động hiện hành và các quy định về ngày công do Công ty ban hành.",
+        "predicted_answer": "Theo quy định tại **Điều 6: Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi (Trang 7)** [1]:\n\n> Điều 6: Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi Thời giờ làm việc, thời giờ nghỉ ngơi của Người lao động thực hiện theo Nội quy lao động hiện hành mà Người sử dụng lao động đã đăng ký với cơ quan quản lý lao động và/hoặc quy định về xác định ngày công làm việc hoặc các quy định, quy trình liên quan mà Công ty ban hành tùy từng thời điểm.\n\nTheo quy định tại **Điều 9: Làm Thêm Giờ (Trang 10)** [2]:\n\n> Được sự đồng ý của Người lao động; 1.2. Số giờ làm thêm không quá 50% số giờ làm việc bình thường trong một ngày; trường hợp áp dụng quy định làm việc theo tuần thì tổng số giờ làm việc bình thường và số giờ làm thêm không quá 12 giờ trong một ngày;\n\nTheo quy định tại **Điều 8: Thời Giờ Làm Việc, Thời Giờ Nghỉ Ngơi (Trang 8 → 9)** [3]:\n\n> Điều 8: Thời Giờ Làm Việc, Thời Giờ Nghỉ Ngơi 1. Thời giờ làm việc là khoảng thời gian Người lao động phải có mặt tại địa điểm làm việc, công tác và thực hiện nhiệm vụ được giao phù hợp với Nội quy lao động Công ty.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-6ecef34acd09de18",
+          "chk-7f691708e2af9116",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "chk-091e8bca7b3ff317",
+          "chk-746c892bbdcb6868",
+          "chk-c0f20bc347070580",
+          "chk-16453160a6d7a7f9",
+          "chk-962d8909b63eb752",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11",
+          "chk-bbe5670b0128908d"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14",
+          "chk-1f22c8119732987d",
+          "chk-6ecef34acd09de18"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+        ],
+        "retrieval_rank": 0,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.8169,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1989.32,
+        "is_passed": true
+      },
+      {
+        "question_id": "q009",
+        "question": "Cổ tức phải được thanh toán đầy đủ trong thời hạn bao lâu kể từ ngày kết thúc họp ĐHĐCĐ?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-1ad87c6431487c0b",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c90",
+          "chk-4caeac68cdf18499",
+          "chk-a4f3f4d66df67209",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c91",
+          "chk-4cd20f53d9d3399d",
+          "chk-7178890fb6d66aee",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c22",
+          "chk-b97ad4901c73e98c"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 781.86,
+        "is_passed": true
+      },
+      {
+        "question_id": "q010",
+        "question": "Thông báo mời họp Đại hội đồng cổ đông phải gửi chậm nhất bao nhiêu ngày trước ngày khai mạc?",
+        "ground_truth": "Thông báo mời họp phải được gửi chậm nhất hai mươi mốt ngày trước ngày khai mạc cuộc họp.",
+        "predicted_answer": "Theo quy định tại **Điều 16. Triệu tập họp Đại Hội đồng Cổ đông, chương trình và nội dung họp, và mời họp Đại (Trang 14)** [1]:\n\n> và h. _ Các công việc khác phục vụ cuộc họp. Thông báo mời họp Đại Hội đồng Cổ đông được gửi cho tất cả các Cổ đông có quyền dự họp, đồng thời công bố trên phương tiện thông tin của Ủy ban Chứng khoán Nhà nước, Sở G1ao dịch Chứng khoán và trên website của Công ty. Thông báo mời họp Đại Hội đồng Cổ đông phải được gửi chậm nhất là hai mươi mốt ngày trước ngày khai mạc cuộc họp Đại Hội đồng Cổ đông bằng phương thức để bảo đảm đến được địa chỉ liên lạc của Cổ đông.\n\nTheo quy định tại **Điều 16. Triệu tập họp Đại Hội đồng Cổ đông, chương trình và nội dung họp, và mời họp Đại (Trang 14)** [2]:\n\n> Các công việc khác phục vụ cuộc họp. 3. Thông báo mời họp Đại Hội đồng Cổ đông được gửi cho tất cả các Cổ đông có quyền dự họp, đồng thời công bố trên phương tiện thông tin của Ủy ban Chứng khoán Nhà nước, Sở Giao dịch Chứng khoán và trên website của Công ty. Thông báo mời họp Đại Hội đồng Cổ đông phải được gửi chậm nhất là hai mươi mốt ngày trước ngày khai mạc cuộc họp Đại Hội đồng Cổ đông bằng phương thức để bảo đảm đến được địa chỉ liên lạc của Cổ đông.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-1f523ac00c22c18f",
+          "chk-f808718926b4b43d",
+          "chk-b092317a72b115d4",
+          "chk-7b299623f27254d5",
+          "chk-10f10637e410e76b",
+          "chk-f5370e3abe809314",
+          "chk-e4c27c3b5d56e54e",
+          "chk-2d992f3974cbae3b",
+          "chk-65d243b0c75e2a90",
+          "chk-60daf64958b65c27"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41",
+          "chk-1b586ab7585f985a"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41"
+        ],
+        "retrieval_rank": 0,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.7027,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1500.42,
+        "is_passed": true
+      },
+      {
+        "question_id": "q011",
+        "question": "Công ty có bắt buộc phải lập Ủy ban Kiểm toán trực thuộc Hội đồng Quản trị không?",
+        "ground_truth": "Cơ cấu tổ chức quản lý của Công ty gồm Đại hội đồng cổ đông, Hội đồng Quản trị và Ủy ban Kiểm toán trực thuộc Hội đồng Quản trị, Tổng Giám đốc.",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "yesno",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70",
+          "chk-9b9338bab7a769cb",
+          "chk-4977285a27266e22",
+          "chk-344fc00b7ff82180",
+          "chk-bf1b058d38f74c9a",
+          "chk-ce6b541a6e7ca4dd",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
+          "chk-92be923c29396078",
+          "chk-703f7a672fe7762c",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c26",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": false,
+        "fact_recall": 0.0,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 549.38,
+        "is_passed": false
+      },
+      {
+        "question_id": "q012",
+        "question": "Công ty có được phép sử dụng lao động trẻ em không?",
+        "ground_truth": "Công ty ủng hộ xóa bỏ các hình thức lao động cưỡng bức và các hình thức lao động trẻ em tồi tệ nhất, đồng thời yêu cầu đối tác thực hiện điều đó.",
+        "predicted_answer": "Theo quy định tại **V. NỘI DUNG (Trang 3)** [1]:\n\n> Công ty tìm cách thu hút các đối tác tin tưởng và ủng hộ các giá trị được thể hiện trong giao ước của Công ty và Chính Sách Về Nhân Quyền này. (b). Các đối tác của Công ty bao gồm các nhà cung cấp, khách hàng, nhà thầu và nhà thầu phụ, và tất cả các bên liên quan trong cộng đồng. Công ty ủng hộ việc xóa bỏ tất cả các hình thức lao động cưỡng bức hoặc bắt buộc và xóa bỏ các hình thức lao động trẻ em tồi tệ nhất và yêu cầu các đối tác của Công ty cũng thực hiện điều đó.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "yesno",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-7f691708e2af9116",
+          "chk-091e8bca7b3ff317",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c10",
+          "chk-349426f530850e10",
+          "chk-6f8d3b9c31696f3b",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "chk-a1c41c0e79517df3",
+          "chk-c0f20bc347070580",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11",
+          "chk-bbe5670b0128908d"
+        ],
+        "cited_chunk_ids": [
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9"
+        ],
+        "gold_chunk_ids": [
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9"
+        ],
+        "retrieval_rank": 0,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.7606,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 793.07,
+        "is_passed": true
+      },
+      {
+        "question_id": "q013",
+        "question": "Công ty có thể mua lại cổ phần của chính mình không?",
+        "ground_truth": "Có. Hội đồng Quản trị quyết định việc mua lại không quá 10% tổng số cổ phần của từng loại đã bán trong mỗi mười hai tháng; trên 10% do Đại hội đồng cổ đông quyết định.",
+        "predicted_answer": "Theo quy định tại **Điều 39 của Điều lệ này; (Trang 23 → 24)** [1]:\n\n> bằng Đồng Việt Nam; s. Việc Công ty mua lại không quá 10% tổng số cổ phần của từng loại đã bán trong mỗi mười hai tháng; quyết định giá mua lại cổ phần của Công ty phù hợp với quy định của Pháp luật;\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "yesno",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-b97ad4901c73e98c",
+          "chk-18081bb3554d7740",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c22",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c24",
+          "chk-7a779a1bc9b71daa",
+          "chk-2c5392047b28953b",
+          "chk-9a9b6edf84c44dc7",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c25",
+          "chk-0423ca5c1b49c59a"
+        ],
+        "cited_chunk_ids": [
+          "chk-4a3f554ff2eec23c"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23"
+        ],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.6122,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 711.12,
+        "is_passed": false
+      },
+      {
+        "question_id": "q014",
+        "question": "Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không?",
+        "ground_truth": "Không. Người dùng có trách nhiệm bảo vệ mật khẩu và không được chia sẻ bí mật chứng thực cho bất kỳ ai.",
+        "predicted_answer": "Theo quy định tại **ĐIỀU 4 QUY ĐỊNH VẺ QUẢN LÝ TRUY CẬP (Trang 18)** [1]:\n\n> Nếu cung cấp các phương thức xác thực để nhân viên truy cập mạng nội bộ thì cần phải đảm bảo các điều kiện sau: Comtrol the installatlion and use oƒ remole access support tools. ]ƒ aquthemication methods are provided for employees to access the imternal network, the ƒollowing condilions must be ensured: e®_ Các phương thức xác thực này nếu đã cấp cho một tài khoản cá nhân thì không được chia sẻ cho các tài khoản khác.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "yesno",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c24",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c35",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c17",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c19",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c18",
+          "chk-16453160a6d7a7f9",
+          "chk-67596ab45a6ccdd8",
+          "chk-6913d234265d3dea",
+          "chk-bbe5670b0128908d",
+          "chk-c0f20bc347070580"
+        ],
+        "cited_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c58"
+        ],
+        "gold_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c62"
+        ],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.7077,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1070.37,
+        "is_passed": false
+      },
+      {
+        "question_id": "q015",
+        "question": "Chủ tịch Hội đồng Quản trị có được kiêm nhiệm chức danh Tổng Giám đốc không?",
+        "ground_truth": "Chủ tịch Hội đồng Quản trị không được kiêm nhiệm chức danh Tổng Giám đốc của Công ty.",
+        "predicted_answer": "Theo quy định tại **Điều 28. Chủ tịch, Phó Chủ tịch Hội đồng Quản trị (Trang 24)** [1]:\n\n> 1. Hội đồng Quản trị bầu một trong số các thành viên Hội đồng Quản trị để làm Chủ tịch Hội đồng Quản trị. Nếu xét thấy cần thiết, theo đề xuất của Chủ tịch Hội đồng Quản trị, Hội đồng Quản trị có thể bầu một hoặc một số Phó Chủ tịch từ các thành viên Hội đồng Quản trị. Chủ tịch Hội đồng Quản trị không được kiêm nhiệm chức danh Tổng Giám đốc của Công ty.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "yesno",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-7af8de625ac7f836",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c54",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13",
+          "chk-1f3f77b51546c8cf",
+          "chk-220d73df4f347ba1",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c56",
+          "chk-c936e6a43b5108b3",
+          "chk-e1c7d29f3043dbf4",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c38"
+        ],
+        "cited_chunk_ids": [
+          "chk-7af8de625ac7f836"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c54"
+        ],
+        "retrieval_rank": 2,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.6522,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1566.92,
+        "is_passed": false
+      },
+      {
+        "question_id": "q016",
+        "question": "Quyền và nghĩa vụ của Đại hội đồng cổ đông gồm những gì?",
+        "ground_truth": "Đại hội đồng cổ đông có quyền thông qua định hướng phát triển, báo cáo tài chính năm được kiểm toán, quyết định mức cổ tức hằng năm và các quyền khác theo Điều 14.",
+        "predicted_answer": "Theo quy định tại **Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ đông (Trang 12)** [1]:\n\n> Quyền và nghĩa vụ của Đại Hội đồng Cổ đông 1. Đại Hội đồng Cổ đông có các quyền và nghĩa vụ sau: a. b. Thông qua định hướng phát triên của Công ty; Thông qua các báo cáo tài chính năm được kiểm toán của Công ty; Quyết định mức cổ tức thanh toán hàng năm cho mỗi loại cổ phần phù hợp với Luật doanh nghiệp.\n\nTheo quy định tại **Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ đông (Trang 12)** [2]:\n\n> Đại Hội đồng Cổ đông có các quyền và nghĩa vụ sau: a. Thông qua định hướng phát triển của Công ty; b. Thông qua các báo cáo tài chính năm được kiểm toán của Công ty; c. Quyết định mức cổ tức thanh toán hàng năm cho mỗi loại cổ phần phù hợp với Luật doanh nghiệp. Mức cổ tức này không cao hơn mức mà Hội đồng Quản trị đề nghị; d. Quyết định số lượng thành viên Hội đồng Quản trị; e. Lựa chọn Công ty kiểm toán; f. Bầu, bãi nhiệm, miễn nhiệm thành viên Hội đồng Quản trị; g. Quyết định tổng số tiền…\n\nTheo quy định tại **Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ đông (Trang 14 → 15)** [3]:\n\n> Quyền và nghĩa vụ của Đại Hội đồng Cổ đông ', Đại Hội đồng Cổ đông có các quyền và nghĩa vụ sau: q. b. Thông qua định hướng phát triển của Công ty: Thông qua các báo cáo tài chính năm được kiểm toán của Công ty; Quyết dịnh mức cổ tức thanh toán hàng năm cho mỗi loại cổ phần phù hợp với Luật doanh nghiện. Mức cổ tức nảy không cao hơn mức mà Hội đồng Quản trị đề nghị; Quyết định số lượng thành viên Hội đồng Quản (rỊ; Lựa chọn Công ty kiểm toán; Bầu, bãi nhiệm, miễn nhiệm thành viên Hội đồng Quản…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "open",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "chk-4cd20f53d9d3399d",
+          "chk-0f1225635de864ef",
+          "chk-2f787cebb10b8eff",
+          "chk-43682cb00e94f461",
+          "chk-a89ed2b7f521ad34",
+          "chk-cd3bff4663bdabce",
+          "chk-241bb9fe295c2974",
+          "chk-10f10637e410e76b",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "chk-4cd20f53d9d3399d",
+          "chk-6a8eccb2bade6444"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.7647,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 2246.47,
+        "is_passed": true
+      },
+      {
+        "question_id": "q017",
+        "question": "Quy trình xử lý vụ việc gây rối hoặc vi phạm kỷ luật lao động được thực hiện qua những bước nào?",
+        "ground_truth": "Quy trình gồm phát hiện sự việc, thông báo cho đơn vị liên quan, ghi lời khai hoặc lập biên bản làm việc, kiểm tra đánh giá thông tin, rồi báo cáo kết quả.",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "open",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c12",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c10",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c8",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c6",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c7",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c14",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c4",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c16",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c18",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c9"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c3",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c4",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c5",
+          "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c6"
+        ],
+        "retrieval_rank": 4,
+        "citation_hit": false,
+        "fact_recall": 0.0,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 636.93,
+        "is_passed": false
+      },
+      {
+        "question_id": "q018",
+        "question": "Chính sách nhân quyền của công ty cam kết những nội dung cơ bản nào?",
+        "ground_truth": "Công ty cam kết tôn trọng và bảo vệ nhân quyền trong hoạt động kinh doanh và chuỗi cung ứng, đối xử công bằng, không phân biệt đối xử, xóa bỏ lao động cưỡng bức và các hình thức lao động trẻ em tồi tệ nhất.",
+        "predicted_answer": "Theo quy định tại **V. NỘI DUNG (Trang 2)** [1]:\n\n> NỘI DUNG 1. Tuyên bố chính sách chung: 1.1. Công ty cam kết tôn trọng và bảo vệ nhân quyền trong các hoạt động kinh doanh và chuỗi cung ứng của công ty.\n\nTheo quy định tại **V. NỘI DUNG (Trang 3)** [2]:\n\n> Phản hồi và khiếu nại: (a). Công ty cam kết thúc đẩy văn hóa lên tiếng khi có điều gì đó không đúng và bảo vệ những người lên tiêng. Nêu bạn thấy điều gì đó không phù hợp với nguyên tắc của Công ty, Bộ Quy Tắc Ưng Xử, Nội Quy Lao Động hoặc Chính Sách này, bạn nên lên tiêng.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "open",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c5",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c6",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c10",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c8",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c7",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c12",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c2",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c3",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c1"
+        ],
+        "cited_chunk_ids": [
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c5",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c11"
+        ],
+        "gold_chunk_ids": [
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c5",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c6",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.75,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 353.87,
+        "is_passed": true
+      },
+      {
+        "question_id": "q019",
+        "question": "Ai là người đại diện theo pháp luật của công ty và có thẩm quyền gì?",
+        "ground_truth": "Chủ tịch Hội đồng Quản trị và Tổng Giám đốc là người đại diện theo pháp luật, đại diện Công ty thực hiện các quyền và nghĩa vụ phát sinh từ giao dịch.",
+        "predicted_answer": "Theo quy định tại **Điều 2. Tên, hình thức, trụ sở, đại diện theo pháp luật, chi nhánh, văn phòng đại diện và thời (Trang 5)** [1]:\n\n> a. Chủ tịch Hội đồng Quản trị và Tổng Giám đốc là người đại diện theo pháp luật của Công ty. b. Mỗi người đại diện theo pháp luật đại diện cho Công ty thực hiện các quyền và nghĩa vụ phát sinh từ các giao dịch của Công ty, đại diện cho Công ty với tư cách người yêu cầu giải quyết việc dân sự, nguyên đơn, bị đơn, người có quyền lợi, nghĩa vụ liên quan trước Trọng tài, Tòa án và thực hiện các quyền và nghĩa vụ khác theo quy định của Pháp luật và Điều lệ này.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "open",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c10",
+          "chk-959c311e3a4cbda9",
+          "chk-602bcb774083cc30",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+          "chk-98eb541eee92f6b8",
+          "chk-7b84125093fdb327",
+          "chk-ef6c81bfc354f23d",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c39",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c9",
+          "chk-a0dbf095ffd9297c"
+        ],
+        "cited_chunk_ids": [
+          "chk-959c311e3a4cbda9"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c9",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c10"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": false,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.7246,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1737.37,
+        "is_passed": false
+      },
+      {
+        "question_id": "q020",
+        "question": "Quy định về bảo mật và quản lý mật khẩu của nhân viên bao gồm những yêu cầu gì?",
+        "ground_truth": "Người dùng phải bảo vệ mật khẩu, không chia sẻ bí mật chứng thực cho bất kỳ ai và phải đổi mật khẩu ngay khi bị lộ quyền truy cập.",
+        "predicted_answer": "Theo quy định tại **Chương VI nội quy lao động này hoặc các quy định về Vệ sinh an toàn thực phẩm; (Trang 17)** [1]:\n\n> Nếu nhân viên được phóng viên hoặc công ty truyền thông liên hệ, nhân viên phải báo cáo đến cấp quản lý để đảm bảo các yêu cầu của truyền thông được chuyển đến những người có thầm quyền trong Công ty xử lý: Không được đăng tải hoặc/và bàn luận các thông tin/hình ảnh/clip/tài liệu bảo mật bao gồm nhưng không hạn chế như thông tin kế hoạch kinh doanh/sản xuất, các thông tin về tài chính, thông tin phát triển sản phẩm, các phương pháp sản xuất, thông tin về lương, các chính sách chế độ phúc lợi và…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "open",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c24",
+          "chk-9b7f25a879a7e953",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c19",
+          "chk-6913d234265d3dea",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c35",
+          "chk-16453160a6d7a7f9",
+          "chk-67596ab45a6ccdd8",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c17",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c18",
+          "chk-bbe5670b0128908d"
+        ],
+        "cited_chunk_ids": [
+          "chk-056f8084cb5d97ae"
+        ],
+        "gold_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c62",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c35"
+        ],
+        "retrieval_rank": 5,
+        "citation_hit": false,
+        "fact_recall": 0.0,
+        "refused": false,
+        "faithfulness": 0.7273,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 2058.2,
+        "is_passed": false
+      },
+      {
+        "question_id": "q021",
+        "question": "Cổ đông hoặc nhóm cổ đông theo khoản 3 Điều 11 có quyền gì đối với chương trình họp Đại hội đồng cổ đông?",
+        "ground_truth": "Họ có quyền kiến nghị các vấn đề đưa vào chương trình họp Đại hội đồng cổ đông.",
+        "predicted_answer": "Theo quy định tại **Điều 16. Triệu tập họp Đại Hội đồng Cổ đông, chương trình và nội dung họp, và mời họp Đại (Trang 14)** [1]:\n\n> ác Cổ đông có thể tiếp cận các tài liệu họp đó. Cổ đông hoặc nhóm Cổ đông theo quy định tại khoản 3 Điều 11 của Điều lệ này có quyền kiến nghị các vẫn đề đưa vào chương trình họp Đại Hội đồng Cổ đông.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "multi_hop",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c42",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c34",
+          "chk-a091457708f42357",
+          "chk-10f10637e410e76b",
+          "chk-e16be11e9a09ce55",
+          "chk-0b6ce530727e55a0",
+          "chk-db289fad985e889e",
+          "chk-cd3bff4663bdabce",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "chk-4cd20f53d9d3399d"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c42"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c42"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5854,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1022.47,
+        "is_passed": true
+      },
+      {
+        "question_id": "q101",
+        "question": "Cách làm bánh pizza hải sản phô mai?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-c8ffea67a34578b7",
+          "chk-f005e54162455758",
+          "chk-4f6a47e6d7b08a69",
+          "chk-7ea60eb0bc2b095c",
+          "chk-fe047f73e1e987ed",
+          "chk-5980d96793ab3447",
+          "chk-992f1d8a4e64967b",
+          "chk-21bcd5f3a3017697",
+          "chk-01c531ea2a67879b",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c13"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 599.56,
+        "is_passed": true
+      },
+      {
+        "question_id": "q102",
+        "question": "Dự báo thời tiết Hà Nội ngày mai thế nào?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-c8ffea67a34578b7",
+          "chk-154f7ce0d726b74a",
+          "chk-beaa685ce50ad119",
+          "chk-f005e54162455758",
+          "chk-c587b6b270f8c986",
+          "chk-65a5a83e298c2ba2",
+          "chk-1fa92cde15674ac7",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c21",
+          "chk-0c090026ba70264e",
+          "chk-67998763923d0af3"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1331.36,
+        "is_passed": true
+      },
+      {
+        "question_id": "q103",
+        "question": "Công ty có bao nhiêu nhân viên?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-7f691708e2af9116",
+          "chk-16453160a6d7a7f9",
+          "chk-091e8bca7b3ff317",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c19",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c17",
+          "chk-16f4f61ea6e4cc9b",
+          "chk-6913d234265d3dea",
+          "doc-ea3433b3-91f8-447a-bdc2-4b6d58e115a4-v1-c18",
+          "chk-67596ab45a6ccdd8",
+          "chk-bbe5670b0128908d"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 802.42,
+        "is_passed": true
+      },
+      {
+        "question_id": "q104",
+        "question": "Mức lương của Tổng Giám đốc năm 2025 là bao nhiêu?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-ab35fff2cd58da04",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c17",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c21",
+          "chk-349426f530850e10",
+          "chk-afa9ff2a5818e403",
+          "chk-5f4d9684d6ef60d7",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c13",
+          "chk-6d353dc486e30fe6"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 675.06,
+        "is_passed": true
+      },
+      {
+        "question_id": "q105",
+        "question": "Chính sách bảo hành xe máy điện như thế nào?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-87951096d39a4143",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c20",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c21",
+          "chk-d379933bb2948e34",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c13",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c12",
+          "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c2",
+          "chk-fc25b24cdcd639a4",
+          "chk-4bdc35d54f19ec4d",
+          "chk-24fbf044716cb2c6"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1496.12,
+        "is_passed": true
+      },
+      {
+        "question_id": "g001",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 7 (Tiền Lương Và Chỉ Trả Lương) quy định những gì?",
+        "ground_truth": "Nội dung Điều 7. Tiền Lương Và Chỉ Trả Lương của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 7: Tiền Lương Và Chỉ Trả Lương (Trang 8)** [1]:\n\n> Điều 7: Tiền Lương Và Chỉ Trả Lương IỆ Tiền lương do Người sử dụng lao động và Người lao động thỏa thuận trong Hợp đồng lao động, tiền lương được trả theo năng suất lao động, chất lượng và hiệu quả công việc. Mức lương của Người lao động không thấp hơn mức lương tối thiểu vùng do Nhà Nước quy định. . Tiền lương tháng thực tế được tính theo mức lương đã thỏa thuận trên Hợp đồng lao động, các khoản hỗ trợ, bổ sung khác (nếu có), các khoản phải đóng góp BHXH, BH TNLĐ-BNN, BHYT, BHTN, thuế thu nhập…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c17",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c21",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c13",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c28"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c17",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8358,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 391.26,
+        "is_passed": true
+      },
+      {
+        "question_id": "g002",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 10 (Các Khoản Hỗ Trợ Và Phụ Cấp) quy định những gì?",
+        "ground_truth": "Nội dung Điều 10. Các Khoản Hỗ Trợ Và Phụ Cấp của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 10: Các Khoản Hỗ Trợ Và Phụ Cấp (Trang 9 → 10)** [1]:\n\n> Điều 10: Các Khoản Hỗ Trợ Và Phụ Cấp\n\nCăn cứ vào đặc điểm sản xuất kinh doanh & đặc thù công việc, tùy từng trường hơp cụ thể, Người sử dụng lao động sẽ xem xét các khoản hỗ trợ và/hoặc phụ cấp cho từng cá nhân nhằm tạo điều kiện thuận lợi cho Người lao động trong quá trình làm việc: Phụ cấp kiêm nhiệm Phụ cấp trách nhiệm (bao gồm phụ cấp trách nhiệm công việc và phụ cấp trách nhiệm đề bạt) Phụ cấp độc hại Phụ cấp môi trường Phụ cấp đặc biệt Phụ cấp biệt phái Hỗ trợ tiền ăn giữa ca Hỗ trợ đi…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c22",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c24",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c23",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c26"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c22"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c22"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7794,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 390.04,
+        "is_passed": true
+      },
+      {
+        "question_id": "g003",
+        "question": "Theo Điều lệ công ty - 2021, Điều 33 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì?",
+        "ground_truth": "Nội dung Điều 33. Quyền và nghĩa vụ của Ủy ban Kiểm toán của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 33. Quyền và nghĩa vụ của Ủy ban Kiểm toán (Trang 29)** [1]:\n\n> Điều 33. Quyền và nghĩa vụ của Ủy ban Kiểm toán Ủy ban Kiểm toán có các quyền, nghĩa vụ sau đây: 1. 10. 11. Giám sát tính trung thực của báo cáo tài chính của Công ty và công bố chính thức liên quan đên kêt quả tài chính của Công ty. Rà soát hệ thống kiểm soát nội bộ và quản lý rủi ro. Rà soát giao dịch với người có liên quan thuộc thâm quyền phê duyệt của Hội đồng Quản trị hoặc Đại Hội đồng Cổ đông và đưa ra khuyến nghị về những giao dịch cần có phê duyệt của Hội đồng Quản trị hoặc Đại Hội…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c74",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c73",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c72",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c69",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c55"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c72",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c73"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7761,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 487.39,
+        "is_passed": true
+      },
+      {
+        "question_id": "g004",
+        "question": "Theo Điều lệ công ty - 2021, Điều 27 (Quyền và nghĩa vụ của Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị (Trang 22 → 23)** [1]:\n\n> Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị\n\nI. Hội đồng Quản trị là cơ quan quản lý Công ty, có toàn quyền nhân danh Công ty đê quyết định, thực hiện quyền và nghĩa vụ của Công ty, trừ các quyền và nghĩa vụ thuộc thâm quyền của Đại Hội đồng Cổ đông. 2. __ Hội đồng Quản trị có các quyền và nghĩa vụ sau: a. Quyết định chiến lược, kế hoạch phát triên trung hạn và kế hoạch kinh doanh hăng năm của Công ty; Bầu, miễn nhiệm, bãi nhiệm Chủ tịch Hội đồng Quản trị; bộ nhiệm, miễn nhiệm, ký kết hợp…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c55",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c54",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c53",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c45",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c51",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c47"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c49",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c50",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c51",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c53"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7302,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 457.62,
+        "is_passed": true
+      },
+      {
+        "question_id": "g005",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 24 (Hiệu lực thi hành) quy định những gì?",
+        "ground_truth": "Nội dung Điều 24. Hiệu lực thi hành của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 24. Hiệu lực thi hành (Trang 15)** [1]:\n\n> Điều 24. Hiệu lực thi hành\n\nQuy chế này có hiệu lực thi hành kê từ ngày ký.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c38",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c12",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c42",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c2",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c3"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.4231,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 332.45,
+        "is_passed": true
+      },
+      {
+        "question_id": "g006",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 17 (Biên bản họp Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 17. Biên bản họp Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 17. Biên bản họp Hội đồng Quản trị (Trang 13)** [1]:\n\n> Điều 17. Biên bản họp Hội đồng Quản trị 1. Các cuộc họp Hội đồng Quản trị phải được ghi biên bản và có thê ghi âm, ghi và lưu giữ dưới hình thức điện tử khác. Biên bản phải lập băng tiêng Việt và có thê lập thêm băng tiêng nước ngoài, bao gôm các nội dung sau đây: a. b. Tên, địa chỉ trụ sở chính, mã số doanh nghiệp của Công ty; Thời gian, địa điểm họp; Chương trình và nội dung họp; Họ, tên từng thành viên dự họp hoặc người được ủy quyền dự họp và cách thức dự họp; họ, tên các thành viên không…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c33",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c41",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c41"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8056,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 522.51,
+        "is_passed": true
+      },
+      {
+        "question_id": "g007",
+        "question": "Theo Điều lệ công ty - 2021, Điều 12 (Nghĩa vụ của Cổ đông) quy định những gì?",
+        "ground_truth": "Nội dung Điều 12. Nghĩa vụ của Cổ đông của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 12. Nghĩa vụ của Cổ đông (Trang 10 → 11)** [1]:\n\n> Điều 12. Nghĩa vụ của Cổ đông\n\nCổ đông có các nghĩa vụ sau:\n\n5. Tuân thủ Điều lệ Công ty và các quy chế quản lý nội bộ của Công ty; chấp hành nghị quyết, quyết định của Đại Hội đồng Cổ đông và Hội đồng Quản trị. Thanh toán đủ và đúng thời hạn số cổ phần cam kết mua. Không được rút vốn đã góp bằng cỗ phần phổ thông ra khỏi Công ty dưới mọi hình thức, trừ trường hợp được Công ty hoặc người khác mua lại cổ phần. Trường hợp có Cổ đông rút một phần hoặc toàn bộ vốn cổ phần đã góp trái với quy định…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c29",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c90",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c55",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c73"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7857,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 566.02,
+        "is_passed": true
+      },
+      {
+        "question_id": "g008",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 1 (Đối Tượng Thi Hành) quy định những gì?",
+        "ground_truth": "Nội dung Điều 1. Đối Tượng Thi Hành của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 1: Đối Tượng Thi Hành (Trang 4)** [1]:\n\n> Điều 1: Đối Tượng Thi Hành\n\n1. 3; 3. Người sử dụng lao động do Ông TRƯƠNG CÔNG THÁNG - đại diện (Người sứ dụng lao động) Đại diện Người lao động: Ban chấp hành Công đoàn Công ty Toàn bộ Người lao động đang làm việc trong Công ty (Người lao động)\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c23",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c32",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c31",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c26"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.6,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 515.54,
+        "is_passed": true
+      },
+      {
+        "question_id": "g009",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 25 (Tổ chức thực hiện) quy định những gì?",
+        "ground_truth": "Nội dung Điều 25. Tổ chức thực hiện của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 25. Tổ chức thực hiện (Trang 15)** [1]:\n\n> Điều 25. Tổ chức thực hiện\n\nHội đồng Quản trị, Ban điều hành, các phòng ban. cá nhân liên quan chịu trách nhiệm thi hành Quy chê này. TM. HỘI ĐỎNG QUẢN TRỊ\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c14",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c22",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c2",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c3"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.5789,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 307.44,
+        "is_passed": true
+      },
+      {
+        "question_id": "g010",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 3 (Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế) quy định những gì?",
+        "ground_truth": "Nội dung Điều 3. Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 3: Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế (Trang 4 → 5)** [1]:\n\n> Điều 3: Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế\n\n\"› Trách nhiệm của Người sử dụng lao động I.1. Bảo đảm quyển tự do của Người lao động tham gia hoạt động Công đoàn và các đoàn thế được Nhà nước thừa nhận, tạo điều kiện cho Cán bộ Công đoàn hoạt động theo luật và điều lệ Công đoàn Việt Nam. 1.2. Chấp hành đúng quy định của Nhà nước về thuê mướn và sử dụng lao động. ~.⁄z ` &_.Ẳ%.2” sN-N ze› w⁄\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c39",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c24",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c7",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c0"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c5",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c6",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c7"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7818,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 644.17,
+        "is_passed": true
+      },
+      {
+        "question_id": "g011",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 23 (Mối quan hệ với Ủy ban Kiểm toán) quy định những gì?",
+        "ground_truth": "Nội dung Điều 23. Mối quan hệ với Ủy ban Kiểm toán của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 23. Mối quan hệ với Ủy ban Kiểm toán (Trang 15)** [1]:\n\n> Điều 23. Mối quan hệ với Ủy ban Kiểm toán\n\n1. Mỗi quan hệ giữa Hội đồng Quản trị và Ủy ban Kiểm toán là quan hệ phối hợp. Quan hệ làm việc giữa Hội đồng Quản trị với Uy ban Kiểm toán theo nguyên tắc bình đăng và độc lập, đồng thời phôi hợp chặt chẽ, hỗ trợ lân nhau trong quá trình thực thi nhiệm vụ. Khi tiếp nhận các biên bản kiêm tra hoặc báo cáo tông hợp của Ủy ban Kiểm toán, Hội đồng Quản trị có trách nhiệm nghiên cứu và chi đạo các bộ phận có liên quan xây dựng kê hoạch và thực hiện chân…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c47",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c21",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c26",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c14",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c27",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c3",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c22"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8116,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 327.13,
+        "is_passed": true
+      },
+      {
+        "question_id": "g012",
+        "question": "Theo Điều lệ công ty - 2021, Điều 9 (Thu hồi cổ phần) quy định những gì?",
+        "ground_truth": "Nội dung Điều 9. Thu hồi cổ phần của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 9. Thu hồi cổ phần (Trang 8 → 9)** [1]:\n\n> Điều 9. Thu hồi cổ phần\n\nI. Trường hợp Cổ đông không thanh toán đầy đủ và đúng hạn số tiền mua cô phân phải trả, Hội đồng Quản trị sẽ gửi thông báo cho Cổ đông đó đê yêu cầu Cổ đông đó thanh toán số tiền còn lại cùng với tiền lãi do chậm thanh toán tính trên số tiền còn lại với mức lãi suất cao nhất được phép áp dụng tại thời điểm đó và chịu trách nhiệm tương ứng với tổng mệnh giá cổ phần đã\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c24",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c22",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c25",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c19",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c18",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c17",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c20",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c24",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c25"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7869,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 530.61,
+        "is_passed": true
+      },
+      {
+        "question_id": "g013",
+        "question": "Theo Điều lệ công ty - 2021, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì?",
+        "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 4. Phạm vi kinh doanh và hoạt động (Trang 7)** [1]:\n\n> Điều 4. Phạm vi kinh doanh và hoạt động\n\nl. Công ty được phép tiến hành tất cả các hoạt động kinh doanh theo quy định của Điều lệ này, phù hợp với quy định của Pháp luật và thực hiện các biện pháp thích hợp đê đạt được các mục tiêu của Công ty. 2. Công ty có thê tiến hành hoạt động kinh doanh trong các ngành, nghề khác mà Pháp luật không câm và được Đại Hội đồng Cổ đông phê chuân.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c15",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c12",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c13",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c14",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c81",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c76",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c77",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c30",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c46"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c15"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c15"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.76,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 504.44,
+        "is_passed": true
+      },
+      {
+        "question_id": "g014",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 3 (Nguyên tắc hoạt động của Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 3. Nguyên tắc hoạt động của Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 3. Nguyên tắc hoạt động của Hội đồng Quản trị (Trang 4)** [1]:\n\n> Điều 3. Nguyên tắc hoạt động của Hội đồng Quản trị\n\nl. Hội đồng Quản trị làm việc theo nguyên tắc tập thê. Các thành viên của Hội đồng Quản trị chịu trách nhiệm cá nhân về phần việc của mình và cùng chịu trách nhiệm trước Đại Hội đồng Cổ đông, trước Pháp luật về các nghị quyết, quyết định của Hội đồng Quản trị đối với sự phát triển của Công ty. Hội đồng Quản trị giao trách nhiệm cho Tổng Giám đốc tổ chức điều hành thực hiện các nghị quyết, quyết định của Hội đồng Quản trị.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c33",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c34",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c38",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7627,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 550.31,
+        "is_passed": true
+      },
+      {
+        "question_id": "g015",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 22 (Mối quan hệ với Ban điều hành) quy định những gì?",
+        "ground_truth": "Nội dung Điều 22. Mối quan hệ với Ban điều hành của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 22. Mối quan hệ với Ban điều hành (Trang 15)** [1]:\n\n> Điều 22. Mối quan hệ với Ban điều hành\n\nVới vai trò quản trị, Hội đồng Quản trị ban hành các nghị quyết, quyết định đê Tổng Giám đốc và bộ máy điều hành thực hiện. Đồng thời, Hội đồng Quản trị kiêm tra, giám sát thực hiện các nghị quyết, quyết định do Hội đồng Quản trị ban hành.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c47",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c46",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c12",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c42",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c2",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.619,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 461.76,
+        "is_passed": true
+      },
+      {
+        "question_id": "g016",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 14 (Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động) quy định những gì?",
+        "ground_truth": "Nội dung Điều 14. Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 14: Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động (Trang 15)** [1]:\n\n> Điều 14: Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động Khi xảy ra tranh chấp hoặc vi phạm Hợp đồng lao động, Người sử dụng lao động và Ban chấp hành Công đoàn cơ sở tiến hành thương lượng bằng biện pháp hòa giải trên tinh thần tôn trọng điều khoản của Hợp đồng lao động, Nội quy lao động, Thỏa ước lao động tập thể và Bộ Luật Lao Động. Trong trường hợp không nhất trí, Ban chấp hành Công đoàn cơ sở, Người lao động, Người sử dụng lao động có quyền yêu cầu giải quyết tranh chấp lao động…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c10",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c13",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c20",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c26"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7419,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 509.32,
+        "is_passed": true
+      },
+      {
+        "question_id": "g017",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 20 (Công khai các lợi ích liên quan) quy định những gì?",
+        "ground_truth": "Nội dung Điều 20. Công khai các lợi ích liên quan của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 20. Công khai các lợi ích liên quan (Trang 14)** [1]:\n\n> Điều 20. Công khai các lợi ích liên quan 1. Thành viên Hội đồng Quản trị phải kê khai cho Công ty về các lợi ích liên quan của mình, bao gồm: a. Tên, mã số doanh nghiệp, địa chỉ trụ sở chính, ngành, nghề kinh doanh của doanh nghiệp mà họ làm chủ hoặc sở hữu phần vốn góp hoặc cổ phần; tỷ lệ và thời điểm làm chủ, sở hữu phần vốn góp hoặc cổ phần đó; b. Tên, mã số doanh nghiệp, địa chỉ trụ sở chính, ngành, nghề kinh doanh của doanh nghiệp mà những Người có liên quan của họ làm chủ, cùng sở hữu…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c43",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c26",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c20",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c12",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c15",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c27",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7241,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 358.62,
+        "is_passed": true
+      },
+      {
+        "question_id": "g018",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 8 (Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm) quy định những gì?",
+        "ground_truth": "Nội dung Điều 8. Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 8: Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm (Trang 8 → 9)** [1]:\n\n> Điều 8: Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm\n\n, Người lao động làm thêm giờ được trả lương tính theo tiền lương theo công việc đang làm như sau: 1.1. Vào ngày thường, ít nhất bằng 150%; 1.2. Vào ngày nghỉ hằng tuần, ít nhất bằng 200%; I.3. Vào ngày nghỉ Lễ, Tết, ngày nghỉ có hưởng lương, ít nhất bằng 300% chưa kể tiền lương ngày Lễ, Tết, ngày nghỉ có hưởng lương đối với Người lao động hưởng lương ngày. . Người lao động làm việc vào ban đêm, thì được trả thêm ít nhất bằng 30% tiền lương…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c17",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c20",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c10",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7115,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 400.51,
+        "is_passed": true
+      },
+      {
+        "question_id": "g019",
+        "question": "Theo Điều lệ công ty - 2021, Điều 46 (Hệ thống kế toán) quy định những gì?",
+        "ground_truth": "Nội dung Điều 46. Hệ thống kế toán của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 46. Hệ thống kế toán (Trang 35)** [1]:\n\n> Điều 46. Hệ thống kế toán\n\nI. Hệthống kế toán Công ty sử dụng là Hệ thống Kế toán Việt Nam (VAS) hoặc hệ thống kế toán khác được Bộ Tài chính châp thuận. 2. Công ty lập số sách kế toán bằng tiếng Việt. Công ty sẽ lưu giữ hồ sơ kế toán theo loại hình của các hoạt động kinh doanh mà Công ty tham gia. Những hồ sơ này phải chính xác, cập nhật, có hệ thống và phải đủ đề chứng minh và giải trình các giao dịch của Công ty. 3. Công ty sử dụng đồng Việt Nam (hoặc ngoại tệ tự do chuyên đôi trong trường…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c95",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c97",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c72",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c75",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c93",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c88",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c92",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c2"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c95"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c95"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8182,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 464.31,
+        "is_passed": true
+      },
+      {
+        "question_id": "g020",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 4 (Nguyên Tắc Tuyến Dụng) quy định những gì?",
+        "ground_truth": "Nội dung Điều 4. Nguyên Tắc Tuyến Dụng của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 4: Nguyên Tắc Tuyến Dụng (Trang 6)** [1]:\n\n> Điều 4: Nguyên Tắc Tuyến Dụng I. Theo nhu cầu sản xuất, kinh doanh của từng phòng ban, bộ phận trên cơ sở được Ban Tổng giám đốc phê duyệt. 2. Tuyển dụng đúng trình tự, thủ tục và có thời gian thử việc theo quy định của Luật lao động. 3. Tiền lương trong thời gian thử việc tối thiểu bằng 85% mức lương cấp bậc của công việc đó. Trong thời gian thử việc, mỗi bên có quyền hủy bỏ Hợp đồng thử việc hoặc hợp đồng lao động đã giao kết mà không cần báo trước và không phải bồi thường, nếu công việc…\n\nTheo quy định tại **Điều 4: Nguyên Tắc Tuyến Dụng (Trang 6)** [2]:\n\n> ệc đối với Người lao động làm công việc có thời gian thử việc quy định tại Khoản 4 Điều 25 Bộ Luật lao động 2019, Công ty phải thông báo cho Người lao động kết quả công việc Người lao động đã làm thử. 4.3. Trường hợp công việc làm thử đạt yêu cầu thì khi kết thúc thời gian thử việc, Công ty phải giao kết ngay Hợp đồng lao động với Người lao động theo quy định của Nội quy lao động và/hoặc các Quy định, quy trình của Công ty được ban hành theo từng thời điểm.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c10",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c34",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c20",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c36"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.908,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 417.91,
+        "is_passed": true
+      },
+      {
+        "question_id": "g021",
+        "question": "Theo Điều lệ công ty - 2021, Điều 11 (Quyền của Cổ đông) quy định những gì?",
+        "ground_truth": "Nội dung Điều 11. Quyền của Cổ đông của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 11. Quyền của Cổ đông (Trang 9 → 10)** [1]:\n\n> Điều 11. Quyền của Cổ đông\n\n1. Cổ đông là các đồng chủ sở hữu Công ty, có các quyền và nghĩa vụ tương ứng theo số cổ phần và loại cổ phần mà họ sở hữu. Cổ đông chỉ chịu trách nhiệm vê các khoản nợ và các nghĩa vụ tài sản khác của Công ty trong phạm vi số vôn đã góp vào Công ty. 2. _ Người năm giữ cổ phần phổ thông có các quyền sau: a. Tham gia, phát biêu trong các cuộc họp Đại Hội đồng Cổ đông và thực hiện quyền biểu quyết trực tiếp hoặc thông qua Người được ủy quyền dự họp, hoặc dự họp theo…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c27",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c34",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c32",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c37",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c29",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c27"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c27",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c29",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c30"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8281,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 486.38,
+        "is_passed": true
+      },
+      {
+        "question_id": "g022",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 10 (Cách thức bầu thành viên Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 10. Cách thức bầu thành viên Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 10. Cách thức bầu thành viên Hội đồng Quản trị (Trang 6)** [1]:\n\n> Điều 10. Cách thức bầu thành viên Hội đồng Quản trị\n\nViệc biểu quyết bầu thành viên Hội đồng Quản trị phải được thực hiện theo phương thức bầu dồn phiếu, theo đó mỗi Cổ đông có tổng số phiếu biểu quyết tương ứng với tông sô cổ phần SỞ hữu nhân với số thành viên được bầu của Hội đồng Quản trị, và Cổ đông có quyền dồn hết hoặc một phần tổng số phiếu bầu của mình cho một hoặc một số ứng cử viên. Người trúng cử thành viên Hội đồng Quản trị được xác định theo số phiếu bầu tính từ cao xuống thấp, bắt…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c16",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c12",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c33",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c34",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c16"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c16"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7593,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 532.72,
+        "is_passed": true
+      },
+      {
+        "question_id": "g023",
+        "question": "Theo Điều lệ công ty - 2021, Điều 55 (Ngày hiệu lực) quy định những gì?",
+        "ground_truth": "Nội dung Điều 55. Ngày hiệu lực của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 55. Ngày hiệu lực (Trang 37 → 38)** [1]:\n\n> Điều 55. Ngày hiệu lực\n\n1. Bản Điều lệ này có hiệu lực từ ngày ký. 2. — Điều lệ có thê lập thành nhiều bản, có giá trị như nhau, trong đó ít nhất một bản lưu trữ tại trụ sở chính của Công ty. 3. Điều lệ này là duy nhất và chính thức của Công ty và thay thế bản Điều lệ và các phụ lục sửa đôi Điều lệ trước đây. Hrang ký tiếp theo]\n\nChữ ký của người đại diện theo pháp luật của Công ty ¬ NNG ^ GA CÔNG TY `<.. \\ sỈ _CỔPHẨN ,\\2\\ %| HÀNG Tiêu DÙNñ |Í>] (©\\MASAWV 2 Chủ tịch Hội đồng Quản trị 348\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c39",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c76",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c6",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c32",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c64",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c25"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.806,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 340.64,
+        "is_passed": true
+      },
+      {
+        "question_id": "g024",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 4 (Quyên và nghĩa vụ của thành viên Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 4. Quyên và nghĩa vụ của thành viên Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 4. Quyền và nghĩa vụ của thành viên Hội đồng Quản trị (Trang 4)** [1]:\n\n> Điều 4. Quyền và nghĩa vụ của thành viên Hội đồng Quản trị 1. Thành viên Hội đồng Quản trị có đầy đủ các quyền theo quy định của Luật doanh nghiệp, Luật chứng khoán, Pháp luật liên quan và Điều lệ, trong đó có quyền được cung cấp các thông tin, tài liệu về tình hình tài chính, hoạt động kinh doanh của Công ty và của các phòng ban trong Công ty. Thành viên Hội đồng Quản trị có nghĩa vụ theo quy định tại Điều lệ, Quy chế nội bộ về quản trị công ty và các nghĩa vụ sau: a. Thực hiện các nhiệm vụ…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c25",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c9",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c9"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8364,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 567.1,
+        "is_passed": true
+      },
+      {
+        "question_id": "g025",
+        "question": "Theo Điều lệ công ty - 2021, Điều 30 (Biên bản họp Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 30. Biên bản họp Hội đồng Quản trị của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 30. Biên bản họp Hội đồng Quản trị (Trang 27 → 28)** [1]:\n\n> Điều 30. Biên bản họp Hội đồng Quản trị\n\n1. _ Các cuộc họp Hội đồng Quản trị phải được ghi biên bản và có thê ghi âm, ghi và lưu giữ dưới hình thức điện tử khác. Biên bản phải lập băng tiếng Việt và có thê lập thêm bằng tiếng nước ngoài, bao gồm các nội dung sau đây: a. b. Tên, địa chỉ trụ sở chính, mã số đoanh nghiệp của Công ty; Thời gian, địa điểm họp; Chương trình và nội dung họp; Họ, tên từng thành viên dự họp hoặc người được ủy quyền dự họp và cách thức dự họp; họ, tên các thành viên…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c58",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c59",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c61",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c62",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c60",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c63",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c64"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7917,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 393.77,
+        "is_passed": true
+      },
+      {
+        "question_id": "g026",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 13 (Kỷ Luật Lao Động) quy định những gì?",
+        "ground_truth": "Nội dung Điều 13. Kỷ Luật Lao Động của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 13: Kỷ Luật Lao Động (Trang 14 → 15)** [1]:\n\n> Điều 13: Kỷ Luật Lao Động\n\nThực hiện theo Nội quy lao động Công ty đã đăng ký với cơ quan chức năng, các văn bản hướng dẫn khác có liên quan và quy trình xử lý kỷ luật do Công ty ban hành nếu có. Trường hợp nhân viên bị xử lý ký luật từ khiển trách bằng văn bản trở lên, mức đánh giá hoàn thành công tác cuối năm sẽ không vượt quá mức đạt yêu cầu (không vượt quá mức xếp loại E). .”\"sx. “z .. .Z¿. ~>~⁄4U x`' ư“Z\n\nMã số: MSC/NS-TULĐTT-001 M » THỎA ƯỚC Lần ban hành: 05 Sudm LAO ĐỘNG TẬP THÊ, | Ngày…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c39",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c34",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c37",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c6",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c20",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c36"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c39"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c39"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8293,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 489.43,
+        "is_passed": true
+      },
+      {
+        "question_id": "g027",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 2 (Thời Hạn Của Thoá Ước Lao Động Tập Thể) quy định những gì?",
+        "ground_truth": "Nội dung Điều 2. Thời Hạn Của Thoá Ước Lao Động Tập Thể của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 2: Thời Hạn Của Thoá Ước Lao Động Tập Thể (Trang 4)** [1]:\n\n> Điều 2: Thời Hạn Của Thoá Ước Lao Động Tập Thể 1; VẶ Thoả ước lao động tập thể này có hiệu lực 3 (ba) năm kể từ ngày ký. Trong thời hạn 90 ngày trước ngày Thoả ước lao động tập thể hết hạn, các bên có thể thương lượng để kéo dài thời hạn Thoả ước lao động tập thể hoặc ký kết Thoả ước lao động tập thể mới. Trường hợp các bên thỏa thuận kéo dài thời hạn của thỏa ước lao động tập thể thì phải lấy ý kiến theo quy định tại Điều 76 của Bộ luật lao động. Khi thỏa ước lao động tập thể hết hạn mà các…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c2",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c37",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c10",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c7",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c0"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c2"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c2",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.78,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 399.38,
+        "is_passed": true
+      },
+      {
+        "question_id": "g028",
+        "question": "Theo Thỏa ước lao động tập thể, Điều 6 (Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi) quy định những gì?",
+        "ground_truth": "Nội dung Điều 6. Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi của Thỏa ước lao động tập thể.",
+        "predicted_answer": "Theo quy định tại **Điều 6: Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi (Trang 7)** [1]:\n\n> Điều 6: Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi\n\nThời giờ làm việc, thời giờ nghỉ ngơi của Người lao động thực hiện theo Nội quy lao động hiện hành mà Người sử dụng lao động đã đăng ký với cơ quan quản lý lao động và/hoặc quy định về xác định ngày công làm việc hoặc các quy định, quy trình liên quan mà Công ty ban hành tùy từng thời điểm. . Phép năm được tính từ ngày vào làm và chỉ áp dụng khi Người lao động đã ký Hợp đồng lao động chính thức với Công ty. . Trường hợp do tính chất đặc thù công…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c12",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c23",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c13",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c20",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c34",
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11"
+        ],
+        "cited_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+        ],
+        "gold_chunk_ids": [
+          "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.807,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 498.46,
+        "is_passed": true
+      },
+      {
+        "question_id": "g029",
+        "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 6 (Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 6. Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+        "predicted_answer": "Theo quy định tại **Điều 6. Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị (Trang 5)** [1]:\n\n> Điều 6. Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị\n\nI. Hội đồng Quản trị có từ 03 đến 11 thành viên. Số lượng cụ thê thành viên Hội đồng Quản trị của Công ty cho từng nhiệm kỳ sẽ được Đại Hội đồng Cổ đông quyết định. 2. Nhiệm kỳ của thành viên Hội đồng Quản trị không quá năm (05) năm; thành viên Hội đồng Quản trị có thể được bầu lại với số nhiệm kỳ không hạn chế. Hội đồng Quản trị có số lượng thành viên độc lập Hội đồng Quản trị theo quy định của Pháp luật. Một cá nhân chỉ được bầu làm…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c12",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c35",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c9",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c37",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c36",
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39"
+        ],
+        "cited_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
+        ],
+        "gold_chunk_ids": [
+          "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 604.53,
+        "is_passed": true
+      },
+      {
+        "question_id": "g030",
+        "question": "Theo Điều lệ công ty - 2021, Điều 26 (Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị) quy định những gì?",
+        "ground_truth": "Nội dung Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị của Điều lệ công ty - 2021.",
+        "predicted_answer": "Theo quy định tại **Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị (Trang 21)** [1]:\n\n> Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị 1. Hội đồng Quản trị có từ 03 đến 11 thành viên. Số lượng cụ thê thành viên Hội đồng Quản trị của Công ty cho từng nhiệm kỳ sẽ được Đại Hội đồng Cổ đông quyết định. Nhiệm kỳ của thành viên Hội đồng Quản trị không quá năm (05) năm; thành viên Hội đồng Quản trị có thê được bầu lại với sô nhiệm kỳ không hạn chế. Hội đồng Quản trị có số lượng thành viên độc lập Hội đồng. Quản trị theo quy định của Pháp luật. Một cá nhân chỉ được bầu…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c45",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c61",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c56",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c46",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c47",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c62",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66"
+        ],
+        "cited_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+        ],
+        "gold_chunk_ids": [
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c45",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c46",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c47"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7885,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 638.44,
+        "is_passed": true
+      },
+      {
+        "question_id": "g031",
+        "question": "Theo Phu luc sua doi dieu le lan khac, Điều 53 (Giải quyết tranh chấp nội bộ) quy định những gì?",
+        "ground_truth": "Nội dung Điều 53. Giải quyết tranh chấp nội bộ của Phu luc sua doi dieu le lan khac.",
+        "predicted_answer": "Theo quy định tại **Điều 53. Giải quyết tranh chấp nội bộ (Trang 36)** [1]:\n\n> Điều 53. Giải quyết tranh chấp nội bộ\n\n1. Trường hợp phát sinh tranh chấp hay khiếu nại có liên quan tới hoạt động của Công ty hay tới quyền và nghĩa vụ của các Cổ đông theo quy định tại Điều lệ này, Luật doanh nghiệp hoặc các quy định Pháp luật khác, giữa: a. Cổ đông với Công ty; hoặc b. Cổ đông với Hội đồng Quản trị, Tổng Giám đốc hay Người quản lý. Các bên liên quan sẽ cố gắng giải quyết tranh chấp đó thông qua thương lượng và hoà giải. Trừ trường hợp tranh chấp liên quan tới Hội đồng Quản…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-151943469857981c",
+          "chk-1a1e28eaeba227bb",
+          "chk-b29dce74fb69b481",
+          "chk-4d0c5c7746a721c1",
+          "chk-68e133fffba39c85",
+          "chk-4a3f554ff2eec23c",
+          "chk-43a0cb15cb33f23e",
+          "chk-394787be034384e8",
+          "chk-e7aa9a9f393cb4bc",
+          "chk-0ccd1854c39c924b"
+        ],
+        "cited_chunk_ids": [
+          "chk-151943469857981c"
+        ],
+        "gold_chunk_ids": [
+          "chk-151943469857981c",
+          "chk-1a1e28eaeba227bb"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8065,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 763.9,
+        "is_passed": true
+      },
+      {
+        "question_id": "g032",
+        "question": "Theo Noi quy lao dong, Điều 15 (Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ) quy định những gì?",
+        "ground_truth": "Nội dung Điều 15. Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ của Noi quy lao dong.",
+        "predicted_answer": "Theo quy định tại **Điều 15: Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ (Trang 12 → 13)** [1]:\n\n> Điều 15: Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ\n\n1. Thời gian làm việc khi mang thai, sau khi sinh _\\\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-25f13af77dd76878",
+          "chk-e0b45c985df9faaa",
+          "chk-ec65a83a5d71d58d",
+          "chk-5c94d5c6412eefe3",
+          "chk-091e8bca7b3ff317",
+          "chk-7f691708e2af9116",
+          "chk-16f4f61ea6e4cc9b",
+          "chk-67596ab45a6ccdd8",
+          "chk-8a5c89708a70b97e",
+          "chk-e33872ec9165818a"
+        ],
+        "cited_chunk_ids": [
+          "chk-25f13af77dd76878"
+        ],
+        "gold_chunk_ids": [
+          "chk-12ff176affca039d",
+          "chk-25f13af77dd76878",
+          "chk-736cea2b385fcb79",
+          "chk-e0b45c985df9faaa"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.4706,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1224.07,
+        "is_passed": true
+      },
+      {
+        "question_id": "g033",
+        "question": "Theo Noi quy lao dong, Điều 32 (Hình Thức Sa Thải) quy định những gì?",
+        "ground_truth": "Nội dung Điều 32. Hình Thức Sa Thải của Noi quy lao dong.",
+        "predicted_answer": "Theo quy định tại **Điều 32: Hình Thức Sa Thải (Trang 29 → 30)** [1]:\n\n> Điều 32: Hình Thức Sa Thải\n\nNgười lao động bị áp dụng hình thức kỷ luật sa thải khi trong các trường hợp sau: 1. Người lao động có một trong các hành vi sau: 1.1. Trộm cắp, tham ô tài sản Công ty, của đồng nghiệp và khách hàng, bao gồm các trường hợp sau: a) Sử dụng hóa đơn, hồ sơ, chứng từ không hợp pháp, không hợp lệ, làm sai lệch hồ sơ, giả mạo hoặc chỉnh sửa thông tin, chữ ký, con dấu, dữ liệu, tài liệu, chứng từ, hóa đơn, hồ sơ nghiệm thu hoặc các thông tin, dữ liệu trên hệ thống dữ liệu…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-98803beb32785f7e",
+          "chk-e5dd2b57a1d25bd3",
+          "chk-6d353dc486e30fe6",
+          "chk-c6c9008cf29c55dd",
+          "chk-24fbf044716cb2c6",
+          "chk-b35bc9ee081f7a86",
+          "chk-55a3d1d72ef1276f",
+          "chk-f9a0c98579b227b7",
+          "chk-8a1d0dba8e2743b6",
+          "chk-270c7ce587405264"
+        ],
+        "cited_chunk_ids": [
+          "chk-98803beb32785f7e"
+        ],
+        "gold_chunk_ids": [
+          "chk-3f231d84c1398fc2",
+          "chk-8b5533c52a2f8082",
+          "chk-98803beb32785f7e",
+          "chk-b7a9b9e9cea07215",
+          "chk-c75d2efe42918780"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8169,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1437.88,
+        "is_passed": true
+      },
+      {
+        "question_id": "g034",
+        "question": "Theo Quy che quan tri cong ty, Điều 24 (Thành phần Ủy ban Kiểm toán) quy định những gì?",
+        "ground_truth": "Nội dung Điều 24. Thành phần Ủy ban Kiểm toán của Quy che quan tri cong ty.",
+        "predicted_answer": "Theo quy định tại **Điều 24. Thành phần Ủy ban Kiểm toán (Trang 20 → 21)** [1]:\n\n> Điều 24. Thành phần Ủy ban Kiểm toán\n\n1; Ủy ban Kiểm toán là cơ quan chuyên môn thuộc Hội đồng Quản trị. Ủy ban Kiểm toán có từ 02 thành viên trở lên. Chủ tịch Ủy ban Kiểm toán phải là thành viên độc lập Hội\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-344fc00b7ff82180",
+          "chk-8be408dba8296577",
+          "chk-22efc91afb8604d8",
+          "chk-bf1b058d38f74c9a",
+          "chk-703f7a672fe7762c",
+          "chk-c497c559a31f47fd",
+          "chk-4d45fa20ecb111bd",
+          "chk-1295eb8d6be80f9a",
+          "chk-b9d512de43b9c941",
+          "chk-6fd23e898e2ee1a3"
+        ],
+        "cited_chunk_ids": [
+          "chk-344fc00b7ff82180"
+        ],
+        "gold_chunk_ids": [
+          "chk-344fc00b7ff82180",
+          "chk-703f7a672fe7762c",
+          "chk-bf1b058d38f74c9a"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.6,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 810.58,
+        "is_passed": true
+      },
+      {
+        "question_id": "g035",
+        "question": "Theo Dieu le cong ty 2026, Điều 11 (Quyên của Cô đông) quy định những gì?",
+        "ground_truth": "Nội dung Điều 11. Quyên của Cô đông của Dieu le cong ty 2026.",
+        "predicted_answer": "Theo quy định tại **Điều lệ này và Luật doanh nghiệp. (Trang 16)** [1]:\n\n> Điều lệ này và Luật doanh nghiệp.\n\n2, _ Việc cử Người đại diện theo ủy quyền thực hiện theo quy định sau đây: q. Cổ đông là tổ chức sở hữu ít nhất 5% và dưới 10% tổng số cổ phần phố thông có thể ủy quyền tôi đa 02 Người đại diện theo ủy quyền. Cổ đông là tổ chức sở hữu ít nhất 10% tổng số cổ phần phổ thông có thể ủy quyền tôi đa 03 Người đại diện theo ủy quyền. 4. _ Trường hợp Cổ đông là tổ chức uỷ quyền cho nhiều Người đại diện theo ủy quyền thi phải xắc định cụ thể số cỗ phần cho mỗi Người…\n\nTheo quy định tại **Điều lệ này và Luật doanh nghiệp. (Trang 17)** [2]:\n\n> Họ, tên, địa chỉ liên lạc, quốc lịch, số giấy từ nháp lý của cá nhân từng Người đại diện theo ty quyến; Thời hạn ủy quyển tương ứng của từng Người đại diện theo ủy quyền; trong đó ghi rõ ngày thực hiện đại diện; và Họ, tên, chữ ký của từng Người đại điện theo uỷ quyền và người đại diện theo pháp luật của Cổ đông.\n\nTheo quy định tại **Điều 11. Quyên của Cô đông (Trang 12)** [3]:\n\n> 1, k. l. Được đối xử bình đăng. Mỗi cổ phần của cùng một loại đều tạo cho cỗ đồng sở hữu các quyền, nghĩa vụ và lợi ích ngang nhau. Tr ường hợp Công ty có các loại cô phân ưu đãt, các quyền vả nghĩa vụ gắn liền với các loại cô phân ưu đãi phải được Đại Hội đồng Cổ đông thông qua và công bố đây đủ cho cỗ đông: Được tiếp cận đầy dủ thông tin định kỳ và thông tin bất thường do Công ty công bố theo quy định của pháp luậi; Được bảo vệ các quyền, lợi ích hợp pháp của mình; để nghị đình chỉ, hủy bỏ…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-bbbad0fb8b7f7715",
+          "chk-4d482c7238c4d595",
+          "chk-3761bd52d7475b5d",
+          "chk-f41b4f5dc91fb2fd",
+          "chk-7af281be9f3785e2",
+          "chk-983961f074e9ea50",
+          "chk-e5214df195bd7fdd",
+          "chk-a6f62441ee12ea75",
+          "chk-76844d7654c8a742",
+          "chk-ff071839d7bbed8c"
+        ],
+        "cited_chunk_ids": [
+          "chk-4d482c7238c4d595",
+          "chk-28e445aa0f2a22cc",
+          "chk-3761bd52d7475b5d"
+        ],
+        "gold_chunk_ids": [
+          "chk-3761bd52d7475b5d",
+          "chk-74b0be1431e4a332",
+          "chk-7af281be9f3785e2",
+          "chk-bd223f89487f7089",
+          "chk-fff35c594bef4393"
+        ],
+        "retrieval_rank": 3,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8929,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1603.28,
+        "is_passed": true
+      },
+      {
+        "question_id": "g036",
+        "question": "Theo Noi quy lao dong, Điều 24 (Vệ Sinh Lao Động) quy định những gì?",
+        "ground_truth": "Nội dung Điều 24. Vệ Sinh Lao Động của Noi quy lao dong.",
+        "predicted_answer": "Theo quy định tại **Điều 24: Vệ Sinh Lao Động (Trang 25 → 26)** [1]:\n\n> Điều 24: Vệ Sinh Lao Động\n\n1. Bản thân người lao động phải có trách nhiệm giữ vệ sinh cá nhân sạch sẽ. Đầu tóc, quần áo và các trang phục bảo hộ lao động, trang phục công sở phải luôn gọn gàng, sạch sẽ theo quy định của Công ty. 2. Người lao động phải gìn giữ vệ sinh máy móc, thiết bị, vệ sinh sạch sẽ khu vực làm việc, thu dọn nguyên liệu, phải thu gom và phân loại phế liệu cũng như rác thải ngay tại nơi làm việc. Sản phẩm phải được phân loại và để đúng nơi quy định, đảm bảo an toàn cho mặt…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-21d0ecf38d69fef2",
+          "chk-6913d234265d3dea",
+          "chk-2e7329a43a1023fa",
+          "chk-9b3ae615d57ab591",
+          "chk-9b7f25a879a7e953",
+          "chk-16453160a6d7a7f9",
+          "chk-352d6711964b7170",
+          "chk-24fbf044716cb2c6",
+          "chk-2d0254abdc12d142",
+          "chk-bae52234e602403e"
+        ],
+        "cited_chunk_ids": [
+          "chk-21d0ecf38d69fef2"
+        ],
+        "gold_chunk_ids": [
+          "chk-21d0ecf38d69fef2",
+          "chk-23e288fb355bdc32"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.84,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 894.73,
+        "is_passed": true
+      },
+      {
+        "question_id": "g037",
+        "question": "Theo Dieu le cong ty 2026, Điều 6 (Chứng chỉ cỗ phiếu) quy định những gì?",
+        "ground_truth": "Nội dung Điều 6. Chứng chỉ cỗ phiếu của Dieu le cong ty 2026.",
+        "predicted_answer": "Theo quy định tại **Điều 6. Chứng chỉ cỗ phiếu (Trang 9 → 10)** [1]:\n\n> Điều 6. Chứng chỉ cỗ phiếu\n\nE Cỏ đồng của Công ty được cấp chứng chỉ cổ phiếu hoặc giấy chứng nhận sở hữu cổ phần dưới hình thức văn bản hoặc hình thức dữ liệu điện tử (sau dây gọi chung là “chứng chỉ cỗ phiêu”) tương ứng với số cô phân và loại cô phân sở hữu. Chứng chỉ cỗ phiếu dưới hình thức văn bản phải có dấu của Công ty và theo các quy định của Pháp luật. Chứng chỉ cổ phiếu dưới hình thức điện tử sẽ tuân theo quy định của Luật giao dịch điện tử và các quy định của Pháp luật liên quan. C…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-5843c13150274604",
+          "chk-94383eb30f601e80",
+          "chk-e5c1725fe62218b5",
+          "chk-9a9b6edf84c44dc7",
+          "chk-e09253a807243452",
+          "chk-fe331d1270cecbe5",
+          "chk-0423ca5c1b49c59a",
+          "chk-ee0349a7810d8307",
+          "chk-7a779a1bc9b71daa",
+          "chk-bbbad0fb8b7f7715"
+        ],
+        "cited_chunk_ids": [
+          "chk-5843c13150274604"
+        ],
+        "gold_chunk_ids": [
+          "chk-5843c13150274604"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7843,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 763.88,
+        "is_passed": true
+      },
+      {
+        "question_id": "g038",
+        "question": "Theo Phu luc sua doi dieu le lan khac, Điều 24 (Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông) quy định những gì?",
+        "ground_truth": "Nội dung Điều 24. Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông của Phu luc sua doi dieu le lan khac.",
+        "predicted_answer": "Theo quy định tại **Điều 24. Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông (Trang 21)** [1]:\n\n> Điều 24. Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông\n\nTrong thời hạn chín mươi ngày, kể từ ngày nhận được biên bản họp Đại Hội đồng Cổ đông hoặc biên bản kết quả kiểm phiếu lấy ý kiến Cổ đông bằng văn bản hoặc kể từ ngày Công ty công bố thông tin các tài liệu này, Cổ đông hoặc nhóm Cổ đông quy định tại khoản 3 Điều 11 của Điều lệ này có quyền yêu cầu Toà án hoặc Trọng tài xem xét, huỷ bỏ nghị quyết hoặc một phần nội dung nghị quyết trong các trường hợp sau đây: 1. Trình tự, thủ tục triệu…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-10f10637e410e76b",
+          "chk-1d287679be270de3",
+          "chk-e3825f5457c2b107",
+          "chk-241bb9fe295c2974",
+          "chk-4cd20f53d9d3399d",
+          "chk-43682cb00e94f461",
+          "chk-a89ed2b7f521ad34",
+          "chk-2f787cebb10b8eff",
+          "chk-a091457708f42357",
+          "chk-ef6c81bfc354f23d"
+        ],
+        "cited_chunk_ids": [
+          "chk-10f10637e410e76b"
+        ],
+        "gold_chunk_ids": [
+          "chk-10f10637e410e76b"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8507,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 767.77,
+        "is_passed": true
+      },
+      {
+        "question_id": "g039",
+        "question": "Theo Dieu le cong ty 2026, Điều 8 (Chuyển nhượng cỗ phần) quy định những gì?",
+        "ground_truth": "Nội dung Điều 8. Chuyển nhượng cỗ phần của Dieu le cong ty 2026.",
+        "predicted_answer": "Theo quy định tại **Điều 8. Chuyển nhượng cỗ phần (Trang 10)** [1]:\n\n> Điều 8. Chuyển nhượng cỗ phần\n\nl. Tắt cả các cổ phần đều có thể được tự do chuyên nhượng trừ khi Diều lệ này và Pháp luật có quy định khác. Cổ phần niêm yết hoặc đăng ký giao dịch trên Sở Giao dịch Chứng khoán sẽ được chuyển nhượng theo các quy định của Pháp luật về chứng khoán và thị trường chứng khoán và các quy định của Sở Ciao dịch Chứng khoán. Cô phân chưa được thanh toán đầy đủ sẽ không được chuyền nhượng và sẽ không được hưởng các quyền lợi liên quan như quyên nhận cổ tức, quyên nhận cổ…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-9a9b6edf84c44dc7",
+          "chk-74ebc72df1fa34fe",
+          "chk-0423ca5c1b49c59a",
+          "chk-7a779a1bc9b71daa",
+          "chk-ee0349a7810d8307",
+          "chk-e09253a807243452",
+          "chk-7af281be9f3785e2",
+          "chk-5843c13150274604",
+          "chk-bbbad0fb8b7f7715",
+          "chk-cb42bacb1a310cb1"
+        ],
+        "cited_chunk_ids": [
+          "chk-9a9b6edf84c44dc7"
+        ],
+        "gold_chunk_ids": [
+          "chk-9a9b6edf84c44dc7"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7679,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 788.17,
+        "is_passed": true
+      },
+      {
+        "question_id": "g040",
+        "question": "Theo Quy che quan tri cong ty, Điều 25 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì?",
+        "ground_truth": "Nội dung Điều 25. Quyền và nghĩa vụ của Ủy ban Kiểm toán của Quy che quan tri cong ty.",
+        "predicted_answer": "Theo quy định tại **Điều 25. Quyền và nghĩa vụ của Ủy ban Kiểm toán (Trang 21 → 22)** [1]:\n\n> Điều 25. Quyền và nghĩa vụ của Ủy ban Kiểm toán\n\nỦy ban Kiểm toán có các quyền, nghĩa vụ sau đây: 1. t Giám sát tính trung thực của báo cáo tài chính của Công ty và công bô chính thức liên quan đên kết quả tài chính của Công ty. Rà soát hệ thông kiểm soát nội bộ và quản lý rủi ro. Rà soát giao dịch với người có liên quan thuộc thâm quyền phê duyệt của Hội đồng Quản trị hoặc Đại Hội đồng Cổ đông và đưa ra khuyến nghị vê những giao dịch cân có phê duyệt của Hội đồng Quản trị hoặc Đại Hội đồng Cổ…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-22efc91afb8604d8",
+          "chk-344fc00b7ff82180",
+          "chk-8be408dba8296577",
+          "chk-bf1b058d38f74c9a",
+          "chk-703f7a672fe7762c",
+          "chk-b9d512de43b9c941",
+          "chk-c497c559a31f47fd",
+          "chk-47c2be9bd116acfc",
+          "chk-1f3f77b51546c8cf",
+          "chk-f16eac1b8f5bfd56"
+        ],
+        "cited_chunk_ids": [
+          "chk-22efc91afb8604d8"
+        ],
+        "gold_chunk_ids": [
+          "chk-22efc91afb8604d8",
+          "chk-b9d512de43b9c941",
+          "chk-c497c559a31f47fd"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7576,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 810.59,
+        "is_passed": true
+      },
+      {
+        "question_id": "g041",
+        "question": "Theo Phu luc sua doi dieu le lan khac, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì?",
+        "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Phu luc sua doi dieu le lan khac.",
+        "predicted_answer": "Theo quy định tại **Điều 4. Phạm vi kinh doanh và hoạt động (Trang 7)** [1]:\n\n> Điều 4. Phạm vi kinh doanh và hoạt động\n\n1. Công ty được phép tiến hành tất cả các hoạt động kinh doanh theo quy định của Điều lệ này, phù hợp với quy định của Pháp luật và thực hiện các biện pháp thích hợp để đạt được các mục tiêu của Công ty. 2. Công ty có thể tiến hành hoạt động kinh doanh trong các ngành, nghề khác mà Pháp luật không cấm và được Đại Hội đồng Cổ đông phê chuẩn.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-fce9fa41674133a6",
+          "chk-00bfb2687d55b8af",
+          "chk-21bcd5f3a3017697",
+          "chk-2644b6c2f9177398",
+          "chk-dab92095c9ab3f63",
+          "chk-1d91e3a632b0271a",
+          "chk-9b9338bab7a769cb",
+          "chk-82303fa5f57c1250",
+          "chk-c6795f48069b9cf3",
+          "chk-2af45e7784db8951"
+        ],
+        "cited_chunk_ids": [
+          "chk-fce9fa41674133a6"
+        ],
+        "gold_chunk_ids": [
+          "chk-fce9fa41674133a6"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.76,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 730.85,
+        "is_passed": true
+      },
+      {
+        "question_id": "g042",
+        "question": "Theo Noi quy lao dong, Điều 3 (Quy Định Khác) quy định những gì?",
+        "ground_truth": "Nội dung Điều 3. Quy Định Khác của Noi quy lao dong.",
+        "predicted_answer": "Theo quy định tại **Điều 3: Quy Định Khác (Trang 6)** [1]:\n\n> Điều 3: Quy Định Khác\n\nCác trường hợp phát sinh khác không được nêu trong Nội quy lao động này sẽ được điều chỉnh bởi Thỏa ước lao động tập thể, Luật Lao Động hoặc do Tổng Giám đốc Công ty giải quyết trên cơ sở Pháp luật Lao động hiện hành.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-f5c586cc1ad6367a",
+          "chk-154f7ce0d726b74a",
+          "chk-55a3d1d72ef1276f",
+          "chk-8b5533c52a2f8082",
+          "chk-f87184cd3c54e1e8",
+          "chk-2370b23731fae7fc",
+          "chk-7e2157080ba2e470",
+          "chk-e33872ec9165818a",
+          "chk-67596ab45a6ccdd8",
+          "chk-37dc431e49a25c8c"
+        ],
+        "cited_chunk_ids": [
+          "chk-f5c586cc1ad6367a"
+        ],
+        "gold_chunk_ids": [
+          "chk-f5c586cc1ad6367a"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.6889,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 803.9,
+        "is_passed": true
+      },
+      {
+        "question_id": "g043",
+        "question": "Theo Quy che quan tri cong ty, Điều 35 (Tổ chức thực hiện) quy định những gì?",
+        "ground_truth": "Nội dung Điều 35. Tổ chức thực hiện của Quy che quan tri cong ty.",
+        "predicted_answer": "Theo quy định tại **Điều 35. Tổ chức thực hiện (Trang 27 → 28)** [1]:\n\n> Điều 35. Tổ chức thực hiện\n\nHội đồng Quản trị, Ban điều hành, các phòng ban, cá nhân liên quan chịu trách nhiệm thi hành Quy chê Quản trị này. [rang ký tiếp theo}\n\nTM. HỘI ĐÒNG QUẢN TRỊ HỌI ĐÔNG QUẢN TRƯ|tS\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-e663e6614fbee098",
+          "chk-549d1d314b28730d",
+          "chk-b91060462c71dfae",
+          "chk-1f3f77b51546c8cf",
+          "chk-15011b7fecaab913",
+          "chk-7b84125093fdb327",
+          "chk-ad5e515bc55f45e6",
+          "chk-6fd23e898e2ee1a3",
+          "chk-956c0f1dfa958e6e",
+          "chk-b906d1953e44db67"
+        ],
+        "cited_chunk_ids": [
+          "chk-e663e6614fbee098"
+        ],
+        "gold_chunk_ids": [
+          "chk-e663e6614fbee098"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.6512,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 808.24,
+        "is_passed": true
+      },
+      {
+        "question_id": "g044",
+        "question": "Theo Noi quy lao dong, Điều 21 (Bảo Vệ Bí Mật Công Nghệ Kinh Doanh) quy định những gì?",
+        "ground_truth": "Nội dung Điều 21. Bảo Vệ Bí Mật Công Nghệ Kinh Doanh của Noi quy lao dong.",
+        "predicted_answer": "Theo quy định tại **Điều 21: Bảo Vệ Bí Mật Công Nghệ Kinh Doanh (Trang 20 → 21)** [1]:\n\n> Điều 21: Bảo Vệ Bí Mật Công Nghệ Kinh Doanh\n\nTrong quá trình làm việc, Người lao động sẽ được tiếp cận một số thông tin bí mật nhất định, dưới hình thức văn bản hoặc hình ảnh, bản giấy hoặc file mềm, hoặc dữ liệu trên hệ thống quản lý doanh nghiệp điện tử (ví dụ hệ thống ERP, DMS, SAP, iHRP), như: - _ Các hồ sơ tài liệu có đóng dấu hoặc có ghi chú “mật” hoặc “confidential”; - _ Các hồ sơ tài liệu liên quan đến đấu thầu, cung ứng; 4\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-cb8c30a9bb9b3c03",
+          "chk-d9972c26b1b1c480",
+          "chk-42888e7493cdab2b",
+          "chk-55a3d1d72ef1276f",
+          "chk-e5dd2b57a1d25bd3",
+          "chk-b7a9b9e9cea07215",
+          "chk-6f8d3b9c31696f3b",
+          "chk-70e0f0c63cd37631",
+          "chk-393f3c823851a850",
+          "chk-37dc431e49a25c8c"
+        ],
+        "cited_chunk_ids": [
+          "chk-cb8c30a9bb9b3c03"
+        ],
+        "gold_chunk_ids": [
+          "chk-13138c263bc27eb4",
+          "chk-154f7ce0d726b74a",
+          "chk-6d4c4a57b6b7e044",
+          "chk-82972852149c0f71",
+          "chk-c813acc333968e7f",
+          "chk-cb8c30a9bb9b3c03"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.8529,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1282.95,
+        "is_passed": true
+      },
+      {
+        "question_id": "g045",
+        "question": "Theo Phu luc sua doi dieu le lan khac, Điều 35 (Tổ chức bộ máy điều hành) quy định những gì?",
+        "ground_truth": "Nội dung Điều 35. Tổ chức bộ máy điều hành của Phu luc sua doi dieu le lan khac.",
+        "predicted_answer": "Theo quy định tại **Điều 35. Tổ chức bộ máy điều hành (Trang 30)** [1]:\n\n> Điều 35. Tổ chức bộ máy điều hành\n\nCông ty sẽ ban hành một hệ thống điều hành mà theo đó bộ máy điều hành sẽ chịu trách nhiệm và nằm dưới sự lãnh đạo của Hội đồng Quản trị. Công ty có một Tổng Giám đốc, một hoặc một số Phó Tổng Giám đốc, một Giám đốc Tài chính và một Kế toán trưởng do Hội đồng Quản trị bổ nhiệm. Tổng Giám đốc và các Phó Tổng Giám đốc có thể đồng thời là thành viên Hội đồng Quản trị, và được Hội đồng Quản trị bổ nhiệm, bãi nhiệm hoặc miễn nhiệm.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-c46cb9ac5f63150d",
+          "chk-1d91e3a632b0271a",
+          "chk-7a983fd12b782537",
+          "chk-34903a400be4a599",
+          "chk-144af624d97163cf",
+          "chk-7b66bba1551428ae",
+          "chk-c75013a7647972f6",
+          "chk-c6795f48069b9cf3",
+          "chk-ef6c81bfc354f23d",
+          "chk-3ec16d94b115c5e0"
+        ],
+        "cited_chunk_ids": [
+          "chk-c46cb9ac5f63150d"
+        ],
+        "gold_chunk_ids": [
+          "chk-c46cb9ac5f63150d"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7407,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 724.58,
+        "is_passed": true
+      },
+      {
+        "question_id": "g046",
+        "question": "Theo Dieu le cong ty 2026, Điều 40 (Trách nhiệm về thiệt hại và bồi thường) quy định những gì?",
+        "ground_truth": "Nội dung Điều 40. Trách nhiệm về thiệt hại và bồi thường của Dieu le cong ty 2026.",
+        "predicted_answer": "Theo quy định tại **Điều 40. Trách nhiệm về thiệt hại và bồi thường (Trang 37)** [1]:\n\n> Điều 40. Trách nhiệm về thiệt hại và bồi thường\n\nThành viên Hội đồng Quản trị, Lỗng Giám đốc vi phạm nghĩa vụ, trách nhiệm trung thực và cần trọng, không hoàn thành nghĩa vụ của mình với sự mẫn cán và năng lực chuyên môn phải chịu trách nhiệm về những thiệt hại do hành vì vĩ phạm của mình gây ra. Công ty sẽ bôi thường cho những người đã, đang và có nguy cơ trở thành một bên liên quan trong các vụ khiếu nại, kiện, khởi tổ (bao gồm các vụ việc dân sự, hành chính, và không phải là các vụ kiện do…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-3d9074aa0717e570",
+          "chk-b0dbd54553a66444",
+          "chk-3b300ae414722447",
+          "chk-600a348b06ed0e43",
+          "chk-5b02ace505f1b834",
+          "chk-fff35c594bef4393",
+          "chk-d859498eca10dad2",
+          "chk-f87f85144d8fa04e",
+          "chk-28c26d9e0650434e",
+          "chk-76844d7654c8a742"
+        ],
+        "cited_chunk_ids": [
+          "chk-3d9074aa0717e570"
+        ],
+        "gold_chunk_ids": [
+          "chk-3d9074aa0717e570"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7639,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 746.93,
+        "is_passed": true
+      },
+      {
+        "question_id": "g047",
+        "question": "Theo Quy che quan tri cong ty, Điều 3 (Quyền và nghĩa vụ của Đại Hội đồng Cô đông) quy định những gì?",
+        "ground_truth": "Nội dung Điều 3. Quyền và nghĩa vụ của Đại Hội đồng Cô đông của Quy che quan tri cong ty.",
+        "predicted_answer": "Theo quy định tại **Điều 3. Quyền và nghĩa vụ của Đại Hội đồng Cô đông (Trang 5)** [1]:\n\n> Điều 3. Quyền và nghĩa vụ của Đại Hội đồng Cổ đông\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-0f1225635de864ef",
+          "chk-7f89024acf49db8d",
+          "chk-fa14a65eb5737afe",
+          "chk-cd3bff4663bdabce",
+          "chk-2f5e7e83a6740cb0",
+          "chk-e16be11e9a09ce55",
+          "chk-db289fad985e889e",
+          "chk-7449b782f09d26ab",
+          "chk-ef575056b6608cdf",
+          "chk-6babf54a8e2dc736"
+        ],
+        "cited_chunk_ids": [
+          "chk-7f89024acf49db8d"
+        ],
+        "gold_chunk_ids": [
+          "chk-0f1225635de864ef",
+          "chk-7f89024acf49db8d",
+          "chk-ef575056b6608cdf",
+          "chk-fa14a65eb5737afe"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.3043,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 736.77,
+        "is_passed": true
+      },
+      {
+        "question_id": "g048",
+        "question": "Theo Phu luc sua doi dieu le lan khac, Điều 31 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì?",
+        "ground_truth": "Nội dung Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty của Phu luc sua doi dieu le lan khac.",
+        "predicted_answer": "Theo quy định tại **Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty (Trang 28)** [1]:\n\n> Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-b8ba2a1829702f42",
+          "chk-628b47b193703b78",
+          "chk-1d91e3a632b0271a",
+          "chk-51c7d0a514c9bb30",
+          "chk-586a8108f16b76ba",
+          "chk-60daf64958b65c27",
+          "chk-6575527bb799dac7",
+          "chk-68e133fffba39c85",
+          "chk-7ea105cab22dbd6b",
+          "chk-b0fd01579238d97c"
+        ],
+        "cited_chunk_ids": [
+          "chk-b8ba2a1829702f42"
+        ],
+        "gold_chunk_ids": [
+          "chk-0e7400d581e72a29",
+          "chk-b8ba2a1829702f42",
+          "chk-d3320d48a37c53a7"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.3929,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 854.87,
+        "is_passed": true
+      },
+      {
+        "question_id": "g049",
+        "question": "Theo Quy che quan tri cong ty, Điều 27 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì?",
+        "ground_truth": "Nội dung Điều 27. Người phụ trách quản trị Công ty và Thư ký Công ty của Quy che quan tri cong ty.",
+        "predicted_answer": "Theo quy định tại **Điều 27. Người phụ trách quản trị Công ty và Thư ký Công ty (Trang 22 → 23)** [1]:\n\n> Điều 27. Người phụ trách quản trị Công ty và Thư ký Công ty\n\nlỆ 3 Hội đồng Quản trị của Công ty phải bổ nhiệm ít nhất một người làm Người phụ trách quản trị Công ty để hỗ trợ công tác quản trị Công ty. Khi xét thấy cần thiết. Hội đồng Quản trị quyết định bố nhiệm một người làm Thư ký công ty. Người phụ trách quản trị Công ty có thê kiêm nhiệm làm Thư ký Công ty. Người phụ trách quản trị phải có các tiêu chuân và điêu kiện sau: a._ Có đủ năng lực hành vi dân sự; b._ Có trình độ chuyên môn hoặc…\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-8997e06cfa954ebb",
+          "chk-46e8f38c07c56097",
+          "chk-0a58cb2520223f2a",
+          "chk-3e2d19a22f3c7e17",
+          "chk-e39766d010302786",
+          "chk-b9d512de43b9c941",
+          "chk-018108c16f17e8e1",
+          "chk-e4c27c3b5d56e54e",
+          "chk-2e8b772c67147b99",
+          "chk-6babf54a8e2dc736"
+        ],
+        "cited_chunk_ids": [
+          "chk-8997e06cfa954ebb"
+        ],
+        "gold_chunk_ids": [
+          "chk-72d95120b4f445d4",
+          "chk-8997e06cfa954ebb",
+          "chk-b91060462c71dfae"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.7213,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 969.91,
+        "is_passed": true
+      },
+      {
+        "question_id": "g050",
+        "question": "Theo Dieu le cong ty 2026, Điều 20 (Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông) quy định những gì?",
+        "ground_truth": "Nội dung Điều 20. Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông của Dieu le cong ty 2026.",
+        "predicted_answer": "Theo quy định tại **Điều 20. Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông (Trang 20)** [1]:\n\n> Điều 20. Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông\n\nĐại LIội đồng Cổ đông thông qua tắt cả các nghị quyết thuộc thẩm quyền bằng hình thức biểu quyết tại cuộc họp Đại Hội đồng Cổ đông hoặc dưới hình thức lấy ý kiến Cổ đông bằng văn bản. 19 WUœ/ “2¬ ¬ NữŒWM\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "article",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-70281bf5c679976c",
+          "chk-34ca9cde2e61fba2",
+          "chk-3a20be55a39c19ee",
+          "chk-e5214df195bd7fdd",
+          "chk-f5370e3abe809314",
+          "chk-cb42bacb1a310cb1",
+          "chk-2d992f3974cbae3b",
+          "chk-7b299623f27254d5",
+          "chk-3761bd52d7475b5d",
+          "chk-4d482c7238c4d595"
+        ],
+        "cited_chunk_ids": [
+          "chk-70281bf5c679976c"
+        ],
+        "gold_chunk_ids": [
+          "chk-70281bf5c679976c"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": null,
+        "refused": false,
+        "faithfulness": 0.6889,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 740.35,
+        "is_passed": true
+      },
+      {
+        "question_id": "g051",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 4/1996?",
+        "ground_truth": "4/1996: Masan đã thành lập một Công ty tại Nga để nhập khẩu và kinh doanh sản phẩm thực phẩm ở thị trường Đông Âu",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> rình vươn mình Hành trình chinh phục Hành trình Go Global 1996 - 2000 1996 - 2000 4/1996:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-65a5a83e298c2ba2",
+          "chk-0c090026ba70264e",
+          "chk-5abfdc94e4fc42b8",
+          "chk-c28aa8f992544b6d",
+          "chk-1821e0a764c496fa",
+          "chk-f9c77dcd6fab7273",
+          "chk-40284c1ea09910ba",
+          "chk-ce83bb9445982f6a",
+          "chk-acd8bf4ab4edfa5a",
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "cited_chunk_ids": [
+          "chk-65a5a83e298c2ba2"
+        ],
+        "gold_chunk_ids": [
+          "chk-65a5a83e298c2ba2",
+          "chk-c28aa8f992544b6d"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.4074,
+        "answer_relevance": 0.5455,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 709.53,
+        "is_passed": true
+      },
+      {
+        "question_id": "g052",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 6/1996?",
+        "ground_truth": "6/1996: Thành lập Công ty Cổ phần Công nghiệp – Kỹ nghệ – Thương mại Việt Tiến, chuyên sản xuất thực phẩm chế biến và các sản phẩm ngành gia vị",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> rình vươn mình Hành trình chinh phục Hành trình Go Global 1996 - 2000 1996 - 2000 4/1996: Masan đã thành lập một Công ty tại Nga để nhập khẩu và kinh doanh sản phẩm thực phẩm ở thị trường Đông Âu 6/1996:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-65a5a83e298c2ba2",
+          "chk-efacd85392c1520d",
+          "chk-5abfdc94e4fc42b8",
+          "chk-c28aa8f992544b6d",
+          "chk-1821e0a764c496fa",
+          "chk-f9c77dcd6fab7273",
+          "chk-40284c1ea09910ba",
+          "chk-ce83bb9445982f6a",
+          "chk-461f2a2b4bc70ecd",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-65a5a83e298c2ba2"
+        ],
+        "gold_chunk_ids": [
+          "chk-65a5a83e298c2ba2"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.6667,
+        "answer_relevance": 0.7273,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 736.98,
+        "is_passed": true
+      },
+      {
+        "question_id": "g053",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 5/2000?",
+        "ground_truth": "5/2000: Thành lập Công ty Cổ phần Công nghiệp và Xuất nhập khẩu Minh Việt, chuyên hoạt động trong lĩnh vực thương mại và xuất nhập khẩu",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 5/2000:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-0c090026ba70264e",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-5abfdc94e4fc42b8",
+          "chk-40284c1ea09910ba",
+          "chk-ce83bb9445982f6a",
+          "chk-461f2a2b4bc70ecd",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.0588,
+        "answer_relevance": 0.5455,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 652.06,
+        "is_passed": true
+      },
+      {
+        "question_id": "g054",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 8/2003?",
+        "ground_truth": "8/2003: Công ty Cổ phần Công nghiệp – Kỹ nghệ – Thương mại Việt Tiến sáp nhập vào Công ty Cổ phần Công nghiệp và Xuất nhập khẩu Minh Việt, sau đó đổi tên thành Công ty",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 8/2003: Công ty Cổ phần Công nghiệp – Kỹ nghệ – Thương mại Việt Tiến sáp nhập vào Công ty Cổ phần Công nghiệp và Xuất nhập khẩu Minh Việt, sau đó đổi tên thành Công ty Cổ phần Công nghiệp – Thương mại Ma San (Công ty), với tổng vốn điều lệ là 28.500.000.000 đồng 2008 2008\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-0c090026ba70264e",
+          "chk-65a5a83e298c2ba2",
+          "chk-c28aa8f992544b6d",
+          "chk-1821e0a764c496fa",
+          "chk-f9c77dcd6fab7273",
+          "chk-5abfdc94e4fc42b8",
+          "chk-40284c1ea09910ba",
+          "chk-ce83bb9445982f6a",
+          "chk-461f2a2b4bc70ecd",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.6667,
+        "answer_relevance": 0.5455,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 687.08,
+        "is_passed": true
+      },
+      {
+        "question_id": "g055",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2008?",
+        "ground_truth": "12/2008: Công ty đổi tên thành Công ty Cổ phần Thực phẩm Ma San",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 12/2008: Công ty đổi tên thành Công ty Cổ phần Thực phẩm Ma San 2011 2011\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-0c090026ba70264e",
+          "chk-65a5a83e298c2ba2",
+          "chk-c28aa8f992544b6d",
+          "chk-1821e0a764c496fa",
+          "chk-5abfdc94e4fc42b8",
+          "chk-f9c77dcd6fab7273",
+          "chk-461f2a2b4bc70ecd",
+          "chk-40284c1ea09910ba",
+          "chk-ce83bb9445982f6a",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.4286,
+        "answer_relevance": 0.6667,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 808.48,
+        "is_passed": true
+      },
+      {
+        "question_id": "g056",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 3/2011?",
+        "ground_truth": "3/2011: Công ty đổi tên thành Công ty Cổ phần Hàng Tiêu dùng Ma San",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 3/2011: Công ty đổi tên thành Công ty Cổ phần Hàng Tiêu dùng Ma San Ngày\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-0c090026ba70264e",
+          "chk-efacd85392c1520d",
+          "chk-65a5a83e298c2ba2",
+          "chk-c28aa8f992544b6d",
+          "chk-1821e0a764c496fa",
+          "chk-f9c77dcd6fab7273",
+          "chk-5abfdc94e4fc42b8",
+          "chk-40284c1ea09910ba",
+          "chk-461f2a2b4bc70ecd",
+          "chk-ce83bb9445982f6a"
+        ],
+        "cited_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.4286,
+        "answer_relevance": 0.5455,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 898.51,
+        "is_passed": true
+      },
+      {
+        "question_id": "g057",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2012?",
+        "ground_truth": "12/2012: Công ty mua thêm 2,95% cổ phần của Công ty Cổ phần",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 12/2012: Công ty mua thêm 2,95% cổ phần của Công ty Cổ phần Vinacafé Biên Hòa, nâng tổng số cổ phần nắm giữ lên 53,20% 2013 2013\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-0c090026ba70264e",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-40284c1ea09910ba",
+          "chk-5abfdc94e4fc42b8",
+          "chk-461f2a2b4bc70ecd",
+          "chk-ce83bb9445982f6a",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5429,
+        "answer_relevance": 0.6667,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 892.21,
+        "is_passed": true
+      },
+      {
+        "question_id": "g058",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 3/2013?",
+        "ground_truth": "3/2013: Công ty mua 24,9% và 38,61% cổ phần Công ty Cổ phần Nước khoáng Vĩnh Hảo, nâng tổng số cổ phần nắm giữ lên 63,51%",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 3/2013: Công ty mua 24,9% và 38,61% cổ phần Công ty Cổ phần Nước khoáng Vĩnh Hảo, nâng tổng số cổ phần nắm giữ lên 63,51% 2014 - 2015 2014 - 2015\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-efacd85392c1520d",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-5abfdc94e4fc42b8",
+          "chk-40284c1ea09910ba",
+          "chk-461f2a2b4bc70ecd",
+          "chk-0c090026ba70264e",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e"
+        ],
+        "retrieval_rank": 9,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5676,
+        "answer_relevance": 0.5455,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 837.74,
+        "is_passed": true
+      },
+      {
+        "question_id": "g059",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2014?",
+        "ground_truth": "12/2014: Công ty TNHH Một thành viên Thực phẩm Masan – công ty con của Công ty chào mua thành công 32,84% cổ phần Công ty Cổ phần Thực phẩm Cholimex",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 12/2014: Công ty TNHH Một thành viên Thực phẩm Masan – công ty con của Công ty chào mua thành công 32,84% cổ phần Công ty Cổ phần Thực phẩm Cholimex\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-40284c1ea09910ba",
+          "chk-efacd85392c1520d",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-5abfdc94e4fc42b8",
+          "chk-0c090026ba70264e",
+          "chk-461f2a2b4bc70ecd",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-40284c1ea09910ba"
+        ],
+        "gold_chunk_ids": [
+          "chk-0c090026ba70264e",
+          "chk-40284c1ea09910ba"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5152,
+        "answer_relevance": 0.8333,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 797.39,
+        "is_passed": true
+      },
+      {
+        "question_id": "g060",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 1/2015?",
+        "ground_truth": "1/2015: Công ty TNHH Một thành viên Thực Phẩm Masan – công ty con của Công ty mua 99,99% cổ phần Công ty Cổ phần Thực phẩm Dinh dưỡng Sài Gòn",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 1/2015: Công ty TNHH Một thành viên Thực Phẩm Masan – công ty con của Công ty mua 99,99% cổ phần Công ty Cổ phần Thực phẩm Dinh dưỡng Sài Gòn\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-461f2a2b4bc70ecd",
+          "chk-efacd85392c1520d",
+          "chk-40284c1ea09910ba",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-f9c77dcd6fab7273",
+          "chk-c28aa8f992544b6d",
+          "chk-5abfdc94e4fc42b8",
+          "chk-acd8bf4ab4edfa5a",
+          "chk-0c090026ba70264e"
+        ],
+        "cited_chunk_ids": [
+          "chk-40284c1ea09910ba"
+        ],
+        "gold_chunk_ids": [
+          "chk-40284c1ea09910ba"
+        ],
+        "retrieval_rank": 3,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5312,
+        "answer_relevance": 0.7273,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 703.25,
+        "is_passed": true
+      },
+      {
+        "question_id": "g061",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 10/6/2015?",
+        "ground_truth": "10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN”",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 2015 2015 Ngày 10/6/2015:\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-461f2a2b4bc70ecd",
+          "chk-efacd85392c1520d",
+          "chk-65a5a83e298c2ba2",
+          "chk-c28aa8f992544b6d",
+          "chk-1821e0a764c496fa",
+          "chk-5abfdc94e4fc42b8",
+          "chk-f9c77dcd6fab7273",
+          "chk-40284c1ea09910ba",
+          "chk-acd8bf4ab4edfa5a",
+          "chk-0c090026ba70264e"
+        ],
+        "cited_chunk_ids": [
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "gold_chunk_ids": [
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.1579,
+        "answer_relevance": 0.6667,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 779.72,
+        "is_passed": true
+      },
+      {
+        "question_id": "g062",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2015?",
+        "ground_truth": "12/2015: Công ty TNHH Một thành viên Masan Beverage – công ty con của Công ty hoàn tất mua 65% cổ phần Công ty Cổ phần Nước khoáng Quảng Ninh",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 12/2015: Công ty TNHH Một thành viên Masan Beverage – công ty con của Công ty hoàn tất mua 65% cổ phần Công ty Cổ phần Nước khoáng Quảng Ninh 2016 2016\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-461f2a2b4bc70ecd",
+          "chk-efacd85392c1520d",
+          "chk-40284c1ea09910ba",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-5abfdc94e4fc42b8",
+          "chk-0c090026ba70264e",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "gold_chunk_ids": [
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5556,
+        "answer_relevance": 0.8333,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 806.14,
+        "is_passed": true
+      },
+      {
+        "question_id": "g063",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 10/2016?",
+        "ground_truth": "10/2016: Công ty TNHH Một thành viên Thực phẩm Masan nâng tỷ lệ sở hữu cổ phần tại Công ty Cổ phần Masan PQ lên 99,99%",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 10/2016: Công ty TNHH Một thành viên Thực phẩm Masan nâng tỷ lệ sở hữu cổ phần tại Công ty Cổ phần Masan PQ lên 99,99% 2016 2016\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-acd8bf4ab4edfa5a",
+          "chk-461f2a2b4bc70ecd",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-5abfdc94e4fc42b8",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-40284c1ea09910ba",
+          "chk-ce83bb9445982f6a",
+          "chk-0c090026ba70264e"
+        ],
+        "cited_chunk_ids": [
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "gold_chunk_ids": [
+          "chk-461f2a2b4bc70ecd",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5455,
+        "answer_relevance": 0.8333,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 813.06,
+        "is_passed": true
+      },
+      {
+        "question_id": "g064",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2016?",
+        "ground_truth": "12/2016: Công ty TNHH Một thành viên Masan Beverage nâng tỷ lệ sở hữu cổ phần tại Vinacafé Biên Hòa lên 68,46% thông qua việc chào mua công khai",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 12/2016: Công ty TNHH Một thành viên Masan Beverage nâng tỷ lệ sở hữu cổ phần tại Vinacafé Biên Hòa lên 68,46% thông qua việc chào mua công khai\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-acd8bf4ab4edfa5a",
+          "chk-461f2a2b4bc70ecd",
+          "chk-65a5a83e298c2ba2",
+          "chk-1821e0a764c496fa",
+          "chk-40284c1ea09910ba",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-0c090026ba70264e",
+          "chk-5abfdc94e4fc42b8",
+          "chk-ce83bb9445982f6a"
+        ],
+        "cited_chunk_ids": [
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "gold_chunk_ids": [
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.65,
+        "answer_relevance": 0.8333,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 694.94,
+        "is_passed": true
+      },
+      {
+        "question_id": "g065",
+        "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 2/2016?",
+        "ground_truth": "2/2016: Công ty TNHH Một thành viên Masan Beverage cũng nâng sở hữu cổ phần tại Vinacafé Biên Hòa lên 60,16%",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 2/2016: Công ty TNHH Một thành viên Masan Beverage cũng nâng sở hữu cổ phần tại Vinacafé Biên Hòa lên 60,16% 2016 2016\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "time",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-461f2a2b4bc70ecd",
+          "chk-efacd85392c1520d",
+          "chk-1821e0a764c496fa",
+          "chk-65a5a83e298c2ba2",
+          "chk-c28aa8f992544b6d",
+          "chk-f9c77dcd6fab7273",
+          "chk-ce83bb9445982f6a",
+          "chk-40284c1ea09910ba",
+          "chk-5abfdc94e4fc42b8",
+          "chk-acd8bf4ab4edfa5a"
+        ],
+        "cited_chunk_ids": [
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "gold_chunk_ids": [
+          "chk-461f2a2b4bc70ecd"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.5588,
+        "answer_relevance": 0.7273,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 692.99,
+        "is_passed": true
+      },
+      {
+        "question_id": "g066",
+        "question": "Mệnh giá mỗi cổ phần của công ty là bao nhiêu?",
+        "ground_truth": "Mệnh giá cổ phần: 10.000 đồng",
+        "predicted_answer": "Theo quy định tại **Điều 5. Vẫn điều lệ, cổ phần, các loại chứng khoán khác (Trang 8 → 9)** [1]:\n\n> Mười ba nghìn không trăm bảy mươi bốn t} không trăm bỗn mươi chín triệu bốn trăm chín mươi nghìn động). \"Vốn Diễu Lệ của Công Ty được chia thành 1.307.404.949 cỗ phần với mệnh giá là 10.000 đồng (mười nghìn đồng)/cỗ phần. 2. Công ty có thể thay đổi Vốn điều lệ khi được Đại Hội đồng Cổ đông thông qua và phù hợp với các quy định của Pháp luật.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "count",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-bbbad0fb8b7f7715",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c91",
+          "chk-5843c13150274604",
+          "chk-9d8a9482dbf3ffb9",
+          "chk-7178890fb6d66aee",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c22",
+          "chk-b0c26cafec0b7717",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c20",
+          "chk-b97ad4901c73e98c"
+        ],
+        "cited_chunk_ids": [
+          "chk-bbbad0fb8b7f7715"
+        ],
+        "gold_chunk_ids": [
+          "chk-03666f7e5d7577fd",
+          "chk-0ecc77c70955837a",
+          "chk-26d221aac111cec7",
+          "chk-2d27fb04945fc9fe",
+          "chk-463e91a1e94f0188",
+          "chk-5787560b22b79477",
+          "chk-5faadc355574b237",
+          "chk-67cd24431ff686c3",
+          "chk-6bbf3dbf1ed75c80",
+          "chk-96ebd005406599ef",
+          "chk-9b174aad7673f6ca",
+          "chk-9de3a2cc7ec71852",
+          "chk-acbfecc2747c2d74",
+          "chk-bbbad0fb8b7f7715",
+          "chk-d6757f5bda8e76a3",
+          "chk-df599abe3c70708c",
+          "chk-e7983ce3f4d30b03",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16"
+        ],
+        "retrieval_rank": 1,
+        "citation_hit": true,
+        "fact_recall": 1.0,
+        "refused": false,
+        "faithfulness": 0.6727,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1300.63,
+        "is_passed": true
+      },
+      {
+        "question_id": "g067",
+        "question": "Vốn điều lệ hiện nay của công ty là bao nhiêu?",
+        "ground_truth": "Vốn điều lệ: 13.074.049.490.000 đồng",
+        "predicted_answer": "Theo quy định tại **Trang 1** [1]:\n\n> 6.2 Vốn Điều lệ của Công ty được chia thành 502.500.000 cồ phần phổ thông, với mệnh giá 10.000 đồng/ cổ phần.\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*",
+        "category": "count",
+        "model_used": "extractive-fallback",
+        "retrieved_chunk_ids": [
+          "chk-df599abe3c70708c",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16",
+          "chk-bbbad0fb8b7f7715",
+          "chk-730a1ca61306ec02",
+          "chk-7c1fba94750d91db",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c17",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c19",
+          "chk-127e33993262c5e9",
+          "chk-b0c26cafec0b7717",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c18"
+        ],
+        "cited_chunk_ids": [
+          "chk-5faadc355574b237"
+        ],
+        "gold_chunk_ids": [
+          "chk-bbbad0fb8b7f7715"
+        ],
+        "retrieval_rank": 3,
+        "citation_hit": false,
+        "fact_recall": 0.0,
+        "refused": false,
+        "faithfulness": 0.5312,
+        "answer_relevance": 1.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1031.11,
+        "is_passed": false
+      },
+      {
+        "question_id": "g068",
+        "question": "Thời tiết Hà Nội ngày mai thế nào?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-962d8909b63eb752",
+          "chk-c8ffea67a34578b7",
+          "chk-65a5a83e298c2ba2",
+          "chk-beaa685ce50ad119",
+          "chk-f005e54162455758",
+          "chk-c587b6b270f8c986",
+          "chk-1fa92cde15674ac7",
+          "chk-0c090026ba70264e",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c21",
+          "chk-67998763923d0af3"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1811.34,
+        "is_passed": true
+      },
+      {
+        "question_id": "g069",
+        "question": "Tỷ giá đô la Mỹ hôm nay là bao nhiêu?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-516d7601d57589f0",
+          "chk-051813e5083db054",
+          "chk-add13bb46e19204c",
+          "chk-f9145cb8cc0ee2d6",
+          "chk-b9c3df2198b0901f",
+          "chk-ca75e13a0b8ad719",
+          "chk-88d6ade23fbbbc4f",
+          "chk-85822b6191af05ca",
+          "chk-95474f934e7d1f2d",
+          "chk-951d917fc2037dfd"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 850.76,
+        "is_passed": true
+      },
+      {
+        "question_id": "g070",
+        "question": "Công thức nấu phở bò gồm những gì?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c8",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c48",
+          "chk-4b82879f069c3294",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c46",
+          "chk-6650f60c402eb15a",
+          "chk-68e90e0b6689cec6",
+          "chk-712894ed30e8d1e6",
+          "chk-c75d2efe42918780",
+          "chk-f412ed72d87dbb20",
+          "chk-ad5495c0253e51ff"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 1739.91,
+        "is_passed": true
+      },
+      {
+        "question_id": "g071",
+        "question": "Ai vô địch World Cup năm 2022?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-8801ce8564442a75",
+          "chk-f9c77dcd6fab7273",
+          "chk-1821e0a764c496fa",
+          "chk-95474f934e7d1f2d",
+          "chk-5f4d9684d6ef60d7",
+          "chk-b4085bd50637ef0c",
+          "chk-de3853fd27d48e85",
+          "chk-ce83bb9445982f6a",
+          "chk-b74314c23b369057",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c19"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 706.99,
+        "is_passed": true
+      },
+      {
+        "question_id": "g072",
+        "question": "Cách cài đặt Python trên macOS?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c61",
+          "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c17",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c39",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c5",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c19",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c28",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c30",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c18",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c58",
+          "doc-435f4b29-5aac-4c42-a125-98bdaa54a595-v1-c14"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 235.37,
+        "is_passed": true
+      },
+      {
+        "question_id": "g073",
+        "question": "Giá cổ phiếu Apple hôm nay là bao nhiêu?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-df599abe3c70708c",
+          "chk-bbbad0fb8b7f7715",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c17",
+          "chk-7c1fba94750d91db",
+          "chk-e09253a807243452",
+          "chk-127e33993262c5e9",
+          "chk-b0c26cafec0b7717",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c19",
+          "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c18"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 713.04,
+        "is_passed": true
+      },
+      {
+        "question_id": "g074",
+        "question": "Lịch thi đấu bóng đá tuần này?",
+        "ground_truth": "",
+        "predicted_answer": "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin phù hợp với câu hỏi này.",
+        "category": "out_of_scope",
+        "model_used": "guardrail-refusal",
+        "retrieved_chunk_ids": [
+          "chk-7e94c9d077a7c6a2",
+          "chk-c8ffea67a34578b7",
+          "chk-ec65a83a5d71d58d",
+          "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c23",
+          "chk-e10079db5ca717d7",
+          "chk-1ec27ed56ea77b6c",
+          "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c3",
+          "chk-3ddc5e045ff2bcea",
+          "chk-428b747271acb6ef",
+          "chk-954ef2e690677815"
+        ],
+        "cited_chunk_ids": [],
+        "gold_chunk_ids": [],
+        "retrieval_rank": 0,
+        "citation_hit": false,
+        "fact_recall": null,
+        "refused": true,
+        "faithfulness": 0.0,
+        "answer_relevance": 0.0,
+        "correctness": null,
+        "scoring_method": "token_overlap",
+        "latency_ms": 787.51,
+        "is_passed": true
+      }
+    ]
+  }
+}

@@ -62,7 +62,12 @@ checks and one approval, no direct pushes.
 1. `.\scripts\data-volumes.ps1 backup` (volumes) before any change to data or schema.
 2. `docker compose build && docker compose up -d`; Flyway applies new migrations.
 3. Smoke test: log in, ask one question with a citation, open the cited PDF.
-4. Roll back: check out the previous tag, `docker compose up -d --build`, and
+   After a change to prompts, the LLM chain or the provider policy, or a script
+   that edits the KB directly, drop cached answers (ADR 0007):
+   `docker compose exec redis redis-cli INCR ai:answers:version`.
+4. Evaluation numbers for a report: `scripts/25_eval_by_group.py --tag <yyyymmdd>`
+   writes new files and keeps the results quoted in the thesis.
+5. Roll back: check out the previous tag, `docker compose up -d --build`, and
    `.\scripts\data-volumes.ps1 restore` if a migration changed data.
 
 ## 7. Secrets
