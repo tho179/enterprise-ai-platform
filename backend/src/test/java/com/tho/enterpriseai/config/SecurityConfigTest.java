@@ -67,6 +67,10 @@ class SecurityConfigTest {
     private UserService userService;
     @MockitoBean
     private AiGatewayService aiGatewayService;
+    @MockitoBean
+    private com.tho.enterpriseai.chat.ChatHistoryService chatHistoryService;
+    @MockitoBean
+    private com.tho.enterpriseai.ai.AiMonitoringService aiMonitoringService;
 
     @BeforeEach
     void tokens() {
@@ -150,7 +154,9 @@ class SecurityConfigTest {
                     .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}").with(as(role)))
                     .andExpect(status().isForbidden());
             mvc.perform(get("/api/ai/audit").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/ai/monitoring").with(as(role))).andExpect(status().isForbidden());
         }
         mvc.perform(get("/api/ai/audit").with(as("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/api/ai/monitoring").with(as("ADMIN"))).andExpect(status().isOk());
     }
 }

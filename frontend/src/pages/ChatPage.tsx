@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import {
   CloseOutlined,
   DeleteOutlined,
+  DislikeOutlined,
+  LikeOutlined,
   FileSearchOutlined,
   HistoryOutlined,
   MessageOutlined,
@@ -19,6 +21,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeSanitize from 'rehype-sanitize'
 import dayjs from 'dayjs'
 import { chatApi } from '@/api/chat'
+import { chatHistoryApi } from '@/api/chatHistory'
 import { normalizeError } from '@/api/errors'
 import type { AgentTraceStep, Citation, ChatTurn } from '@/api/types'
 import { AgentTrace } from '@/components/chat/AgentTrace'
@@ -42,6 +45,9 @@ interface ChatMessage {
   model?: string
   executionTimeMs?: number
   agentTrace?: AgentTraceStep[]
+  /** Stored answer on the server (ADR 0005), for feedback. */
+  serverId?: string
+  feedback?: 1 | -1 | null
 }
 
 interface ChatSession {
@@ -50,6 +56,10 @@ interface ChatSession {
   createdAt: string
   updatedAt: string
   messages: ChatMessage[]
+  /** Stored conversation on the server; local-only until the first answer. */
+  serverId?: string
+  /** Messages fetched from the server (sessions listed from another device). */
+  loaded?: boolean
 }
 
 function createId(prefix: string): string {
@@ -163,6 +173,72 @@ export function ChatPage() {
     if (session) writeChatStorage(session.id, sessions)
   }, [sessions, session])
 
+  // Server-side history (ADR 0005): conversations from other devices appear here;
+  // localStorage is only a cache of what the server keeps.
+  useEffect(() => {
+    if (!session) return
+    let cancelled = false
+    chatHistoryApi
+      .sessions()
+      .then((stored) => {
+        if (cancelled) return
+        setSessions((previous) => {
+          const known = new Set(previous.map((item) => item.serverId).filter(Boolean))
+          const fresh: ChatSession[] = stored
+            .filter((item) => !known.has(item.id))
+            .map((item) => ({
+              id: item.id,
+              serverId: item.id,
+              title: item.title,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt,
+              messages: [],
+              loaded: false,
+            }))
+          return fresh.length > 0 ? [...previous, ...fresh] : previous
+        })
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [session])
+
+  const activeServerId = activeSession?.serverId
+  const activeNeedsLoad = Boolean(activeServerId && activeSession && !activeSession.loaded && activeSession.messages.length === 0)
+  useEffect(() => {
+    if (!activeNeedsLoad || !activeServerId) return
+    let cancelled = false
+    chatHistoryApi
+      .session(activeServerId)
+      .then((stored) => {
+        if (cancelled) return
+        const restored: ChatMessage[] = stored.messages.flatMap((item) => [
+          { id: `${item.id}-q`, role: 'user' as const, content: item.question, createdAt: item.createdAt },
+          {
+            id: item.id,
+            serverId: item.id,
+            role: 'assistant' as const,
+            content: item.answer,
+            createdAt: item.createdAt,
+            citations: item.citations,
+            model: item.modelUsed ?? undefined,
+            executionTimeMs: item.latencyMs,
+            feedback: item.feedback ?? null,
+          },
+        ])
+        setSessions((previous) =>
+          previous.map((entry) =>
+            entry.serverId === activeServerId ? { ...entry, messages: restored, loaded: true } : entry,
+          ),
+        )
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [activeNeedsLoad, activeServerId])
+
   useEffect(() => {
     const element = scrollRef.current
     if (element) element.scrollTop = element.scrollHeight
@@ -241,6 +317,7 @@ export function ChatPage() {
       const response = await chatApi.ask({
         question: trimmed,
         history,
+        sessionId: target?.serverId,
         domains: selectedScope.domains,
         authorities: selectedScope.authorities,
       })
@@ -255,12 +332,15 @@ export function ChatPage() {
         model: response.model_used,
         executionTimeMs: response.execution_time_ms,
         agentTrace: response.agent_trace,
+        serverId: response.message_id,
       }
       setSessions((previous) =>
         previous.map((item) =>
           item.id === targetId
             ? {
               ...item,
+              serverId: response.session_id ?? item.serverId,
+              loaded: true,
               messages: [...item.messages, answer],
               updatedAt: new Date().toISOString(),
             }
@@ -331,8 +411,23 @@ export function ChatPage() {
   }
 
   const deleteSession = (id: string) => {
+    const serverId = sessions.find((item) => item.id === id)?.serverId
+    if (serverId) void chatHistoryApi.delete(serverId).catch(() => undefined)
     setSessions((previous) => previous.filter((item) => item.id !== id))
     if (activeId === id) setActiveId(null)
+  }
+
+  // 👍/👎 on a stored answer (ADR 0005): feeds the benchmark and the admin monitor.
+  const rate = (message: ChatMessage, value: 1 | -1) => {
+    if (!message.serverId) return
+    const serverId = message.serverId
+    setSessions((previous) =>
+      previous.map((item) => ({
+        ...item,
+        messages: item.messages.map((entry) => (entry.id === message.id ? { ...entry, feedback: value } : entry)),
+      })),
+    )
+    void chatHistoryApi.feedback(serverId, value).catch(() => undefined)
   }
 
   const openCitations = (message: ChatMessage) => {
@@ -581,6 +676,29 @@ export function ChatPage() {
                             <span>{message.executionTimeMs} ms</span>
                           ) : null}
                           {message.model ? <span className="mono">{message.model}</span> : null}
+                          {message.serverId ? (
+                            <span className="chat-feedback">
+                              <Tooltip title="Câu trả lời đúng">
+                                <Button
+                                  size="small"
+                                  type={message.feedback === 1 ? 'primary' : 'text'}
+                                  icon={<LikeOutlined />}
+                                  aria-label="Câu trả lời đúng"
+                                  onClick={() => rate(message, 1)}
+                                />
+                              </Tooltip>
+                              <Tooltip title="Câu trả lời sai hoặc thiếu">
+                                <Button
+                                  size="small"
+                                  type={message.feedback === -1 ? 'primary' : 'text'}
+                                  danger={message.feedback === -1}
+                                  icon={<DislikeOutlined />}
+                                  aria-label="Câu trả lời sai"
+                                  onClick={() => rate(message, -1)}
+                                />
+                              </Tooltip>
+                            </span>
+                          ) : null}
                         </div>
                       ) : null}
                       {message.role === 'assistant' ? (

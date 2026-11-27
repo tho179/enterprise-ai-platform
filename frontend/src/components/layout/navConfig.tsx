@@ -1,6 +1,7 @@
 import {
   AppstoreOutlined,
   AuditOutlined,
+  RadarChartOutlined,
   BarChartOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
@@ -75,6 +76,13 @@ export const RAIL_ITEMS: RailItem[] = [
     to: '/reports',
     icon: <BarChartOutlined />,
     roles: ['MANAGER', 'ADMIN'],
+  },
+  {
+    key: 'ai-monitoring',
+    label: 'Giám sát AI',
+    to: '/ai/monitoring',
+    icon: <RadarChartOutlined />,
+    roles: ['ADMIN'],
   },
   {
     key: 'users',
@@ -169,6 +177,12 @@ export function getShellMeta(pathname: string): { title: string; subtitle: strin
     return {
       title: 'Tải tài liệu',
       subtitle: 'Đưa tài liệu mới vào pipeline nạp tri thức',
+    }
+  }
+  if (pathname === '/ai/monitoring') {
+    return {
+      title: 'Giám sát AI',
+      subtitle: 'Từ chối, độ trễ, cảnh báo an toàn và đánh giá của người dùng',
     }
   }
   if (pathname === '/documents/reviews') {

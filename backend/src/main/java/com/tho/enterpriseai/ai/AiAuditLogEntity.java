@@ -48,4 +48,8 @@ public class AiAuditLogEntity {
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    /** Prompt-injection and LLM-policy flags reported by the AI service (V8). */
+    @Column(name = "guardrail_flags", length = 500)
+    private String guardrailFlags;
 }

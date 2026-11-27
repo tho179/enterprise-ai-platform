@@ -193,6 +193,7 @@ class VectorRetriever:
                         "authority": payload.get("authority"),
                         "domain": payload.get("domain"),
                         "sensitivity": payload.get("sensitivity"),
+                        "version_id": payload.get("version_id"),
                         # Qdrant holds only documents ingested by the backend.
                         "source_type": "upload",
                     }

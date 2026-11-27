@@ -152,7 +152,7 @@ public class AiGatewayService {
             audit(email, role, action, query, documentId, "OK",
                     model == null ? null : model.toString(),
                     results instanceof List<?> list ? list.size() : 0,
-                    started);
+                    started, flags(response));
             return response;
         } catch (RestClientException exception) {
             logger.error("AI gateway {} failed", action, exception);
@@ -173,14 +173,31 @@ public class AiGatewayService {
             int resultCount,
             long started
     ) {
+        audit(email, role, action, query, documentId, status, model, resultCount, started, null);
+    }
+
+    private void audit(
+            String email,
+            String role,
+            String action,
+            String query,
+            Object documentId,
+            String status,
+            String model,
+            int resultCount,
+            long started,
+            String guardrailFlags
+    ) {
         try {
             auditRepository.save(AiAuditLogEntity.builder()
                     .userEmail(email)
                     .userRole(role)
                     .action(action)
-                    .queryText(query.length() > MAX_AUDIT_QUERY_CHARS
+                    // Others read the audit log: personal data is masked (PiiMasker).
+                    .queryText(PiiMasker.mask(query.length() > MAX_AUDIT_QUERY_CHARS
                             ? query.substring(0, MAX_AUDIT_QUERY_CHARS)
-                            : query)
+                            : query))
+                    .guardrailFlags(guardrailFlags)
                     .documentId(documentId == null ? null : documentId.toString())
                     .status(status)
                     .modelUsed(model)
@@ -191,5 +208,14 @@ public class AiGatewayService {
         } catch (RuntimeException exception) {
             logger.warn("Could not write AI audit entry: {}", exception.getMessage());
         }
+    }
+
+    /** The AI service's guardrail flags as one comma-separated column, or null. */
+    public static String flags(Map<String, Object> response) {
+        if (response == null || !(response.get("guardrail_flags") instanceof List<?> list) || list.isEmpty()) {
+            return null;
+        }
+        String joined = String.join(",", list.stream().map(String::valueOf).toList());
+        return joined.length() > 500 ? joined.substring(0, 500) : joined;
     }
 }

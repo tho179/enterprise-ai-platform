@@ -2877,3 +2877,27 @@ select {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* Answer rating (ADR 0005) */
+.chat-feedback {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* AI monitoring (ADR 0005) */
+.monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.monitor-tile {
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--color-surface, #fff);
+}
+.monitor-tile__label { font-size: 12px; color: var(--color-text-muted, #6b7280); }
+.monitor-tile__value { font-size: 22px; font-weight: 600; margin-top: 2px; }
+.monitor-tile__hint { font-size: 12px; color: var(--color-text-muted, #6b7280); margin-top: 2px; }

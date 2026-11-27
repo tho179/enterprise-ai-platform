@@ -6,6 +6,8 @@ import { DEMO_MODE } from '@/lib/constants'
 interface AskInput {
   question: string
   history?: ChatTurn[]
+  /** Stored conversation to continue (ADR 0005); its context is rebuilt server-side. */
+  sessionId?: string
   /** Scope selector (ADR 0003); undefined = every document. */
   domains?: Domain[]
   authorities?: Authority[]
@@ -21,6 +23,7 @@ export const chatApi = {
           top_k: 3,
           min_score: 0.25,
           history: input.history?.slice(-4) ?? [],
+          ...(input.sessionId ? { session_id: input.sessionId } : {}),
           ...(input.domains ? { domains: input.domains } : {}),
           ...(input.authorities ? { authorities: input.authorities } : {}),
         },

@@ -157,6 +157,9 @@ export interface AskResponse {
   guardrail_flags?: string[]
   /** Domain the question most likely belongs to; a suggestion, never applied. */
   detected_domain?: Domain | null
+  /** Server-side history (ADR 0005): the stored conversation and answer. */
+  session_id?: string
+  message_id?: string
 }
 
 export interface SearchHit {

@@ -278,6 +278,7 @@ class RAGService:
                 authority=authority,
                 domain=meta.get("domain"),
                 sensitivity=meta.get("sensitivity"),
+                version_id=meta.get("version_id"),
             ))
 
         formatted_context = "\n\n".join(context_blocks)

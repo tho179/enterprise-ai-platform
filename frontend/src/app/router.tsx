@@ -12,6 +12,7 @@ import { DocumentsPage } from '@/pages/DocumentsPage'
 import { DocumentDetailPage } from '@/pages/DocumentDetailPage'
 import { UploadPage } from '@/pages/UploadPage'
 import { ReviewQueuePage } from '@/pages/ReviewQueuePage'
+import { AiMonitoringPage } from '@/pages/AiMonitoringPage'
 import { UsersPage } from '@/pages/UsersPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { LeavePage } from '@/pages/LeavePage'
@@ -74,6 +75,14 @@ export function AppRoutes() {
             }
           />
           <Route path="documents/:id" element={<DocumentDetailPage />} />
+          <Route
+            path="ai/monitoring"
+            element={
+              <RequireRole roles={['ADMIN']}>
+                <AiMonitoringPage />
+              </RequireRole>
+            }
+          />
           <Route path="leave" element={<LeavePage />} />
           <Route
             path="approvals"

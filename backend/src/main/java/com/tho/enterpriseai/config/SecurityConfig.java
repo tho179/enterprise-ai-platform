@@ -51,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/ws/notifications").permitAll()
                         .requestMatchers("/api/reports/**").hasAnyRole("MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/it-requests/*/classify").hasAnyRole("IT_SUPPORT", "ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/ai/audit").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/ai/audit", "/api/ai/monitoring").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/users", "/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/users/**").hasRole("ADMIN")

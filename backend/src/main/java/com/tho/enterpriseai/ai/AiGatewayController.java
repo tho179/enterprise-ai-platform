@@ -16,14 +16,23 @@ import java.util.Map;
 public class AiGatewayController {
 
     private final AiGatewayService gateway;
+    private final com.tho.enterpriseai.chat.ChatHistoryService history;
+    private final AiMonitoringService monitoring;
 
-    public AiGatewayController(AiGatewayService gateway) {
+    public AiGatewayController(
+            AiGatewayService gateway,
+            com.tho.enterpriseai.chat.ChatHistoryService history,
+            AiMonitoringService monitoring
+    ) {
         this.gateway = gateway;
+        this.history = history;
+        this.monitoring = monitoring;
     }
 
     @PostMapping("/chat")
     public Map<String, Object> chat(@RequestBody Map<String, Object> request) {
-        return gateway.chat(request);
+        // Stored with its citations; the context is rebuilt from the stored history (ADR 0005).
+        return history.ask(request);
     }
 
     @PostMapping("/search")
@@ -34,6 +43,11 @@ public class AiGatewayController {
     @GetMapping("/health")
     public Map<String, Object> health() {
         return gateway.status();
+    }
+
+    @GetMapping("/monitoring")
+    public Map<String, Object> monitoring(@RequestParam(defaultValue = "7") int days) {
+        return monitoring.summary(days);
     }
 
     @GetMapping("/audit")

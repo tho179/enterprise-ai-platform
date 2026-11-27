@@ -86,6 +86,9 @@ class CitationItem(BaseModel):
     authority: Optional[str] = None
     domain: Optional[str] = None
     sensitivity: Optional[str] = None
+    # The document version the passage was read from, so the chat history can
+    # reopen exactly that version later (ADR 0005).
+    version_id: Optional[str] = None
 
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=settings.MAX_QUERY_CHARS, description="Natural language question")
