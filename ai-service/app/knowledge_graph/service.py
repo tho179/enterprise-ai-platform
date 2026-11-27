@@ -11,9 +11,11 @@ import threading
 import time
 from typing import Any, Dict, Iterable, List, Optional
 
+from app import document_scope
+from app.answer_policy import _content_tokens
 from app.config import settings
 from app.embedding_service import fold_text
-from app.knowledge_graph.enrich import enrich_entities
+from app.knowledge_graph.enrich import embed_chunks, enrich_entities
 from app.knowledge_graph.extract import build_record_from_ingest_chunks, extract_entities
 from app.knowledge_graph.pipeline import KB
 from app.knowledge_graph.store import Neo4jStore
@@ -100,17 +102,34 @@ def sync_ingest_chunks(
             _mark_unavailable(exc)
         else:
             logger.warning("Graph sync skipped: %s", exc)
+    if synced:
+        document_scope.invalidate()  # a new title can be named at once
     return synced
 
 
 def enrich_new_entities(embedder: Any, store: Optional[Neo4jStore] = None) -> int:
-    """Best effort: a missing description must never fail an upload."""
+    """Best effort: a missing description or chunk embedding must never fail an upload."""
     if store is None and not _graph_enabled():
         return 0
     try:
-        return enrich_entities(store or get_store(), embedder)
+        store = store or get_store()
+        enriched = enrich_entities(store, embedder)
+        backfill_chunk_embeddings(embedder, store)
+        return enriched
     except Exception as exc:
         logger.warning("Entity enrichment skipped: %s", exc)
+        return 0
+
+
+def backfill_chunk_embeddings(embedder: Any, store: Optional[Neo4jStore] = None) -> int:
+    """Embed graph chunks that have no embedding yet (KB1/KB2 built by scripts,
+    or a KB restored from a backup). Runs at start-up and after each upload."""
+    if not settings.GRAPH_VECTOR_SEARCH or (store is None and not _graph_enabled()):
+        return 0
+    try:
+        return embed_chunks(store or get_store(), embedder)
+    except Exception as exc:
+        logger.warning("Chunk embedding skipped: %s", exc)
         return 0
 
 
@@ -125,7 +144,9 @@ def delete_graph_document(
     owns_store = store is None
     try:
         store = store or get_store()
-        return store.delete_document(document_id, version_id=version_id)
+        deleted = store.delete_document(document_id, version_id=version_id)
+        document_scope.invalidate()
+        return deleted
     except Exception as exc:
         if owns_store:
             _mark_unavailable(exc)
@@ -167,7 +188,25 @@ def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any
         "from_graph": True,
         "article_match": article_match,
         "graph_related": related,
+        # Cosine of the question to the chunk, for hits of the vector index only.
+        "similarity": row.get("similarity"),
     }
+
+
+def text_query(question: str) -> str:
+    """Lucene query for chunk_text: adjacent-word phrases (boosted) plus the words.
+
+    Words are accent-folded like the index, so they hold only [0-9a-z] and need
+    no escaping. Phrases keep stopwords: folding turns "hôn" into the stopword
+    "hơn", and "kết hôn" must survive. "kết hôn được nghỉ mấy ngày" ->
+    '"ket hon"^2 "hon duoc"^2 ... ket nghi may ngay'.
+    """
+    words = _content_tokens(question)
+    if not words:
+        return ""
+    folded = [token for token in re.findall(r"[0-9a-z]+", fold_text(question)) if len(token) > 1]
+    phrases = [f'"{left} {right}"^2' for left, right in zip(folded, folded[1:])]
+    return " ".join(dict.fromkeys(phrases + words))
 
 
 def graph_search(
@@ -181,7 +220,7 @@ def graph_search(
     seed_chunk_ids: Optional[List[str]] = None,
     allowed_roles: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
-    """Question entities -> chunks, then 1-2 hops out from the seed chunks."""
+    """Question entities -> chunks, keyword hits, then 1-2 hops out from the seed chunks."""
     if enabled is None:
         enabled = True if store is not None else _graph_enabled()
     if not enabled or not (question or "").strip():
@@ -228,6 +267,19 @@ def graph_search(
                     **filters,
                 )
             )
+        search_text = getattr(store, "text_candidates", None)
+        lucene = text_query(question) if settings.GRAPH_TEXT_SEARCH else ""
+        if search_text is not None and lucene:
+            rows.extend(search_text(lucene, kb_ids=(KB,), limit=limit, **filters))
+        search_vector = getattr(store, "vector_candidates", None)
+        if search_vector is not None and query_vector is not None and settings.GRAPH_VECTOR_SEARCH:
+            rows.extend(search_vector(
+                query_vector,
+                kb_ids=(KB,),
+                limit=limit,
+                min_score=settings.GRAPH_VECTOR_MIN_SCORE,
+                **filters,
+            ))
         expand = getattr(store, "expand_from_chunks", None)
         if expand is not None and seed_chunk_ids:
             rows.extend(

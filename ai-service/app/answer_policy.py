@@ -76,6 +76,8 @@ _ENTITY_TERMS = (
 )
 
 _NUMBER = r"(?:\d{1,3}|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi)"
+# Tháng/năm hoặc ngày/tháng/năm; không cắt "6/2015" ra khỏi "10/6/2015".
+_DATE = re.compile(r"(?<![\d/])\d{1,2}(?:/\d{1,2})?/\d{4}(?![\d/])")
 _TIME_UNIT = r"(?:ngay|thang|nam|gio|phut|tuan)"
 _ROLE_TERMS = (
     "tong giam doc",
@@ -132,6 +134,13 @@ def _answer_shape(query: str, content: str) -> Optional[str]:
     article = re.search(r"\bdieu\s+(\d{1,3})\b", q)
     if article:
         return "article" if re.search(rf"\bdieu\s+{article.group(1)}\b", c) else None
+
+    # Một mốc ngày cụ thể ("4/1996", "10/6/2015") là dấu hiệu chính xác nhất;
+    # các từ khung câu hỏi ("sự kiện", "diễn ra") thường không có trong văn bản.
+    # Đoạn thiếu mốc vẫn được xét tiếp theo các dạng bên dưới.
+    for anchor in _DATE.findall(q):
+        if re.search(rf"(?<![\d/]){re.escape(anchor)}(?![\d/])", c):
+            return "anchor"
 
     time_asked = bool(
         re.search(r"bao lau|khi nao|thoi han|thoi gian|toi da", q)
@@ -206,10 +215,15 @@ def _answer_shape(query: str, content: str) -> Optional[str]:
                     term for term in _content_terms(q) & _content_terms(c)
                     if len(term) >= 4
                 )
+        # "bao nhiêu ngày" cần một số ngày: "đủ 12 tháng làm việc" không trả lời.
+        asked_unit = re.search(r"bao nhieu (ngay|thang|nam|gio|phut|tuan)\b", q)
         for anchor in anchors:
             # Nhiệm kỳ phải đi với đơn vị năm/tháng, không phải "bảy ngày" của
             # cuộc họp bầu Chủ tịch.
-            unit = r"(?:nam|thang)" if anchor == "nhiem ky" else _TIME_UNIT
+            if anchor == "nhiem ky":
+                unit = r"(?:nam|thang)"
+            else:
+                unit = asked_unit.group(1) if asked_unit else _TIME_UNIT
             if _near(c, anchor, rf"\b{_NUMBER}\s*{unit}\b|khong qua|cham nhat|vo thoi han", 200):
                 return "time"
             if "khi nao" in q and _near(c, anchor, r"\bkhi\b", 200):
@@ -343,9 +357,10 @@ def _weighted_bigram_coverage(
     return matched / total if total else 0.0
 
 
-def _answer_windows(content: str, max_chars: int = 800):
+def _answer_window_spans(content: str, max_chars: int = 800):
     """
-    Sinh các cửa sổ 1-4 câu để cross-encoder chấm đúng câu trả lời.
+    Sinh các cửa sổ 1-4 câu để cross-encoder chấm đúng câu trả lời, kèm chỉ số
+    câu đầu/cuối (để biết hai cửa sổ có chung câu nào không).
 
     Chunk 1.400 ký tự thường trộn nhiều quy định; chấm cả chunk làm câu đúng bị
     pha loãng bởi OCR và các đoạn không liên quan.
@@ -357,7 +372,7 @@ def _answer_windows(content: str, max_chars: int = 800):
         if sentence.strip()
     ]
     if not sentences:
-        yield content
+        yield content, None
         return
 
     seen = set()
@@ -372,10 +387,17 @@ def _answer_windows(content: str, max_chars: int = 800):
             if key in seen:
                 continue
             seen.add(key)
-            yield window
+            yield window, (start, end)
+
+
+def _answer_windows(content: str, max_chars: int = 800):
+    for window, _ in _answer_window_spans(content, max_chars):
+        yield window
 
 
 LIST_MARKERS = ("gom nhung", "tieu chi", "cac buoc", "bao gom", "quy trinh")
+# Nearest chunks by meaning that may answer without sharing the question's words.
+SEMANTIC_TOP = 3
 
 
 def _list_windows(query: str, content: str, max_chars: int = 900):
@@ -409,19 +431,72 @@ def _list_windows(query: str, content: str, max_chars: int = 900):
     yield normalized[start:start + max_chars]
 
 
+def _section_article(hit: Dict[str, Any]) -> Optional[str]:
+    """Number of the article the chunk belongs to, from its section path.
+
+    OCR reads 1 as l or i ("Điều l3" = Điều 13); such a heading still ends the
+    previous article, so it is read, not skipped."""
+    for part in reversed(hit.get("metadata", {}).get("section_path") or []):
+        match = re.match(r"dieu\s+([0-9il]{1,3})\b", fold_text(str(part)))
+        if match and re.search(r"\d", match.group(1)):
+            return match.group(1).replace("l", "1").replace("i", "1")
+    return None
+
+
+def _anchor_windows(anchors: List[str], content: str, max_chars: int = 400):
+    """Cửa sổ bắt đầu tại mốc ngày được hỏi: dòng thời gian trên web tách mốc
+    bằng dòng trống, không có dấu câu, nên _answer_windows không cắt tại đó."""
+    normalized = re.sub(r"\s+", " ", content).strip()
+    for anchor in anchors:
+        for match in re.finditer(rf"(?<![\d/]){re.escape(anchor)}(?![\d/])", normalized):
+            window = normalized[match.start():match.start() + max_chars]
+            # One timeline entry: stop at the next date.
+            following = _DATE.search(window, len(anchor))
+            if following:
+                window = window[:following.start()]
+            elif len(window) == max_chars and window.rfind(" ") > 0:
+                window = window[:window.rfind(" ")]
+            yield window.strip()
+
+
 def select_evidence(
     query: str,
     hits: List[Dict[str, Any]],
     top_k: int,
     reranker: Any,
     use_reranker: bool = True,
+    min_evidence: int = 0,
+    gate: Optional[float] = None,
+    allow_semantic: bool = False,
 ) -> List[Dict[str, Any]]:
     """Return the hits allowed to support an answer; empty means refuse.
 
     Each returned hit carries `answer_window`, the sentences that were scored.
+    `min_evidence` raises the per-intent citation limit when an LLM reads the
+    evidence and picks: the cross-encoder ranks "2.1. 12 ngày làm việc" below
+    neighbouring clauses, the LLM does not. The gate and margin still apply.
+    `gate` lowers the cross-encoder gate and `allow_semantic` admits the nearest
+    chunks by meaning without the word checks; both only for RAGService's LLM
+    rescue, where an LLM and a mandatory verifier decide. Alone, the
+    cross-encoder lets "Giá cổ phiếu Apple" through on semantic chunks.
     """
+    base_gate = settings.RERANK_GATE if gate is None else min(gate, settings.RERANK_GATE)
+    structural_gate = settings.ANCHOR_GATE if gate is None else min(gate, settings.ANCHOR_GATE)
     query_terms = _content_terms(query)
-    if hits and query_terms:
+    # The nearest chunks by meaning (vector index of the KB) may share no word
+    # with the question: "đi làm muộn" is written "đi trễ". They skip the word
+    # checks below and are judged by the cross-encoder gate alone. E5 cosines
+    # sit in a narrow band (0.93 for "pizza", 0.945 for the right chunk), so the
+    # rank, not the score, picks them.
+    semantic_ids = {
+        hit.get("chunk_id")
+        for hit in sorted(
+            (hit for hit in hits if hit.get("similarity") is not None),
+            key=lambda hit: hit["similarity"],
+            reverse=True,
+        )[:SEMANTIC_TOP]
+    } if allow_semantic else set()
+    if hits and query_terms and not semantic_ids:
         # Nếu từ dài nhất của câu hỏi không xuất hiện ở bất kỳ ứng viên nào
         # (ví dụ "pizza"), câu hỏi gần như chắc chắn ngoài phạm vi tài liệu.
         corpus_terms = set().union(
@@ -438,6 +513,17 @@ def select_evidence(
     weights = _term_weights(query, hits)
     bigram_weights, _bigram_df = _bigram_weights(query, hits)
     folded_query = fold_text(query)
+    date_anchors = _DATE.findall(folded_query)
+    # "Điều 11" hỏi về đoạn nằm trong Điều 11, không phải đoạn của Điều 5 chỉ
+    # nhắc tới "Điều 11"; phần tiếp của một điều thường không lặp lại tiêu đề.
+    # "theo khoản 3 Điều 11" chỉ dẫn chiếu, câu trả lời có thể ở điều khác.
+    asked_article = re.search(r"\bdieu\s+(\d{1,3})\b", folded_query)
+    if asked_article and re.search(r"\bkhoan\s+\d+\s*$", folded_query[:asked_article.start()]):
+        asked_article = None
+    asked_article = asked_article.group(1) if asked_article else None
+
+    def in_asked_article(hit: Dict[str, Any]) -> bool:
+        return asked_article is not None and _section_article(hit) == asked_article
     focus = rules.required_focus(folded_query) if settings.ANSWER_DOMAIN_RULES else []
 
     candidates: List[Tuple[Any, ...]] = []
@@ -446,14 +532,24 @@ def select_evidence(
         if hit_score < 0.25 and not hit.get("article_match"):
             continue
         window_specs = [
-            (window, False) for window in _answer_windows(hit.get("content", ""))
+            (window, False, span) for window, span in _answer_window_spans(hit.get("content", ""))
         ]
         window_specs.extend(
-            (window, True) for window in _list_windows(query, hit.get("content", ""))
+            (window, True, None) for window in _list_windows(query, hit.get("content", ""))
+        )
+        window_specs.extend(
+            (window, False, None) for window in _anchor_windows(date_anchors, hit.get("content", ""))
         )
         windows = []
-        for window, is_list in window_specs:
-            shape = _answer_shape(query, window)
+        span_of: Dict[int, Tuple[int, int]] = {}
+        own_article = in_asked_article(hit)
+        semantic = hit.get("chunk_id") in semantic_ids
+        for window, is_list, span in window_specs:
+            shape = (
+                _answer_shape(query, window)
+                or ("article" if own_article else None)
+                or ("semantic" if semantic and _content_terms(window) & query_terms else None)
+            )
             if not shape:
                 continue
             if focus:
@@ -472,13 +568,37 @@ def select_evidence(
                 + (0.10 if shape != "default" else 0.0)
                 + (0.20 if is_list else 0.0)
             )
-            windows.append(
-                (pre_score, shape, coverage, hit, window, is_list, weighted, phrase)
-            )
-        # Mỗi chunk chỉ giữ tối đa 2 cửa sổ tốt nhất; cửa sổ danh sách
-        # được giữ thêm để không bị mục cuối danh sách chiếm chỗ.
+            # Mốc ngày ở đầu cửa sổ: dòng thời gian "8/2003: ..." phải được chấm
+            # từ đúng mốc, không phải từ mốc 5/2000 đứng trước nó.
+            if shape == "anchor" and any(anchor in fold_text(window)[:24] for anchor in date_anchors):
+                pre_score += 0.5
+            if own_article:
+                pre_score += 0.3
+            item = (pre_score, shape, coverage, hit, window, is_list, weighted, phrase)
+            windows.append(item)
+            if span is not None:
+                span_of[id(item)] = span
+        # Mỗi chunk giữ tối đa 3 cửa sổ tốt nhất và không chung câu nào (tổng
+        # vẫn chặn ở 40 bên dưới): "16 ngày…", "2.3. 16 ngày…" và bản dài hơn
+        # của chúng là một câu, không được chiếm hết chỗ của "2.1. 12 ngày làm
+        # việc". Cửa sổ mốc ngày/danh sách (không có span) so theo nội dung.
         windows.sort(key=lambda item: item[0], reverse=True)
-        keep = windows[:2]
+        keep = []
+        kept_spans: List[Tuple[int, int]] = []
+        kept_texts: List[str] = []
+        for item in windows:
+            span = span_of.get(id(item))
+            folded_window = fold_text(item[4])
+            if span is not None and any(span[0] <= end and start <= span[1] for start, end in kept_spans):
+                continue
+            if any(folded_window in kept or kept in folded_window for kept in kept_texts):
+                continue
+            keep.append(item)
+            if span is not None:
+                kept_spans.append(span)
+            kept_texts.append(folded_window)
+            if len(keep) == 3:
+                break
         for item in windows:
             if item[5] and item not in keep:
                 keep.append(item)
@@ -508,7 +628,7 @@ def select_evidence(
 
     def final_score(candidate: Tuple[Any, ...]) -> float:
         if candidate[1] != "default":
-            return candidate[5]
+            return candidate[5] + (1.0 if in_asked_article(candidate[3]) else 0.0)
         # Với câu hỏi mở, cộng tín hiệu cụm từ hiếm, ưu tiên cửa sổ bắt
         # đầu danh sách và cửa sổ mở đầu bằng đúng điều khoản.
         heading_bonus = 1.5 if re.match(
@@ -527,8 +647,13 @@ def select_evidence(
 
     def passes_gate(candidate: Tuple[Any, ...]) -> bool:
         # Raw cross-encoder score: the bonuses in final_score only rank windows.
-        return not gate_active or candidate[5] >= settings.RERANK_GATE
+        # An exact date or the asked article's own text is structural evidence.
+        structural = candidate[1] == "anchor" or in_asked_article(candidate[3])
+        return not gate_active or candidate[5] >= (structural_gate if structural else base_gate)
 
+    article_mode = any(in_asked_article(candidate[3]) for candidate in candidates)
+    if article_mode:
+        candidates = [candidate for candidate in candidates if in_asked_article(candidate[3])]
     candidates.sort(key=final_score, reverse=True)
 
     if any(marker in folded_query for marker in ("gom nhung", "tieu chi", "cac buoc", "bao gom", "gom")):
@@ -555,6 +680,7 @@ def select_evidence(
     limit = {
         "meeting": 1,
         "article": 1,
+        "anchor": 1,
         "count": 1,
         "time": 2,
         "ratio": 2,
@@ -564,12 +690,16 @@ def select_evidence(
     }.get(intent, 1)
     if settings.ANSWER_DOMAIN_RULES:
         limit = rules.citation_limit(folded_query, intent, limit)
+    if article_mode:
+        # An article spans several chunks; cite up to three of its own.
+        limit = max(limit, min(top_k, 3))
+    limit = max(limit, min_evidence)
 
     # Câu hỏi mở cần các đoạn gần điểm tốt nhất; câu hỏi có dạng trả lời rõ
     # ràng chỉ lấy thêm đoạn thực sự sát điểm cao nhất.
     margin = 2.5 if intent == "default" else 2.0
     selected: List[Dict[str, Any]] = []
-    selected_chunks = set()
+    selected_chunks: Dict[Any, int] = {}
     for candidate in candidates:
         if final_score(candidate) < best_score - margin:
             break
@@ -578,9 +708,16 @@ def select_evidence(
         hit = candidate[3]
         chunk_id = hit.get("chunk_id")
         if chunk_id in selected_chunks:
+            # A second qualifying window of the same chunk ("14 ngày" chosen,
+            # "2.1. 12 ngày" too): an LLM reader gets the whole chunk.
+            if min_evidence:
+                selected[selected_chunks[chunk_id]]["answer_window"] = hit.get("content", candidate[4])
             continue
-        selected_chunks.add(chunk_id)
-        selected.append({**hit, "answer_window": candidate[4]})
+        selected_chunks[chunk_id] = len(selected)
+        # "Điều 46 quy định gì?" asks for the article, not the heading sentence
+        # that won the scoring: hand over the whole chunk of the article.
+        window = hit.get("content", candidate[4]) if article_mode else candidate[4]
+        selected.append({**hit, "answer_window": window})
         if len(selected) >= limit:
             break
     return selected

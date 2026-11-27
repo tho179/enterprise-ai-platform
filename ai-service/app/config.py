@@ -64,6 +64,15 @@ class Settings:
     # Dưới ngưỡng này thì từ chối, áp dụng cho mọi dạng câu hỏi. Giá trị đặt từ
     # bộ câu hỏi dò ban đầu, không dò lại trên bộ đánh giá trong data/eval.
     RERANK_GATE: float = float(os.getenv("RERANK_GATE", "-1.5"))
+    # Gate for a passage that contains the exact date asked ("vào 8/2003"): the
+    # exact match is the evidence, and the cross-encoder scores date-event pairs
+    # low (-2.4 for the right timeline entry).
+    ANCHOR_GATE: float = float(os.getenv("ANCHOR_GATE", "-4.0"))
+    # With an LLM: when RERANK_GATE refuses, evidence down to this score goes to
+    # the LLM, and the answer stands only if the verifier confirms it. The
+    # cross-encoder scores paraphrases low ("đi muộn"/"đi trễ": -3.8).
+    # Set equal to RERANK_GATE to switch off.
+    LLM_RESCUE_GATE: float = float(os.getenv("LLM_RESCUE_GATE", "-5.0"))
 
     OPENAI_API_KEY: str = os.getenv(
         "OPENAI_API_KEY",
@@ -125,6 +134,9 @@ class Settings:
     # Claude's thinking cannot be switched off on current models; "low" keeps a
     # short cited answer cheap. Raise to "medium" if answers lose quality.
     ANTHROPIC_EFFORT: str = os.getenv("ANTHROPIC_EFFORT", "low")
+    # Passages the LLM reads (the gate and margin still decide which qualify);
+    # the answer keeps only the ones it cites. Extractive answers use fewer.
+    LLM_EVIDENCE: int = int(os.getenv("LLM_EVIDENCE", "5"))
     # Second LLM pass that checks the answer against the cited context.
     LLM_VERIFY_ANSWERS: bool = os.getenv("LLM_VERIFY_ANSWERS", "true").lower() in ("1", "true", "yes")
 
@@ -174,6 +186,16 @@ class Settings:
     # Ignore MENTIONS below this extraction confidence (0.6 = accent-free/OCR match, heading).
     # 0.7 measured on the 26-question set: hybrid MRR 0.669 -> 0.745, graph 0.222 -> 0.296.
     GRAPH_MIN_MENTION_CONFIDENCE: float = float(os.getenv("GRAPH_MIN_MENTION_CONFIDENCE", "0.7"))
+    # Keyword (full-text) search over graph chunks, for questions that name no
+    # entity; KB1/KB2 chunks are not in Qdrant, so this is their only lexical path.
+    GRAPH_TEXT_SEARCH: bool = os.getenv("GRAPH_TEXT_SEARCH", "true").lower() in ("1", "true", "yes")
+    # Semantic search over graph chunks (vector index chunk_embedding), for
+    # questions worded differently from the text ("đi muộn" / "đi trễ").
+    GRAPH_VECTOR_SEARCH: bool = os.getenv("GRAPH_VECTOR_SEARCH", "true").lower() in ("1", "true", "yes")
+    GRAPH_VECTOR_MIN_SCORE: float = float(os.getenv("GRAPH_VECTOR_MIN_SCORE", "0.0"))
+    # A question that names a document ("Theo Nội quy lao động, ...") is answered
+    # from that document only (app/document_scope.py).
+    DOCUMENT_SCOPE: bool = os.getenv("DOCUMENT_SCOPE", "true").lower() in ("1", "true", "yes")
 
     # /chat/ask đi qua tác tử dựa trên luật (app/agent); false = gọi thẳng RAGService.
     AGENT_ENABLED: bool = os.getenv("AGENT_ENABLED", "true").lower() in ("1", "true", "yes")

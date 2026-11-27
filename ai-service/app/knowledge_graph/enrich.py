@@ -30,6 +30,25 @@ def describe_entity(name: str, samples: Sequence[str]) -> str:
     return first[:MAX_DESCRIPTION_CHARS]
 
 
+def embed_chunks(store, embedder, batch_size: int = 64) -> int:
+    """Give every chunk the same E5 passage embedding Qdrant holds. Idempotent.
+
+    KB1/KB2 chunks exist only in Neo4j; without it they are found by words only.
+    """
+    total = 0
+    while True:
+        rows: List[Dict[str, Any]] = store.chunks_missing_embedding(limit=batch_size)
+        if not rows:
+            return total
+        vectors = embedder.embed_documents([row["text"] for row in rows])
+        store.set_chunk_embeddings([
+            {"chunk_id": row["chunk_id"], "embedding": vector}
+            for row, vector in zip(rows, vectors)
+        ])
+        total += len(rows)
+        logger.info("Embedded %d chunks", total)
+
+
 def enrich_entities(store, embedder, batch_size: int = 128) -> int:
     """Fill description/embedding for entities that lack them. Idempotent."""
     total = 0

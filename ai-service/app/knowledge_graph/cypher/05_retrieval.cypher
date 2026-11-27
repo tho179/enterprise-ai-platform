@@ -82,6 +82,63 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
 ORDER BY matched DESC, c.chunk_index
 LIMIT $limit;
 
+// Bước 3: tìm theo từ khóa trên chỉ mục full-text chunk_text, cho câu hỏi
+// không gọi đúng tên thực thể nào ("kết hôn được nghỉ mấy ngày" -> Điều 13
+// Nội quy, chỉ gắn với thực thể "Nghỉ việc riêng"). $pool > $limit để còn đủ
+// kết quả sau bộ lọc quyền và bản trùng.
+// :name TEXT_CANDIDATES
+CALL db.index.fulltext.queryNodes('chunk_text', $text_query, {limit: $pool})
+YIELD node AS c, score
+MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d:Document)-[:HAS_CHUNK]->(c)
+WHERE kb.kb_id IN $kb_ids
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND ($source_type IS NULL OR d.source_type = $source_type)
+  AND ($document_id IS NULL OR d.doc_id = $document_id)
+  AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+WITH DISTINCT c, d, score
+RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
+       d.title AS title, d.document_type AS document_type,
+       d.source_type AS source_type, d.source_uri AS source_uri,
+       c.page_start AS page_start,
+       c.page_end AS page_end, c.section_path AS section_path,
+       1 AS matched, 0 AS related, 'text' AS via
+ORDER BY score DESC
+LIMIT $limit;
+
+// Bước 4: chunk gần nghĩa với câu hỏi theo embedding (chỉ mục chunk_embedding),
+// cho câu hỏi dùng từ khác văn bản ("đi muộn" / "đi trễ"). Như TEXT_CANDIDATES,
+// chỉ mục xếp hạng toàn KB trước khi lọc nên $pool lớn khi lọc theo tài liệu.
+// :name VECTOR_CANDIDATES
+CALL db.index.vector.queryNodes('chunk_embedding', $pool, $vector)
+YIELD node AS c, score
+WHERE score >= $min_score
+MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d:Document)-[:HAS_CHUNK]->(c)
+WHERE kb.kb_id IN $kb_ids
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND ($source_type IS NULL OR d.source_type = $source_type)
+  AND ($document_id IS NULL OR d.doc_id = $document_id)
+  AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+WITH DISTINCT c, d, score
+RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
+       d.title AS title, d.document_type AS document_type,
+       d.source_type AS source_type, d.source_uri AS source_uri,
+       c.page_start AS page_start,
+       c.page_end AS page_end, c.section_path AS section_path,
+       1 AS matched, 0 AS related, 'vector' AS via, score AS similarity
+ORDER BY score DESC
+LIMIT $limit;
+
+// :name CHUNKS_MISSING_EMBEDDING
+MATCH (c:Chunk)
+WHERE c.embedding IS NULL AND c.text IS NOT NULL
+RETURN c.chunk_id AS chunk_id, c.text AS text
+LIMIT $limit;
+
+// :name SET_CHUNK_EMBEDDINGS
+UNWIND $rows AS row
+MATCH (c:Chunk {chunk_id: row.chunk_id})
+SET c.embedding = row.embedding;
+
 // Thực thể gần nghĩa với câu hỏi theo embedding (câu hỏi không gọi đúng tên).
 // :name SIMILAR_ENTITIES
 CALL db.index.vector.queryNodes('entity_embedding', $k, $vector)
@@ -89,6 +146,14 @@ YIELD node, score
 WHERE score >= $min_score
 RETURN node.name AS name, score
 ORDER BY score DESC;
+
+// Tài liệu có thể được gọi tên trong câu hỏi ("Theo Nội quy lao động, ...").
+// Bản cũ và bản trùng bị loại: câu hỏi nêu tên phải dẫn tới bản hiện hành.
+// :name DOCUMENT_TITLES
+MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
+WHERE coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND d.title IS NOT NULL
+RETURN DISTINCT d.doc_id AS doc_id, d.title AS title, d.source_type AS source_type
+ORDER BY title;
 
 // :name ENTITY_NAMES
 MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(:Document)

@@ -51,3 +51,13 @@ CREATE INDEX claim_attribute IF NOT EXISTS FOR (c:Claim) ON (c.attribute);
 CREATE VECTOR INDEX entity_embedding IF NOT EXISTS
 FOR (e:Entity) ON (e.embedding)
 OPTIONS {indexConfig: {`vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}};
+// Nhúng E5 của chunk: chunk KB1/KB2 không có trong Qdrant, nên đây là đường
+// tìm theo nghĩa duy nhất của chúng ("đi muộn" -> đoạn viết "đi trễ").
+CREATE VECTOR INDEX chunk_embedding IF NOT EXISTS
+FOR (c:Chunk) ON (c.embedding)
+OPTIONS {indexConfig: {`vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}};
+// Toàn văn chunk, bỏ dấu ("kết hôn" = "ket hon" = OCR "kêt hôn"): chunk KB1/KB2
+// không có trong Qdrant nên đây là đường tìm theo từ khóa duy nhất của chúng.
+CREATE FULLTEXT INDEX chunk_text IF NOT EXISTS
+FOR (c:Chunk) ON EACH [c.text]
+OPTIONS {indexConfig: {`fulltext.analyzer`: 'standard-folding'}};

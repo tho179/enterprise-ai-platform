@@ -27,6 +27,12 @@ def warm_up() -> None:
         rag = get_rag_service()          # loads the models once (app/singleton.py)
         rag.retrieve_hits(WARMUP_QUERY, top_k=3, retrieval_mode="hybrid_rag" if settings.GRAPH_ENABLED else "flat_rag")
         logger.info("Warm-up finished in %.1f s", time.monotonic() - started)
+        if settings.GRAPH_ENABLED:
+            from app.knowledge_graph.service import backfill_chunk_embeddings
+
+            embedded = backfill_chunk_embeddings(rag.retriever.embedding)
+            if embedded:
+                logger.info("Embedded %d graph chunks in %.1f s", embedded, time.monotonic() - started)
     except Exception as exc:  # a store still starting: the first question warms it instead
         logger.warning("Warm-up skipped after %.1f s: %s", time.monotonic() - started, exc)
 

@@ -1,6 +1,6 @@
 """Fusion, graph traversal and graph enrichment without a live Neo4j."""
 from app.adaptive_chunker import AdaptiveChunker
-from app.knowledge_graph.enrich import describe_entity, enrich_entities
+from app.knowledge_graph.enrich import describe_entity, embed_chunks, enrich_entities
 from app.knowledge_graph.extract import (
     extract_entities,
     heading_entity,
@@ -8,8 +8,9 @@ from app.knowledge_graph.extract import (
     own_article,
     pages_to_nodes,
 )
+from app.config import settings
 from app.knowledge_graph.pipeline import rrf_fuse
-from app.knowledge_graph.service import graph_search
+from app.knowledge_graph.service import graph_search, text_query
 
 
 def chunk(chunk_id, text, section_path):
@@ -85,6 +86,46 @@ def test_graph_search_traverses_when_question_has_no_entity():
 
     hits = graph_search("Câu hỏi chung chung", store=NoEntities(), seed_chunk_ids=["seed"])
     assert {hit["chunk_id"] for hit in hits} == {"direct", "cited"}
+
+
+class KeywordStore(FakeStore):
+    def __init__(self):
+        super().__init__()
+        self.text_args = None
+
+    def text_candidates(self, text_query, kb_ids, limit, **filters):
+        self.text_args = {"text_query": text_query, **filters}
+        return [{"chunk_id": "keyword", "content": "Bản thân kết hôn: nghỉ 03 ngày", "via": "text"}]
+
+
+def test_text_query_folds_accents_and_boosts_adjacent_words():
+    query = text_query("Người lao động kết hôn được nghỉ mấy ngày?")
+    assert '"ket hon"^2' in query
+    assert query.split()[-1] == "ngay"
+    assert "duoc" not in query.split()  # stopword
+    assert text_query("được không?") == ""
+
+
+def test_graph_search_adds_keyword_hits_with_the_same_filters():
+    store = KeywordStore()
+    hits = graph_search(
+        "Kết hôn được nghỉ mấy ngày?",
+        store=store,
+        query_vector=[0.1],
+        seed_chunk_ids=["seed"],
+        allowed_roles=["EMPLOYEE"],
+    )
+    assert [hit["chunk_id"] for hit in hits] == ["direct", "keyword", "cited"]
+    assert hits[1]["graph_via"] == "text"
+    assert store.text_args["allowed_roles"] == ["EMPLOYEE"]
+
+
+def test_keyword_search_can_be_switched_off(monkeypatch):
+    monkeypatch.setattr(settings, "GRAPH_TEXT_SEARCH", False)
+    store = KeywordStore()
+    hits = graph_search("Kết hôn được nghỉ mấy ngày?", store=store)
+    assert store.text_args is None
+    assert "keyword" not in {hit["chunk_id"] for hit in hits}
 
 
 def test_references_link_clauses_of_the_same_document():
@@ -218,3 +259,52 @@ def test_heading_stays_with_its_long_body():
     chunks = AdaptiveChunker(chunk_size=800)._fallback_split("Điều 26. Thành phần" + chr(10) * 2 + long_body)
     assert chunks[0].startswith("Điều 26. Thành phần")
     assert len(chunks[0]) > 100
+
+
+class SemanticStore(KeywordStore):
+    def __init__(self):
+        super().__init__()
+        self.vector_args = None
+
+    def vector_candidates(self, vector, kb_ids, limit, min_score=0.0, **filters):
+        self.vector_args = {"vector": vector, "min_score": min_score, **filters}
+        return [{"chunk_id": "synonym", "content": "Đi trễ, về sớm từ 03 lần", "via": "vector"}]
+
+
+def test_graph_search_adds_semantic_hits_when_the_question_is_embedded():
+    store = SemanticStore()
+    hits = graph_search("Đi làm muộn bị xử lý ra sao?", store=store, query_vector=[0.2], document_id="noiquy")
+    assert "synonym" in {hit["chunk_id"] for hit in hits}
+    assert store.vector_args["vector"] == [0.2] and store.vector_args["document_id"] == "noiquy"
+
+
+def test_semantic_search_needs_a_vector_and_can_be_switched_off(monkeypatch):
+    store = SemanticStore()
+    graph_search("Đi làm muộn bị xử lý ra sao?", store=store)
+    assert store.vector_args is None
+    monkeypatch.setattr(settings, "GRAPH_VECTOR_SEARCH", False)
+    graph_search("Đi làm muộn bị xử lý ra sao?", store=store, query_vector=[0.2])
+    assert store.vector_args is None
+
+
+def test_chunk_embedding_backfill_is_idempotent():
+    class Store:
+        def __init__(self):
+            self.missing = [{"chunk_id": "a", "text": "x"}, {"chunk_id": "b", "text": "y"}]
+            self.written = []
+
+        def chunks_missing_embedding(self, limit):
+            batch, self.missing = self.missing[:limit], self.missing[limit:]
+            return batch
+
+        def set_chunk_embeddings(self, rows):
+            self.written.extend(rows)
+
+    class Embedder:
+        def embed_documents(self, texts):
+            return [[float(len(text))] for text in texts]
+
+    store = Store()
+    assert embed_chunks(store, Embedder(), batch_size=1) == 2
+    assert [row["chunk_id"] for row in store.written] == ["a", "b"]
+    assert embed_chunks(store, Embedder()) == 0

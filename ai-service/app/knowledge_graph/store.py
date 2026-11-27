@@ -215,6 +215,60 @@ class Neo4jStore:
             *self._run(schema.EXPAND_SHARED_ENTITIES, max_df=max_entity_df, **shared_params),
         ]
 
+    def text_candidates(
+        self,
+        text_query: str,
+        kb_ids: Iterable[str],
+        limit: int = 10,
+        source_type: Optional[str] = None,
+        document_id: Optional[str] = None,
+        allowed_roles: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Keyword search over chunk text (Lucene syntax, full-text index chunk_text).
+
+        The index ranks the whole KB before the Cypher filters run, so inside one
+        document the pool must reach that document's chunks, not just the global top."""
+        return self._run(
+            schema.TEXT_CANDIDATES,
+            text_query=text_query,
+            kb_ids=list(kb_ids),
+            limit=limit,
+            pool=limit * 5 if document_id is None else 5000,
+            source_type=source_type,
+            document_id=document_id,
+            roles=allowed_roles,
+        )
+
+    def vector_candidates(
+        self,
+        vector: List[float],
+        kb_ids: Iterable[str],
+        limit: int = 10,
+        min_score: float = 0.0,
+        source_type: Optional[str] = None,
+        document_id: Optional[str] = None,
+        allowed_roles: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Chunks nearest to the question embedding (vector index chunk_embedding)."""
+        return self._run(
+            schema.VECTOR_CANDIDATES,
+            vector=vector,
+            kb_ids=list(kb_ids),
+            limit=limit,
+            # As in text_candidates: inside one document, reach its chunks.
+            pool=limit * 5 if document_id is None else 2000,
+            min_score=min_score,
+            source_type=source_type,
+            document_id=document_id,
+            roles=allowed_roles,
+        )
+
+    def chunks_missing_embedding(self, limit: int = 128) -> List[Dict[str, Any]]:
+        return self._run(schema.CHUNKS_MISSING_EMBEDDING, limit=limit)
+
+    def set_chunk_embeddings(self, rows: List[Dict[str, Any]]) -> None:
+        self._run(schema.SET_CHUNK_EMBEDDINGS, rows=rows)
+
     def similar_entities(self, vector: List[float], min_score: float, k: int = 5) -> List[str]:
         rows = self._run(schema.SIMILAR_ENTITIES, vector=vector, min_score=min_score, k=k)
         return [row["name"] for row in rows if row.get("name")]
@@ -224,6 +278,10 @@ class Neo4jStore:
 
     def set_entity_enrichment(self, rows: List[Dict[str, Any]]) -> None:
         self._run(schema.SET_ENTITY_ENRICHMENT, rows=rows)
+
+    def document_titles(self, kb_id: str) -> List[Dict[str, Any]]:
+        """Current, non-duplicate documents: doc_id, title, source_type."""
+        return self._run(schema.DOCUMENT_TITLES, kb_id=kb_id)
 
     def entity_names(self, kb_id: str, limit: int = 5000) -> List[str]:
         rows = self._run(schema.ENTITY_NAMES, kb_id=kb_id, limit=limit)

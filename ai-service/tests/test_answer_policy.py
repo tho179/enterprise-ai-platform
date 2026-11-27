@@ -169,3 +169,189 @@ def test_empty_llm_reply_uses_the_verbatim_excerpt():
     assert "03 đến 11" in response.answer
     assert response.model_used == "fake-fallback"
     assert response.citations
+
+
+def test_date_in_question_anchors_the_passage(generic_only):
+    question = "sự kiện nào diễn ra vào 4/1996?"
+    timeline = "1996 - 2000 4/1996: Masan đã thành lập một Công ty tại Nga để nhập khẩu thực phẩm."
+    assert _answer_shape(question, timeline) == "anchor"
+    # Same year, other month: no anchor, and too little overlap otherwise.
+    assert _answer_shape(question, "6/1996: Thành lập Công ty Việt Tiến.") is None
+
+
+def test_date_anchor_does_not_match_inside_a_longer_date(generic_only):
+    assert _answer_shape("Điều gì xảy ra vào 6/2015?", "10/6/2015: Niêm yết cổ phiếu.") != "anchor"
+    assert _answer_shape("Điều gì xảy ra vào 10/6/2015?", "10/6/2015: Niêm yết cổ phiếu.") == "anchor"
+
+
+class ScoreByText(FakeReranker):
+    def __init__(self, scores):
+        self.scores = scores
+
+    def score_pairs(self, query, texts):
+        return [next((s for key, s in self.scores.items() if key in text), -10.0) for text in texts]
+
+
+def test_anchored_passage_is_selected_over_title_overlap(generic_only):
+    hits = [
+        hit("intro", "Giới thiệu chung Chúng Tôi Là Ai? Masan Consumer là một công ty sự kiện diễn ra."),
+        hit("timeline", "1996 - 2000 4/1996: Masan đã thành lập một Công ty tại Nga."),
+    ]
+    reranker = ScoreByText({"Giới thiệu": -1.0, "4/1996": 2.0})
+    selected = select_evidence("sự kiện nào diễn ra vào 4/1996?", hits, top_k=3, reranker=reranker)
+    assert [h["chunk_id"] for h in selected] == ["timeline"]
+
+
+def test_anchored_passage_still_needs_the_gate(generic_only):
+    hits = [hit("timeline", "1996 - 2000 4/1996: Masan đã thành lập một Công ty tại Nga.")]
+    selected = select_evidence("sự kiện nào diễn ra vào 4/1996?", hits, top_k=3, reranker=FakeReranker(score=-5.0))
+    assert selected == []
+
+
+def test_timeline_is_scored_from_the_asked_date(generic_only):
+    timeline = (
+        "1996 - 2000 5/2000: Thành lập Công ty Minh Việt chuyên thương mại và phân phối. "
+        "6/2002: Mở rộng sang ngành gia vị và nước chấm trên toàn quốc. "
+        "8/2003: Ra mắt thương hiệu nước tương CHIN-SU tại thị trường Việt Nam."
+    )
+    seen = []
+
+    class Recording(FakeReranker):
+        def score_pairs(self, query, texts):
+            seen.extend(texts)
+            return [2.0 if text.startswith("8/2003") else -3.0 for text in texts]
+
+    selected = select_evidence("sự kiện nào diễn ra vào 8/2003?", [hit("t", timeline)], top_k=3, reranker=Recording())
+    assert any(text.startswith("8/2003") for text in seen)
+    assert selected and selected[0]["answer_window"].startswith("8/2003")
+
+
+def test_web_timeline_without_punctuation_gets_a_window_at_the_date(generic_only):
+    page = (
+        "5/2000: Thành lập Công ty Minh Việt, chuyên thương mại và xuất nhập khẩu\n\n2003\n\n2003\n\n"
+        "8/2003: Công ty Việt Tiến sáp nhập vào Công ty Minh Việt\n\n12/2008: Đổi tên thành Masan Consumer"
+    )
+
+    class StartsAtDate(FakeReranker):
+        def score_pairs(self, query, texts):
+            return [2.0 if text.startswith("8/2003") else -3.0 for text in texts]
+
+    selected = select_evidence("sự kiện nào diễn ra vào 8/2003?", [hit("t", page)], top_k=3, reranker=StartsAtDate())
+    assert selected and selected[0]["answer_window"].startswith("8/2003: Công ty Việt Tiến")
+
+
+def test_exact_date_uses_the_anchor_gate(generic_only):
+    hits = [hit("timeline", "1996 - 2000 4/1996: Masan đã thành lập một Công ty tại Nga.")]
+    question = "sự kiện nào diễn ra vào 4/1996?"
+    assert select_evidence(question, hits, top_k=3, reranker=FakeReranker(score=-3.0))
+    with patch.object(settings, "ANCHOR_GATE", settings.RERANK_GATE):
+        assert select_evidence(question, hits, top_k=3, reranker=FakeReranker(score=-3.0)) == []
+
+
+def test_article_question_prefers_the_chunk_inside_that_article(generic_only):
+    mention = hit("dieu5", "Cổ đông có các quyền quy định tại Điều 11 của Điều lệ này.")
+    mention["metadata"] = {"section_path": ["Điều 5. Vốn điều lệ, cổ phần"]}
+    body = hit("dieu11", "d. Yêu cầu triệu tập họp Đại Hội đồng Cổ đông khi Hội đồng Quản trị vi phạm.")
+    body["metadata"] = {"section_path": ["Chương III", "Điều 11. Quyền của Cổ đông"]}
+    selected = select_evidence(
+        "Điều 11 (Quyền của Cổ đông) quy định những gì?", [mention, body], top_k=3, reranker=FakeReranker(score=1.0)
+    )
+    assert [h["chunk_id"] for h in selected] == ["dieu11"]
+
+
+def test_low_scored_ocr_text_of_the_asked_article_still_answers(generic_only):
+    mention = hit("dieu5", "Các quyền và nghĩa vụ kèm theo cổ phần quy định tại Điều 11.")
+    mention["metadata"] = {"section_path": ["Điều 5. Vốn điều lệ"]}
+    body = hit("dieu11", "q. d. Yêu cầu triệu tập họp Đại Hội đồng Cỗ đông khi Hội đẳng Quản trị vỉ phạm.")
+    body["metadata"] = {"section_path": ["Điều 11. Quyên của Cô đông"]}
+    reranker = ScoreByText({"Vốn": 1.3, "kèm theo": 1.3, "triệu tập": -3.0})
+    selected = select_evidence("Điều 11 (Quyền của Cổ đông) quy định những gì?", [mention, body], top_k=3, reranker=reranker)
+    assert [h["chunk_id"] for h in selected] == ["dieu11"]
+
+
+def test_clause_reference_does_not_pin_the_article(generic_only):
+    referenced = hit("dieu11", "3. Cổ đông sở hữu từ 5% tổng số cổ phần có các quyền sau.")
+    referenced["metadata"] = {"section_path": ["Điều 11. Quyền của Cổ đông"]}
+    answer = hit("dieu16", "Cổ đông theo khoản 3 Điều 11 có quyền kiến nghị vấn đề đưa vào chương trình họp.")
+    answer["metadata"] = {"section_path": ["Điều 16. Triệu tập họp Đại Hội đồng Cổ đông"]}
+    reranker = ScoreByText({"5%": -1.0, "kiến nghị": 2.0})
+    selected = select_evidence(
+        "Cổ đông theo khoản 3 Điều 11 có quyền gì đối với chương trình họp?", [referenced, answer], top_k=3, reranker=reranker
+    )
+    assert selected[0]["chunk_id"] == "dieu16"
+
+
+def test_ocr_misread_article_number_ends_the_previous_article():
+    from app.answer_policy import _section_article
+
+    def path(*parts):
+        return {"metadata": {"section_path": list(parts)}}
+
+    assert _section_article(path("Chương VI", "Điều 11. Quyên của Cô đông", "Điều l3 của Điều lệ này.")) == "13"
+    assert _section_article(path("Chương VI", "Điều 11. Quyên của Cô đông", "Điều lệ này và Luật doanh nghiệp.")) == "11"
+    assert _section_article(path("Trang 4")) is None
+
+
+def test_asked_time_unit_must_be_the_unit_in_the_passage(generic_only):
+    question = "nhân viên được nghỉ phép năm bao nhiêu ngày?"
+    assert _answer_shape(question, "2.1. 12 ngày làm việc đối với Người lao động trong điều kiện bình thường") == "time"
+    assert _answer_shape(question, "Người lao động có đủ 12 tháng làm việc cho Công ty thì được nghỉ hằng năm như sau:") is None
+
+
+def test_near_duplicate_windows_do_not_crowd_out_the_answer(generic_only):
+    chunk = (
+        "2. Người lao động có đủ 12 tháng làm việc thì được nghỉ hằng năm như sau: "
+        "2.1. 12 ngày làm việc đối với Người lao động bình thường; "
+        "2.2. 14 ngày làm việc đối với lao động chưa thành niên, số ngày nghỉ hằng năm; "
+        "2.3. 16 ngày làm việc đối với nghề nặng nhọc, số ngày nghỉ hằng năm tăng."
+    )
+    seen = []
+
+    class Recording(FakeReranker):
+        def score_pairs(self, query, texts):
+            seen.extend(texts)
+            return [3.0 if "12 ngày" in text else 1.0 for text in texts]
+
+    selected = select_evidence("nhân viên được nghỉ phép năm bao nhiêu ngày?", [hit("c", chunk)], top_k=3, reranker=Recording())
+    assert any("12 ngày" in text for text in seen)
+    assert "12 ngày" in selected[0]["answer_window"]
+
+
+def test_only_citations_the_answer_uses_are_kept():
+    from app.rag_service import _referenced
+    from app.schemas import CitationItem
+
+    citations = [
+        CitationItem(index=i, chunk_id=f"c{i}", score=1.0, pages="Trang 1", snippet="x", section_path=[])
+        for i in (1, 2, 3)
+    ]
+    assert [c.chunk_id for c in _referenced("12 ngày làm việc [2].", citations)] == ["c2"]
+    assert [c.chunk_id for c in _referenced("Theo [1] và [3].", citations)] == ["c1", "c3"]
+    assert len(_referenced("Không có số trích dẫn.", citations)) == 3
+
+
+def test_llm_reader_gets_the_whole_chunk_when_two_windows_qualify(generic_only):
+    # Five sentences: no single 1-4 sentence window covers the chunk.
+    chunk = (
+        "1. Nguyên tắc chung về nghỉ hằng năm. "
+        "2.1. 12 ngày làm việc đối với Người lao động bình thường; "
+        "Công ty khuyến khích nghỉ phép để tái tạo sức lao động. "
+        "Việc sắp xếp do Công ty phê duyệt theo đơn đăng ký. "
+        "2.2. 14 ngày làm việc đối với lao động chưa thành niên, số ngày nghỉ hằng năm."
+    )
+    question = "nhân viên được nghỉ phép năm bao nhiêu ngày?"
+    extractive = select_evidence(question, [hit("c", chunk)], top_k=3, reranker=FakeReranker(score=1.0))
+    assert extractive[0]["answer_window"] != chunk
+    for_llm = select_evidence(question, [hit("c", chunk)], top_k=3, reranker=FakeReranker(score=1.0), min_evidence=5)
+    assert len(for_llm) == 1 and for_llm[0]["answer_window"] == chunk
+
+
+def test_semantic_chunks_need_the_llm_rescue_to_skip_word_checks(generic_only):
+    late = hit("tre", "3. Chấp hành không đúng quy định thời gian làm việc (đi trễ, về sớm) từ 03 lần trở lên.")
+    late["similarity"] = 0.945
+    question = "đi làm muộn bị xử lý ra sao?"
+    assert select_evidence(question, [late], top_k=3, reranker=FakeReranker(score=-3.0)) == []
+    rescued = select_evidence(
+        question, [late], top_k=3, reranker=FakeReranker(score=-3.0), gate=-5.0, allow_semantic=True
+    )
+    assert [h["chunk_id"] for h in rescued] == ["tre"]

@@ -4,6 +4,7 @@ import time
 import logging
 from typing import List, Dict, Any, Optional, Tuple
 
+from app import document_scope
 from app.answer_policy import _answer_shape, _content_terms, select_evidence  # noqa: F401
 from app.config import settings
 from app.embedding_service import fold_text
@@ -43,6 +44,19 @@ Thời gian thử việc không quá 60 ngày đối với công việc có trì
 VERIFY_PROMPT = """Bạn là bộ kiểm định câu trả lời. Chỉ dựa vào NGỮ CẢNH, xác định mọi thông tin trong CÂU TRẢ LỜI có được ngữ cảnh hỗ trợ và có trả lời đúng CÂU HỎI hay không.
 Chỉ trả về JSON: {"supported": true} hoặc {"supported": false}."""
 
+
+
+EXTRACTIVE_EXCERPTS = 3
+
+
+def _referenced(answer: str, citations: List[CitationItem]) -> List[CitationItem]:
+    """The citations the answer points to with [n]; all of them if it cites none.
+
+    The LLM reads up to LLM_EVIDENCE passages; only those it used are shown,
+    so the UI highlights the passage the answer comes from."""
+    used = {int(number) for number in re.findall(r"\[(\d+)\]", answer)}
+    kept = [citation for citation in citations if citation.index in used]
+    return kept or citations
 
 
 def _add_usage(total: Dict[str, int], usage: Optional[Dict[str, int]]) -> None:
@@ -155,6 +169,27 @@ class RAGService:
             len(hits),
         )
         return hits, vector_hits, graph_hits
+
+    def _retrieve_scoped(
+        self,
+        scope: document_scope.Scope,
+        **kwargs: Any,
+    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """retrieve_hits inside each named document; several are interleaved."""
+        per_document = [
+            self.retrieve_hits(scope.query, document_id=doc_id, **kwargs)
+            for doc_id in scope.document_ids
+        ]
+        if len(per_document) == 1:
+            return per_document[0]
+        hits: List[Dict[str, Any]] = []
+        for rank in range(max(len(found) for found, _, _ in per_document)):
+            hits.extend(found[rank] for found, _, _ in per_document if rank < len(found))
+        return (
+            hits,
+            [hit for _, vector, _ in per_document for hit in vector],
+            [hit for _, _, graph in per_document for hit in graph],
+        )
 
     def _build_context_and_citations(
         self,
@@ -343,27 +378,60 @@ class RAGService:
         timer = StepTimer()
         cleaned_query = query.strip()
 
+        # "Theo <tài liệu>, ...": chỉ tìm trong tài liệu được nêu tên, và chấm
+        # điểm bằng phần câu hỏi còn lại. Không thấy gì trong tài liệu đó thì
+        # từ chối ở chế độ này, không trích tài liệu khác có điều khoản giống.
+        scope = document_scope.resolve(cleaned_query) if document_id is None else None
+        search_query = scope.query if scope else cleaned_query
+        if scope:
+            logger.info("Document scope %s; search query %r", scope.titles, search_query)
+
         # Lấy nhiều ứng viên hơn top_k: câu đúng có thể nằm ngoài top 3 do OCR
         # làm lệch cosine. Bước chọn bằng chứng bên dưới mới quyết định giữ lại.
-        hits, vector_hits, graph_hits = self.retrieve_hits(
-            cleaned_query,
+        retrieval_args = dict(
             top_k=top_k,
-            document_id=document_id,
             retrieval_mode=retrieval_mode,
             use_reranker=use_reranker,
             graph_weight=graph_weight,
             allowed_roles=allowed_roles,
             timer=timer,
         )
+        if scope:
+            hits, vector_hits, graph_hits = self._retrieve_scoped(scope, **retrieval_args)
+        else:
+            hits, vector_hits, graph_hits = self.retrieve_hits(
+                cleaned_query, document_id=document_id, **retrieval_args
+            )
 
+        llm = resolve_llm() if use_llm else None
         with timer.step("answer_policy"):
             selected_hits = select_evidence(
-                cleaned_query,
+                search_query,
                 hits,
                 top_k=top_k,
                 reranker=self.retriever.reranker,
                 use_reranker=use_reranker,
+                # An LLM reads more evidence and picks; citations it does not
+                # reference are dropped below.
+                min_evidence=settings.LLM_EVIDENCE if llm else 0,
             )
+            # LLM rescue: the cross-encoder misjudges paraphrases ("đi muộn"
+            # vs "đi trễ": -3.8). With an LLM, near-gate evidence goes to it
+            # and the answer stands only if the verifier confirms it. Not in
+            # flat mode: the agent's graph pass reaches the whole KB next.
+            rescue = False
+            if not selected_hits and llm and retrieval_mode != "flat_rag" and settings.LLM_RESCUE_GATE < settings.RERANK_GATE:
+                selected_hits = select_evidence(
+                    search_query,
+                    hits,
+                    top_k=top_k,
+                    reranker=self.retriever.reranker,
+                    use_reranker=use_reranker,
+                    min_evidence=settings.LLM_EVIDENCE,
+                    gate=settings.LLM_RESCUE_GATE,
+                    allow_semantic=True,
+                )
+                rescue = bool(selected_hits)
         trusted = bool(selected_hits)
 
         context_text, citations = (
@@ -371,8 +439,9 @@ class RAGService:
             if trusted
             else ("", [])
         )
-
-        llm = resolve_llm() if use_llm else None
+        all_citations = citations
+        # Verbatim fallback shows the strongest excerpts, not all LLM evidence.
+        fallback_n = EXTRACTIVE_EXCERPTS
         model_name = llm.model if llm else "extractive-fallback"
         verified: Optional[bool] = None
         llm_usage: Dict[str, int] = {}
@@ -399,21 +468,41 @@ class RAGService:
 
                 if "chưa tìm thấy" in answer.casefold():
                     citations = []
-                elif settings.LLM_VERIFY_ANSWERS:
+                else:
+                    citations = _referenced(answer, citations)
+                if citations and (settings.LLM_VERIFY_ANSWERS or rescue):
                     with timer.step("llm_verify"):
                         verified = self._verify_answer(llm, cleaned_query, context_text, answer)
                     if verified is not None:
                         _add_usage(llm_usage, last_usage())
-                    if verified is False:
+                    if rescue and verified is not True:
+                        # Below the cross-encoder gate the verifier is the only
+                        # evidence check: no confirmation, no answer.
+                        logger.info("LLM rescue not confirmed (verified=%s); refusing", verified)
+                        answer, citations = REFUSAL_TEXT, []
+                        model_name = "guardrail-refusal"
+                    elif verified is False:
                         # The evidence passed the gate but the generated wording
                         # did not: show the verbatim excerpt instead.
                         logger.warning("Verifier rejected generated answer; using excerpt")
-                        answer = self._generate_extractive_fallback(cleaned_query, citations, selected_hits)
+                        citations = all_citations[:fallback_n]
+                        answer = self._generate_extractive_fallback(
+                            cleaned_query, citations, selected_hits[:fallback_n]
+                        )
                         model_name = f"{model_name}-rejected-extractive"
+                if rescue and citations:
+                    model_name = f"{model_name}-rescue"
             except Exception as exc:
-                logger.warning("LLM call failed (%s), reverting to extractive answer", exc)
-                answer = self._generate_extractive_fallback(cleaned_query, citations, selected_hits)
-                model_name = f"{llm.model}-fallback"
+                if rescue:
+                    logger.warning("LLM call failed (%s) on sub-gate evidence; refusing", exc)
+                    answer, citations, model_name = REFUSAL_TEXT, [], "guardrail-refusal"
+                else:
+                    logger.warning("LLM call failed (%s), reverting to extractive answer", exc)
+                    citations = all_citations[:fallback_n]
+                    answer = self._generate_extractive_fallback(
+                        cleaned_query, citations, selected_hits[:fallback_n]
+                    )
+                    model_name = f"{llm.model}-fallback"
 
         record_timings(timer.steps)
         elapsed_ms = round((time.time() - start_time) * 1000, 2)
