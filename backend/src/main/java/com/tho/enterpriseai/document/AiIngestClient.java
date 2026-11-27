@@ -1,5 +1,6 @@
 package com.tho.enterpriseai.document;
 
+import com.tho.enterpriseai.ai.AiAnswerCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +15,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Every change to what the assistant may cite goes through here, so this is
+ * also where cached answers are invalidated (ADR 0007).
+ */
 @Service
 public class AiIngestClient {
 
@@ -21,12 +26,15 @@ public class AiIngestClient {
     private static final int BATCH_SIZE = 32;
 
     private final RestClient client;
+    private final AiAnswerCache answerCache;
 
     public AiIngestClient(
             @Value("${app.ai-service-url}") String baseUrl,
             @Value("${app.ai-internal-token:}") String internalToken,
-            @Value("${app.ai-read-timeout-ms:600000}") int readTimeoutMs
+            @Value("${app.ai-read-timeout-ms:600000}") int readTimeoutMs,
+            AiAnswerCache answerCache
     ) {
+        this.answerCache = answerCache;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
         factory.setReadTimeout(readTimeoutMs);
@@ -42,6 +50,7 @@ public class AiIngestClient {
                 .uri("/api/v1/ingest/documents/{documentId}", documentId)
                 .retrieve()
                 .toBodilessEntity();
+        answerCache.invalidateAll();
     }
 
     public void deleteVersionVectors(UUID documentId, UUID versionId) {
@@ -49,6 +58,7 @@ public class AiIngestClient {
                 .uri("/api/v1/ingest/documents/{documentId}?version_id={v}", documentId, versionId)
                 .retrieve()
                 .toBodilessEntity();
+        answerCache.invalidateAll();
     }
 
     public void ingest(
@@ -100,6 +110,7 @@ public class AiIngestClient {
                     .retrieve()
                     .toBodilessEntity();
         }
+        answerCache.invalidateAll();
     }
 
     private static String fileFormat(DocumentVersionEntity version) {

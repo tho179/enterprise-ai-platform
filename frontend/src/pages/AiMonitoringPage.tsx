@@ -17,6 +17,8 @@ interface Monitoring {
   flagged: number
   avgLatencyMs: number
   p95LatencyMs: number
+  /** Answers served from the cache (ADR 0007). */
+  cacheHits?: number
   recorded: number
   refused: number
   refusalRate: number
@@ -83,6 +85,11 @@ export function AiMonitoringPage() {
               hint={`${formatNumber(data.refused)} câu không tìm thấy căn cứ`}
             />
             <Tile label="Độ trễ p95" value={`${(data.p95LatencyMs / 1000).toFixed(1)} s`} hint={`trung bình ${(data.avgLatencyMs / 1000).toFixed(1)} s`} />
+            <Tile
+              label="Trả lời từ bộ đệm"
+              value={formatNumber(data.cacheHits ?? 0)}
+              hint={`${data.questions ? Math.round(((data.cacheHits ?? 0) * 100) / data.questions) : 0}% câu hỏi lặp lại, không gọi LLM`}
+            />
             <Tile label="Lỗi dịch vụ" value={formatNumber(data.errors)} hint={`${formatNumber(data.rateLimited)} lần chạm giới hạn tần suất`} />
             <Tile label="Bị đánh cờ" value={formatNumber(data.flagged)} hint="chèn lệnh hoặc chính sách LLM" />
             <Tile label="Đánh giá" value={`👍 ${formatNumber(data.helpful)} · 👎 ${formatNumber(data.wrong)}`} />

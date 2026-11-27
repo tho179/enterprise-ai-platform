@@ -29,7 +29,8 @@ class AiGatewayServiceTest {
     private final AiRateLimiter limiter = mock(AiRateLimiter.class);
     private final AiAuditLogRepository audit = mock(AiAuditLogRepository.class);
     private final CurrentUser user = mock(CurrentUser.class);
-    private final AiGatewayService service = new AiGatewayService(client, limiter, audit, user);
+    private final AiAnswerCache cache = mock(AiAnswerCache.class);
+    private final AiGatewayService service = new AiGatewayService(client, limiter, audit, user, cache);
 
     @BeforeEach
     void signedInEmployee() {
@@ -43,6 +44,30 @@ class AiGatewayServiceTest {
         ArgumentCaptor<Map<String, Object>> body = ArgumentCaptor.forClass(Map.class);
         verify(client).post(eq("/api/v1/chat/ask"), body.capture());
         return body.getValue();
+    }
+
+    @Test
+    void aRepeatedQuestionIsAnsweredFromTheCacheWithoutCallingTheAiService() {
+        when(cache.get(eq("EMPLOYEE"), any())).thenReturn(java.util.Optional.of(
+                Map.of("answer", "a", "citations", List.of(1), "model_used", "groq:m")));
+
+        Map<String, Object> response = service.chat(new HashMap<>(Map.of("query", "q")));
+
+        assertEquals(true, response.get("cached"));
+        verify(client, never()).post(anyString(), any());
+        verify(cache, never()).put(anyString(), any(), any());
+    }
+
+    @Test
+    void aFreshAnswerIsOfferedToTheCacheButSearchIsNot() {
+        Map<String, Object> answer = Map.of("answer", "a", "citations", List.of(1), "model_used", "m");
+        when(client.post(anyString(), any())).thenReturn(answer);
+
+        service.chat(new HashMap<>(Map.of("query", "q")));
+        service.search(new HashMap<>(Map.of("query", "q")));
+
+        verify(cache).put(eq("EMPLOYEE"), any(), eq(answer));
+        verify(cache, org.mockito.Mockito.times(1)).get(anyString(), any());
     }
 
     @Test

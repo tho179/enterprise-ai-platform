@@ -95,7 +95,9 @@ def main() -> int:
             rows=changes[start:start + BATCH],
         )
     embedded = embed_chunks(store, get_rag_service().retriever.embedding)
-    print(f"Rewrote {len(changes)} chunks, re-embedded {embedded}. Restart ai-service to clear caches.")
+    print(f"Rewrote {len(changes)} chunks, re-embedded {embedded}. Then clear the caches:")
+    print("  docker compose restart ai-service")
+    print("  docker compose exec redis redis-cli INCR ai:answers:version   # cached answers (ADR 0007)")
     return 0
 
 

@@ -37,7 +37,9 @@ public class AiMonitoringService {
                         + "count(*) FILTER (WHERE guardrail_flags IS NOT NULL), "
                         + "coalesce(avg(latency_ms) FILTER (WHERE status = 'OK'), 0), "
                         + "coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) "
-                        + "         FILTER (WHERE status = 'OK'), 0) "
+                        + "         FILTER (WHERE status = 'OK'), 0), "
+                        // ADR 0007: answers served from the cache are audited as "cache:<model>".
+                        + "count(*) FILTER (WHERE model_used LIKE 'cache:%') "
                         + "FROM ai_audit_logs WHERE action = 'CHAT' AND created_at >= :since")
                 .setParameter("since", since).getSingleResult();
         result.put("questions", number(audit[0]));
@@ -46,6 +48,7 @@ public class AiMonitoringService {
         result.put("flagged", number(audit[3]));
         result.put("avgLatencyMs", Math.round(((Number) audit[4]).doubleValue()));
         result.put("p95LatencyMs", Math.round(((Number) audit[5]).doubleValue()));
+        result.put("cacheHits", number(audit[6]));
 
         Object[] chat = (Object[]) entityManager.createNativeQuery(
                 "SELECT count(*), "

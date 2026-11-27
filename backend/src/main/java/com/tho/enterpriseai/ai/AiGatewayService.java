@@ -40,25 +40,28 @@ public class AiGatewayService {
     private final AiRateLimiter rateLimiter;
     private final AiAuditLogRepository auditRepository;
     private final CurrentUser currentUser;
+    private final AiAnswerCache answerCache;
 
     public AiGatewayService(
             AiGatewayClient client,
             AiRateLimiter rateLimiter,
             AiAuditLogRepository auditRepository,
-            CurrentUser currentUser
+            CurrentUser currentUser,
+            AiAnswerCache answerCache
     ) {
         this.client = client;
         this.rateLimiter = rateLimiter;
         this.auditRepository = auditRepository;
         this.currentUser = currentUser;
+        this.answerCache = answerCache;
     }
 
     public Map<String, Object> chat(Map<String, Object> request) {
-        return forward("CHAT", "/api/v1/chat/ask", sanitize(request, CHAT_FIELDS), "citations");
+        return forward("CHAT", "/api/v1/chat/ask", sanitize(request, CHAT_FIELDS), "citations", true);
     }
 
     public Map<String, Object> search(Map<String, Object> request) {
-        return forward("SEARCH", "/api/v1/search", sanitize(request, SEARCH_FIELDS), "data");
+        return forward("SEARCH", "/api/v1/search", sanitize(request, SEARCH_FIELDS), "data", false);
     }
 
     /** The allowed fields only, a bounded question and a history of user/assistant turns. */
@@ -124,7 +127,8 @@ public class AiGatewayService {
             String action,
             String path,
             Map<String, Object> request,
-            String resultField
+            String resultField,
+            boolean cached
     ) {
         String email = currentUser.email();
         String role = currentUser.role();
@@ -136,6 +140,21 @@ public class AiGatewayService {
             audit(email, role, action, query, documentId, "RATE_LIMITED", null, 0, started);
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS, "Bạn gửi quá nhiều yêu cầu, vui lòng thử lại sau một phút.");
+        }
+
+        // ADR 0007: an exact repeat of a standalone question, same role, same
+        // scope, same knowledge-base version: no retrieval and no LLM call.
+        if (cached) {
+            var hit = answerCache.get(role, request);
+            if (hit.isPresent()) {
+                Map<String, Object> response = new HashMap<>(hit.get());
+                response.put("cached", true);
+                response.put("execution_time_ms", System.currentTimeMillis() - started);
+                Object results = response.get(resultField);
+                audit(email, role, action, query, documentId, "OK", "cache:" + response.get("model_used"),
+                        results instanceof List<?> list ? list.size() : 0, started, null);
+                return response;
+            }
         }
 
         Map<String, Object> body = new HashMap<>(request);
@@ -153,6 +172,9 @@ public class AiGatewayService {
                     model == null ? null : model.toString(),
                     results instanceof List<?> list ? list.size() : 0,
                     started, flags(response));
+            if (cached) {
+                answerCache.put(role, request, response);
+            }
             return response;
         } catch (RestClientException exception) {
             logger.error("AI gateway {} failed", action, exception);
