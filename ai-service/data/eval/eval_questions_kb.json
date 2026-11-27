@@ -202,7 +202,7 @@
   "difficulty": "easy",
   "document": "Quy_dinh_an_ninh_thong_tin",
   "gold_chunk_ids": [
-   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c62"
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c63"
   ],
   "answer_facts": [
    "khong duoc chia se"
@@ -300,7 +300,7 @@
   "difficulty": "easy",
   "document": "Quy_dinh_an_ninh_thong_tin",
   "gold_chunk_ids": [
-   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c62",
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c63",
    "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c35"
   ],
   "answer_facts": [

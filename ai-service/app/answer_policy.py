@@ -451,6 +451,25 @@ def _section_article(hit: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+_SECTION_NUMBER = re.compile(r"^(?:(?:dieu|chuong|muc|phan)\s+[0-9ivxlc]+|[0-9ivx]+(?:\.[0-9]+)*|[a-z])[.):\-]?\s+")
+
+
+def _heading_matches(query: str, hit: Dict[str, Any]) -> bool:
+    """The question names the chunk's own section: every content word of its
+    title ("1.4. Các chuẩn đáp ứng" -> chuẩn, đáp, ứng), at least two, is in it.
+
+    A list of names under that title ("X509 v3, RFC3280") shares no word with
+    the question, so the cross-encoder scores it low; the title is the
+    evidence, from the document's own structure (DOCX/Markdown headings)."""
+    path = hit.get("metadata", {}).get("section_path") or []
+    if not path:
+        return False
+    title = _SECTION_NUMBER.sub("", fold_text(str(path[-1])).strip())
+    # Bilingual titles ("Mật khẩu/ Passwords"): the question is in Vietnamese.
+    title_terms = _content_terms(title.split("/")[0])
+    return len(title_terms) >= 2 and title_terms <= _content_terms(query)
+
+
 def _anchor_windows(anchors: List[str], content: str, max_chars: int = 400):
     """Cửa sổ bắt đầu tại mốc ngày được hỏi: dòng thời gian trên web tách mốc
     bằng dòng trống, không có dấu câu, nên _answer_windows không cắt tại đó."""
@@ -551,11 +570,14 @@ def select_evidence(
         windows = []
         span_of: Dict[int, Tuple[int, int]] = {}
         own_article = in_asked_article(hit)
+        named_section = _heading_matches(query, hit)
         semantic = hit.get("chunk_id") in semantic_ids
         for window, is_list, span in window_specs:
             shape = (
                 _answer_shape(query, window)
                 or ("article" if own_article else None)
+                # The question names this section by its title (ADR 0009 follow-up).
+                or ("heading" if named_section else None)
                 or ("semantic" if semantic and _content_terms(window) & query_terms else None)
             )
             if not shape:
@@ -653,11 +675,18 @@ def select_evidence(
 
     gate_active = use_reranker and reranker is not None and reranker.enabled
 
+    def structural(candidate: Tuple[Any, ...]) -> bool:
+        # An exact date, the asked article's own text or a section the question
+        # names by its title is structural evidence.
+        return (
+            candidate[1] == "anchor"
+            or in_asked_article(candidate[3])
+            or _heading_matches(query, candidate[3])
+        )
+
     def passes_gate(candidate: Tuple[Any, ...]) -> bool:
         # Raw cross-encoder score: the bonuses in final_score only rank windows.
-        # An exact date or the asked article's own text is structural evidence.
-        structural = candidate[1] == "anchor" or in_asked_article(candidate[3])
-        return not gate_active or candidate[5] >= (structural_gate if structural else base_gate)
+        return not gate_active or candidate[5] >= (structural_gate if structural(candidate) else base_gate)
 
     article_mode = any(in_asked_article(candidate[3]) for candidate in candidates)
     if article_mode:
@@ -680,10 +709,18 @@ def select_evidence(
     if not candidates:
         return []
     best = candidates[0]
+    if not passes_gate(best):
+        # The strongest window is weak evidence: refuse, unless a window with
+        # structural evidence (named section, asked article, exact date) clears
+        # its gate. "1.3. Các chức năng" outscoring the asked "1.4. Các chuẩn
+        # đáp ứng" must not hide it.
+        backed = [candidate for candidate in candidates if structural(candidate) and passes_gate(candidate)]
+        if not backed:
+            return []
+        best = backed[0]
+        candidates = [best] + [candidate for candidate in candidates if candidate is not best]
     intent = best[1]
     best_score = final_score(best)
-    if not passes_gate(best):
-        return []
 
     limit = {
         "meeting": 1,

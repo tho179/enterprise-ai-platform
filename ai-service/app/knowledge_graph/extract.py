@@ -24,6 +24,12 @@ HEADING_RE = re.compile(
 )
 # Policy documents number their sections instead: "VI. HIỆU LỰC", "5.1 QUY TRÌNH".
 NUMBERED_HEADING_RE = re.compile(r"^((?:[IVX]+\.)|(?:\d+(?:\.\d+)*\.?))\s+(\S.*)$")
+# Bilingual policies title their sub-sections "3. Mật khẩu/ Passwords" inside an
+# Điều. The English half (plain ASCII, capitalised) tells them apart from a
+# clause such as "1. Người lao động/ người sử dụng lao động có quyền ...".
+BILINGUAL_HEADING_RE = re.compile(
+    r"^(\d{1,2}(?:\.\d{1,2})*)\.?\s+([A-ZÀ-ỸĐ][^/.;:]{1,80}?)\s*/\s*([A-Z][A-Za-z0-9 ,&()'\-]{1,80})$"
+)
 ARTICLE_RE = re.compile(r"\bĐiều\s+(\d{1,3})\b", re.IGNORECASE)
 DATE_RE = re.compile(r"\bngày\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})", re.IGNORECASE)
 # "Kỷ luật lao động" (labour discipline) is not the "Luật Lao động" statute.
@@ -137,9 +143,20 @@ def _numbered_heading_level(line: str) -> Optional[int]:
     return 1 if not number[0].isdigit() else number.count(".") + 2
 
 
+def _bilingual_heading_level(line: str) -> Optional[int]:
+    """Level of a "N. Tiêu đề / English Title" sub-section: below Điều (3)."""
+    match = BILINGUAL_HEADING_RE.match(line.strip())
+    if not match or len(match.group(2).split()) > 12 or len(match.group(3).split()) > 10:
+        return None
+    return 4 + match.group(1).count(".")
+
+
 def _level_of(page_text: str, use_numbered: bool, block: str) -> Optional[int]:
     if _is_heading(block):
         return _heading_level(HEADING_RE.match(block))
+    bilingual = _bilingual_heading_level(block)
+    if bilingual is not None:
+        return bilingual
     return _numbered_heading_level(block) if use_numbered else None
 
 
@@ -154,7 +171,7 @@ def _blocks(text: str) -> List[str]:
                 blocks.append(" ".join(buffer))
                 buffer = []
             continue
-        if _is_heading(line) or _numbered_heading_level(line) is not None:
+        if _is_heading(line) or _numbered_heading_level(line) is not None or _bilingual_heading_level(line) is not None:
             if buffer:
                 blocks.append(" ".join(buffer))
                 buffer = []

@@ -369,3 +369,49 @@ def test_semantic_chunks_need_the_llm_rescue_to_skip_word_checks(generic_only):
         question, [late], top_k=3, reranker=FakeReranker(score=-3.0), gate=-5.0, allow_semantic=True
     )
     assert [h["chunk_id"] for h in rescued] == ["tre"]
+
+
+class ScoredReranker:
+    """Cross-encoder stand-in: score by a word the window contains."""
+    enabled = True
+
+    def __init__(self, scores, default=-6.0):
+        self.scores, self.default = scores, default
+
+    def score_pairs(self, query, texts):
+        return [next((s for word, s in self.scores.items() if word in text), self.default) for text in texts]
+
+
+def section_hit(chunk_id, title, content):
+    return {"chunk_id": chunk_id, "content": content, "score": 1.0,
+            "metadata": {"section_path": ["1. GIẢI PHÁP KÝ SỐ", title]}}
+
+
+def test_a_section_named_by_the_question_is_evidence_despite_a_low_rerank(generic_only):
+    hits = [
+        section_hit("c2", "1.3. Các chức năng chính của vSign-web",
+                    "Các chức năng chính của vSign-web gồm ký số web-form, ký số tài liệu PDF."),
+        section_hit("c3", "1.4. Các chuẩn đáp ứng",
+                    "Các chuẩn đáp ứng: X509 v3, RFC3280, SHA-256, PKCS#7, PAdES."),
+    ]
+    # The listed names share no word with the question: the cross-encoder
+    # scores them below the ordinary gate (-1.5), above the structural one (-4).
+    reranker = ScoredReranker({"X509": -3.0, "web-form": -1.9})
+    selected = select_evidence("vSign-web đáp ứng những chuẩn nào?", hits, 3, reranker)
+    assert [item["chunk_id"] for item in selected][:1] == ["c3"]
+
+
+def test_without_structural_evidence_a_weak_best_window_still_refuses(generic_only):
+    hits = [section_hit("c2", "1.3. Các chức năng chính của vSign-web",
+                        "Các chức năng chính của vSign-web gồm ký số web-form.")]
+    assert select_evidence("vSign-web hỗ trợ những trình duyệt nào?", hits, 3,
+                           ScoredReranker({"web-form": -1.9})) == []
+
+
+def test_bilingual_titles_match_on_their_vietnamese_half(generic_only):
+    hit = {"chunk_id": "c63", "score": 1.0,
+           "content": "Người dùng có trách nhiệm bảo vệ Mật khẩu của mình. Không được chia sẻ bí mật chứng thực.",
+           "metadata": {"section_path": ["ĐIỀU 4 QUY ĐỊNH VỀ QUẢN LÝ TRUY CẬP", "3. Mật khẩu/ Passwords"]}}
+    selected = select_evidence("Quy định về quản lý mật khẩu của nhân viên gồm những yêu cầu gì?", [hit], 3,
+                               ScoredReranker({"Mật khẩu": -2.9}))
+    assert [item["chunk_id"] for item in selected] == ["c63"]
