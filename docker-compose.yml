@@ -1,7 +1,8 @@
 services:
   # Database for Spring Boot backend
   postgres:
-    image: postgres:15
+    # PostgreSQL 15.18, pinned by digest: the image the data in postgres_data was written with
+    image: postgres:15@sha256:8f70a8af16acc7c86e663ceda3dd95c41f036363c5b3c184650640ac20e7988b
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -20,7 +21,8 @@ services:
 
   # Redis backs the AI gateway rate limit
   redis:
-    image: redis:7-alpine
+    # Redis 7.4.9, pinned by digest
+    image: redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
@@ -54,7 +56,7 @@ services:
 
   # Neo4j for the optional knowledge graph (KB1/KB2 -> KB)
   neo4j:
-    image: neo4j:5.26-community
+    image: neo4j:5.26.32-community   # pinned: the version the data in neo4j_data was written with
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
       # The KB is ~7 MB on disk; 512 MB of heap is plenty and leaves RAM to the

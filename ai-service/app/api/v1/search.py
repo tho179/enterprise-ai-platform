@@ -50,7 +50,7 @@ def search_documents(
         logger.error(f"Error executing vector retrieval: {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Vector search failed: {str(exc)}"
+            detail="Vector search failed",
         )
 
     elapsed_ms = round((time.time() - start_time) * 1000, 2)

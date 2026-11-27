@@ -8,6 +8,7 @@ from app.agent import RuleBasedAgent
 from app.agent.rules import describe
 from app.api.v1.search import get_retriever
 from app.config import settings
+from app.guardrails import injection_flags
 from app.knowledge_graph.service import _graph_enabled, get_store
 from app.rag_service import RAGService
 from app.schemas import AskRequest, AskResponse
@@ -52,9 +53,22 @@ def ask_document_question(
             detail="Question query cannot be empty"
         )
 
-    answerer = get_agent() if settings.AGENT_ENABLED else rag_service
+    # Flag, do not block: the fenced prompt and the evidence gate keep the
+    # answer to the documents; the flags reach the audit log for review.
+    input_flags = injection_flags(cleaned_query) + [
+        f"history:{flag}"
+        for message in payload.history or []
+        if message.role == "user"
+        for flag in injection_flags(message.content)
+    ]
+    if input_flags:
+        logger.warning("Prompt-injection patterns in the request: %s", input_flags)
+
     try:
-        return answerer.ask(
+        # Inside the try: building the agent touches Neo4j, and its error text
+        # must not reach the client either.
+        answerer = get_agent() if settings.AGENT_ENABLED else rag_service
+        response = answerer.ask(
             query=cleaned_query,
             top_k=payload.top_k,
             document_id=payload.document_id,
@@ -64,10 +78,13 @@ def ask_document_question(
         )
     except Exception as exc:
         logger.error(f"Error executing RAG ask workflow: {exc}", exc_info=True)
+        # No exception text to the client: it can expose internals (OWASP LLM02).
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate answer: {str(exc)}"
+            detail="Failed to generate answer",
         )
+    response.guardrail_flags = sorted(set(input_flags) | set(response.guardrail_flags))
+    return response
 
 
 @router.get("/agent/rules", summary="Rule table of the question-answering agent")

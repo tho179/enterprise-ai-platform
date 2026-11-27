@@ -1,9 +1,13 @@
 import unittest
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+
+# Needs the indexed corpus in Qdrant (docker compose); skipped with SKIP_INTEGRATION=1.
+pytestmark = pytest.mark.integration
 
 class TestRAGChatApi(unittest.TestCase):
     """The API contract on the real KB, answered extractively.

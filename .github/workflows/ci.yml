@@ -1,0 +1,106 @@
+# Continuous integration: every push and pull request runs the three test
+# suites. A red check blocks the merge (branch protection on main, see
+# docs/engineering/release-process.md).
+#
+# The KB benchmark (ai-service/scripts/26_quality_gate.py) needs the running
+# stack with the indexed corpus, which CI does not have; it is the release
+# gate run before merging to main.
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**", "bugfix/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ai-service:
+    name: AI service (pytest, unit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ai-service
+    env:
+      SKIP_INTEGRATION: "1"     # tests marked integration need Qdrant with the corpus
+      GRAPH_ENABLED: "false"
+      AI_WARMUP_ON_START: "false"
+      PYTHONPATH: ${{ github.workspace }}/ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai-service/requirements*.txt
+      - name: System packages (Tesseract vie, Poppler)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie poppler-utils
+      - name: Python packages (CPU torch, pinned by the lock file)
+        run: |
+          pip install --upgrade pip
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt -c requirements.lock.txt
+          pip install "anthropic>=2.12,<3" -c requirements.lock.txt
+      - name: Cache embedding and reranker models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('ai-service/app/config.py') }}
+      - run: python -m pytest tests/ -q
+
+  backend:
+    name: Backend (Maven test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/ci
+      DB_USERNAME: postgres
+      DB_PASSWORD: ci
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret-ci-only-secret-0000
+      REDIS_HOST: localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: ./mvnw -B test
+
+  frontend:
+    name: Frontend (lint, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

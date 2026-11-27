@@ -33,7 +33,8 @@ class EmbeddingService:
         self.query_prefix = settings.EMBEDDING_QUERY_PREFIX
         self.passage_prefix = settings.EMBEDDING_PASSAGE_PREFIX
         logger.info(f"Đang tải Embedding Model: {self.model_name}")
-        self.model = SentenceTransformer(self.model_name)
+        revision = settings.EMBEDDING_MODEL_REVISION if model_name == settings.EMBEDDING_MODEL else ""
+        self.model = SentenceTransformer(self.model_name, revision=revision or None)
         if hasattr(self.model, "get_embedding_dimension"):
             self.vector_dim = self.model.get_embedding_dimension()
         else:

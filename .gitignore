@@ -35,3 +35,7 @@ backups/
 # Local extra root certificates (see certs/README.md)
 certs/*.pem
 !certs/none.pem
+
+# Docker secrets (docker-compose.secrets.yml)
+secrets/
+.env.bak-*

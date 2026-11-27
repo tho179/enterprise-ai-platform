@@ -1,5 +1,7 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Literal, Optional, Dict, Any
 from pydantic import BaseModel, Field
+
+from app.config import settings
 
 class ChunkMetadata(BaseModel):
     document_id: Optional[str] = None
@@ -9,7 +11,7 @@ class ChunkMetadata(BaseModel):
     document_type: Optional[str] = None
 
 class SearchRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Natural language search query")
+    query: str = Field(..., min_length=1, max_length=settings.MAX_QUERY_CHARS, description="Natural language search query")
     top_k: int = Field(default=5, ge=1, le=50, description="Number of chunks to retrieve")
     document_id: Optional[str] = Field(default=None, description="Optional document ID to filter results")
     min_score: float = Field(default=0.3, ge=0.0, le=1.0, description="Minimum cosine similarity threshold")
@@ -51,8 +53,12 @@ class DeleteVectorsResponse(BaseModel):
     graph_deleted_count: int = 0
 
 class ChatMessage(BaseModel):
-    role: str = Field(..., description="Role of the speaker: 'user' or 'assistant'")
-    content: str = Field(..., description="Message text content")
+    # Only these two: a client-supplied "system" turn would reach the LLM as an
+    # instruction (OWASP LLM01).
+    role: Literal["user", "assistant"] = Field(..., description="Role of the speaker: 'user' or 'assistant'")
+    # A hard cap against abuse only: earlier answers can be long, so the
+    # prompt gets them cut to MAX_HISTORY_CHARS (guardrails.trim_history).
+    content: str = Field(..., max_length=20000, description="Message text content")
 
 class CitationItem(BaseModel):
     index: int
@@ -70,11 +76,15 @@ class CitationItem(BaseModel):
     source_uri: Optional[str] = None
 
 class AskRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Natural language question")
+    query: str = Field(..., min_length=1, max_length=settings.MAX_QUERY_CHARS, description="Natural language question")
     top_k: int = Field(default=3, ge=1, le=10, description="Number of context chunks to retrieve")
     document_id: Optional[str] = Field(default=None, description="Filter question context to a specific document ID")
     min_score: float = Field(default=0.35, ge=0.0, le=1.0, description="Minimum similarity threshold")
-    history: Optional[List[ChatMessage]] = Field(default_factory=list, description="Previous conversation messages for multi-turn chat")
+    history: Optional[List[ChatMessage]] = Field(
+        default_factory=list,
+        max_length=settings.MAX_HISTORY_MESSAGES,
+        description="Previous conversation messages for multi-turn chat",
+    )
     user_roles: Optional[List[str]] = Field(default=None, description="Set by the backend gateway; None means no role filter")
 
 class AskResponse(BaseModel):
@@ -92,6 +102,9 @@ class AskResponse(BaseModel):
     retrieved_contents: List[str] = Field(default_factory=list)
     # Các bước của tác tử: nhận thức, luật được kích hoạt, công cụ, kết quả.
     agent_trace: List[Dict[str, Any]] = Field(default_factory=list)
+    # Prompt-injection patterns seen in the question/history ("ignore_instructions")
+    # or in a cited passage ("context:ignore_instructions"); see app/guardrails.py.
+    guardrail_flags: List[str] = Field(default_factory=list)
     # Tokens of every LLM call made for this answer (generation + verification).
     llm_usage: Dict[str, int] = Field(default_factory=dict)
 

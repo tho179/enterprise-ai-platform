@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from app.config import settings
@@ -39,3 +41,20 @@ def kb_tx():
     finally:
         tx.rollback()
         session.close()
+
+
+# ------------------------------------------------------------- integration
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "integration: needs the running stack with the indexed corpus (Qdrant/Neo4j)"
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    """CI runs without the stack (SKIP_INTEGRATION=1); locally everything runs."""
+    if os.getenv("SKIP_INTEGRATION") != "1":
+        return
+    skip = pytest.mark.skip(reason="SKIP_INTEGRATION=1: no indexed corpus")
+    for item in items:
+        if "integration" in item.keywords:
+            item.add_marker(skip)

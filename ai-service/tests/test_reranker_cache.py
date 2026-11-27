@@ -3,7 +3,7 @@ from app import reranker_service
 
 
 class CountingEncoder:
-    def __init__(self, model_name):
+    def __init__(self, model_name, **kwargs):
         self.calls = []
 
     def predict(self, pairs, show_progress_bar=False):

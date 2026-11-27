@@ -22,7 +22,8 @@ class RerankerService:
         self._cache: "OrderedDict[Tuple[str, str], float]" = OrderedDict()
         self._cache_lock = threading.Lock()
         try:
-            self.model = CrossEncoder(model_name)
+            revision = settings.RERANKER_MODEL_REVISION if model_name == settings.RERANKER_MODEL else ""
+            self.model = CrossEncoder(model_name, revision=revision or None)
             # Chạy thử để tokenizer/torch khởi tạo xong ngay lúc start, tránh
             # câu hỏi đầu tiên phải chờ cả chục giây.
             self.model.predict([("khởi động", "khởi động")], show_progress_bar=False)

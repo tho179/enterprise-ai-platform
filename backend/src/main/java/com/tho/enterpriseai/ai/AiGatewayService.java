@@ -10,9 +10,11 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Applies identity, role filter, rate limit and audit to every AI call. */
 @Service
@@ -20,6 +22,17 @@ public class AiGatewayService {
 
     private static final Logger logger = LoggerFactory.getLogger(AiGatewayService.class);
     private static final int MAX_AUDIT_QUERY_CHARS = 2000;
+
+    // Input guardrails (OWASP LLM01/LLM10); the AI service checks the same limits.
+    // 2000 = the chat box maxLength and the ai_audit_logs.query_text column.
+    static final int MAX_QUERY_CHARS = 2000;
+    static final int MAX_HISTORY_MESSAGES = 8;
+    static final int MAX_HISTORY_CHARS = 2000;
+    // Only these fields reach the AI service; anything else the client sends
+    // (user_roles, a forged "system" turn, unknown options) is dropped.
+    private static final Set<String> CHAT_FIELDS = Set.of("query", "top_k", "document_id", "min_score", "history");
+    private static final Set<String> SEARCH_FIELDS = Set.of("query", "top_k", "document_id", "min_score");
+    private static final Set<String> HISTORY_ROLES = Set.of("user", "assistant");
 
     private final AiGatewayClient client;
     private final AiRateLimiter rateLimiter;
@@ -39,11 +52,54 @@ public class AiGatewayService {
     }
 
     public Map<String, Object> chat(Map<String, Object> request) {
-        return forward("CHAT", "/api/v1/chat/ask", request, "citations");
+        return forward("CHAT", "/api/v1/chat/ask", sanitize(request, CHAT_FIELDS), "citations");
     }
 
     public Map<String, Object> search(Map<String, Object> request) {
-        return forward("SEARCH", "/api/v1/search", request, "data");
+        return forward("SEARCH", "/api/v1/search", sanitize(request, SEARCH_FIELDS), "data");
+    }
+
+    /** The allowed fields only, a bounded question and a history of user/assistant turns. */
+    static Map<String, Object> sanitize(Map<String, Object> request, Set<String> allowed) {
+        Object rawQuery = request.get("query");
+        String query = rawQuery instanceof String text ? text.strip() : "";
+        if (query.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Câu hỏi không được để trống.");
+        }
+        if (query.length() > MAX_QUERY_CHARS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Câu hỏi quá dài (tối đa " + MAX_QUERY_CHARS + " ký tự).");
+        }
+        Map<String, Object> body = new HashMap<>();
+        for (String field : allowed) {
+            if (request.containsKey(field)) {
+                body.put(field, request.get(field));
+            }
+        }
+        body.put("query", query);
+        if (allowed.contains("history")) {
+            body.put("history", sanitizeHistory(request.get("history")));
+        }
+        return body;
+    }
+
+    private static List<Map<String, String>> sanitizeHistory(Object raw) {
+        if (!(raw instanceof List<?> items)) {
+            return List.of();
+        }
+        List<Map<String, String>> kept = new ArrayList<>();
+        for (Object item : items) {
+            if (item instanceof Map<?, ?> message
+                    && message.get("role") instanceof String role
+                    && HISTORY_ROLES.contains(role)
+                    && message.get("content") instanceof String content) {
+                kept.add(Map.of("role", role, "content",
+                        content.length() > MAX_HISTORY_CHARS ? content.substring(0, MAX_HISTORY_CHARS) : content));
+            }
+        }
+        return kept.size() > MAX_HISTORY_MESSAGES
+                ? List.copyOf(kept.subList(kept.size() - MAX_HISTORY_MESSAGES, kept.size()))
+                : kept;
     }
 
     public Map<String, Object> status() {

@@ -9,6 +9,31 @@ load_dotenv()
 # CA mounted at /certs when the host inspects TLS (certs/README.md).
 _install_extra_ca()
 
+def _secret(name: str, default: str = "") -> str:
+    """A secret from a file when one is provided, else from the environment.
+
+    Docker secrets (docker-compose.secrets.yml) mount /run/secrets/<NAME>;
+    <NAME>_FILE may point elsewhere. Files keep keys out of `docker inspect`
+    and of the process environment; .env-only setups keep working unchanged.
+    """
+    path = os.getenv(f"{name}_FILE") or f"/run/secrets/{name}"
+    try:
+        with open(path, encoding="utf-8") as handle:
+            value = handle.read().strip()
+        if value:
+            return value
+    except OSError:
+        pass
+    return os.getenv(name, default)
+
+
+# Hugging Face commits of the default models, as cached on 2026-11-27.
+PINNED_MODEL_REVISIONS = {
+    "intfloat/multilingual-e5-small": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": "1427fd652930e4ba29e8149678df786c240d8825",
+}
+
+
 class Settings:
 
     APP_NAME: str = os.getenv(
@@ -34,13 +59,19 @@ class Settings:
         "QDRANT_COLLECTION",
         "enterprise_documents"
     )
-    QDRANT_API_KEY: str = os.getenv("QDRANT_API_KEY", "")
+    QDRANT_API_KEY: str = _secret("QDRANT_API_KEY", "")
     # Local-disk fallback is for scripts and tests; a deployment must fail loudly.
     QDRANT_ALLOW_LOCAL_FALLBACK: bool = os.getenv("QDRANT_ALLOW_LOCAL_FALLBACK", "true").lower() in ("1", "true", "yes")
 
     EMBEDDING_MODEL: str = os.getenv(
         "EMBEDDING_MODEL",
         "intfloat/multilingual-e5-small"
+    )
+    # Pinned Hugging Face revisions (OWASP LLM03 supply chain): the vectors in
+    # Qdrant/Neo4j and the gates were measured with these exact weights. A model
+    # named by the environment gets its own revision or the latest.
+    EMBEDDING_MODEL_REVISION: str = os.getenv(
+        "EMBEDDING_MODEL_REVISION", PINNED_MODEL_REVISIONS.get(EMBEDDING_MODEL, "")
     )
     # E5 cần prefix khác nhau cho câu hỏi và đoạn văn; để trống nếu dùng
     # model khác không yêu cầu prefix.
@@ -59,6 +90,9 @@ class Settings:
         "RERANKER_MODEL",
         "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     )
+    RERANKER_MODEL_REVISION: str = os.getenv(
+        "RERANKER_MODEL_REVISION", PINNED_MODEL_REVISIONS.get(RERANKER_MODEL, "")
+    )
     RERANK_CANDIDATES: int = int(os.getenv("RERANK_CANDIDATES", "10"))
     RERANK_PASSAGE_CHARS: int = int(os.getenv("RERANK_PASSAGE_CHARS", "800"))
     # Dưới ngưỡng này thì từ chối, áp dụng cho mọi dạng câu hỏi. Giá trị đặt từ
@@ -74,20 +108,14 @@ class Settings:
     # Set equal to RERANK_GATE to switch off.
     LLM_RESCUE_GATE: float = float(os.getenv("LLM_RESCUE_GATE", "-5.0"))
 
-    OPENAI_API_KEY: str = os.getenv(
-        "OPENAI_API_KEY",
-        ""
-    )
+    OPENAI_API_KEY: str = _secret("OPENAI_API_KEY", "")
 
     OPENAI_MODEL: str = os.getenv(
         "OPENAI_MODEL",
         "gpt-4o-mini"
     )
 
-    GEMINI_API_KEY: str = os.getenv(
-        "GEMINI_API_KEY",
-        ""
-    )
+    GEMINI_API_KEY: str = _secret("GEMINI_API_KEY", "")
 
     GEMINI_MODEL: str = os.getenv(
         "GEMINI_MODEL",
@@ -101,7 +129,7 @@ class Settings:
 
     # Any OpenAI-compatible endpoint (Ollama, vLLM...); wins over the keys above.
     LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "")
-    LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
+    LLM_API_KEY: str = _secret("LLM_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "")
     LLM_TIMEOUT_S: float = float(os.getenv("LLM_TIMEOUT_S", "90"))
     LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "500"))
@@ -125,12 +153,12 @@ class Settings:
     # Load models and touch Qdrant/Neo4j right after start (app/warmup.py).
     AI_WARMUP_ON_START: bool = os.getenv("AI_WARMUP_ON_START", "true").lower() in ("1", "true", "yes")
     TICKET_SUGGEST_BUDGET_S: float = float(os.getenv("TICKET_SUGGEST_BUDGET_S", "40"))
-    DEEPSEEK_API_KEY: str = os.getenv("DEEPSEEK_API_KEY", "")
-    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+    DEEPSEEK_API_KEY: str = _secret("DEEPSEEK_API_KEY", "")
+    GROQ_API_KEY: str = _secret("GROQ_API_KEY", "")
+    OPENROUTER_API_KEY: str = _secret("OPENROUTER_API_KEY", "")
     # Claude through the Anthropic API (console.anthropic.com, billed per token;
     # a claude.ai Pro subscription does not include API access).
-    ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+    ANTHROPIC_API_KEY: str = _secret("ANTHROPIC_API_KEY", "")
     # Claude's thinking cannot be switched off on current models; "low" keeps a
     # short cited answer cheap. Raise to "medium" if answers lose quality.
     ANTHROPIC_EFFORT: str = os.getenv("ANTHROPIC_EFFORT", "low")
@@ -143,8 +171,15 @@ class Settings:
     # Topic rules tuned on the sample corpus (see app/answer_rules.py).
     ANSWER_DOMAIN_RULES: bool = os.getenv("ANSWER_DOMAIN_RULES", "false").lower() in ("1", "true", "yes")
 
+    # Input limits (app/guardrails.py, OWASP LLM10). The backend gateway applies
+    # the same values; a longer question is rejected, not truncated. 2000 = the
+    # chat box maxLength and the ai_audit_logs.query_text column.
+    MAX_QUERY_CHARS: int = int(os.getenv("MAX_QUERY_CHARS", "2000"))
+    MAX_HISTORY_MESSAGES: int = int(os.getenv("MAX_HISTORY_MESSAGES", "8"))
+    MAX_HISTORY_CHARS: int = int(os.getenv("MAX_HISTORY_CHARS", "2000"))
+
     # Shared secret for backend -> AI service calls; empty disables the check.
-    INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "")
+    INTERNAL_API_TOKEN: str = _secret("INTERNAL_API_TOKEN", "")
     CORS_ALLOWED_ORIGINS: list = [
         origin.strip()
         for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000").split(",")
@@ -160,10 +195,7 @@ class Settings:
         "NEO4J_USER",
         "neo4j"
     )
-    NEO4J_PASSWORD: str = os.getenv(
-        "NEO4J_PASSWORD",
-        "eakwp-neo4j"
-    )
+    NEO4J_PASSWORD: str = _secret("NEO4J_PASSWORD", "eakwp-neo4j")
     NEO4J_DATABASE: str = os.getenv(
         "NEO4J_DATABASE",
         "neo4j"

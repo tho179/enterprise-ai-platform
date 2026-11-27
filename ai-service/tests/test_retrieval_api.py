@@ -1,4 +1,6 @@
 import unittest
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -26,6 +28,7 @@ class TestRetrievalApi(unittest.TestCase):
         self.assertIn("vector_dimension", data)
         self.assertEqual(data["vector_dimension"], 384)
 
+    @pytest.mark.integration  # needs the indexed corpus in Qdrant
     def test_search_valid_query(self):
         payload = {
             "query": "Chủ tịch Hội đồng Quản trị có quyền gì?",
