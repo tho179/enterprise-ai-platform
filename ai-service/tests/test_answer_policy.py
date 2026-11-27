@@ -54,6 +54,18 @@ def test_shape_rejects_wrong_kind_of_information(generic_only, question, passage
     assert _answer_shape(question, passage) is None
 
 
+def test_how_to_passage_of_short_vietnamese_words_is_accepted(generic_only):
+    # No query word reaches 4 letters in the passage ("plugin" is not in it),
+    # but "mẫu chữ" and "chữ ký" are: two shared word pairs.
+    question = "Làm thế nào để tạo mới mẫu chữ ký PDF trong plugin ký số?"
+    passage = "Tạo mới mẫu chữ ký như thế nào? Bước 1: Từ danh sách mẫu chữ ký chọn Tạo mẫu mới."
+    assert _answer_shape(question, passage) == "default"
+
+
+def test_one_shared_word_pair_is_not_enough(generic_only):
+    assert _answer_shape("Giá pizza hải sản là gì?", "Bảng giá: Hải Sản 120, Gà 90.") is None
+
+
 def test_word_value_alone_is_not_a_monetary_question(generic_only):
     passage = "Giá trị cốt lõi của công ty là chính trực và trách nhiệm với khách hàng."
     assert _answer_shape("Giá trị cốt lõi của công ty là gì?", passage) == "default"

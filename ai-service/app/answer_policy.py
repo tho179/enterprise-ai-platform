@@ -277,8 +277,12 @@ def _answer_shape(query: str, content: str) -> Optional[str]:
         return None
     # Một từ khóa dài (>= 4 ký tự) phải thực sự xuất hiện; tránh trường hợp
     # "pizza hải sản" khớp nhầm nhãn "Hải Sản" trong bảng giá.
+    # Vietnamese syllables are mostly shorter than that ("mẫu chữ ký", "tạo"),
+    # so two of the question's word pairs found in the passage count as well:
+    # stronger than one long word, and one shared pair ("hải sản") is not enough.
     if not any(len(term) >= 4 and term in content_terms for term in query_terms):
-        return None
+        if len(_bigrams(q) & _bigrams(c)) < 2:
+            return None
     overlap = len(query_terms & content_terms) / len(query_terms)
     return "default" if overlap >= 0.3 else None
 
@@ -395,7 +399,11 @@ def _answer_windows(content: str, max_chars: int = 800):
         yield window
 
 
-LIST_MARKERS = ("gom nhung", "tieu chi", "cac buoc", "bao gom", "quy trinh")
+LIST_MARKERS = (
+    "gom nhung", "tieu chi", "cac buoc", "nhung buoc", "bao gom", "quy trinh",
+    # How-to questions over guides and IT documents (ADR 0006).
+    "lam the nao", "lam sao", "huong dan", "cach nao",
+)
 # Nearest chunks by meaning that may answer without sharing the question's words.
 SEMANTIC_TOP = 3
 

@@ -20,6 +20,7 @@ public record DocumentVersionDto(
         String reviewStatus,
         String reviewedBy,
         LocalDateTime reviewedAt,
-        String reviewNote
+        String reviewNote,
+        String fileName
 ) {
 }

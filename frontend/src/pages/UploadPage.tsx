@@ -35,6 +35,7 @@ import {
   ROLE_LABELS,
   SENSITIVITY_LABELS,
 } from '@/lib/constants'
+import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT, isSupportedDocument } from '@/lib/documentFormats'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -55,7 +56,7 @@ const toOptions = <T extends string>(labels: Record<T, string>) =>
   (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }))
 
 const PIPELINE_STEPS = [
-  { title: 'Tải tệp lên', description: 'Lưu PDF tạm và kiểm tra định dạng.' },
+  { title: 'Tải tệp lên', description: 'Lưu tệp tạm và kiểm tra định dạng.' },
   { title: 'Trích xuất văn bản', description: 'Đọc cấu trúc trang và tiêu đề mục.' },
   { title: 'Chia đoạn', description: 'Chunk theo mục, giữ ngữ cảnh và số trang.' },
   { title: 'Tạo embedding', description: 'Vector hóa đoạn trích bằng model đa ngữ.' },
@@ -114,11 +115,11 @@ export function UploadPage() {
   const handleSubmit = (values: UploadFormValues) => {
     if (uploadMutation.isPending || task) return
     if (!file) {
-      setFileError('Vui lòng chọn tệp PDF.')
+      setFileError('Vui lòng chọn tệp tài liệu.')
       return
     }
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      setFileError('Chỉ hỗ trợ tệp PDF.')
+    if (!isSupportedDocument(file.name)) {
+      setFileError(`Chỉ hỗ trợ ${DOCUMENT_FORMATS_HINT}.`)
       return
     }
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -170,7 +171,7 @@ export function UploadPage() {
       </Button>
       <PageHeader
         title="Tải tài liệu"
-        description="Đưa tài liệu PDF mới vào pipeline nạp tri thức. Tài liệu chỉ được dùng để trả lời sau khi pipeline hoàn tất."
+        description="Đưa tài liệu mới (PDF, Word, Excel, Markdown, HTML, TXT) vào pipeline nạp tri thức. Tài liệu chỉ được dùng để trả lời sau khi pipeline hoàn tất."
         actions={
           <Button icon={<FileTextOutlined />} onClick={() => navigate('/documents')}>
             Danh sách tài liệu
@@ -362,9 +363,9 @@ export function UploadPage() {
                   <Input placeholder="Ví dụ: Nội quy Lao động 2026" />
                 </Form.Item>
 
-                <Form.Item label="Tệp PDF" required>
+                <Form.Item label="Tệp tài liệu" required>
                   <Upload.Dragger
-                    accept=".pdf,application/pdf"
+                    accept={DOCUMENT_ACCEPT}
                     maxCount={1}
                     showUploadList={false}
                     disabled={phase !== 'idle'}
@@ -373,8 +374,8 @@ export function UploadPage() {
                       setFileError(
                         selected.size > MAX_UPLOAD_BYTES
                           ? 'Tệp vượt quá 25 MB.'
-                          : !selected.name.toLowerCase().endsWith('.pdf')
-                            ? 'Chỉ hỗ trợ tệp PDF.'
+                          : !isSupportedDocument(selected.name)
+                            ? `Chỉ hỗ trợ ${DOCUMENT_FORMATS_HINT}.`
                             : null,
                       )
                       return false
@@ -384,10 +385,10 @@ export function UploadPage() {
                       <InboxOutlined />
                     </p>
                     <p className="ant-upload-text">
-                      Kéo thả tệp PDF vào đây hoặc bấm để chọn
+                      Kéo thả tệp vào đây hoặc bấm để chọn
                     </p>
                     <p className="ant-upload-hint">
-                      Tối đa 25 MB · Hệ thống giữ nguyên cấu trúc mục và số trang
+                      {DOCUMENT_FORMATS_HINT} · Tối đa 25 MB · Giữ nguyên cấu trúc mục (PDF giữ cả số trang)
                     </p>
                   </Upload.Dragger>
                 </Form.Item>

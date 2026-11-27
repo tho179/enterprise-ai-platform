@@ -1,61 +1,96 @@
-import { LoadingOutlined, MessageOutlined } from '@ant-design/icons'
+import { DownloadOutlined, LoadingOutlined, MessageOutlined } from '@ant-design/icons'
 import { Alert, Button, Modal, Spin } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
 import { normalizeError } from '@/api/errors'
+import { downloadExtension, type FileView, viewOf } from '@/lib/documentFormats'
 
 export interface PdfTarget {
   id: string
   title: string
 }
 
-type FileState =
-  | { status: 'loading' }
-  | { status: 'ready'; url: string }
-  | { status: 'error'; message: string }
-
-function DocumentPdf({ id, title }: PdfTarget) {
-  const [file, setFile] = useState<FileState>({ status: 'loading' })
+function DocumentFile({ id, title }: PdfTarget) {
+  const [view, setView] = useState<FileView>({ status: 'loading' })
+  const [downloadName, setDownloadName] = useState('tai-lieu')
 
   useEffect(() => {
     let url: string | null = null
     let cancelled = false
     documentsApi
-      .fileUrl(id)
-      .then((objectUrl) => {
+      .file(id)
+      .then(async (blob) => {
+        const next = await viewOf(blob)
+        if ('url' in next) url = next.url
         if (cancelled) {
-          URL.revokeObjectURL(objectUrl)
+          if (url) URL.revokeObjectURL(url)
           return
         }
-        url = objectUrl
-        setFile({ status: 'ready', url: objectUrl })
+        setDownloadName(`${title}.${downloadExtension(blob)}`)
+        setView(next)
       })
       .catch((error) => {
-        if (!cancelled) setFile({ status: 'error', message: normalizeError(error).message })
+        if (!cancelled) setView({ status: 'error', message: normalizeError(error).message })
       })
     return () => {
       cancelled = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [id])
+  }, [id, title])
 
-  if (file.status === 'loading') {
+  if (view.status === 'loading') {
     return (
       <div className="citation-preview citation-preview--loading">
-        <Spin indicator={<LoadingOutlined spin />} tip="Đang tải PDF…" />
+        <Spin indicator={<LoadingOutlined spin />} tip="Đang tải tệp…" />
       </div>
     )
   }
-  if (file.status === 'error') {
-    return <Alert type="warning" showIcon title="Không mở được PDF" description={file.message} />
+  if (view.status === 'error') {
+    return <Alert type="warning" showIcon title="Không mở được tệp" description={view.message} />
+  }
+  if (view.status === 'text') {
+    return (
+      <div className="citation-preview">
+        <pre className="chunk-content" style={{ maxHeight: '64vh', overflow: 'auto', whiteSpace: 'pre-wrap' }}>
+          {view.text}
+        </pre>
+      </div>
+    )
+  }
+  if (view.status === 'html') {
+    return (
+      <div className="citation-preview">
+        <iframe className="document-pdf__frame" title={`Tệp HTML: ${title}`} src={view.url} sandbox="" />
+        <div className="citation-preview__foot">
+          <span className="muted">Phiên bản hiện hành · hiển thị an toàn, không chạy script</span>
+        </div>
+      </div>
+    )
+  }
+  if (view.status === 'download') {
+    return (
+      <Alert
+        type="info"
+        showIcon
+        title="Trình duyệt không xem trực tiếp được tệp Word/Excel"
+        description={
+          <span>
+            Nội dung đã trích xuất có ở tab <b>Nội dung</b> của trang chi tiết.{' '}
+            <a href={view.url} download={downloadName}>
+              <DownloadOutlined /> Tải tệp gốc
+            </a>
+          </span>
+        }
+      />
+    )
   }
   return (
     <div className="citation-preview">
-      <iframe className="document-pdf__frame" title={`PDF: ${title}`} src={file.url} />
+      <iframe className="document-pdf__frame" title={`PDF: ${title}`} src={view.url} />
       <div className="citation-preview__foot">
         <span className="muted">Phiên bản hiện hành</span>
-        <a href={file.url} target="_blank" rel="noopener noreferrer">
+        <a href={view.url} target="_blank" rel="noopener noreferrer">
           Mở tab mới
         </a>
       </div>
@@ -63,7 +98,7 @@ function DocumentPdf({ id, title }: PdfTarget) {
   )
 }
 
-/** Original PDF of a document, with a shortcut to ask the assistant about it. */
+/** Original file of a document, with a shortcut to ask the assistant about it. */
 export function DocumentPdfModal({
   target,
   onClose,
@@ -98,7 +133,7 @@ export function DocumentPdfModal({
         ) : null
       }
     >
-      {target ? <DocumentPdf key={target.id} id={target.id} title={target.title} /> : null}
+      {target ? <DocumentFile key={target.id} id={target.id} title={target.title} /> : null}
     </Modal>
   )
 }

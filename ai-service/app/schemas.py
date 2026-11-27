@@ -89,6 +89,8 @@ class CitationItem(BaseModel):
     # The document version the passage was read from, so the chat history can
     # reopen exactly that version later (ADR 0005).
     version_id: Optional[str] = None
+    # pdf, docx, xlsx, md, html, txt (ADR 0006). Only PDF has a highlighted view.
+    file_format: Optional[str] = None
 
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=settings.MAX_QUERY_CHARS, description="Natural language question")

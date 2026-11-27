@@ -40,6 +40,8 @@ export interface DocumentVersion {
   reviewedBy?: string | null
   reviewedAt?: string | null
   reviewNote?: string | null
+  /** Original upload name; its extension is the format (ADR 0006). */
+  fileName?: string | null
 }
 
 export type Authority = 'noi_bo_bat_buoc' | 'noi_bo_huong_dan' | 'tham_khao_ngoai'
@@ -122,6 +124,8 @@ export interface Citation {
   authority?: Authority | null
   domain?: Domain | null
   sensitivity?: Sensitivity | null
+  /** pdf, docx, xlsx, md, html, txt (ADR 0006). Only PDF has a highlighted view. */
+  file_format?: string | null
 }
 
 export interface ChatTurn {

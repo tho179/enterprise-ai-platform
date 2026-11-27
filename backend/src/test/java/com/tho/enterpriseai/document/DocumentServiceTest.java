@@ -119,6 +119,56 @@ class DocumentServiceTest {
     }
 
     @Test
+    void uploadKeepsTheOriginalFormatOfWordAndMarkdownFiles() throws Exception {
+        byte[] docx = {'P', 'K', 3, 4, 20, 0, 6, 0};
+        service.upload("IT-01", "Hướng dẫn VPN", "IT", "*", file("vpn.DOCX", docx));
+        service.upload("IT-02", "Onboarding", "IT", "*",
+                file("onboarding.md", "# Onboarding\nBật MFA.".getBytes(StandardCharsets.UTF_8)));
+
+        try (var stored = Files.list(uploads)) {
+            assertEquals(List.of("docx", "md"), stored
+                    .map(path -> path.getFileName().toString().replaceAll(".*\\.", ""))
+                    .sorted().toList());
+        }
+    }
+
+    @Test
+    void uploadRejectsRenamedBinariesAndUnknownFormats() throws Exception {
+        ResponseStatusException renamed = assertThrows(ResponseStatusException.class, () ->
+                service.upload("IT-03", "T", "C", "*", file("virus.docx", "MZ\0\0".getBytes())));
+        assertEquals(HttpStatus.BAD_REQUEST, statusOf(renamed));
+        ResponseStatusException binaryText = assertThrows(ResponseStatusException.class, () ->
+                service.upload("IT-04", "T", "C", "*", file("note.txt", new byte[]{'a', 0, 'b'})));
+        assertEquals(HttpStatus.BAD_REQUEST, statusOf(binaryText));
+        ResponseStatusException executable = assertThrows(ResponseStatusException.class, () ->
+                service.upload("IT-05", "T", "C", "*", file("setup.exe", PDF)));
+        assertEquals(HttpStatus.BAD_REQUEST, statusOf(executable));
+
+        verify(documents, never()).save(any());
+        try (var stored = Files.list(uploads)) {
+            assertEquals(0, stored.count());
+        }
+    }
+
+    @Test
+    void highlightedPreviewIsOnlyForPdf() {
+        DocumentEntity doc = document("*");
+        DocumentVersionEntity docx = version(doc.getId(), "INGESTED", true);
+        docx.setStoragePath("/data/uploads/vpn.docx");
+        DocumentChunkEntity chunk = DocumentChunkEntity.builder().chunkId("c0").versionId(docx.getId()).build();
+        when(documents.findById(doc.getId())).thenReturn(Optional.of(doc));
+        when(versions.findByDocumentIdAndCurrentTrue(doc.getId())).thenReturn(Optional.of(docx));
+        when(chunks.findByVersionIdAndChunkId(docx.getId(), "c0")).thenReturn(Optional.of(chunk));
+
+        ResponseStatusException image = assertThrows(ResponseStatusException.class,
+                () -> service.renderChunkPreview(doc.getId(), "c0"));
+        ResponseStatusException highlighted = assertThrows(ResponseStatusException.class,
+                () -> service.renderChunkPdf(doc.getId(), "c0"));
+        assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, statusOf(image));
+        assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, statusOf(highlighted));
+    }
+
+    @Test
     void uploadRejectsUnknownRolesAndDuplicateCodes() {
         ResponseStatusException roles = assertThrows(ResponseStatusException.class, () ->
                 service.upload("QL-03", "T", "C", "EMPLOYEE,DIRECTOR", file("a.pdf", PDF)));

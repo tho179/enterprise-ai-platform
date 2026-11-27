@@ -89,6 +89,18 @@ class IngestionServiceTest {
     }
 
     @Test
+    void aWordFileThatTheAiServiceCannotReadFailsWithoutTryingPdfBox() {
+        version.setStoragePath("/data/uploads/a.docx");
+        when(parser.parse(any(Path.class))).thenThrow(new RuntimeException("ai-service: corrupt docx"));
+
+        service.process("task-1", false);
+
+        verify(pdf, never()).extract(any(Path.class));
+        assertEquals("FAILED", version.getStatus());
+        assertTrue(task.getMessage().contains("corrupt docx"));
+    }
+
+    @Test
     void whenTheVectorStoreRejectsTheChunksTheVersionIsNotIngested() {
         when(parser.parse(any(Path.class))).thenThrow(new RuntimeException("ai-service down"));
         when(pdf.extract(any(Path.class))).thenReturn(twoPages());

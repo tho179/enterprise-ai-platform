@@ -72,6 +72,8 @@ public class AiIngestClient {
                 metadata.put("authority", document.getAuthority());
                 metadata.put("domain", document.getDomain());
                 metadata.put("sensitivity", document.getSensitivity());
+                // ADR 0006: pages exist only in PDF; other formats cite by section.
+                metadata.put("file_format", fileFormat(version));
                 metadata.put("page_start", chunk.getPageStart());
                 metadata.put("page_end", chunk.getPageEnd());
                 metadata.put("chunk_index", chunk.getChunkIndex());
@@ -98,5 +100,11 @@ public class AiIngestClient {
                     .retrieve()
                     .toBodilessEntity();
         }
+    }
+
+    private static String fileFormat(DocumentVersionEntity version) {
+        String path = version.getStoragePath();
+        int dot = path == null ? -1 : path.lastIndexOf('.');
+        return dot < 0 ? "pdf" : path.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
     }
 }

@@ -1,12 +1,15 @@
 package com.tho.enterpriseai.document;
 
 import com.tho.enterpriseai.document.dto.*;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,16 +25,26 @@ public class DocumentController {
     }
 
     /**
-     * Tệp PDF gốc (phiên bản hiện hành) để xem trực tiếp.
+     * Tệp gốc (phiên bản hiện hành). PDF mở trực tiếp; định dạng khác (ADR 0006)
+     * tải về, kèm CSP sandbox để một tệp HTML tải lên không chạy script.
      */
     @GetMapping("/{id}/file")
     public ResponseEntity<org.springframework.core.io.FileSystemResource> openFile(@PathVariable UUID id) {
         DocumentService.StoredPdf pdf = documentService.openCurrentPdf(id);
-        String fileName = pdf.version().getFileName() == null ? "document.pdf" : pdf.version().getFileName();
-        return ResponseEntity.ok()
-                .header("Content-Disposition", "inline; filename=\"" + fileName + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(new org.springframework.core.io.FileSystemResource(pdf.file()));
+        String path = pdf.file().toString();
+        boolean isPdf = DocumentFormats.isPdf(path);
+        String fileName = pdf.version().getFileName() == null ? "document" : pdf.version().getFileName();
+        ContentDisposition disposition = (isPdf ? ContentDisposition.inline() : ContentDisposition.attachment())
+                .filename(fileName, StandardCharsets.UTF_8)
+                .build();
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.parseMediaType(DocumentFormats.contentTypeOf(path)));
+        if (!isPdf) {
+            response.header("Content-Security-Policy", "sandbox");
+        }
+        return response.body(new org.springframework.core.io.FileSystemResource(pdf.file()));
     }
 
     /**

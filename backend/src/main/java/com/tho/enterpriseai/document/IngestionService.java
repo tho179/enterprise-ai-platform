@@ -68,7 +68,7 @@ public class IngestionService {
         }
 
         try {
-            updateTask(task, "PROCESSING", 1, 0, "Đang đọc và OCR tệp PDF.");
+            updateTask(task, "PROCESSING", 1, 0, "Đang đọc tệp tài liệu (OCR nếu là PDF scan).");
             Path file = Path.of(version.getStoragePath());
             int ocrPages = 0;
             int pageCount;
@@ -79,6 +79,10 @@ public class IngestionService {
                 ocrPages = parsed.ocrPages();
                 pageCount = parsed.pageCount();
             } catch (RuntimeException aiException) {
+                // PDFBox reads PDFs only; other formats have no second extractor.
+                if (!DocumentFormats.isPdf(file.toString())) {
+                    throw aiException;
+                }
                 logger.warn("AI PDF extraction failed for {}, trying PDFBox: {}",
                         file, aiException.getMessage());
                 try {
@@ -152,7 +156,7 @@ public class IngestionService {
             updateTask(task, "INGESTED", 5, chunks.size(),
                     "Đã tạo " + chunks.size() + " đoạn trích và đưa tài liệu vào kho vector.");
         } catch (Throwable exception) {
-            logger.error("PDF ingestion failed for task {}", taskId, exception);
+            logger.error("Ingestion failed for task {}", taskId, exception);
             fail(task, version, friendlyMessage(exception));
         }
     }

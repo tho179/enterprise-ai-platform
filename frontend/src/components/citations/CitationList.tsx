@@ -6,6 +6,7 @@ import { documentsApi } from '@/api/documents'
 import { normalizeError } from '@/api/errors'
 import type { Citation } from '@/api/types'
 import { AUTHORITY_COLORS, AUTHORITY_LABELS } from '@/lib/constants'
+import { formatLabel, isPdfFormat } from '@/lib/documentFormats'
 import { formatRelevance } from '@/lib/format'
 
 /** Citations without a source_type come from Qdrant, i.e. uploaded documents. */
@@ -97,7 +98,16 @@ function ChunkPdfViewer({ citation }: { citation: Citation }) {
         setPdf({ status: 'ready', url })
       })
       .catch((error) => {
-        setPdf({ status: 'error', message: normalizeError(error).message })
+        const problem = normalizeError(error)
+        // 415: the document is not a PDF (ADR 0006), e.g. a citation saved
+        // in the chat history before the format was recorded.
+        setPdf({
+          status: 'error',
+          message:
+            problem.status === 415
+              ? 'Tài liệu này không phải PDF nên không có bản tô vàng; nội dung đoạn trích ở bên dưới.'
+              : problem.message,
+        })
       })
     return () => {
       if (revoked) URL.revokeObjectURL(revoked)
@@ -205,11 +215,18 @@ export function CitationModal({
     >
       {citation ? (
         <div className="stack" style={{ gap: 14 }}>
-          {isUploadCitation(citation) ? (
+          {isUploadCitation(citation) && isPdfFormat(citation.file_format) ? (
             <div>
               <div className="muted text-sm">PDF gốc với đoạn trích được tô vàng</div>
               <ChunkPdfViewer citation={citation} />
             </div>
+          ) : isUploadCitation(citation) ? (
+            <Alert
+              type="info"
+              showIcon
+              title={`Tài liệu nội bộ dạng ${formatLabel(citation.file_format)}`}
+              description="Định dạng này không có trang để tô vàng; đoạn trích bên dưới là nguyên văn của mục được trích dẫn. Mở tệp gốc ở “Thông tin tài liệu gốc”."
+            />
           ) : (
             <KbSource citation={citation} />
           )}

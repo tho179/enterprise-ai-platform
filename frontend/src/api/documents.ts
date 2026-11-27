@@ -118,12 +118,15 @@ export const documentsApi = {
     return URL.createObjectURL(data as Blob)
   },
 
-  /** File PDF gốc (phiên bản hiện hành) dưới dạng object URL. */
-  async fileUrl(id: string): Promise<string> {
+  /**
+   * Tệp gốc (phiên bản hiện hành): PDF, DOCX, XLSX, Markdown, HTML hoặc TXT
+   * (ADR 0006). Trả Blob để trình xem chọn cách hiển thị an toàn theo loại tệp.
+   */
+  async file(id: string): Promise<Blob> {
     const { data } = await api.get(`/api/documents/${id}/file`, {
       responseType: 'blob',
     })
-    return URL.createObjectURL(data as Blob)
+    return data as Blob
   },
 
   // ------------------------------------------------ governance (ADR 0003)

@@ -33,6 +33,7 @@ import { ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
 import { MAX_UPLOAD_BYTES, REVIEW_STATUS_LABELS } from '@/lib/constants'
 import { formatDateTime } from '@/lib/dates'
+import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT, isSupportedDocument } from '@/lib/documentFormats'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -108,7 +109,7 @@ export function DocumentDetailPage() {
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
-      if (!versionFile || !id) throw new Error('Chưa chọn tệp PDF.')
+      if (!versionFile || !id) throw new Error('Chưa chọn tệp tài liệu.')
       const formData = new FormData()
       formData.append('file', versionFile)
       return documentsApi.uploadVersion(id, formData)
@@ -302,7 +303,7 @@ export function DocumentDetailPage() {
         actions={
           <>
             <Button icon={<FilePdfOutlined />} onClick={() => setPdfOpen(true)}>
-              Xem PDF
+              Xem tệp gốc
             </Button>
             {isAdmin ? (
             <>
@@ -503,11 +504,11 @@ export function DocumentDetailPage() {
         confirmLoading={uploadMutation.isPending}
         onOk={() => {
           if (!versionFile) {
-            setUploadError('Vui lòng chọn tệp PDF.')
+            setUploadError('Vui lòng chọn tệp tài liệu.')
             return
           }
-          if (!versionFile.name.toLowerCase().endsWith('.pdf')) {
-            setUploadError('Chỉ hỗ trợ tệp PDF.')
+          if (!isSupportedDocument(versionFile.name)) {
+            setUploadError(`Chỉ hỗ trợ ${DOCUMENT_FORMATS_HINT}.`)
             return
           }
           if (versionFile.size > MAX_UPLOAD_BYTES) {
@@ -526,14 +527,14 @@ export function DocumentDetailPage() {
           <Alert type="error" showIcon title={uploadError} style={{ marginBottom: 12 }} />
         ) : null}
         <Upload.Dragger
-          accept=".pdf,application/pdf"
+          accept={DOCUMENT_ACCEPT}
           maxCount={1}
           showUploadList={false}
           beforeUpload={(file) => {
             setUploadError(null)
-            if (!file.name.toLowerCase().endsWith('.pdf')) {
+            if (!isSupportedDocument(file.name)) {
               setVersionFile(null)
-              setUploadError('Chỉ hỗ trợ tệp PDF.')
+              setUploadError(`Chỉ hỗ trợ ${DOCUMENT_FORMATS_HINT}.`)
               return false
             }
             if (file.size > MAX_UPLOAD_BYTES) {
@@ -548,8 +549,8 @@ export function DocumentDetailPage() {
           <p className="ant-upload-drag-icon">
             <InboxOutlined />
           </p>
-          <p className="ant-upload-text">Chọn hoặc kéo tệp PDF vào đây</p>
-          <p className="ant-upload-hint">Tối đa 25 MB, chỉ hỗ trợ định dạng PDF.</p>
+          <p className="ant-upload-text">Chọn hoặc kéo tệp vào đây</p>
+          <p className="ant-upload-hint">Tối đa 25 MB · {DOCUMENT_FORMATS_HINT}.</p>
         </Upload.Dragger>
         {versionFile ? (
           <div className="upload-file mt-12">

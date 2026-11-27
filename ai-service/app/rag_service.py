@@ -236,7 +236,13 @@ class RAGService:
 
             p_start = meta.get("page_start")
             p_end = meta.get("page_end")
-            if p_start is not None and p_end is not None:
+            file_format = (meta.get("file_format") or "pdf").lower()
+            if file_format == "xlsx" and p_start is not None:
+                # One "page" per sheet; the sheet name heads section_path.
+                pages_str = f"Sheet {p_start}"
+            elif file_format != "pdf":
+                pages_str = f"Tệp {file_format.upper()}"
+            elif p_start is not None and p_end is not None:
                 pages_str = f"Trang {p_start}" if p_start == p_end else f"Trang {p_start} → {p_end}"
             else:
                 pages_str = "Trang ?"
@@ -279,6 +285,7 @@ class RAGService:
                 domain=meta.get("domain"),
                 sensitivity=meta.get("sensitivity"),
                 version_id=meta.get("version_id"),
+                file_format=file_format,
             ))
 
         formatted_context = "\n\n".join(context_blocks)

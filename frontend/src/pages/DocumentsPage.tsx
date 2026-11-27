@@ -210,11 +210,11 @@ export function DocumentsPage() {
               Nạp lại
             </Button>
           ) : null}
-          <Tooltip title="Xem PDF gốc">
+          <Tooltip title="Xem tệp gốc">
             <Button
               size="small"
               icon={<FilePdfOutlined />}
-              aria-label={`Xem PDF ${document.title}`}
+              aria-label={`Xem tệp gốc ${document.title}`}
               onClick={(event) => {
                 event.stopPropagation()
                 setPdfTarget({ id: document.id, title: document.title })
@@ -340,7 +340,7 @@ export function DocumentsPage() {
       ) : documents.length === 0 && !documentsQuery.isLoading ? (
         <EmptyState
           title="Kho tài liệu đang trống"
-          description="Tải tài liệu PDF đầu tiên để bắt đầu xây dựng kho tri thức."
+          description="Tải tài liệu đầu tiên (PDF, Word, Excel, Markdown, HTML, TXT) để bắt đầu xây dựng kho tri thức."
           action={
             session?.role === 'ADMIN' ? (
               <Button type="primary" icon={<UploadOutlined />} onClick={() => navigate('/documents/upload')}>

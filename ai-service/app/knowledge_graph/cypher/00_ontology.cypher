@@ -76,7 +76,24 @@ WITH [
   {name: 'Quyền truy cập', type: 'chu_de', vi: ['quyền truy cập'], abbr: [], en: ['access right', 'access rights', 'access control'], excluded_after: []},
   {name: 'Sự cố', type: 'chu_de', vi: ['sự cố'], abbr: [], en: ['incident', 'incidents'], excluded_after: []},
   {name: 'Đào tạo', type: 'chu_de', vi: ['đào tạo'], abbr: [], en: ['training'], excluded_after: []},
-  {name: 'Kỷ luật', type: 'chu_de', vi: ['kỷ luật'], abbr: [], en: ['discipline', 'disciplinary'], excluded_after: []}
+  {name: 'Kỷ luật', type: 'chu_de', vi: ['kỷ luật'], abbr: [], en: ['discipline', 'disciplinary'], excluded_after: []},
+  // Tài liệu IT, marketing, hướng dẫn làm việc (ADR 0006): hỏi bằng tiếng Việt,
+  // viết tắt hay tiếng Anh đều về cùng một chủ đề.
+  {name: 'Mạng riêng ảo', type: 'chu_de', vi: ['mạng riêng ảo', 'kết nối VPN'], abbr: ['VPN'], en: ['virtual private network'], excluded_after: []},
+  {name: 'Xác thực đa yếu tố', type: 'chu_de', vi: ['xác thực đa yếu tố', 'xác thực hai yếu tố', 'xác thực 2 lớp'], abbr: ['MFA', '2FA'], en: ['multi-factor authentication', 'two-factor authentication'], excluded_after: []},
+  {name: 'Đăng nhập một lần', type: 'chu_de', vi: ['đăng nhập một lần'], abbr: ['SSO'], en: ['single sign-on'], excluded_after: []},
+  {name: 'Mật khẩu', type: 'chu_de', vi: ['mật khẩu'], abbr: [], en: ['password', 'passwords', 'passphrase'], excluded_after: []},
+  {name: 'Thư điện tử', type: 'chu_de', vi: ['thư điện tử', 'hộp thư'], abbr: [], en: ['email', 'e-mail', 'mailbox'], excluded_after: []},
+  {name: 'Thiết bị làm việc', type: 'chu_de', vi: ['máy tính xách tay', 'thiết bị làm việc'], abbr: [], en: ['laptop', 'workstation'], excluded_after: []},
+  {name: 'Hỗ trợ kỹ thuật', type: 'chu_de', vi: ['hỗ trợ kỹ thuật', 'bộ phận hỗ trợ CNTT'], abbr: [], en: ['helpdesk', 'help desk', 'service desk', 'IT support'], excluded_after: []},
+  {name: 'Sao lưu dữ liệu', type: 'chu_de', vi: ['sao lưu dữ liệu', 'sao lưu'], abbr: [], en: ['backup', 'backups'], excluded_after: []},
+  {name: 'Mã độc', type: 'chu_de', vi: ['mã độc', 'mã độc tống tiền'], abbr: [], en: ['malware', 'ransomware'], excluded_after: []},
+  {name: 'Lừa đảo trực tuyến', type: 'chu_de', vi: ['lừa đảo qua email', 'thư lừa đảo', 'giả mạo email'], abbr: [], en: ['phishing'], excluded_after: []},
+  {name: 'Hội nhập nhân viên mới', type: 'chu_de', vi: ['hội nhập nhân viên mới', 'nhân viên mới'], abbr: [], en: ['onboarding'], excluded_after: []},
+  {name: 'Thương hiệu', type: 'chu_de', vi: ['thương hiệu', 'nhận diện thương hiệu'], abbr: [], en: ['brand', 'brand guidelines'], excluded_after: []},
+  {name: 'Chiến dịch tiếp thị', type: 'chu_de', vi: ['chiến dịch marketing', 'chiến dịch quảng cáo', 'chiến dịch tiếp thị'], abbr: [], en: ['marketing campaign', 'campaign'], excluded_after: []},
+  {name: 'Mạng xã hội', type: 'chu_de', vi: ['mạng xã hội'], abbr: [], en: ['social media'], excluded_after: []},
+  {name: 'Khách hàng tiềm năng', type: 'chu_de', vi: ['khách hàng tiềm năng'], abbr: [], en: ['sales lead', 'leads'], excluded_after: []}
 ] AS rows
 UNWIND range(0, size(rows) - 1) AS ord
 WITH rows[ord] AS row, ord

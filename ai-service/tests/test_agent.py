@@ -87,6 +87,17 @@ def test_perception_reads_shape_article_attribute_and_entities():
     assert obs.attribute == "Vốn điều lệ" and obs.shape == "count"
     assert perceive("Điều 15 quy định gì?").article == "15"
     assert "Hội đồng Quản trị" in perceive("HĐQT họp mấy lần một năm?").entities
+    assert perceive("HĐQT họp mấy lần một năm?").shape == "count"
+
+
+def test_perception_of_it_and_how_to_questions():
+    # "máy tính" folds like "mấy": it is not a count question.
+    assert perceive("Máy tính xách tay được cấp khi nào?").shape == "time"
+    assert perceive("Máy in tầng 3 hỏng thì báo ai?").shape != "count"
+    how_to = perceive("Làm thế nào để kết nối VPN từ nhà?")
+    assert how_to.shape == "list"
+    assert "Mạng riêng ảo" in how_to.entities
+    assert perceive("Hướng dẫn bật MFA cho email").shape == "list"
 
 
 def test_attribute_question_is_answered_from_the_kb_without_retrieval(make_agent):

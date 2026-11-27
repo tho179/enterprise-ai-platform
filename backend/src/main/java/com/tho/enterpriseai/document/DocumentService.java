@@ -479,6 +479,7 @@ public class DocumentService {
      */
     public byte[] renderChunkPreview(UUID documentId, String chunkId) {
         ChunkSelection selection = chunkForRendering(documentId, chunkId);
+        requirePdf(selection.version());
         List<PdfProcessor.Rect> rects = parseHighlight(selection.chunk().getHighlightJson());
         return pdfProcessor.renderPageWithHighlight(
                 existingFile(selection.version()), selection.chunk().getPageStart(), rects, 2.0f);
@@ -490,6 +491,7 @@ public class DocumentService {
      */
     public byte[] renderChunkPdf(UUID documentId, String chunkId) {
         ChunkSelection selection = chunkForRendering(documentId, chunkId);
+        requirePdf(selection.version());
         List<PdfProcessor.Rect> rects = parseHighlight(selection.chunk().getHighlightJson());
         return pdfProcessor.renderPdfWithHighlight(
                 existingFile(selection.version()), selection.chunk().getPageStart(), rects);
@@ -594,8 +596,17 @@ public class DocumentService {
                 version.getReviewStatus(),
                 version.getReviewedBy(),
                 version.getReviewedAt(),
-                version.getReviewNote()
+                version.getReviewNote(),
+                version.getFileName()
         );
+    }
+
+    /** Highlighted previews need pages and word boxes, which only PDF has (ADR 0006). */
+    private static void requirePdf(DocumentVersionEntity version) {
+        if (!DocumentFormats.isPdf(version.getStoragePath())) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Xem trước có tô vàng chỉ hỗ trợ PDF; đoạn trích có trong tab Nội dung.");
+        }
     }
 
     private String initialReviewStatus() {
@@ -640,36 +651,26 @@ public class DocumentService {
 
     private StoredFile store(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp PDF.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp tài liệu.");
         }
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Tệp vượt quá 25 MB.");
         }
         String original = file.getOriginalFilename() == null ? "tailieu.pdf" : file.getOriginalFilename();
         String fileName = Paths.get(original).getFileName().toString();
-        if (!fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ tệp PDF.");
-        }
+        String extension = DocumentFormats.extensionOf(fileName);
         if (fileName.length() > 255) {
             fileName = fileName.substring(fileName.length() - 255);
         }
 
-        Path target = uploadDir.resolve(UUID.randomUUID() + ".pdf");
+        Path target = uploadDir.resolve(UUID.randomUUID() + "." + extension);
         try {
             Files.createDirectories(uploadDir);
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (InputStream input = file.getInputStream();
                  OutputStream output = Files.newOutputStream(target)) {
-                byte[] header = input.readNBytes(5);
-                if (header.length < 5
-                        || header[0] != '%'
-                        || header[1] != 'P'
-                        || header[2] != 'D'
-                        || header[3] != 'F'
-                        || header[4] != '-') {
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST, "Tệp tải lên không phải PDF hợp lệ.");
-                }
+                byte[] header = input.readNBytes(DocumentFormats.HEADER_BYTES);
+                DocumentFormats.checkHeader(extension, header);
                 output.write(header);
                 digest.update(header);
                 byte[] buffer = new byte[8192];
