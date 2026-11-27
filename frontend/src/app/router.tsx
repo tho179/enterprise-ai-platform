@@ -12,6 +12,7 @@ import { DocumentsPage } from '@/pages/DocumentsPage'
 import { DocumentDetailPage } from '@/pages/DocumentDetailPage'
 import { UploadPage } from '@/pages/UploadPage'
 import { ReviewQueuePage } from '@/pages/ReviewQueuePage'
+import { SuggestionQueuePage } from '@/pages/SuggestionQueuePage'
 import { AiMonitoringPage } from '@/pages/AiMonitoringPage'
 import { UsersPage } from '@/pages/UsersPage'
 import { ReportsPage } from '@/pages/ReportsPage'
@@ -71,6 +72,14 @@ export function AppRoutes() {
             element={
               <RequireRole roles={['MANAGER', 'ADMIN']}>
                 <ReviewQueuePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="ai/suggestions"
+            element={
+              <RequireRole roles={['MANAGER', 'ADMIN']}>
+                <SuggestionQueuePage />
               </RequireRole>
             }
           />

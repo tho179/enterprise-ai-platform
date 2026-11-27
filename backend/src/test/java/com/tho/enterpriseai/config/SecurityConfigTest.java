@@ -43,7 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Role rules of SecurityConfig, exercised through the real JwtAuthenticationFilter:
  * a bearer token is mapped to a user whose role decides what the request may do.
  */
-@WebMvcTest(controllers = {DocumentController.class, UserController.class, AiGatewayController.class})
+@WebMvcTest(controllers = {DocumentController.class, UserController.class, AiGatewayController.class,
+        com.tho.enterpriseai.chat.QaSuggestionController.class})
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, SecurityConfigTest.WebSecurity.class})
 class SecurityConfigTest {
 
@@ -71,6 +72,8 @@ class SecurityConfigTest {
     private com.tho.enterpriseai.chat.ChatHistoryService chatHistoryService;
     @MockitoBean
     private com.tho.enterpriseai.ai.AiMonitoringService aiMonitoringService;
+    @MockitoBean
+    private com.tho.enterpriseai.chat.QaSuggestionService qaSuggestionService;
 
     @BeforeEach
     void tokens() {
@@ -158,5 +161,16 @@ class SecurityConfigTest {
         }
         mvc.perform(get("/api/ai/audit").with(as("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get("/api/ai/monitoring").with(as("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyReviewersSeeTheSuggestionQueue() throws Exception {
+        for (String role : List.of("EMPLOYEE")) {
+            mvc.perform(get("/api/knowledge/suggestions").with(as(role))).andExpect(status().isForbidden());
+        }
+        for (String role : List.of("MANAGER", "ADMIN")) {
+            mvc.perform(get("/api/knowledge/suggestions").with(as(role))).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/knowledge/suggestions")).andExpect(status().isUnauthorized());
     }
 }

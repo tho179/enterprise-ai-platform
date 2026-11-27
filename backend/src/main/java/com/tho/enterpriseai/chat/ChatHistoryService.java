@@ -45,6 +45,7 @@ public class ChatHistoryService {
     private final ChatMessageRepository messages;
     private final ChatCitationRepository citations;
     private final CurrentUser currentUser;
+    private final QaSuggestionService suggestions;
     private final int retentionDays;
 
     public ChatHistoryService(
@@ -53,8 +54,10 @@ public class ChatHistoryService {
             ChatMessageRepository messages,
             ChatCitationRepository citations,
             CurrentUser currentUser,
+            QaSuggestionService suggestions,
             @Value("${app.chat.retention-days:365}") int retentionDays
     ) {
+        this.suggestions = suggestions;
         this.gateway = gateway;
         this.sessions = sessions;
         this.messages = messages;
@@ -192,6 +195,7 @@ public class ChatHistoryService {
         message.setFeedback((short) value);
         message.setFeedbackNote(note == null || note.isBlank() ? null : truncate(note.strip(), 1000));
         messages.save(message);
+        suggestions.onFeedback(message, value);  // ADR 0008: 👍 offers it to reviewers
     }
 
     @Transactional

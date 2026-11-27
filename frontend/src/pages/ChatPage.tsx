@@ -678,7 +678,8 @@ export function ChatPage() {
                           {message.model ? <span className="mono">{message.model}</span> : null}
                           {message.serverId ? (
                             <span className="chat-feedback">
-                              <Tooltip title="Câu trả lời đúng">
+                              {/* ADR 0008: a 👍 answer may become an anonymised test question. */}
+                              <Tooltip title="Câu trả lời đúng — có thể được dùng ẩn danh làm câu hỏi kiểm thử">
                                 <Button
                                   size="small"
                                   type={message.feedback === 1 ? 'primary' : 'text'}

@@ -42,3 +42,10 @@ interface ChatCitationRepository extends JpaRepository<ChatCitationEntity, UUID>
 
     List<ChatCitationEntity> findByMessageIdInOrderByCitationIndexAsc(Collection<UUID> messageIds);
 }
+
+interface QaSuggestionRepository extends JpaRepository<QaSuggestionEntity, UUID> {
+
+    Optional<QaSuggestionEntity> findByMessageId(UUID messageId);
+
+    List<QaSuggestionEntity> findByStatusOrderByCreatedAtDesc(String status, Pageable pageable);
+}

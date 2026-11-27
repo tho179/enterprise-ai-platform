@@ -30,8 +30,9 @@ class ChatHistoryServiceTest {
     private final ChatMessageRepository messages = mock(ChatMessageRepository.class);
     private final ChatCitationRepository citations = mock(ChatCitationRepository.class);
     private final CurrentUser user = mock(CurrentUser.class);
+    private final QaSuggestionService suggestions = mock(QaSuggestionService.class);
     private final ChatHistoryService service =
-            new ChatHistoryService(gateway, sessions, messages, citations, user, 365);
+            new ChatHistoryService(gateway, sessions, messages, citations, user, suggestions, 365);
 
     private ChatSessionEntity session;
 
