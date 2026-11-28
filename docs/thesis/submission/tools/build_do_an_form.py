@@ -117,6 +117,10 @@ bd.make_omml = _make_omml_clean
 
 ROT_DIR = BASE / "assets" / "rot"
 ROTATE_GAIN = 1.3           # turn a VP diagram 90° when that prints it >= 30 % larger
+ROTATE_GRAPHS = True        # always turn large Neo4j graph views (off with --compact)
+COMPACT_GRAPH_H = None      # max height (cm) of a Neo4j figure; 12.5 with --compact
+TABLE_PT = 13               # table text size; 12 with --compact
+TABLE_KEEP_WHOLE = True     # keep every table on one page; off with --compact
 PRINT_LONG_CM = 23.0        # long side of a rotated figure on the page
 
 
@@ -163,7 +167,7 @@ def rotate_wide_figures(body: str) -> str:
             # (the caption takes ~1.5 cm of the height when upright).
             upright = min(15.8 / im.width, 21.5 / im.height)
             turned = min(15.8 / im.height, PRINT_LONG_CM / im.width)
-            if upright >= turned:
+            if upright >= turned or not ROTATE_GRAPHS:
                 out = ROT_DIR / src.name
                 im.save(out, optimize=True)
                 return f"![{m.group(1)}]({out.relative_to(BASE).as_posix()})\n\n{m.group(3)}\n"
@@ -426,7 +430,12 @@ class FormDocx(bd.ThesisDocx):
             p.add_run().add_picture(str((self.base_dir / rel_path).resolve()),
                                     width=Cm(min(width_px * rci.PX_TO_CM, 15.8)))
             return
+        saved = self._max_img_h
+        if COMPACT_GRAPH_H and "neo4j" in rel_path:
+            # Graph views read well smaller; at full height each one took a page.
+            self._max_img_h = min(saved, COMPACT_GRAPH_H)
         super()._image(alt, rel_path)
+        self._max_img_h = saved
         self.doc.paragraphs[-1].paragraph_format.keep_with_next = True
 
     def _table(self, rows, aligns):
@@ -449,9 +458,9 @@ class FormDocx(bd.ThesisDocx):
                         else:
                             run.font.name = bd.FONT_BODY
                             run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), bd.FONT_BODY)
-                            run.font.size = Pt(13)
+                            run.font.size = Pt(TABLE_PT)
                     for omml in p._p.iter(f"{{{m_ns}}}oMath"):
-                        bd.set_omml_size(omml, 13)
+                        bd.set_omml_size(omml, TABLE_PT)
         # Keep each table on one page together with its caption (which follows it);
         # a table longer than a page repeats its header row instead.
         for i, row in enumerate(table.rows):
@@ -459,9 +468,12 @@ class FormDocx(bd.ThesisDocx):
             tr_pr.append(OxmlElement("w:cantSplit"))
             if i == 0:
                 tr_pr.append(OxmlElement("w:tblHeader"))
-            for cell in row.cells:
-                for p in cell.paragraphs:
-                    p.paragraph_format.keep_with_next = True
+            # Compact: a table may run on to the next page (header row repeats);
+            # only its last rows stay with the caption.
+            if TABLE_KEEP_WHOLE or i == 0 or i >= len(table.rows) - 2:
+                for cell in row.cells:
+                    for p in cell.paragraphs:
+                        p.paragraph_format.keep_with_next = True
         # The spacer paragraph the base builder adds after every table sits between
         # the table and its caption: it must not allow a page break either.
         spacer = self.doc.paragraphs[-1]
@@ -823,7 +835,14 @@ def main():
     parser.add_argument("--no-code-images", action="store_true", help="reuse images already in assets/code")
     parser.add_argument("--source", default=SOURCE_MD.name, help="Markdown source, e.g. in_chuong_2_5.md")
     parser.add_argument("--out", default=OUT_DOCX.stem, help="output stem, e.g. DO_AN_IN_CHUONG_2_5")
+    parser.add_argument("--compact", action="store_true",
+                        help="turn figures 90° only when that prints them >= 70 %% larger; keep Neo4j graphs upright")
     args = parser.parse_args()
+    if args.compact:
+        global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR
+        # Own image folders, so the full edition's code and turned figures stay as they are.
+        CODE_DIR, ROT_DIR = BASE / "assets" / "code_rut_gon", BASE / "assets" / "rot_rut_gon"
+        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.7, False, 12.5, 12, False
     source_md = BASE / args.source
     out_docx = BASE / f"{args.out}.docx"
     out_md = BASE / f"{args.out}.md"
