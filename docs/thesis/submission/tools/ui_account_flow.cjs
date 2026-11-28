@@ -58,7 +58,7 @@ const shot = (page, name) => (OUT ? page.screenshot({ path: path.join(OUT, `${na
   await user.getByRole('button', { name: 'Hồ sơ cá nhân' }).click(); await user.waitForTimeout(1200)
   step('hồ sơ: url', new URL(user.url()).pathname)
   await user.getByPlaceholder('Ví dụ: 0912 345 678').fill('0912 345 678')
-  await user.getByRole('button', { name: 'Lưu số điện thoại' }).click(); await user.waitForTimeout(800)
+  await user.locator('.profile-phone').getByRole('button', { name: 'Lưu' }).click(); await user.waitForTimeout(800)
   step('hồ sơ: thông báo khi lưu SĐT', await user.locator('.ant-message-notice').innerText().catch(() => '(không có)'))
   await shot(user, '3_profile')
   step('hồ sơ: còn ô mật khẩu trên trang?', await user.getByLabel('Mật khẩu hiện tại').count())
