@@ -128,6 +128,7 @@ ROTATE_GRAPHS = True        # always turn large Neo4j graph views (off with --co
 COMPACT_GRAPH_H = None      # max height (cm) of a Neo4j figure; 12.5 with --compact
 TABLE_PT = 13               # table text size; 12 with --compact
 TABLE_KEEP_WHOLE = True     # keep every table on one page; off with --compact
+ROTATE_MIN_WIDTH_PX = 0     # --compact: turn only figures wider than this (VP exports 3400 px)
 PRINT_LONG_CM = 23.0        # long side of a rotated figure on the page
 
 
@@ -161,6 +162,11 @@ def rotate_wide_figures(body: str) -> str:
             upright = min(15.8 / im.width, 21.5 / im.height)
             turned = min(15.8 / im.height, PRINT_LONG_CM / im.width)
             if turned < ROTATE_GAIN * upright:
+                return m.group(0)
+            # Compact edition: only the diagrams larger than the usual export
+            # width (sequence and activity diagrams with many lifelines/lanes)
+            # are turned; each turned figure costs a page.
+            if ROTATE_MIN_WIDTH_PX and im.width <= ROTATE_MIN_WIDTH_PX:
                 return m.group(0)
         if always:
             # Neo4j's export keeps the whole canvas; trim the empty margin around the graph.
@@ -843,13 +849,14 @@ def main():
     parser.add_argument("--source", default=SOURCE_MD.name, help="Markdown source, e.g. in_chuong_2_5.md")
     parser.add_argument("--out", default=OUT_DOCX.stem, help="output stem, e.g. DO_AN_IN_CHUONG_2_5")
     parser.add_argument("--compact", action="store_true",
-                        help="turn figures 90° only when that prints them >= 70 %% larger; keep Neo4j graphs upright")
+                        help="turn wide figures 90° (>= 30 %% larger), let tables split, 12 pt tables; keep Neo4j graphs upright")
     args = parser.parse_args()
     if args.compact:
-        global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR
+        global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR, ROTATE_MIN_WIDTH_PX
         # Own image folders, so the full edition's code and turned figures stay as they are.
         CODE_DIR, ROT_DIR = BASE / "assets" / "code_rut_gon", BASE / "assets" / "rot_rut_gon"
-        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.7, False, 12.5, 12, False
+        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, False
+        ROTATE_MIN_WIDTH_PX = 3410
     source_md = BASE / args.source
     out_docx = BASE / f"{args.out}.docx"
     out_md = BASE / f"{args.out}.md"
