@@ -161,6 +161,27 @@ def test_scope_filter_reaches_qdrant():
     assert keys == {"domain": {"cong_nghe_thong_tin"}, "authority": {"noi_bo_bat_buoc"}}
 
 
+def test_points_not_ingested_by_the_backend_are_never_evidence():
+    # A debug bootstrap copy of the charter (DOC-001) sat in Qdrant without a
+    # document_code, outside the review gate; re-embedded, it outranked the
+    # reviewed charter. Every search excludes such points, with or without scope.
+    captured = {}
+
+    class FakeQdrantClient:
+        def query_points(self, collection_name, query, query_filter, limit):
+            captured["filter"] = query_filter
+            return SimpleNamespace(points=[])
+
+    retriever = VectorRetriever.__new__(VectorRetriever)
+    retriever.embedding = SimpleNamespace(embed_query=lambda text: [0.0])
+    retriever.qdrant = SimpleNamespace(client=FakeQdrantClient(), collection_name="c")
+    retriever.reranker = SimpleNamespace(enabled=False)
+    retriever.search("Hội đồng Quản trị gồm bao nhiêu thành viên?", use_reranker=False)
+
+    assert captured["filter"].must is None
+    assert [condition.is_empty.key for condition in captured["filter"].must_not] == ["document_code"]
+
+
 def test_scope_filter_reaches_the_graph():
     seen = {}
 

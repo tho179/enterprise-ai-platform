@@ -312,5 +312,59 @@
   ],
   "answer_facts": [],
   "group": "thi_diem_marketing"
+ },
+ {
+  "id": "n001",
+  "question": "Luật Bảo vệ quyền lợi người tiêu dùng 2023 có hiệu lực từ ngày nào?",
+  "ground_truth": "Đoạn chứa \"co hieu luc thi hanh tu ngay 01 thang 7 nam 2024\" trong Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk)",
+  "gold_chunk_ids": [
+   "doc-7f2579aa-2fb5-48c2-aed2-f24284cbab5e-v1-c0"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_ntd"
+ },
+ {
+  "id": "n002",
+  "question": "Hạn chót đăng ký hợp đồng theo mẫu, điều kiện giao dịch chung theo Luật Bảo vệ quyền lợi người tiêu dùng 2023 là khi nào?",
+  "ground_truth": "Đoạn chứa \"truoc ngay 31/12/2024\" trong Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk)",
+  "gold_chunk_ids": [
+   "doc-7f2579aa-2fb5-48c2-aed2-f24284cbab5e-v1-c0",
+   "doc-7f2579aa-2fb5-48c2-aed2-f24284cbab5e-v1-c1"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_ntd"
+ },
+ {
+  "id": "n003",
+  "question": "Luật Bảo vệ quyền lợi người tiêu dùng 2023 bổ sung bao nhiêu nghĩa vụ mới cho người tiêu dùng?",
+  "ground_truth": "Đoạn chứa \"bo sung them 04 nghia vu moi\" trong Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk)",
+  "gold_chunk_ids": [
+   "doc-7f2579aa-2fb5-48c2-aed2-f24284cbab5e-v1-c24",
+   "doc-7f2579aa-2fb5-48c2-aed2-f24284cbab5e-v1-c25"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_ntd"
+ },
+ {
+  "id": "n004",
+  "question": "Luật Bảo vệ quyền lợi người tiêu dùng 2023 áp dụng cho những đối tượng nào?",
+  "ground_truth": "Đoạn chứa \"quy dinh doi tuong ap dung gom\" trong Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk).",
+  "category": "tab_pilot",
+  "difficulty": "medium",
+  "document": "Tài liệu giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Đắk Lắk)",
+  "gold_chunk_ids": [
+   "doc-7f2579aa-2fb5-48c2-aed2-f24284cbab5e-v1-c19"
+  ],
+  "answer_facts": [],
+  "group": "thi_diem_ntd"
  }
 ]

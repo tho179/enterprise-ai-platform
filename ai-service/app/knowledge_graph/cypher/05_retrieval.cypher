@@ -146,7 +146,9 @@ LIMIT $limit;
 // :name CHUNKS_MISSING_EMBEDDING
 MATCH (c:Chunk)
 WHERE c.embedding IS NULL AND c.text IS NOT NULL
-RETURN c.chunk_id AS chunk_id, c.text AS text
+OPTIONAL MATCH (d:Document)-[:HAS_CHUNK]->(c)
+WITH c, head(collect(d.title)) AS title
+RETURN c.chunk_id AS chunk_id, c.text AS text, title, c.section_path AS section_path
 LIMIT $limit;
 
 // :name SET_CHUNK_EMBEDDINGS

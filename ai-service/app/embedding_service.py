@@ -1,4 +1,4 @@
-from typing import List, Dict, Any, Union
+from typing import List, Dict, Any, Optional, Union
 import logging
 import re
 import unicodedata
@@ -19,6 +19,20 @@ def fold_text(text: str) -> str:
     stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     stripped = stripped.replace("\u0111", "d").replace("\u0110", "D")
     return re.sub(r"\s+", " ", stripped.casefold()).strip()
+
+
+def passage_text(content: str, title: Optional[str] = None, section_path: Optional[List[str]] = None,
+                 contextual: Optional[bool] = None) -> str:
+    """The text a chunk is embedded from, the same for Qdrant and Neo4j
+    (EMBED_SECTION_CONTEXT): "<document> › <section path>\\n<text>" or the text."""
+    contextual = settings.EMBED_SECTION_CONTEXT if contextual is None else contextual
+    if not contextual:
+        return content or ""
+    # Placeholder paths say nothing about the content.
+    path = [part for part in (section_path or [])
+            if part and part != "Phần mở đầu" and not re.fullmatch(r"Trang \d+", str(part))]
+    head = " › ".join(str(part) for part in [title, *path] if part)
+    return f"{head}\n{content or ''}" if head else (content or "")
 
 
 class EmbeddingService:
@@ -76,6 +90,7 @@ class EmbeddingService:
         )
         return vectors.tolist()
 
+
     def embed_chunks(self, chunks: List[Dict[str, Any]], batch_size: int = 32) -> List[Dict[str, Any]]:
         """
         Nhúng trực tiếp danh sách chunks từ Bước M2 (05_enriched_chunks.json)
@@ -84,7 +99,11 @@ class EmbeddingService:
         if not chunks:
             return []
 
-        texts = [c.get("content", "") for c in chunks]
+        texts = [
+            passage_text(c.get("content", ""), (c.get("metadata") or {}).get("title"),
+                              (c.get("metadata") or {}).get("section_path"))
+            for c in chunks
+        ]
         vectors = self.embed_documents(texts, batch_size=batch_size)
 
         embedded_chunks = []

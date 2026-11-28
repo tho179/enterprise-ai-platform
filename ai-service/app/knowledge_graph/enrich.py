@@ -9,6 +9,8 @@ import logging
 import re
 from typing import Any, Dict, List, Sequence
 
+from app.embedding_service import passage_text
+
 from .ids import fold
 
 logger = logging.getLogger(__name__)
@@ -40,7 +42,10 @@ def embed_chunks(store, embedder, batch_size: int = 64) -> int:
         rows: List[Dict[str, Any]] = store.chunks_missing_embedding(limit=batch_size)
         if not rows:
             return total
-        vectors = embedder.embed_documents([row["text"] for row in rows])
+        # Same passage text as Qdrant (EMBED_SECTION_CONTEXT).
+        vectors = embedder.embed_documents([
+            passage_text(row["text"], row.get("title"), row.get("section_path")) for row in rows
+        ])
         store.set_chunk_embeddings([
             {"chunk_id": row["chunk_id"], "embedding": vector}
             for row, vector in zip(rows, vectors)

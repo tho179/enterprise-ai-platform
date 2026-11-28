@@ -3,7 +3,7 @@ import logging
 import re
 from pathlib import Path
 import json
-from qdrant_client.models import Filter, FieldCondition, MatchAny, MatchValue
+from qdrant_client.models import FieldCondition, Filter, IsEmptyCondition, MatchAny, MatchValue, PayloadField
 
 from app.config import settings
 from app.embedding_service import EmbeddingService, fold_text
@@ -121,7 +121,13 @@ class VectorRetriever:
             conditions.append(FieldCondition(key="domain", match=MatchAny(any=list(domains))))
         if authorities is not None:
             conditions.append(FieldCondition(key="authority", match=MatchAny(any=list(authorities))))
-        query_filter = Filter(must=conditions) if conditions else None
+        # ADR 0003: only documents ingested through the backend (reviewed,
+        # labelled, with a document code) are evidence. Points loaded straight
+        # into Qdrant by a debug script carry no document_code and are skipped.
+        query_filter = Filter(
+            must=conditions or None,
+            must_not=[IsEmptyCondition(is_empty=PayloadField(key="document_code"))],
+        )
 
         # 3. Query Qdrant for nearest points
         # Tìm sâu (oversample): cosine của model nhỏ cụm sát nhau nên đoạn đích

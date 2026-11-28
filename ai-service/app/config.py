@@ -78,6 +78,11 @@ class Settings:
     EMBEDDING_QUERY_PREFIX: str = os.getenv("EMBEDDING_QUERY_PREFIX", "query: ")
     EMBEDDING_PASSAGE_PREFIX: str = os.getenv("EMBEDDING_PASSAGE_PREFIX", "passage: ")
     EMBEDDING_FOLD_TEXT: bool = os.getenv("EMBEDDING_FOLD_TEXT", "false").lower() in ("1", "true", "yes")
+    # Contextual passages: a chunk is embedded as "<document> › <section path>
+    # <text>", so "3. Mật khẩu/ Passwords" is in the vector of a rule that only
+    # says "bí mật chứng thực". Qdrant and Neo4j must be embedded the same way:
+    # after changing it, run scripts/31_reembed.py.
+    EMBED_SECTION_CONTEXT: bool = os.getenv("EMBED_SECTION_CONTEXT", "false").lower() in ("1", "true", "yes")
 
     QDRANT_STORAGE_PATH: str = os.getenv(
         "QDRANT_STORAGE_PATH",

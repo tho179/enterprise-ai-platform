@@ -308,3 +308,16 @@ def test_chunk_embedding_backfill_is_idempotent():
     assert embed_chunks(store, Embedder(), batch_size=1) == 2
     assert [row["chunk_id"] for row in store.written] == ["a", "b"]
     assert embed_chunks(store, Embedder()) == 0
+
+
+def test_contextual_passages_carry_the_document_and_section():
+    from app.embedding_service import passage_text
+
+    path = ["ĐIỀU 4 QUY ĐỊNH VỀ QUẢN LÝ TRUY CẬP", "3. Mật khẩu/ Passwords"]
+    text = passage_text("Không được chia sẻ bí mật chứng thực.", "Chính sách an ninh thông tin", path,
+                        contextual=True)
+    assert text.splitlines()[0] == "Chính sách an ninh thông tin › ĐIỀU 4 QUY ĐỊNH VỀ QUẢN LÝ TRUY CẬP › 3. Mật khẩu/ Passwords"
+    assert text.endswith("Không được chia sẻ bí mật chứng thực.")
+    # Placeholder paths add nothing; off means the text alone, as before.
+    assert passage_text("x", None, ["Trang 3"], contextual=True) == "x"
+    assert passage_text("x", "T", path, contextual=False) == "x"
