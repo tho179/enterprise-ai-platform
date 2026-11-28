@@ -122,8 +122,11 @@ export function DashboardPage() {
   const activeUsers = users.filter((user) => user.active).length
   const health = healthQuery.data
 
-  const categories = DOCUMENT_CATEGORIES.map((category) => ({
+  // A category keeps its colour whichever others are empty: the slot follows
+  // its place in DOCUMENT_CATEGORIES, not its rank in the list shown.
+  const categories = DOCUMENT_CATEGORIES.map((category, slot) => ({
     category,
+    slot: (slot % 8) + 1,
     count: documents.filter((document) => document.category === category).length,
   })).filter((item) => item.count > 0)
   const maxCategory = Math.max(1, ...categories.map((item) => item.count))
@@ -416,9 +419,13 @@ export function DashboardPage() {
                   block
                   className="mt-8"
                   icon={<MessageOutlined />}
-                  disabled={!quickQuestion.trim()}
+                  // Never greyed out: with an empty box it simply opens the assistant.
                   onClick={() =>
-                    navigate(`/chat?q=${encodeURIComponent(quickQuestion.trim())}`)
+                    navigate(
+                      quickQuestion.trim()
+                        ? `/chat?q=${encodeURIComponent(quickQuestion.trim())}`
+                        : '/chat',
+                    )
                   }
                 >
                   Hỏi trợ lý
@@ -494,11 +501,21 @@ export function DashboardPage() {
                       to={`/documents?category=${encodeURIComponent(item.category)}`}
                       className="bar-row"
                     >
-                      <span className="bar-row__label">{item.category}</span>
+                      <span className="bar-row__label">
+                        <span
+                          className="chart-swatch"
+                          style={{ background: `var(--chart-cat-${item.slot})` }}
+                          aria-hidden
+                        />
+                        {item.category}
+                      </span>
                       <span className="bar-row__track">
                         <span
                           className="bar-row__fill"
-                          style={{ width: `${(item.count / maxCategory) * 100}%` }}
+                          style={{
+                            width: `${(item.count / maxCategory) * 100}%`,
+                            background: `var(--chart-cat-${item.slot})`,
+                          }}
                         />
                       </span>
                       <span className="bar-row__value">{item.count}</span>

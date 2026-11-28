@@ -1,9 +1,21 @@
 import { useState } from 'react'
-import { Select, Table, Tooltip } from 'antd'
+import { Select, Table } from 'antd'
 import type { TableProps } from 'antd'
+import {
+  AlertOutlined,
+  CalendarOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  FieldTimeOutlined,
+  RobotOutlined,
+  SwapOutlined,
+} from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { reportsApi } from '@/api/reports'
-import type { EmployeeLeaveFigures } from '@/api/types'
+import type { EmployeeLeaveFigures, ReportSummary } from '@/api/types'
+import { BarChart, RingStat, ShareBar, UsageBar } from '@/components/charts/Charts'
+import type { ChartRow } from '@/components/charts/Charts'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
@@ -12,57 +24,33 @@ import { STATUS_LABELS, TICKET_CATEGORY_LABELS, TICKET_PRIORITY_LABELS } from '@
 import { formatNumber, formatPercent } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
-interface BarRow {
-  key: string
-  label: string
-  value: number
-}
-
-/**
- * One series of counts as horizontal bars: one hue, the value written at the
- * end of each bar, a tooltip with the share. The numbers are the table view.
- */
-export function BarList({ rows, unit, caption }: { rows: BarRow[]; unit: string; caption: string }) {
-  const total = rows.reduce((sum, row) => sum + row.value, 0)
-  const max = Math.max(1, ...rows.map((row) => row.value))
-  if (total === 0) {
-    return <div className="muted text-sm">Chưa có dữ liệu trong năm.</div>
-  }
-  return (
-    <div className="bar-list" role="table" aria-label={caption}>
-      {rows.map((row) => {
-        const share = total ? row.value / total : 0
-        return (
-          <Tooltip
-            key={row.key}
-            title={`${row.label}: ${formatNumber(row.value)} ${unit} (${formatPercent(share)})`}
-            placement="topLeft"
-          >
-            <div className="bar-list__row" role="row" tabIndex={0}>
-              <span className="bar-list__label" role="rowheader">
-                {row.label}
-              </span>
-              <span className="bar-list__track" role="presentation">
-                {row.value > 0 ? (
-                  <span className="bar-list__bar" style={{ width: `${(row.value / max) * 100}%` }} />
-                ) : null}
-              </span>
-              <span className="bar-list__value" role="cell">
-                {formatNumber(row.value)}
-              </span>
-            </div>
-          </Tooltip>
-        )
-      })}
-    </div>
-  )
-}
-
 function hours(value: number | null): string {
   if (value === null) return '—'
   if (value < 1) return 'Dưới 1 giờ'
   return value >= 24 ? `${formatNumber(Math.round((value / 24) * 10) / 10)} ngày` : `${formatNumber(value)} giờ`
 }
+
+// States wear the status roles; identities (categories) the categorical slots in fixed order.
+const LEAVE_STATES: { key: keyof ReportSummary['leave']['byStatus']; color: string }[] = [
+  { key: 'APPROVED', color: 'good' },
+  { key: 'PENDING', color: 'warning' },
+  { key: 'REJECTED', color: 'critical' },
+  { key: 'CANCELLED', color: 'neutral' },
+]
+const TICKET_STATES: { key: keyof ReportSummary['tickets']['byStatus']; color: string }[] = [
+  { key: 'OPEN', color: 'cat-1' },
+  { key: 'IN_PROGRESS', color: 'warning' },
+  { key: 'REOPENED', color: 'serious' },
+  { key: 'RESOLVED', color: 'good' },
+  { key: 'CLOSED', color: 'neutral' },
+]
+const CATEGORIES = ['NETWORK', 'HARDWARE', 'SOFTWARE', 'ACCOUNT', 'OTHER'] as const
+const PRIORITIES: { key: keyof ReportSummary['tickets']['byPriority']; color: string }[] = [
+  { key: 'URGENT', color: 'critical' },
+  { key: 'HIGH', color: 'serious' },
+  { key: 'MEDIUM', color: 'warning' },
+  { key: 'LOW', color: 'neutral' },
+]
 
 export function ReportsPage() {
   usePageTitle('Thống kê')
@@ -70,28 +58,54 @@ export function ReportsPage() {
   const [year, setYear] = useState(thisYear)
   const query = useQuery({ queryKey: ['reports', year], queryFn: () => reportsApi.summary(year) })
   const report = query.data
+  const loading = query.isLoading
+
+  const leaveRows: ChartRow[] = report
+    ? LEAVE_STATES.map(({ key, color }) => ({ key, color, label: STATUS_LABELS[key] ?? key, value: report.leave.byStatus[key] ?? 0 }))
+    : []
+  const ticketStateRows: ChartRow[] = report
+    ? TICKET_STATES.map(({ key, color }) => ({ key, color, label: STATUS_LABELS[key] ?? key, value: report.tickets.byStatus[key] ?? 0 }))
+    : []
+  const categoryRows: ChartRow[] = report
+    ? CATEGORIES.map((key, index) => ({ key, color: `cat-${index + 1}`, label: TICKET_CATEGORY_LABELS[key], value: report.tickets.byCategory[key] ?? 0 }))
+    : []
+  const priorityRows: ChartRow[] = report
+    ? PRIORITIES.map(({ key, color }) => ({ key, color, label: TICKET_PRIORITY_LABELS[key], value: report.tickets.byPriority[key] ?? 0 }))
+    : []
 
   const employeeColumns: TableProps<EmployeeLeaveFigures>['columns'] = [
-    { title: 'Nhân viên', dataIndex: 'fullName', key: 'fullName' },
-    { title: 'Đã duyệt (ngày)', dataIndex: 'approvedDays', key: 'approvedDays', align: 'right', width: 130,
-      sorter: (a, b) => a.approvedDays - b.approvedDays, render: formatNumber },
-    { title: 'Không lương', dataIndex: 'unpaidDays', key: 'unpaidDays', align: 'right', width: 110,
-      render: (value: number) => (value ? formatNumber(value) : '—') },
-    { title: 'Chờ duyệt', dataIndex: 'pendingDays', key: 'pendingDays', align: 'right', width: 100,
-      render: (value: number) => (value ? formatNumber(value) : '—') },
-    { title: 'Phép còn lại', dataIndex: 'remainingDays', key: 'remainingDays', align: 'right', width: 120,
+    { title: 'Nhân viên', dataIndex: 'fullName', key: 'fullName', ellipsis: true },
+    {
+      title: 'Đã dùng / phép năm',
+      key: 'usage',
+      width: 190,
+      render: (_: unknown, row) => (
+        <div className="usage-cell">
+          <UsageBar used={row.approvedDays} remaining={row.remainingDays} />
+          <span className="usage-cell__text">
+            {formatNumber(row.approvedDays)}/{formatNumber(row.approvedDays + row.remainingDays)}
+          </span>
+        </div>
+      ),
+      sorter: (a, b) => a.approvedDays - b.approvedDays,
+    },
+    { title: 'Còn lại', dataIndex: 'remainingDays', key: 'remainingDays', align: 'right', width: 90,
       sorter: (a, b) => a.remainingDays - b.remainingDays, render: formatNumber },
-    { title: 'Số đơn', dataIndex: 'requests', key: 'requests', align: 'right', width: 90 },
+    { title: 'Không lương', dataIndex: 'unpaidDays', key: 'unpaidDays', align: 'right', width: 105,
+      render: (value: number) => (value ? formatNumber(value) : '—') },
+    { title: 'Chờ duyệt', dataIndex: 'pendingDays', key: 'pendingDays', align: 'right', width: 95,
+      render: (value: number) => (value ? formatNumber(value) : '—') },
+    { title: 'Số đơn', dataIndex: 'requests', key: 'requests', align: 'right', width: 80 },
   ]
 
   return (
-    <div>
+    <div className="reports-page">
       <PageHeader
         title="Thống kê"
         description={
-          report?.scope === 'ALL'
-            ? 'Nghỉ phép của toàn công ty và tình hình xử lý yêu cầu IT.'
-            : 'Nghỉ phép của nhân viên bạn phụ trách và tình hình xử lý yêu cầu IT.'
+          report?.scope === 'TEAM'
+            ? 'Nghỉ phép của nhân viên bạn phụ trách và tình hình xử lý yêu cầu IT.'
+            : 'Nghỉ phép của toàn công ty và tình hình xử lý yêu cầu IT.'
         }
         actions={
           <Select
@@ -108,28 +122,27 @@ export function ReportsPage() {
         <ErrorState message="Không tải được báo cáo." onRetry={() => query.refetch()} />
       ) : (
         <>
-          <h2 className="section-title">Nghỉ phép</h2>
+          <h2 className="section-title">
+            <span className="section-title__dot section-title__dot--leave" aria-hidden />
+            Nghỉ phép
+          </h2>
           <div className="kpi-grid">
-            <KpiCard label="Đơn chờ duyệt" value={report ? formatNumber(report.leave.byStatus.PENDING) : '—'} hint="Cần quyết định" />
-            <KpiCard label="Ngày nghỉ đã duyệt" value={report ? formatNumber(report.leave.approvedDays) : '—'}
+            <KpiCard tone="yellow" icon={<ClockCircleOutlined />} label="Đơn chờ duyệt"
+              value={report ? formatNumber(report.leave.byStatus.PENDING) : '—'} hint="Cần quyết định" />
+            <KpiCard tone="green" icon={<CheckCircleOutlined />} label="Ngày nghỉ đã duyệt"
+              value={report ? formatNumber(report.leave.approvedDays) : '—'}
               hint={report?.leave.unpaidDays ? `Trong đó ${formatNumber(report.leave.unpaidDays)} ngày không lương` : 'Ngày làm việc'} />
-            <KpiCard label="Thời gian duyệt trung bình" value={report ? hours(report.leave.averageDecisionHours) : '—'} hint="Từ lúc gửi đến lúc quyết định" />
-            <KpiCard label="Đơn bị từ chối" value={report ? formatNumber(report.leave.byStatus.REJECTED) : '—'} hint={`Năm ${year}`} />
+            <KpiCard tone="blue" icon={<FieldTimeOutlined />} label="Thời gian duyệt TB"
+              value={report ? hours(report.leave.averageDecisionHours) : '—'} hint="Từ lúc gửi đến lúc quyết định" />
+            <KpiCard tone="red" icon={<CloseCircleOutlined />} label="Đơn bị từ chối"
+              value={report ? formatNumber(report.leave.byStatus.REJECTED) : '—'} hint={`Năm ${year}`} />
           </div>
 
           <div className="report-grid">
-            <Panel title="Đơn nghỉ theo trạng thái">
-              {report ? (
-                <BarList
-                  caption="Số đơn nghỉ theo trạng thái"
-                  unit="đơn"
-                  rows={(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const).map((key) => ({
-                    key, label: STATUS_LABELS[key] ?? key, value: report.leave.byStatus[key] ?? 0,
-                  }))}
-                />
-              ) : null}
+            <Panel title="Đơn nghỉ theo trạng thái" className="report-panel">
+              {loading ? <div className="chart-skeleton" /> : <ShareBar caption="Tỷ lệ đơn nghỉ theo trạng thái" unit="đơn" rows={leaveRows} />}
             </Panel>
-            <Panel title="Ngày phép theo nhân viên">
+            <Panel title="Ngày phép theo nhân viên" className="report-panel" flush>
               {report && report.leave.employees.length > 0 ? (
                 <Table<EmployeeLeaveFigures>
                   rowKey="userId"
@@ -139,46 +152,51 @@ export function ReportsPage() {
                   pagination={{ pageSize: 6, hideOnSinglePage: true }}
                   scroll={{ x: 640 }}
                 />
+              ) : loading ? (
+                <div className="chart-skeleton" />
               ) : (
                 <EmptyState title="Chưa có nhân viên" description="Gán quản lý trực tiếp trong trang Người dùng." />
               )}
             </Panel>
           </div>
 
-          <h2 className="section-title">Yêu cầu hỗ trợ IT</h2>
+          <h2 className="section-title">
+            <span className="section-title__dot section-title__dot--it" aria-hidden />
+            Yêu cầu hỗ trợ IT
+          </h2>
           <div className="kpi-grid">
-            <KpiCard label="Khẩn cấp chưa xử lý" value={report ? formatNumber(report.tickets.openUrgent) : '—'} hint="Ưu tiên Khẩn cấp, chưa xong" />
-            <KpiCard label="Thời gian xử lý trung bình" value={report ? hours(report.tickets.averageResolutionHours) : '—'} hint="Từ lúc gửi đến lúc xử lý xong" />
-            <KpiCard label="AI phân loại đúng danh mục"
+            <KpiCard tone="red" icon={<AlertOutlined />} label="Khẩn cấp chưa xử lý"
+              value={report ? formatNumber(report.tickets.openUrgent) : '—'} hint="Ưu tiên Khẩn cấp, chưa xong" />
+            <KpiCard tone="aqua" icon={<CalendarOutlined />} label="Thời gian xử lý TB"
+              value={report ? hours(report.tickets.averageResolutionHours) : '—'} hint="Từ lúc gửi đến lúc xử lý xong" />
+            <KpiCard tone="violet" icon={<RobotOutlined />} label="AI phân loại đúng"
               value={report?.tickets.aiCategoryAgreement != null ? formatPercent(report.tickets.aiCategoryAgreement) : '—'}
               hint={report ? `Trên ${formatNumber(report.tickets.aiProposals)} ticket có đề xuất AI` : undefined} />
-            <KpiCard label="Ticket được phân loại lại" value={report ? formatNumber(report.tickets.reclassified) : '—'} hint="Khác đề xuất của AI" />
+            <KpiCard tone="orange" icon={<SwapOutlined />} label="Được phân loại lại"
+              value={report ? formatNumber(report.tickets.reclassified) : '—'} hint="Khác đề xuất của AI" />
           </div>
 
-          <div className="report-grid report-grid--3">
-            <Panel title="Theo trạng thái">
-              {report ? (
-                <BarList caption="Số ticket theo trạng thái" unit="ticket"
-                  rows={(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REOPENED'] as const).map((key) => ({
-                    key, label: STATUS_LABELS[key] ?? key, value: report.tickets.byStatus[key] ?? 0,
-                  }))} />
-              ) : null}
+          <div className="report-grid report-grid--it">
+            <Panel title="Ticket theo trạng thái" className="report-panel">
+              {loading ? <div className="chart-skeleton" /> : <ShareBar caption="Tỷ lệ ticket theo trạng thái" unit="ticket" rows={ticketStateRows} />}
             </Panel>
-            <Panel title="Theo danh mục">
-              {report ? (
-                <BarList caption="Số ticket theo danh mục" unit="ticket"
-                  rows={(['NETWORK', 'HARDWARE', 'SOFTWARE', 'ACCOUNT', 'OTHER'] as const).map((key) => ({
-                    key, label: TICKET_CATEGORY_LABELS[key], value: report.tickets.byCategory[key] ?? 0,
-                  }))} />
-              ) : null}
+            <Panel title="Độ chính xác phân loại AI" className="report-panel">
+              <div className="ring-panel">
+                <RingStat value={report?.tickets.aiCategoryAgreement ?? null} label="Danh mục AI đề xuất được giữ nguyên" color="cat-7" />
+                <dl className="ring-panel__facts">
+                  <div><dt>Có đề xuất AI</dt><dd>{report ? formatNumber(report.tickets.aiProposals) : '—'}</dd></div>
+                  <div><dt>Bị đổi danh mục</dt><dd>{report ? formatNumber(report.tickets.reclassified) : '—'}</dd></div>
+                </dl>
+              </div>
             </Panel>
-            <Panel title="Theo mức ưu tiên">
-              {report ? (
-                <BarList caption="Số ticket theo mức ưu tiên" unit="ticket"
-                  rows={(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const).map((key) => ({
-                    key, label: TICKET_PRIORITY_LABELS[key], value: report.tickets.byPriority[key] ?? 0,
-                  }))} />
-              ) : null}
+          </div>
+
+          <div className="report-grid report-grid--2">
+            <Panel title="Ticket theo danh mục" className="report-panel">
+              {loading ? <div className="chart-skeleton" /> : <BarChart caption="Số ticket theo danh mục" unit="ticket" rows={categoryRows} />}
+            </Panel>
+            <Panel title="Ticket theo mức ưu tiên" className="report-panel">
+              {loading ? <div className="chart-skeleton" /> : <BarChart caption="Số ticket theo mức ưu tiên" unit="ticket" rows={priorityRows} />}
             </Panel>
           </div>
         </>

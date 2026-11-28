@@ -298,6 +298,18 @@ export function UploadPage() {
                         value: item,
                         label: item,
                       }))}
+                      // The category suggests how binding the document is; the field
+                      // below can still be changed.
+                      onChange={(category: string) =>
+                        form.setFieldValue(
+                          'authority',
+                          category === 'Tham khảo'
+                            ? 'tham_khao_ngoai'
+                            : category === 'Hướng dẫn'
+                              ? 'noi_bo_huong_dan'
+                              : 'noi_bo_bat_buoc',
+                        )
+                      }
                     />
                   </Form.Item>
                 </div>

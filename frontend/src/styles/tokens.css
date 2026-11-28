@@ -34,4 +34,22 @@
   --rail-w: 56px;
   --sidebar-w: 264px;
   --inspector-w: 340px;
+
+  /* Chart roles (validated: categorical order passes the CVD and normal-vision
+     checks on #fff; light slots below 3:1 always carry a visible label). */
+  --chart-cat-1: #257de0; /* blue */
+  --chart-cat-2: #f47230; /* orange */
+  --chart-cat-3: #00b894; /* aqua */
+  --chart-cat-4: #f2a600; /* yellow */
+  --chart-cat-5: #ee7fac; /* magenta */
+  --chart-cat-6: #008a17; /* green */
+  --chart-cat-7: #6a4ce2; /* violet */
+  --chart-cat-8: #ec4647; /* red */
+  --chart-good: #0aac23;
+  --chart-warning: #fbb315;
+  --chart-serious: #f18a59;
+  --chart-critical: #dc3c3d;
+  --chart-neutral: #a3b1c2;
+  --chart-grid: #e7e7e7;
+  --chart-track: #eef2f6;
 }

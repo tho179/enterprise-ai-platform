@@ -59,6 +59,9 @@ public final class DocumentLabels {
 
     /** Default authority for the legacy category picked in the upload form. */
     public static String authorityFor(String category) {
+        if ("Tham khảo".equals(category)) {
+            return AUTHORITY_EXTERNAL;
+        }
         return "Hướng dẫn".equals(category) ? AUTHORITY_GUIDANCE : AUTHORITY_BINDING;
     }
 

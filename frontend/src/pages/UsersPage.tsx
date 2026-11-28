@@ -273,10 +273,11 @@ export function UsersPage() {
     {
       title: 'Trạng thái',
       key: 'status',
-      width: 140,
+      width: 160,
       responsive: ['lg'],
       render: (_, user) => (
         <Badge
+          className="nowrap"
           status={user.active ? 'success' : 'default'}
           text={user.active ? 'Đang hoạt động' : 'Đã khóa'}
         />

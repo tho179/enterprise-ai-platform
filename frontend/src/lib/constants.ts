@@ -66,7 +66,7 @@ export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
   REOPENED: 'Mở lại',
 }
 
-export const DOCUMENT_CATEGORIES = ['Nội quy', 'Quy chế', 'Chính sách IT', 'Hướng dẫn'] as const
+export const DOCUMENT_CATEGORIES = ['Nội quy', 'Quy chế', 'Chính sách IT', 'Hướng dẫn', 'Tham khảo'] as const
 
 // ---------------------------------------------- governance (ADR 0003, 0004)
 

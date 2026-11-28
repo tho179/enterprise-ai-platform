@@ -1,9 +1,21 @@
 import { Segmented, Skeleton, Table, Tag } from 'antd'
+import {
+  DashboardOutlined,
+  FlagOutlined,
+  LikeOutlined,
+  MessageOutlined,
+  StopOutlined,
+  ThunderboltOutlined,
+  WarningOutlined,
+} from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/api/client'
 import type { Authority } from '@/api/types'
+import { ShareBar } from '@/components/charts/Charts'
+import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Panel } from '@/components/ui/Panel'
 import { ErrorState } from '@/components/ui/States'
 import { AUTHORITY_COLORS, AUTHORITY_LABELS } from '@/lib/constants'
 import { formatNumber } from '@/lib/format'
@@ -26,16 +38,6 @@ interface Monitoring {
   wrong: number
   unanswered: { question: string; count: number }[]
   mostCited: { document: string; authority?: Authority | null; count: number }[]
-}
-
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="monitor-tile">
-      <div className="monitor-tile__label">{label}</div>
-      <div className="monitor-tile__value">{value}</div>
-      {hint ? <div className="monitor-tile__hint">{hint}</div> : null}
-    </div>
-  )
 }
 
 /**
@@ -77,23 +79,40 @@ export function AiMonitoringPage() {
         <Skeleton active paragraph={{ rows: 6 }} />
       ) : (
         <>
-          <div className="monitor-grid">
-            <Tile label="Câu hỏi" value={formatNumber(data.questions)} />
-            <Tile
-              label="Tỷ lệ từ chối"
-              value={`${Math.round(data.refusalRate * 100)}%`}
-              hint={`${formatNumber(data.refused)} câu không tìm thấy căn cứ`}
-            />
-            <Tile label="Độ trễ p95" value={`${(data.p95LatencyMs / 1000).toFixed(1)} s`} hint={`trung bình ${(data.avgLatencyMs / 1000).toFixed(1)} s`} />
-            <Tile
-              label="Trả lời từ bộ đệm"
-              value={formatNumber(data.cacheHits ?? 0)}
-              hint={`${data.questions ? Math.round(((data.cacheHits ?? 0) * 100) / data.questions) : 0}% câu hỏi lặp lại, không gọi LLM`}
-            />
-            <Tile label="Lỗi dịch vụ" value={formatNumber(data.errors)} hint={`${formatNumber(data.rateLimited)} lần chạm giới hạn tần suất`} />
-            <Tile label="Bị đánh cờ" value={formatNumber(data.flagged)} hint="chèn lệnh hoặc chính sách LLM" />
-            <Tile label="Đánh giá" value={`👍 ${formatNumber(data.helpful)} · 👎 ${formatNumber(data.wrong)}`} />
+          <div className="kpi-grid kpi-grid--monitor">
+            <KpiCard tone="blue" icon={<MessageOutlined />} label="Câu hỏi" value={formatNumber(data.questions)}
+              hint={`Trong ${days === 1 ? '24 giờ' : `${days} ngày`}`} />
+            <KpiCard tone="orange" icon={<StopOutlined />} label="Tỷ lệ từ chối" value={`${Math.round(data.refusalRate * 100)}%`}
+              hint={`${formatNumber(data.refused)} câu không tìm thấy căn cứ`} />
+            <KpiCard tone="violet" icon={<DashboardOutlined />} label="Độ trễ p95" value={`${(data.p95LatencyMs / 1000).toFixed(1)} s`}
+              hint={`Trung bình ${(data.avgLatencyMs / 1000).toFixed(1)} s`} />
+            <KpiCard tone="aqua" icon={<ThunderboltOutlined />} label="Trả lời từ bộ đệm" value={formatNumber(data.cacheHits ?? 0)}
+              hint={`${data.questions ? Math.round(((data.cacheHits ?? 0) * 100) / data.questions) : 0}% câu lặp lại, không gọi LLM`} />
+            <KpiCard tone="red" icon={<WarningOutlined />} label="Lỗi dịch vụ" value={formatNumber(data.errors)}
+              hint={`${formatNumber(data.rateLimited)} lần chạm giới hạn tần suất`} />
+            <KpiCard tone="yellow" icon={<FlagOutlined />} label="Bị đánh cờ" value={formatNumber(data.flagged)}
+              hint="Chèn lệnh hoặc chính sách LLM" />
+            <KpiCard tone="green" icon={<LikeOutlined />} label="Đánh giá" value={`👍 ${formatNumber(data.helpful)} · 👎 ${formatNumber(data.wrong)}`}
+              hint="Người dùng chấm câu trả lời" />
           </div>
+
+          <Panel title="Kết quả các lượt hỏi" className="report-panel monitor-outcomes">
+            <ShareBar
+              caption="Tỷ lệ kết quả các lượt hỏi"
+              unit="lượt hỏi"
+              rows={[
+                {
+                  key: 'answered',
+                  label: 'Trả lời có trích dẫn',
+                  value: Math.max(0, data.questions - data.refused - data.errors - data.rateLimited),
+                  color: 'good',
+                },
+                { key: 'refused', label: 'Từ chối (không đủ căn cứ)', value: data.refused, color: 'warning' },
+                { key: 'errors', label: 'Lỗi dịch vụ', value: data.errors, color: 'critical' },
+                { key: 'limited', label: 'Chạm giới hạn tần suất', value: data.rateLimited, color: 'neutral' },
+              ]}
+            />
+          </Panel>
 
           <h3 className="section-title">Câu hỏi chưa trả lời được — tài liệu cần bổ sung</h3>
           <Table
