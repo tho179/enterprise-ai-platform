@@ -10,6 +10,17 @@ body,
   min-height: 100%;
 }
 
+/*
+  Inside the app the content area scrolls, never the page. Browser extensions that
+  float a button at the right edge of a hovered row made the page overflow by a few
+  pixels; the page scrollbar then came and went on every hover and the whole layout
+  jumped sideways. With the page itself unscrollable nothing they add can move it.
+*/
+html:has(.app-shell),
+html:has(.app-shell) body {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: var(--bg);
