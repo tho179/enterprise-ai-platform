@@ -1,6 +1,8 @@
 package com.tho.enterpriseai.user;
 
 import com.tho.enterpriseai.user.dto.CreateUserRequest;
+import com.tho.enterpriseai.user.dto.ResetPasswordResponse;
+import com.tho.enterpriseai.user.dto.UpdateUserRequest;
 import com.tho.enterpriseai.user.dto.UpdateManagerRequest;
 import com.tho.enterpriseai.user.dto.UpdateRoleRequest;
 import com.tho.enterpriseai.user.dto.UpdateStatusRequest;
@@ -36,6 +38,19 @@ public class UserController {
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.createUser(request));
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<UserResponse> updateDetails(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateUserRequest request
+    ) {
+        return ResponseEntity.ok(userService.updateDetails(id, request));
+    }
+
+    @PostMapping("/{id}/reset-password")
+    public ResponseEntity<ResetPasswordResponse> resetPassword(@PathVariable UUID id) {
+        return ResponseEntity.ok(userService.resetPassword(id));
     }
 
     @PatchMapping("/{id}/role")

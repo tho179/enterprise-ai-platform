@@ -17,13 +17,14 @@ interface RawAuthResponse {
   role?: string
   accessToken?: string
   token?: string
+  mustChangePassword?: boolean
 }
 
 function isRole(value: string | undefined): value is Role {
   return value !== undefined && (ROLES as readonly string[]).includes(value)
 }
 
-function toSession(raw: RawAuthResponse): AuthSession {
+export function toSession(raw: RawAuthResponse): AuthSession {
   const token = raw.accessToken ?? raw.token
   if (!raw.id || !raw.fullName || !raw.email || !isRole(raw.role) || !token) {
     throw new ApiError('Phản hồi đăng nhập không hợp lệ.', { status: 500 })
@@ -34,6 +35,7 @@ function toSession(raw: RawAuthResponse): AuthSession {
     email: raw.email,
     role: raw.role,
     accessToken: token,
+    mustChangePassword: Boolean(raw.mustChangePassword),
   }
 }
 

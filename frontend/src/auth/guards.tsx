@@ -12,6 +12,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" state={{ from }} replace />
   }
 
+  // A password the administrator set is replaced before anything else (ADR 0012).
+  if (session.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />
+  }
+
   return children
 }
 

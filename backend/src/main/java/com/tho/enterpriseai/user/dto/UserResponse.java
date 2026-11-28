@@ -18,4 +18,9 @@ public class UserResponse {
     private LocalDateTime createdAt;
     private UUID managerId;
     private String managerName;
+    private String position;
+    private String department;
+    private String phone;
+    /** The account still has the password an administrator set. */
+    private boolean mustChangePassword;
 }

@@ -15,6 +15,16 @@ interface CreateUserInput {
   email: string
   password: string
   role: Role
+  position?: string
+  department?: string
+  phone?: string
+}
+
+export interface UpdateUserInput {
+  fullName: string
+  position?: string | null
+  department?: string | null
+  phone?: string | null
 }
 
 export const usersApi = {
@@ -50,6 +60,26 @@ export const usersApi = {
         fallbackUsers = [created, ...fallbackUsers]
         return created
       }
+      throw normalizeError(error)
+    }
+  },
+
+  /** Name and HR details (role and status have their own calls). */
+  async update(id: string, input: UpdateUserInput): Promise<User> {
+    try {
+      const { data } = await api.patch<User>(`/api/users/${id}`, input)
+      return data
+    } catch (error) {
+      throw normalizeError(error)
+    }
+  },
+
+  /** A temporary password, shown once; the person must replace it at the next sign-in. */
+  async resetPassword(id: string): Promise<string> {
+    try {
+      const { data } = await api.post<{ temporaryPassword: string }>(`/api/users/${id}/reset-password`)
+      return data.temporaryPassword
+    } catch (error) {
       throw normalizeError(error)
     }
   },

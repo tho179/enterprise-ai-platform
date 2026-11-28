@@ -72,6 +72,11 @@ public class JwtService {
         return extractAllClaims(token).get("role", String.class);
     }
 
+    /** When the token was issued (second precision); used to end sessions after a password change. */
+    public Date extractIssuedAt(String token) {
+        return extractAllClaims(token).getIssuedAt();
+    }
+
     /**
      * Returns the expiration date of the token.
      */

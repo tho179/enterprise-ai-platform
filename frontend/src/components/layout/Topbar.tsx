@@ -2,14 +2,17 @@ import { useState } from 'react'
 import {
   AppstoreOutlined,
   BellOutlined,
+  LockOutlined,
   LogoutOutlined,
   MenuOutlined,
   SearchOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 import { Avatar, Badge, Button, Drawer, Empty, Input, Spin, Tag, Tooltip } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { notificationsApi } from '@/api/notifications'
+import { profileApi } from '@/api/profile'
 import { useAuth } from '@/auth/AuthContext'
 import { DEMO_MODE, ROLE_LABELS } from '@/lib/constants'
 import { formatRelative } from '@/lib/dates'
@@ -24,6 +27,8 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const [query, setQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  // Position and department for the account drawer, fetched when it opens.
+  const meQuery = useQuery({ queryKey: ['me'], queryFn: profileApi.me, enabled: accountOpen && Boolean(session) })
 
   const notificationsQuery = useQuery({
     queryKey: ['notifications'],
@@ -199,8 +204,33 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
             </Avatar>
             <div className="account-panel__name">{session.fullName}</div>
             <div className="account-panel__email">{session.email}</div>
+            {meQuery.data?.position || meQuery.data?.department ? (
+              <div className="account-panel__job">
+                {[meQuery.data.position, meQuery.data.department].filter(Boolean).join(' · ')}
+              </div>
+            ) : null}
             <Tag color="blue">{ROLE_LABELS[session.role]}</Tag>
             <div className="account-panel__actions">
+              <Button
+                block
+                icon={<UserOutlined />}
+                onClick={() => {
+                  setAccountOpen(false)
+                  navigate('/profile')
+                }}
+              >
+                Hồ sơ cá nhân
+              </Button>
+              <Button
+                block
+                icon={<LockOutlined />}
+                onClick={() => {
+                  setAccountOpen(false)
+                  navigate('/profile#doi-mat-khau')
+                }}
+              >
+                Đổi mật khẩu
+              </Button>
               <Button
                 block
                 icon={<AppstoreOutlined />}

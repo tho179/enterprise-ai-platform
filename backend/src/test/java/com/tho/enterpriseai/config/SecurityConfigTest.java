@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * a bearer token is mapped to a user whose role decides what the request may do.
  */
 @WebMvcTest(controllers = {DocumentController.class, UserController.class, AiGatewayController.class,
-        com.tho.enterpriseai.chat.QaSuggestionController.class})
+        com.tho.enterpriseai.chat.QaSuggestionController.class, com.tho.enterpriseai.user.MeController.class})
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, SecurityConfigTest.WebSecurity.class})
 class SecurityConfigTest {
 
@@ -74,6 +74,8 @@ class SecurityConfigTest {
     private com.tho.enterpriseai.ai.AiMonitoringService aiMonitoringService;
     @MockitoBean
     private com.tho.enterpriseai.chat.QaSuggestionService qaSuggestionService;
+    @MockitoBean
+    private com.tho.enterpriseai.user.ProfileService profileService;
 
     @BeforeEach
     void tokens() {
@@ -101,6 +103,25 @@ class SecurityConfigTest {
         when(jwtService.extractEmail("token-LOCKED")).thenReturn("locked@congty.vn");
         when(jwtService.isTokenValid("token-LOCKED", "locked@congty.vn")).thenReturn(true);
         when(userRepository.findByEmail("locked@congty.vn")).thenReturn(Optional.of(locked));
+        // Password set by an administrator, not yet replaced.
+        User pending = new User();
+        pending.setEmail("pending@congty.vn");
+        pending.setRole("EMPLOYEE");
+        pending.setActive(true);
+        pending.setMustChangePassword(true);
+        when(jwtService.extractEmail("token-PENDING")).thenReturn("pending@congty.vn");
+        when(jwtService.isTokenValid("token-PENDING", "pending@congty.vn")).thenReturn(true);
+        when(userRepository.findByEmail("pending@congty.vn")).thenReturn(Optional.of(pending));
+        // A token issued an hour before the password was changed.
+        User changed = new User();
+        changed.setEmail("changed@congty.vn");
+        changed.setRole("EMPLOYEE");
+        changed.setActive(true);
+        changed.setPasswordChangedAt(java.time.LocalDateTime.now());
+        when(jwtService.extractEmail("token-STALE")).thenReturn("changed@congty.vn");
+        when(jwtService.isTokenValid("token-STALE", "changed@congty.vn")).thenReturn(true);
+        when(jwtService.extractIssuedAt("token-STALE")).thenReturn(new java.util.Date(System.currentTimeMillis() - 3_600_000));
+        when(userRepository.findByEmail("changed@congty.vn")).thenReturn(Optional.of(changed));
         when(aiGatewayService.chat(any())).thenReturn(Map.of("answer", "ok"));
         when(documentService.delete(any())).thenReturn(1);
     }
@@ -172,5 +193,37 @@ class SecurityConfigTest {
             mvc.perform(get("/api/knowledge/suggestions").with(as(role))).andExpect(status().isOk());
         }
         mvc.perform(get("/api/knowledge/suggestions")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anAdminSetPasswordMustBeChangedBeforeAnythingElse() throws Exception {
+        mvc.perform(get("/api/documents").with(as("PENDING"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/ai/chat").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"q\"}").with(as("PENDING"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/me").with(as("PENDING"))).andExpect(status().isOk());
+        mvc.perform(patch("/api/me/password").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"Tam12345\",\"newPassword\":\"Moi123456\"}").with(as("PENDING")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void aTokenIssuedBeforeThePasswordChangeNoLongerWorks() throws Exception {
+        mvc.perform(get("/api/documents").with(as("STALE"))).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me").with(as("STALE"))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void onlyAdminMayEditAccountsOrResetPasswords() throws Exception {
+        String id = UUID.randomUUID().toString();
+        for (String role : List.of("EMPLOYEE", "MANAGER")) {
+            mvc.perform(post("/api/users/" + id + "/reset-password").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(patch("/api/users/" + id).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"fullName\":\"X\"}").with(as(role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/api/users/" + id + "/reset-password").with(as("ADMIN"))).andExpect(status().isOk());
+        // Everyone reaches their own profile.
+        for (String role : List.of("EMPLOYEE", "MANAGER", "ADMIN")) {
+            mvc.perform(get("/api/me").with(as(role))).andExpect(status().isOk());
+        }
     }
 }

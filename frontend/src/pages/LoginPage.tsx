@@ -210,6 +210,14 @@ export function LoginPage() {
             </div>
           ) : null}
 
+          <Alert
+            type="info"
+            showIcon
+            className="login-card__provision"
+            title="Chưa có tài khoản?"
+            description="Hệ thống nội bộ không cho tự đăng ký. Tài khoản do quản trị viên cấp; liên hệ bộ phận IT hoặc quản trị viên để được cấp hoặc đặt lại mật khẩu."
+          />
+
           <Typography.Paragraph className="login-card__meta">
             Bằng việc đăng nhập, bạn đồng ý tuân thủ chính sách an toàn thông tin và
             quy định sử dụng dữ liệu nội bộ của công ty.

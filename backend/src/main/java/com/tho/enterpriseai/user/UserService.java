@@ -1,6 +1,8 @@
 package com.tho.enterpriseai.user;
 
 import com.tho.enterpriseai.user.dto.CreateUserRequest;
+import com.tho.enterpriseai.user.dto.ResetPasswordResponse;
+import com.tho.enterpriseai.user.dto.UpdateUserRequest;
 import com.tho.enterpriseai.user.dto.UserResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,16 +38,48 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã tồn tại.");
         }
         String role = normalizeRole(request.getRole());
+        PasswordPolicy.check(request.getPassword());
 
+        // The administrator chose this password, so the person replaces it at first sign-in.
         User user = User.builder()
                 .fullName(request.getFullName().trim())
                 .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(role)
                 .active(true)
+                .position(blankToNull(request.getPosition()))
+                .department(blankToNull(request.getDepartment()))
+                .phone(blankToNull(request.getPhone()))
+                .mustChangePassword(true)
                 .createdAt(LocalDateTime.now())
                 .build();
         return toResponse(userRepository.save(user));
+    }
+
+    /** Name and HR details, edited by an administrator. */
+    public UserResponse updateDetails(UUID id, UpdateUserRequest request) {
+        User user = findUser(id);
+        user.setFullName(request.fullName().trim());
+        user.setPosition(blankToNull(request.position()));
+        user.setDepartment(blankToNull(request.department()));
+        user.setPhone(blankToNull(request.phone()));
+        user.setUpdatedAt(LocalDateTime.now());
+        return toResponse(userRepository.save(user));
+    }
+
+    /**
+     * A new temporary password, returned once. Sessions open with the old password
+     * end, and the person must choose their own password at the next sign-in.
+     */
+    public ResetPasswordResponse resetPassword(UUID id) {
+        User user = findUser(id);
+        String temporary = PasswordPolicy.temporary();
+        user.setPassword(passwordEncoder.encode(temporary));
+        user.setMustChangePassword(true);
+        user.setPasswordChangedAt(LocalDateTime.now());
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
+        return new ResetPasswordResponse(temporary);
     }
 
     public UserResponse updateRole(UUID id, String role) {
@@ -111,7 +145,15 @@ public class UserService {
                 user.getCreatedAt(),
                 user.getManagerId(),
                 user.getManagerId() == null ? null
-                        : userRepository.findById(user.getManagerId()).map(User::getFullName).orElse(null)
+                        : userRepository.findById(user.getManagerId()).map(User::getFullName).orElse(null),
+                user.getPosition(),
+                user.getDepartment(),
+                user.getPhone(),
+                user.isMustChangePassword()
         );
+    }
+
+    static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

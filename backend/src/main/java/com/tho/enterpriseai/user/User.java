@@ -41,6 +41,29 @@ public class User {
     @Column(name = "manager_id")
     private UUID managerId;
 
+    /** Job title, kept by the administrator (HR data). */
+    @Column
+    private String position;
+
+    /** Department, kept by the administrator (HR data). */
+    @Column
+    private String department;
+
+    /** The only profile field the user edits. */
+    @Column
+    private String phone;
+
+    /** Set when an administrator chose the password: the user must replace it first. */
+    @Column(nullable = false)
+    private boolean mustChangePassword;
+
+    /** Tokens issued before this moment are refused (sessions end on a password change). */
+    @Column
+    private LocalDateTime passwordChangedAt;
+
+    @Column
+    private LocalDateTime updatedAt;
+
     public boolean isActive() {
         return active == null || active;
     }

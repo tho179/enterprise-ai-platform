@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  CopyOutlined,
   IdcardOutlined,
+  KeyOutlined,
   LockOutlined,
-  MoreOutlined,
   SearchOutlined,
+  SettingOutlined,
   TeamOutlined,
   UnlockOutlined,
   UserAddOutlined,
@@ -13,7 +15,7 @@ import {
   Avatar,
   Badge,
   Button,
-  Dropdown,
+  Drawer,
   Form,
   Input,
   Modal,
@@ -21,11 +23,13 @@ import {
   Table,
   Tag,
 } from 'antd'
-import type { MenuProps, TableProps } from 'antd'
+import type { TableProps } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import type { Role, User } from '@/api/types'
 import { usersApi } from '@/api/users'
+import type { UpdateUserInput } from '@/api/users'
+import { PASSWORD_RULES } from '@/api/profile'
 import { useAuth } from '@/auth/AuthContext'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -41,14 +45,31 @@ interface CreateUserValues {
   email: string
   password: string
   role: Role
+  position?: string
+  department?: string
+  phone?: string
 }
+
+const DEPARTMENTS = [
+  'Ban Giám đốc',
+  'Phòng Hành chính - Nhân sự',
+  'Phòng Tài chính - Kế toán',
+  'Phòng Kinh doanh',
+  'Phòng Marketing',
+  'Phòng Công nghệ thông tin',
+]
 
 const ASSIGNABLE_ROLES: Role[] = ['EMPLOYEE', 'MANAGER', 'IT_SUPPORT', 'ADMIN']
 
 export function UsersPage() {
   usePageTitle('Người dùng')
   const { session } = useAuth()
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
+  const [editForm] = Form.useForm<UpdateUserInput>()
+  // One drawer per account instead of a dropdown menu: a dropdown closes on any
+  // stray mousedown (some browser extensions send those), a drawer does not.
+  const [manageId, setManageId] = useState<string | null>(null)
+  const [tempPassword, setTempPassword] = useState<{ name: string; email: string; value: string } | null>(null)
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [createForm] = Form.useForm<CreateUserValues>()
@@ -122,13 +143,66 @@ export function UsersPage() {
     onError: (error) => message.error(error.message),
   })
 
+  const detailsMutation = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateUserInput }) => usersApi.update(id, input),
+    onSuccess: (user) => {
+      message.success(`Đã lưu thông tin của ${user.fullName}.`)
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const resetMutation = useMutation({
+    mutationFn: (user: User) => usersApi.resetPassword(user.id).then((value) => ({ user, value })),
+    onSuccess: ({ user, value }) => {
+      setTempPassword({ name: user.fullName, email: user.email, value })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
   const users = usersQuery.data ?? []
+  const managed = users.find((user) => user.id === manageId) ?? null
+
+  const openManage = (user: User) => {
+    setManageId(user.id)
+    editForm.setFieldsValue({
+      fullName: user.fullName,
+      position: user.position ?? '',
+      department: user.department ?? undefined,
+      phone: user.phone ?? '',
+    })
+  }
+
+  const confirmReset = (user: User) =>
+    modal.confirm({
+      title: `Đặt lại mật khẩu cho ${user.fullName}?`,
+      content:
+        'Hệ thống tạo một mật khẩu tạm và chỉ hiện một lần. Các phiên đang đăng nhập của người này bị đăng xuất, và họ phải đổi mật khẩu ở lần đăng nhập tới.',
+      okText: 'Đặt lại',
+      cancelText: 'Hủy',
+      onOk: () => resetMutation.mutateAsync(user),
+    })
+
+  const confirmStatus = (user: User) =>
+    modal.confirm({
+      title: user.active ? `Khóa tài khoản ${user.email}?` : `Mở khóa tài khoản ${user.email}?`,
+      content: user.active
+        ? 'Người này bị đăng xuất ngay ở lần thao tác tiếp theo và không đăng nhập được nữa.'
+        : 'Người này đăng nhập lại được bằng mật khẩu hiện có.',
+      okText: user.active ? 'Khóa' : 'Mở khóa',
+      okButtonProps: { danger: user.active },
+      cancelText: 'Hủy',
+      onOk: () => statusMutation.mutateAsync({ id: user.id, active: !user.active }),
+    })
   const filtered = users.filter((user) => {
     const search = query.trim().toLowerCase()
     const matchesSearch =
       !search ||
       user.fullName.toLowerCase().includes(search) ||
-      user.email.toLowerCase().includes(search)
+      user.email.toLowerCase().includes(search) ||
+      (user.position ?? '').toLowerCase().includes(search) ||
+      (user.department ?? '').toLowerCase().includes(search)
     const matchesRole = !roleFilter || user.role === roleFilter
     return matchesSearch && matchesRole
   })
@@ -165,51 +239,6 @@ export function UsersPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const menuFor = (user: User): MenuProps => {
-    const isSelf = user.id === session?.id
-    return {
-      items: [
-        {
-          key: 'roles',
-          type: 'group',
-          label: 'Vai trò',
-          children: ASSIGNABLE_ROLES.map((role) => ({
-            key: `role:${role}`,
-            label: (
-              <span className="row" style={{ justifyContent: 'space-between', gap: 18 }}>
-                {ROLE_LABELS[role]}
-                {user.role === role ? <Tag color="blue">Hiện tại</Tag> : null}
-              </span>
-            ),
-            disabled: isSelf || user.role === role,
-          })),
-        },
-        { type: 'divider' },
-        {
-          key: 'status',
-          label: user.active ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
-          icon: user.active ? <LockOutlined /> : <UnlockOutlined />,
-          danger: user.active,
-          disabled: isSelf,
-        },
-      ],
-      onClick: ({ key }) => {
-        if (isSelf) {
-          message.warning('Không thể thay đổi vai trò hoặc trạng thái của chính bạn.')
-          return
-        }
-        if (key.startsWith('role:')) {
-          const role = key.replace('role:', '') as Role
-          roleMutation.mutate({ id: user.id, role })
-          return
-        }
-        if (key === 'status') {
-          statusMutation.mutate({ id: user.id, active: !user.active })
-        }
-      },
-    }
-  }
-
   const columns: TableProps<User>['columns'] = [
     {
       title: 'Người dùng',
@@ -229,6 +258,11 @@ export function UsersPage() {
               ) : null}
             </span>
             <span className="table-sub">{user.email}</span>
+            {user.position || user.department ? (
+              <span className="table-sub">
+                {[user.position, user.department].filter(Boolean).join(' · ')}
+              </span>
+            ) : null}
             <span className="mobile-only" style={{ marginTop: 2 }}>
               <RoleTag role={user.role} />
             </span>
@@ -276,11 +310,18 @@ export function UsersPage() {
       width: 160,
       responsive: ['lg'],
       render: (_, user) => (
-        <Badge
-          className="nowrap"
-          status={user.active ? 'success' : 'default'}
-          text={user.active ? 'Đang hoạt động' : 'Đã khóa'}
-        />
+        <div className="table-title-cell">
+          <Badge
+            className="nowrap"
+            status={user.active ? 'success' : 'default'}
+            text={user.active ? 'Đang hoạt động' : 'Đã khóa'}
+          />
+          {user.mustChangePassword ? (
+            <Tag color="orange" style={{ marginTop: 4, width: 'fit-content' }}>
+              Chờ đổi mật khẩu
+            </Tag>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -294,20 +335,17 @@ export function UsersPage() {
     {
       title: '',
       key: 'actions',
-      width: 64,
+      width: 120,
       align: 'right',
       render: (_, user) => (
-        <Dropdown
-          menu={menuFor(user)}
-          trigger={['click']}
-          placement="bottomRight"
+        <Button
+          size="small"
+          icon={<SettingOutlined />}
+          onClick={() => openManage(user)}
+          aria-label={`Quản lý tài khoản ${user.fullName}`}
         >
-          <Button
-            type="text"
-            icon={<MoreOutlined />}
-            aria-label={`Thao tác với ${user.fullName}`}
-          />
-        </Dropdown>
+          Quản lý
+        </Button>
       ),
     },
   ]
@@ -336,7 +374,7 @@ export function UsersPage() {
       <div className="toolbar">
         <Input
           prefix={<SearchOutlined />}
-          placeholder="Tìm theo tên hoặc email"
+          placeholder="Tìm theo tên, email, chức vụ, phòng ban"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           allowClear
@@ -397,8 +435,9 @@ export function UsersPage() {
       )}
 
       <div className="docs-footnote">
-        <IdcardOutlined /> Vai trò quyết định quyền truy cập tài liệu, phê duyệt và
-        hàng đợi IT. Không thể tự khóa tài khoản đang đăng nhập.
+        <IdcardOutlined /> Tài khoản do quản trị viên cấp (không có tự đăng ký). Mật khẩu ban
+        đầu và mật khẩu đặt lại là mật khẩu tạm: người dùng phải đổi ở lần đăng nhập đầu.
+        Vai trò quyết định quyền truy cập tài liệu, phê duyệt và hàng đợi IT.
       </div>
 
       <Modal
@@ -448,19 +487,34 @@ export function UsersPage() {
           >
             <Input placeholder="nhanvien@congty.vn" />
           </Form.Item>
+          <div className="form-row-2">
+            <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
+              <Input placeholder="Ví dụ: Chuyên viên" />
+            </Form.Item>
+            <Form.Item label="Phòng ban" name="department">
+              <Select
+                allowClear
+                showSearch
+                placeholder="Chọn phòng ban"
+                options={DEPARTMENTS.map((value) => ({ value, label: value }))}
+              />
+            </Form.Item>
+          </div>
           <Form.Item
-            label="Mật khẩu ban đầu"
+            label="Mật khẩu tạm"
             name="password"
+            extra={
+              <span className="muted text-sm">
+                {PASSWORD_RULES.hint} Người dùng phải đổi mật khẩu này ở lần đăng nhập đầu.
+              </span>
+            }
             rules={[
               { required: true, message: 'Vui lòng nhập mật khẩu.' },
-              { min: 8, message: 'Mật khẩu tối thiểu 8 ký tự.' },
-              {
-                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/,
-                message: 'Cần có chữ hoa, chữ thường và số.',
-              },
+              { min: PASSWORD_RULES.minLength, message: `Mật khẩu tối thiểu ${PASSWORD_RULES.minLength} ký tự.` },
+              { pattern: PASSWORD_RULES.pattern, message: 'Cần có cả chữ và số.' },
             ]}
           >
-            <Input.Password placeholder="Ví dụ: Demo@123" />
+            <Input.Password placeholder="Ví dụ: Tam12345" autoComplete="new-password" />
           </Form.Item>
           <Form.Item
             label="Vai trò"
@@ -487,6 +541,166 @@ export function UsersPage() {
             </span>
           </div>
         </Form>
+      </Modal>
+
+      <Drawer
+        title="Quản lý tài khoản"
+        placement="right"
+        size={440}
+        open={managed !== null}
+        onClose={() => setManageId(null)}
+        destroyOnHidden
+      >
+        {managed ? (
+          <>
+            <div className="user-drawer__head">
+              <Avatar size={48} style={{ background: 'var(--brand-50)', color: 'var(--brand-700)', fontWeight: 600 }}>
+                {initials(managed.fullName)}
+              </Avatar>
+              <div>
+                <div className="user-drawer__name">{managed.fullName}</div>
+                <div className="user-drawer__email">{managed.email}</div>
+                <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                  <RoleTag role={managed.role} />
+                  {managed.active ? <Tag color="green">Đang hoạt động</Tag> : <Tag>Đã khóa</Tag>}
+                  {managed.mustChangePassword ? <Tag color="orange">Chờ đổi mật khẩu</Tag> : null}
+                </div>
+              </div>
+            </div>
+
+            <section className="user-drawer__section">
+              <h4>Thông tin</h4>
+              <Form
+                form={editForm}
+                layout="vertical"
+                requiredMark={false}
+                onFinish={(values) =>
+                  detailsMutation.mutate({
+                    id: managed.id,
+                    input: {
+                      fullName: values.fullName.trim(),
+                      position: values.position?.trim() || null,
+                      department: values.department || null,
+                      phone: values.phone?.trim() || null,
+                    },
+                  })
+                }
+              >
+                <Form.Item
+                  label="Họ và tên"
+                  name="fullName"
+                  rules={[
+                    { required: true, message: 'Vui lòng nhập họ tên.' },
+                    { min: 3, message: 'Họ tên tối thiểu 3 ký tự.' },
+                    { max: 120, message: 'Họ tên tối đa 120 ký tự.' },
+                  ]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
+                  <Input placeholder="Ví dụ: Chuyên viên" />
+                </Form.Item>
+                <Form.Item label="Phòng ban" name="department">
+                  <Select
+                    allowClear
+                    showSearch
+                    placeholder="Chọn phòng ban"
+                    options={DEPARTMENTS.map((value) => ({ value, label: value }))}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Số điện thoại"
+                  name="phone"
+                  rules={[{ pattern: /^$|^[0-9+ ().-]{6,30}$/, message: 'Số điện thoại không hợp lệ.' }]}
+                >
+                  <Input placeholder="Ví dụ: 0912 345 678" />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" loading={detailsMutation.isPending}>
+                  Lưu thông tin
+                </Button>
+              </Form>
+            </section>
+
+            <section className="user-drawer__section">
+              <h4>Vai trò</h4>
+              <Select
+                style={{ width: '100%' }}
+                value={managed.role}
+                disabled={managed.id === session?.id}
+                loading={roleMutation.isPending}
+                aria-label={`Vai trò của ${managed.fullName}`}
+                options={ASSIGNABLE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+                onChange={(role: Role) => roleMutation.mutate({ id: managed.id, role })}
+              />
+              <div className="muted text-sm" style={{ marginTop: 6 }}>
+                {managed.id === session?.id
+                  ? 'Không thể đổi vai trò của chính bạn.'
+                  : ROLE_DESCRIPTIONS[managed.role]}
+              </div>
+            </section>
+
+            <section className="user-drawer__section">
+              <h4>Bảo mật</h4>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <Button
+                  icon={<KeyOutlined />}
+                  loading={resetMutation.isPending}
+                  onClick={() => confirmReset(managed)}
+                >
+                  Đặt lại mật khẩu
+                </Button>
+                <Button
+                  danger={managed.active}
+                  icon={managed.active ? <LockOutlined /> : <UnlockOutlined />}
+                  disabled={managed.id === session?.id}
+                  loading={statusMutation.isPending}
+                  onClick={() => confirmStatus(managed)}
+                >
+                  {managed.active ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+                </Button>
+              </div>
+              {managed.id === session?.id ? (
+                <div className="muted text-sm" style={{ marginTop: 6 }}>
+                  Không thể tự khóa tài khoản đang đăng nhập.
+                </div>
+              ) : null}
+            </section>
+          </>
+        ) : null}
+      </Drawer>
+
+      <Modal
+        title="Mật khẩu tạm"
+        open={tempPassword !== null}
+        onCancel={() => setTempPassword(null)}
+        footer={
+          <Button type="primary" onClick={() => setTempPassword(null)}>
+            Đã ghi lại
+          </Button>
+        }
+      >
+        {tempPassword ? (
+          <>
+            <p style={{ margin: 0 }}>
+              Gửi mật khẩu này cho <strong>{tempPassword.name}</strong> ({tempPassword.email}) qua kênh an toàn.
+              Mật khẩu chỉ hiện <strong>một lần</strong>; người dùng phải đổi khi đăng nhập.
+            </p>
+            <div className="temp-password">
+              <span aria-label="Mật khẩu tạm">{tempPassword.value}</span>
+              <Button
+                icon={<CopyOutlined />}
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(tempPassword.value)
+                    .then(() => message.success('Đã sao chép mật khẩu tạm.'))
+                    .catch(() => message.warning('Không sao chép được, hãy chép tay.'))
+                }}
+              >
+                Sao chép
+              </Button>
+            </div>
+          </>
+        ) : null}
       </Modal>
     </div>
   )

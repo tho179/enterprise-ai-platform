@@ -22,6 +22,8 @@ import { TicketsPage } from '@/pages/TicketsPage'
 import { TicketQueuePage } from '@/pages/TicketQueuePage'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ProfilePage } from '@/pages/ProfilePage'
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -47,6 +49,15 @@ export function AppRoutes() {
       <ScrollToTop />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* First sign-in with an administrator-set password (ADR 0012): outside the shell. */}
+        <Route
+          path="/change-password"
+          element={
+            <RequireAuth>
+              <ChangePasswordPage />
+            </RequireAuth>
+          }
+        />
         <Route
           element={
             <RequireAuth>
@@ -126,6 +137,7 @@ export function AppRoutes() {
               </RequireRole>
             }
           />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="forbidden" element={<ForbiddenPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

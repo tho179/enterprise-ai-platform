@@ -16,6 +16,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 
 @Component
@@ -63,6 +65,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
+            // 6c. A password change (or an admin reset) ends the sessions opened before it.
+            if (issuedBeforePasswordChange(token, user)) {
+                writeUnauthorized(response);
+                return;
+            }
+
+            // 6d. An account with an administrator-set password may only change it (ADR 0012).
+            if (user.isMustChangePassword() && !allowedBeforePasswordChange(request)) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write("{\"status\":403,\"code\":\"PASSWORD_CHANGE_REQUIRED\","
+                        + "\"message\":\"Bạn cần đổi mật khẩu trước khi tiếp tục.\"}");
+                return;
+            }
+
             // 7. Build a granted authority with the ROLE_ prefix required by Spring Security hasRole()
             SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.getRole());
 
@@ -83,6 +101,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 8. Token is valid — continue the filter chain
         filterChain.doFilter(request, response);
+    }
+
+    private boolean issuedBeforePasswordChange(String token, User user) {
+        if (user.getPasswordChangedAt() == null) {
+            return false;
+        }
+        Date issuedAt = jwtService.extractIssuedAt(token);
+        if (issuedAt == null) {
+            return false;
+        }
+        // iat has second precision: compare whole seconds so the token issued with the change stays valid.
+        long changed = user.getPasswordChangedAt().atZone(ZoneId.systemDefault()).toEpochSecond();
+        return issuedAt.toInstant().getEpochSecond() < changed;
+    }
+
+    private static boolean allowedBeforePasswordChange(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return path.equals("/api/me") || path.startsWith("/api/me/") || path.startsWith("/api/auth/");
     }
 
     private void writeUnauthorized(HttpServletResponse response) throws IOException {

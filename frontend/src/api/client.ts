@@ -31,6 +31,10 @@ api.interceptors.response.use(
       clearAuthSession()
       window.dispatchEvent(new Event('eakwp:unauthorized'))
     }
+    // The administrator set this password: the app sends the person to change it (ADR 0012).
+    if (normalized.status === 403 && normalized.code === 'PASSWORD_CHANGE_REQUIRED') {
+      window.dispatchEvent(new Event('eakwp:password-change-required'))
+    }
     return Promise.reject(normalized)
   },
 )

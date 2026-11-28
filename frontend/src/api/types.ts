@@ -7,6 +7,8 @@ export interface AuthSession {
   email: string
   role: Role
   accessToken: string
+  /** The administrator set the password: it must be replaced before anything else (ADR 0012). */
+  mustChangePassword?: boolean
 }
 
 export interface User {
@@ -19,6 +21,11 @@ export interface User {
   /** Direct manager, who approves this person's leave requests. */
   managerId?: string | null
   managerName?: string | null
+  position?: string | null
+  department?: string | null
+  phone?: string | null
+  /** Still on the password the administrator set. */
+  mustChangePassword?: boolean
 }
 
 export type DocumentStatus = 'UPLOADED' | 'PROCESSING' | 'INGESTED' | 'FAILED'

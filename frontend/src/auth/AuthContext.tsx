@@ -9,6 +9,8 @@ interface AuthContextValue {
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<AuthSession>
   logout: () => void
+  /** After a password change: the new token replaces the old one, which no longer works. */
+  replaceSession: (next: AuthSession) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -28,15 +30,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null)
   }, [])
 
+  const replaceSession = useCallback((next: AuthSession) => {
+    writeAuthSession(next)
+    setSession(next)
+  }, [])
+
   useEffect(() => {
     const onUnauthorized = () => setSession(null)
+    const onPasswordChangeRequired = () =>
+      setSession((current) => {
+        if (!current || current.mustChangePassword) return current
+        const next = { ...current, mustChangePassword: true }
+        writeAuthSession(next)
+        return next
+      })
     window.addEventListener('eakwp:unauthorized', onUnauthorized)
-    return () => window.removeEventListener('eakwp:unauthorized', onUnauthorized)
+    window.addEventListener('eakwp:password-change-required', onPasswordChangeRequired)
+    return () => {
+      window.removeEventListener('eakwp:unauthorized', onUnauthorized)
+      window.removeEventListener('eakwp:password-change-required', onPasswordChangeRequired)
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ session, isAuthenticated: session !== null, login, logout }),
-    [session, login, logout],
+    () => ({ session, isAuthenticated: session !== null, login, logout, replaceSession }),
+    [session, login, logout, replaceSession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

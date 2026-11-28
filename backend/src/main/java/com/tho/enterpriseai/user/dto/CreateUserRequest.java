@@ -19,9 +19,18 @@ public class CreateUserRequest {
     private String email;
 
     @NotBlank(message = "Password is required!")
-    @Size(min = 6, message = "Password must contain at least 6 characters!")
+    @Size(min = 8, message = "Mật khẩu phải có ít nhất 8 ký tự.")
     private String password;
 
     @NotBlank(message = "Role is required!")
     private String role;
+
+    @Size(max = 120)
+    private String position;
+
+    @Size(max = 120)
+    private String department;
+
+    @Size(max = 30)
+    private String phone;
 }
