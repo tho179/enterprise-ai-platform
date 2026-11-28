@@ -166,7 +166,7 @@ Giả thuyết ban đầu "OCR hay mất dấu nên bỏ dấu cho đồng đề
 
 ## 3.6. Tích hợp vào hệ thống
 
-- **Qdrant:** vector 384 chiều trong collection `enterprise_documents`, cosine, chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.27).
+- **Qdrant:** vector 384 chiều trong collection `enterprise_documents`, cosine, chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.30).
 - **Neo4j:** cùng vector được ghi vào thuộc tính `Chunk.embedding` với chỉ mục vector `chunk_embedding` (384 chiều, cosine), nên tài liệu KB1, KB2 chỉ có trong đồ thị cũng tìm được theo nghĩa (Chương 4).
 - **Vận hành:** mô hình chọn bằng biến `EMBEDDING_MODEL`, tải một lần vào volume `huggingface_cache`, khởi động nóng bằng một câu ngắn; phiên bản mô hình ghim theo commit.
 

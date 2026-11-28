@@ -855,7 +855,7 @@ def main():
         global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR, ROTATE_MIN_WIDTH_PX
         # Own image folders, so the full edition's code and turned figures stay as they are.
         CODE_DIR, ROT_DIR = BASE / "assets" / "code_rut_gon", BASE / "assets" / "rot_rut_gon"
-        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, False
+        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, True
         ROTATE_MIN_WIDTH_PX = 3410
     source_md = BASE / args.source
     out_docx = BASE / f"{args.out}.docx"

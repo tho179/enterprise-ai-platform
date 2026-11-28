@@ -554,7 +554,7 @@ Ba quy tắc phụ thuộc: mỗi tầng chỉ gọi tầng ngay dưới; backen
 
 *Bảng 2.21. Tầng, lớp, phương thức chính và phụ thuộc được phép.*
 
-Bảng 2.21 xếp lớp theo tầng; Bảng 2.22 xếp cùng các lớp đó theo gói mã nguồn, tức là nơi tìm thấy chúng trong kho mã. Mỗi gói Java là một thư mục dưới `backend/src/main/java/com/tho/enterpriseai/`, mỗi gói Python một thư mục dưới `ai-service/app/`; tầng Controller/router chỉ gọi tầng Service của cùng gói hoặc gói `ai`.
+Bảng 2.21 xếp lớp theo tầng; Bảng 2.22 và 2.23 xếp cùng các lớp đó theo gói mã nguồn, tức là nơi tìm thấy chúng trong kho mã. Mỗi gói Java là một thư mục dưới `backend/src/main/java/com/tho/enterpriseai/`, mỗi gói Python một thư mục dưới `ai-service/app/`; tầng Controller/router chỉ gọi tầng Service của cùng gói hoặc gói `ai`.
 
 | Dịch vụ | Gói | Lớp chính | Phương thức tiêu biểu | Chương trình bày mã |
 | :--- | :--- | :--- | :--- | :--- |
@@ -564,6 +564,11 @@ Bảng 2.21 xếp lớp theo tầng; Bảng 2.22 xếp cùng các lớp đó the
 | backend | `ai` | `AiGatewayController`, `AiGatewayService`, `AiGatewayClient`, `AiRateLimiter`, `AiAnswerCache`, `ChatScope`, `AiMonitoringService`, `PiiMasker` | `chat`, `forward`, `sanitize`, `allow`, `key`, `invalidateAll` | 2.8.6, 5.2.2, 5.4.3–5.4.4 |
 | backend | `chat` | `ChatHistoryController`, `ChatHistoryService`, `QaSuggestionController`, `QaSuggestionService`, 4 Entity | `ask`, `feedback`, `onFeedback`, `review`, `exportAccepted` | 5.4.4 |
 | backend | `config` | `SecurityConfig`, `AsyncConfig`, `ApiExceptionHandler`, `DemoDataInitializer` | `securityFilterChain`, `passwordEncoder` | 5.3.1 |
+
+*Bảng 2.22. Gói mã nguồn của backend: lớp, phương thức và nơi trình bày mã.*
+
+| Dịch vụ | Gói | Lớp chính | Phương thức tiêu biểu | Chương trình bày mã |
+| :--- | :--- | :--- | :--- | :--- |
 | ai-service | `api.v1` | router `chat`, `search`, `extract`, `ingest`, `knowledge_graph`, `evaluation` | `ask_document_question`, `ingest_chunks`, `scope_counts` | 5.2.4 |
 | ai-service | `agent` | `RuleBasedAgent`, `perception`, `rules`, `tools` (`RetrieveTool`, `KBAttributeTool`) | `ask`, `perceive`, `match` | 5.5 |
 | ai-service | gốc `app` (truy xuất, trả lời) | `RAGService`, `answer_policy`, `VectorRetriever`, `EmbeddingService`, `RerankerService`, `QdrantService`, `llm_client`, `llm_policy`, `guardrails`, `document_scope`, `chat_scopes` | `retrieve_hits`, `select_evidence`, `embed_query`, `rerank`, `chat_completion`, `restrict` | 3.3, 4.4, 4.8 |
@@ -571,7 +576,7 @@ Bảng 2.21 xếp lớp theo tầng; Bảng 2.22 xếp cùng các lớp đó the
 | ai-service | `knowledge_graph` | `Neo4jStore`, `pipeline`, `extract`, `consistency`, `ontology`, `cypher_loader`, `service` | `apply_record`, `maintain`, `graph_search`, `pages_to_nodes`, `measure_overlaps` | 4.6–4.8 |
 | ai-service | `knowledge_graph/cypher` | 10 tệp `00_ontology` … `09_inference` | các truy vấn có tên `// :name …` | 4.6 |
 
-*Bảng 2.22. Gói mã nguồn, lớp, phương thức và nơi trình bày mã tương ứng.*
+*Bảng 2.23. Gói mã nguồn của ai-service: lớp, phương thức và nơi trình bày mã.*
 
 ### 2.10.3. Biểu đồ lớp thiết kế theo module
 
@@ -631,7 +636,7 @@ Nguyên tắc Python đo, Cypher quyết định: `extract` và `consistency` ch
 | Quản trị KB (M5) | Quản trị KB / Xây dựng KB, Suy diễn và bảo trì / Tài liệu, Thực thể, Bản thể và luật, Dữ kiện | router `knowledge_graph`, `pipeline.load_pdf_folder`, `load_links`, `merge`, `maintain`; `Neo4jStore.seed_knowledge` | `/api/v1/knowledge-graph/*` | `KnowledgeBase`, `Concept`, `Alias`, `Rule`, `AgentRule`, `Claim` |
 | Đánh giá truy xuất (M5) | Quản trị / Đánh giá / Bộ câu hỏi chuẩn | `scripts/25_eval_by_group.py`, `26_quality_gate.py`, `30_eval_scopes.py` | `/api/v1/eval/*` | Qdrant, Neo4j; `data/eval/results` |
 
-*Bảng 2.23. Ma trận truy vết từ use case đến lớp, API và kho dữ liệu.*
+*Bảng 2.24. Ma trận truy vết từ use case đến lớp, API và kho dữ liệu.*
 
 Mọi lớp trong Hình 2.31–2.36 thuộc ít nhất một use case. Hỏi đáp là use case duy nhất chạm cả ba kho, nên Chương 4 và 5 tập trung vào luồng này.
 
@@ -646,7 +651,7 @@ Mọi lớp trong Hình 2.31–2.36 thuộc ít nhất một use case. Hỏi đ�
 | Truy xuất lai vector + đồ thị (RRF) rồi cổng bằng chứng | Chỉ vector; chỉ đồ thị | Đường đồ thị là cách duy nhất để KB1/KB2 vào câu trả lời; cổng chặn đoạn nhiễu trước khi gọi LLM |
 | HTTP đồng bộ giữa dịch vụ, nạp bằng `@Async` | Hàng đợi (RabbitMQ, Kafka) | Tải hiện tại nhỏ; `ingestion_tasks` đủ để theo dõi và thử lại. Hạn chế: nhiệm vụ đang chạy mất khi backend khởi động lại |
 
-*Bảng 2.24. Các quyết định thiết kế chính.*
+*Bảng 2.25. Các quyết định thiết kế chính.*
 
 ## 2.11. Thiết kế cơ sở dữ liệu
 
@@ -659,7 +664,7 @@ Mọi lớp trong Hình 2.31–2.36 thuộc ít nhất một use case. Hỏi đ�
 | Neo4j 5 | NoSQL – đồ thị | Nút, cạnh có nhãn và thuộc tính | Tài liệu, chunk, thực thể, khẳng định, bản thể, luật (Chương 4) | Truy vấn nhiều bước nhảy và suy diễn bằng Cypher |
 | Redis 7 | NoSQL – key-value | Khóa → giá trị, có TTL | `ai:rate:{email}:{phút}`; `ai:answers:<sha256>`, `ai:answers:version` | `INCR` nguyên tử, tự hết hạn, dưới mili giây |
 
-*Bảng 2.25. Lựa chọn SQL và NoSQL cho từng loại dữ liệu.*
+*Bảng 2.26. Lựa chọn SQL và NoSQL cho từng loại dữ liệu.*
 
 PostgreSQL là nguồn sự thật, ba kho NoSQL là dữ liệu dẫn xuất hoặc tạm thời: mất Qdrant hoặc Neo4j thì dựng lại từ PostgreSQL và tệp gốc; mất Redis chỉ làm bộ đếm và bộ đệm trống (backend cho qua khi Redis lỗi). Một `chunk_id` sinh ở backend đi xuyên qua ba kho (point id Qdrant = UUIDv5(`chunk_id`), `Chunk.chunk_id` trong Neo4j), nên một đoạn tìm thấy ở đâu cũng mở được đúng phiên bản và đúng trang để tô vàng.
 
@@ -678,15 +683,25 @@ Lược đồ do Flyway quản lý (V1–V10), Hibernate chạy chế độ `val
 | `users` | `id` uuid, `email`, `full_name`, `password`, `role`, `active`, `manager_id`, `created_at` | PK; `email` UNIQUE | `password` là băm BCrypt; `role` ∈ {EMPLOYEE, MANAGER, IT_SUPPORT, ADMIN}; `active=false` là bị khóa |
 | `documents` | `id` uuid, `document_code`, `title`, `category`, `allowed_roles`, `authority`, `domain`, `sensitivity`, `owner_email`, `lifecycle_status`, `next_review_date` | PK; `document_code` UNIQUE; `CHECK` trên ba nhãn và vòng đời | `id` cũng là `document_id` ở Qdrant, Neo4j; nhãn ở mục 5.4.1 |
 | `document_versions` | `id`, `document_id`, `version_number`, `status`, `is_current`, `page_count`, `chunk_count`, `file_hash`, `file_name`, `storage_path`, `error_message`, `review_status`, `reviewed_by`, `reviewed_at`, `review_note` | PK; FK → `documents`; index (`document_id`, `is_current`) | `status` ∈ {PROCESSING, INGESTED, FAILED}; `review_status` ∈ {PENDING_REVIEW, APPROVED, REJECTED}; `file_hash` SHA-256 |
+
+*Bảng 2.27. Từ điển dữ liệu: người dùng, tài liệu và phiên bản (V1, V3, V7).*
+
+| Bảng | Cột chính (kiểu) | Ràng buộc | Ý nghĩa |
+| :--- | :--- | :--- | :--- |
 | `document_chunks` | `id`, `document_id`, `version_id`, `chunk_id`, `chunk_index`, `vector_id`, `page_start`, `page_end`, `heading_level`, `section_path`, `content`, `highlight_json` | PK; `chunk_id` UNIQUE; FK → phiên bản, tài liệu | `section_path` ví dụ "Chương IV > Điều 16"; `highlight_json` tọa độ tô vàng |
 | `ingestion_tasks` | `id` (taskId), `document_id`, `version_id`, `status`, `step`, `chunk_count`, `message`, `updated_at` | PK; FK → phiên bản, tài liệu | Tiến trình 5 bước của Bảng 2.20 |
+
+*Bảng 2.28. Từ điển dữ liệu: đoạn tài liệu và nhiệm vụ nạp (V1, V3).*
+
+| Bảng | Cột chính (kiểu) | Ràng buộc | Ý nghĩa |
+| :--- | :--- | :--- | :--- |
 | `ai_audit_logs` | `id`, `user_email`, `user_role`, `action`, `query_text`, `document_id`, `status`, `model_used`, `result_count`, `latency_ms`, `guardrail_flags`, `created_at` | PK; index `created_at` giảm dần | `action` ∈ {CHAT, SEARCH}; `status` ∈ {OK, ERROR, RATE_LIMITED}; câu hỏi đã che dữ liệu cá nhân; `model_used = cache:<mô hình>` khi trả từ bộ đệm |
 | `chat_sessions` | `id`, `user_email`, `title`, `scope`, `created_at`, `updated_at` | PK; index (`user_email`, `updated_at`) | Một cuộc hội thoại, gắn một tab (V8, V10) |
 | `chat_messages` | `id`, `session_id`, `question`, `answer`, `status`, `model_used`, `verified`, `latency_ms`, `guardrail_flags`, `feedback`, `feedback_note`, `created_at` | PK; FK → `chat_sessions` CASCADE; `CHECK` trạng thái và `feedback` ∈ {−1, 1} | `status` ∈ {ANSWERED, REFUSED} |
 | `chat_citations` | `id`, `message_id`, `citation_index`, `chunk_id`, `document_id`, `document_version_id`, `title`, `pages`, `section_path`, `snippet`, `source_type`, `source_uri`, `authority` | PK; FK → `chat_messages` CASCADE | Đoạn được trích như lúc trả lời, mở lại được dù tài liệu đã có phiên bản mới |
 | `qa_suggestions` | `id`, `message_id`, `question`, `answer`, `chunk_ids`, `document_titles`, `status`, `reviewed_by`, `reviewed_at`, `review_note`, `created_at` | PK; `message_id` UNIQUE, FK CASCADE; `CHECK status` | Câu trả lời được 👍 chờ duyệt thành câu kiểm thử (V9) |
 
-*Bảng 2.26. Từ điển dữ liệu các bảng của trợ lý tri thức (V1–V3, V7–V10).*
+*Bảng 2.29. Từ điển dữ liệu: nhật ký AI, hội thoại và đề xuất (V2, V8–V10).*
 
 ### 2.11.4. Cấu trúc dữ liệu trong Qdrant, Redis và Neo4j
 
@@ -698,7 +713,7 @@ Lược đồ do Flyway quản lý (V1–V10), Hibernate chạy chế độ `val
 | `allowed_roles`, `authority`, `domain`, `sensitivity` | `documents` | Lọc quyền, lọc tab, chọn nhà cung cấp LLM |
 | `page_start`, `page_end`, `chunk_index`, `section_path`, `file_format` | `document_chunks`, `document_versions` | Trích dẫn trang hoặc mục |
 
-*Bảng 2.27. Payload của một điểm trong Qdrant.*
+*Bảng 2.30. Payload của một điểm trong Qdrant.*
 
 ![Cấu trúc Qdrant và Redis](assets/vp/CSDL_qdrant_redis.png)
 
@@ -737,7 +752,7 @@ Không dùng giao dịch phân tán; nhất quán được giữ bằng bốn qu
 | Lịch sử | `GET`, `DELETE /api/chat/sessions[/{id}]`; `POST /api/chat/messages/{id}/feedback` | Chủ hội thoại | CN4.6 |
 | Đề xuất | `GET /api/knowledge/suggestions`; `POST /{id}/accept`, `/reject`; `GET /export` | MANAGER, ADMIN | CN5.6 |
 
-*Bảng 2.28. API công khai của backend.*
+*Bảng 2.31. API công khai của backend.*
 
 | Phương thức và đường dẫn | Bên gọi | Chức năng |
 | :--- | :--- | :--- |
@@ -748,7 +763,7 @@ Không dùng giao dịch phân tán; nhất quán được giữ bằng bốn qu
 | `/api/v1/knowledge-graph/*`, `/api/v1/eval/*` | Quản trị | Lược đồ, nạp KB1/KB2, gộp, thống kê; đánh giá |
 | `GET /health`, `/health/dependencies`, `/api/v1/metrics/latency` | Docker, vận hành | Sức khỏe, phụ thuộc, độ trễ từng bước |
 
-*Bảng 2.29. API nội bộ của ai-service (trừ `/health`, mọi endpoint yêu cầu `X-Internal-Token`).*
+*Bảng 2.32. API nội bộ của ai-service (trừ `/health`, mọi endpoint yêu cầu `X-Internal-Token`).*
 
 Quy ước chung: JSON UTF-8, tải tệp `multipart/form-data`; xác thực `Authorization: Bearer <JWT>` (trừ `/api/auth/**`); lỗi dạng `{"message": "..."}` với mã `400` đầu vào, `401` chưa xác thực, `403` không đủ quyền, `404` không tìm thấy (kể cả tài liệu hay hội thoại không được phép xem), `409` xung đột trạng thái, `413` tệp quá lớn, `415` định dạng không hỗ trợ tính năng, `429` quá tần suất, `502` dịch vụ AI lỗi; tác vụ dài trả `202` kèm `taskId`.
 
@@ -771,7 +786,7 @@ Giao diện là ứng dụng trang đơn (React): thanh điều hướng bên tr
 | Giám sát AI; Đề xuất từ người dùng | `/ai/monitoring`; `/ai/suggestions` | ADMIN; MANAGER, ADMIN | CN5.5; CN5.6 |
 | Người dùng | `/users` | ADMIN | CN1.3–1.6 |
 
-*Bảng 2.30. Các màn hình chính và chức năng.*
+*Bảng 2.33. Các màn hình chính và chức năng.*
 
 Màn hình theo vai trò được chặn hai lớp: frontend ẩn mục menu và chuyển `/forbidden` (`RequireRole`), backend vẫn kiểm tra vai trò ở mỗi yêu cầu. Ảnh chạy thật ở Chương 6.
 
@@ -955,7 +970,7 @@ Giả thuyết ban đầu "OCR hay mất dấu nên bỏ dấu cho đồng đề
 
 ## 3.6. Tích hợp vào hệ thống
 
-- Qdrant: vector 384 chiều trong collection `enterprise_documents`, cosine, chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.27).
+- Qdrant: vector 384 chiều trong collection `enterprise_documents`, cosine, chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.30).
 - Neo4j: cùng vector được ghi vào thuộc tính `Chunk.embedding` với chỉ mục vector `chunk_embedding` (384 chiều, cosine), nên tài liệu KB1, KB2 chỉ có trong đồ thị cũng tìm được theo nghĩa (Chương 4).
 - Vận hành: mô hình chọn bằng biến `EMBEDDING_MODEL`, tải một lần vào volume `huggingface_cache`, khởi động nóng bằng một câu ngắn; phiên bản mô hình ghim theo commit.
 
