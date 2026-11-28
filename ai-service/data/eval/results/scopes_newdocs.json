@@ -1,0 +1,90 @@
+{
+  "quy_che": {
+    "recall_n": 70,
+    "recall_pass": 65,
+    "refusal_n": 15,
+    "refusal_pass": 12,
+    "answers": 85,
+    "citations": 79,
+    "outside": 0,
+    "misses": [
+      "q013",
+      "q014",
+      "q017",
+      "q020",
+      "g067"
+    ],
+    "leaks": [],
+    "integrity": 1.0
+  },
+  "nhan_su": {
+    "recall_n": 27,
+    "recall_pass": 24,
+    "refusal_n": 15,
+    "refusal_pass": 15,
+    "answers": 42,
+    "citations": 33,
+    "outside": 0,
+    "misses": [
+      "q008",
+      "p001",
+      "p005"
+    ],
+    "leaks": [],
+    "integrity": 1.0
+  },
+  "it": {
+    "recall_n": 15,
+    "recall_pass": 13,
+    "refusal_n": 15,
+    "refusal_pass": 15,
+    "answers": 30,
+    "citations": 17,
+    "outside": 0,
+    "misses": [
+      "q014",
+      "q020"
+    ],
+    "leaks": [],
+    "integrity": 1.0
+  },
+  "marketing": {
+    "recall_n": 16,
+    "recall_pass": 10,
+    "refusal_n": 15,
+    "refusal_pass": 15,
+    "answers": 31,
+    "citations": 24,
+    "outside": 0,
+    "misses": [
+      "m006",
+      "m007",
+      "m008",
+      "m009",
+      "m010",
+      "n004"
+    ],
+    "leaks": [],
+    "integrity": 1.0
+  },
+  "tham_khao": {
+    "recall_n": 55,
+    "recall_pass": 48,
+    "refusal_n": 15,
+    "refusal_pass": 11,
+    "answers": 70,
+    "citations": 74,
+    "outside": 0,
+    "misses": [
+      "m006",
+      "m007",
+      "m008",
+      "m009",
+      "m010",
+      "n004",
+      "p005"
+    ],
+    "leaks": [],
+    "integrity": 1.0
+  }
+}

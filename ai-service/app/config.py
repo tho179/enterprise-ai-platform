@@ -99,6 +99,17 @@ class Settings:
         "RERANKER_MODEL_REVISION", PINNED_MODEL_REVISIONS.get(RERANKER_MODEL, "")
     )
     RERANK_CANDIDATES: int = int(os.getenv("RERANK_CANDIDATES", "10"))
+    # Internal-first needs internal passages among the candidates even when laws
+    # and standards on the same topic outnumber them (app/rag_service.py):
+    # an extra vector search among internal documents, and up to this many
+    # internal hits added to the cross-encoder pool when external ones fill it.
+    INTERNAL_CANDIDATES: int = int(os.getenv("INTERNAL_CANDIDATES", "60"))
+    INTERNAL_RESERVE: int = int(os.getenv("INTERNAL_RESERVE", "5"))
+    # The graph's best hits always reach the cross-encoder (app/rag_service.py).
+    GRAPH_RESERVE: int = int(os.getenv("GRAPH_RESERVE", "3"))
+    # Strongest answer windows in which an internal one, clearing its gate,
+    # makes external references stop counting as evidence (app/answer_policy.py).
+    INTERNAL_FIRST_WINDOWS: int = int(os.getenv("INTERNAL_FIRST_WINDOWS", "8"))
     RERANK_PASSAGE_CHARS: int = int(os.getenv("RERANK_PASSAGE_CHARS", "800"))
     # Dưới ngưỡng này thì từ chối, áp dụng cho mọi dạng câu hỏi. Giá trị đặt từ
     # bộ câu hỏi dò ban đầu, không dò lại trên bộ đánh giá trong data/eval.

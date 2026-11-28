@@ -255,7 +255,7 @@
   "difficulty": "medium",
   "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
   "gold_chunk_ids": [
-   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c107"
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c114"
   ],
   "answer_facts": [],
   "group": "thi_diem_marketing"
@@ -268,7 +268,7 @@
   "difficulty": "medium",
   "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
   "gold_chunk_ids": [
-   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c47"
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c54"
   ],
   "answer_facts": [],
   "group": "thi_diem_marketing"
@@ -281,7 +281,7 @@
   "difficulty": "medium",
   "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
   "gold_chunk_ids": [
-   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c77"
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c84"
   ],
   "answer_facts": [],
   "group": "thi_diem_marketing"
@@ -294,8 +294,8 @@
   "difficulty": "medium",
   "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
   "gold_chunk_ids": [
-   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c34",
-   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c35"
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c41",
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c42"
   ],
   "answer_facts": [],
   "group": "thi_diem_marketing"
@@ -308,7 +308,7 @@
   "difficulty": "medium",
   "document": "Sổ tay thương mại điện tử cho doanh nghiệp (UN Women)",
   "gold_chunk_ids": [
-   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c59"
+   "doc-a3217f13-115d-468f-9d4b-1cbeb0898805-v1-c66"
   ],
   "answer_facts": [],
   "group": "thi_diem_marketing"
@@ -366,5 +366,188 @@
   ],
   "answer_facts": [],
   "group": "thi_diem_ntd"
+ },
+ {
+  "id": "p001",
+  "question": "Theo Bộ luật Lao động 2019, thời gian thử việc tối đa đối với công việc của người quản lý doanh nghiệp là bao lâu?",
+  "ground_truth": "Không quá 180 ngày (Điều 25).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Bộ luật Lao động số 45/2019/QH14",
+  "gold_chunk_ids": [
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c30"
+  ],
+  "answer_facts": [
+   "180 ngày"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p002",
+  "question": "Theo Bộ luật Lao động 2019, người lao động làm công việc trong điều kiện bình thường được nghỉ hằng năm bao nhiêu ngày?",
+  "ground_truth": "12 ngày làm việc (Điều 113).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Bộ luật Lao động số 45/2019/QH14",
+  "gold_chunk_ids": [
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c141"
+  ],
+  "answer_facts": [
+   "12 ngày"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p003",
+  "question": "Theo Bộ luật Lao động 2019, thời giờ làm việc bình thường tối đa là bao nhiêu?",
+  "ground_truth": "Không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần (Điều 105).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Bộ luật Lao động số 45/2019/QH14",
+  "gold_chunk_ids": [
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c131"
+  ],
+  "answer_facts": [
+   "08 giờ",
+   "48 giờ"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p004",
+  "question": "Theo Bộ luật Lao động 2019, số giờ làm thêm của người lao động tối đa bao nhiêu giờ trong một năm?",
+  "ground_truth": "Không quá 200 giờ trong 01 năm, trừ trường hợp tại khoản 3 Điều 107.",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Bộ luật Lao động số 45/2019/QH14",
+  "gold_chunk_ids": [
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c134"
+  ],
+  "answer_facts": [
+   "200 giờ"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p005",
+  "question": "Theo Bộ luật Lao động 2019, khi nào nội quy lao động phải được ban hành bằng văn bản?",
+  "ground_truth": "Khi người sử dụng lao động sử dụng từ 10 người lao động trở lên (Điều 118).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Bộ luật Lao động số 45/2019/QH14",
+  "gold_chunk_ids": [
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c148"
+  ],
+  "answer_facts": [
+   "10 người"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p006",
+  "question": "Theo Luật Doanh nghiệp, Ban kiểm soát công ty cổ phần có bao nhiêu Kiểm soát viên?",
+  "ground_truth": "Từ 03 đến 05 Kiểm soát viên (Điều 168).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Luật Doanh nghiệp số 59/2020/QH14",
+  "gold_chunk_ids": [
+   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c377"
+  ],
+  "answer_facts": [
+   "03 đến 05"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p007",
+  "question": "Theo Luật Doanh nghiệp, cuộc họp Đại hội đồng cổ đông được tiến hành khi có số cổ đông dự họp đại diện bao nhiêu phần trăm tổng số phiếu biểu quyết?",
+  "ground_truth": "Trên 50% tổng số phiếu biểu quyết; tỷ lệ cụ thể do Điều lệ công ty quy định (Điều 145).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Luật Doanh nghiệp số 59/2020/QH14",
+  "gold_chunk_ids": [
+   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c309"
+  ],
+  "answer_facts": [
+   "50%"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p008",
+  "question": "Theo Luật Giao dịch điện tử, chữ ký điện tử được phân loại theo phạm vi sử dụng gồm những loại nào?",
+  "ground_truth": "Chữ ký điện tử chuyên dùng, chữ ký số công cộng và chữ ký số chuyên dùng công vụ (Điều 22).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Văn bản hợp nhất Luật Giao dịch điện tử",
+  "gold_chunk_ids": [
+   "doc-ee3ea741-0c38-4100-9f86-da080a150fb9-v1-c35"
+  ],
+  "answer_facts": [
+   "chuyên dùng"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p009",
+  "question": "Theo Nghị định 81/2018/NĐ-CP, giá trị vật chất dùng để khuyến mại cho một đơn vị hàng hóa tối đa là bao nhiêu?",
+  "ground_truth": "Không vượt quá 50% giá của đơn vị hàng hóa, dịch vụ được khuyến mại (Điều 6).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Nghị định 81/2018/NĐ-CP",
+  "gold_chunk_ids": [
+   "doc-409d2fd9-8a43-4e9a-bbf2-3f922077ae5c-v1-c6"
+  ],
+  "answer_facts": [
+   "50%"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p010",
+  "question": "Theo Nghị định 356/2025/NĐ-CP, sau khi phát hiện lộ, mất dữ liệu nhạy cảm trong lĩnh vực tài chính, ngân hàng phải thông báo trong thời hạn bao lâu?",
+  "ground_truth": "Không quá 72 giờ sau khi phát hiện (Điều 8).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Nghị định 356/2025/NĐ-CP",
+  "gold_chunk_ids": [
+   "doc-6fea7248-68bf-4673-84f4-e6a0abcdb581-v1-c19"
+  ],
+  "answer_facts": [
+   "72 giờ"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p011",
+  "question": "Under NIST SP 800-63B-4, what is the minimum length of a password used only as part of multi-factor authentication?",
+  "ground_truth": "At least eight characters (section 3.1.1.2).",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "NIST SP 800-63B-4",
+  "gold_chunk_ids": [
+   "doc-de5030d9-8092-48ed-a97e-63fcc65d9c27-v1-c51",
+   "doc-de5030d9-8092-48ed-a97e-63fcc65d9c27-v1-c52"
+  ],
+  "answer_facts": [
+   "eight characters"
+  ],
+  "group": "phap_luat_tham_khao"
+ },
+ {
+  "id": "p012",
+  "question": "Luật Bảo vệ quyền lợi người tiêu dùng năm 2023 có bao nhiêu chương và bao nhiêu điều?",
+  "ground_truth": "07 chương, 80 điều.",
+  "category": "tab_pilot",
+  "difficulty": "easy",
+  "document": "Đề cương giới thiệu Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Sở Tư pháp Tuyên Quang)",
+  "gold_chunk_ids": [
+   "doc-272488ab-7d59-4bfc-bf13-e972d69d94a5-v1-c11"
+  ],
+  "answer_facts": [
+   "07 chương",
+   "80 Điều"
+  ],
+  "group": "phap_luat_tham_khao"
  }
 ]

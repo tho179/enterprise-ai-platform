@@ -31,6 +31,8 @@ LEAD_IN = {"theo", "trang", "tai", "lieu", "van", "ban", "trong", "cua"}
 # The words that actually name a source; "của Đại hội đồng cổ đông" does not.
 NAMING = {"theo", "trang", "lieu", "ban"}
 MAX_DOCUMENTS = 3
+# The number of a Vietnamese legal text: 45/2019/QH14, 81/2018/NĐ-CP, 116/2020/TT-BTC.
+LEGAL_NUMBER_RE = re.compile(r"\b\d{1,4}/\d{4}/[0-9A-Za-zĐđ]+(?:-[0-9A-Za-zĐđ]+)*")
 CACHE_TTL_S = 300.0
 
 _lock = threading.Lock()
@@ -55,6 +57,14 @@ def title_variants(title: str) -> List[Tuple[List[str], bool]]:
     variants = [(tokens, False)]
     if tuple(tokens[-len(SITE_SUFFIX):]) == SITE_SUFFIX:
         variants.append((tokens[: -len(SITE_SUFFIX)], True))
+    # Legal texts are named by their short name or their number, not by the full
+    # title: "Theo Bộ luật Lao động, ..." for "Bộ luật Lao động số 45/2019/QH14",
+    # "Theo Nghị định 81/2018/NĐ-CP" for "Nghị định 81/2018/NĐ-CP quy định ...".
+    number = LEGAL_NUMBER_RE.search(title)
+    if number:
+        variants.append((_tokens(title[: number.end()]), False))
+        name = _tokens(re.sub(r"(?i)\bsố\s*$", "", title[: number.start()].strip()))
+        variants.append((name, True))
     return [(variant, lead) for variant, lead in variants if len(variant) >= MIN_TITLE_TOKENS]
 
 

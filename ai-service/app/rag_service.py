@@ -2,11 +2,11 @@ import json
 import re
 import time
 import logging
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Sequence, Tuple
 
 from app import chat_scopes, document_scope, llm_policy
 from app.guardrails import FENCE_TAG, fence, injection_flags, trim_history
-from app.answer_policy import _answer_shape, _content_terms, select_evidence  # noqa: F401
+from app.answer_policy import _answer_shape, _content_terms, about_the_company, select_evidence  # noqa: F401
 from app.config import settings
 from app.embedding_service import fold_text
 from app.knowledge_graph.pipeline import rrf_fuse
@@ -67,6 +67,50 @@ AUTHORITY_LABEL = {
 
 def _label(hit: Dict[str, Any], key: str) -> Optional[str]:
     return (hit.get("metadata") or {}).get(key)
+
+
+EXTERNAL_AUTHORITY = "tham_khao_ngoai"
+
+
+def _internal_authorities(authorities: Optional[List[str]]) -> Optional[List[str]]:
+    """The internal labels a search may cover: all of them without a filter,
+    none in the "Tham khảo bên ngoài" tab."""
+    if authorities is None:
+        return [label for label in AUTHORITY_RANK if label != EXTERNAL_AUTHORITY]
+    return [label for label in authorities if label != EXTERNAL_AUTHORITY] or None
+
+
+def _rerank_pool(
+    hits: List[Dict[str, Any]],
+    size: int,
+    internal_reserve: int,
+    graph_head: Sequence[str] = (),
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """The hits the cross-encoder scores, and the rest in fused order.
+
+    The first `size` fused hits, plus
+    - up to `internal_reserve` internal hits ranked below them when external
+      references filled the head: internal-first can only prefer an internal
+      passage the cross-encoder has scored;
+    - the graph's best hits (`graph_head`, chunk ids): RRF weighs the graph at
+      GRAPH_RRF_WEIGHT, so a passage only the graph found (full-text match of a
+      rare word: "Queenbee") ranks after every vector hit and never got scored
+      once the vector list was long."""
+    pool, rest = list(hits[:size]), list(hits[size:])
+
+    def take(extra: List[Dict[str, Any]]) -> None:
+        nonlocal rest
+        if extra:
+            ids = {id(hit) for hit in extra}
+            pool.extend(extra)
+            rest = [hit for hit in rest if id(hit) not in ids]
+
+    if internal_reserve > 0 and any(_label(hit, "authority") == EXTERNAL_AUTHORITY for hit in pool):
+        take([hit for hit in rest if _label(hit, "authority") != EXTERNAL_AUTHORITY][:internal_reserve])
+    if graph_head:
+        wanted = set(graph_head)
+        take([hit for hit in rest if hit.get("chunk_id") in wanted])
+    return pool, rest
 
 
 def _referenced(answer: str, citations: List[CitationItem]) -> List[CitationItem]:
@@ -163,6 +207,28 @@ class RAGService:
                     domains=domains,
                     authorities=authorities,
                 )
+            internal = _internal_authorities(authorities)
+            if internal and document_id is None and settings.INTERNAL_CANDIDATES > 0:
+                # External references (laws, standards) far outnumber the company's
+                # own rules and outrank them on the same topic; a separate search
+                # among internal documents keeps those in the candidate pool so the
+                # internal-first rule (answer_policy) has something to prefer.
+                with timer.step("vector_search_internal"):
+                    seen = {hit.get("chunk_id") for hit in vector_hits}
+                    vector_hits += [
+                        hit
+                        for hit in self.retriever.search(
+                            query=cleaned_query,
+                            top_k=settings.INTERNAL_CANDIDATES,
+                            min_score=0.0,
+                            use_reranker=False,
+                            query_vector=query_vector,
+                            allowed_roles=allowed_roles,
+                            domains=domains,
+                            authorities=internal,
+                        )
+                        if hit.get("chunk_id") not in seen
+                    ]
         if retrieval_mode in ("graph_rag", "hybrid_rag"):
             with timer.step("graph"):
                 graph_hits = graph_search(
@@ -185,8 +251,15 @@ class RAGService:
         reranker = self.retriever.reranker
         if use_reranker and reranker.enabled and hits:
             with timer.step("rerank"):
-                head = reranker.rerank(cleaned_query, hits[: settings.RERANK_CANDIDATES])
-                hits = head + hits[settings.RERANK_CANDIDATES:]
+                pool, rest = _rerank_pool(
+                    hits,
+                    settings.RERANK_CANDIDATES,
+                    settings.INTERNAL_RESERVE,
+                    graph_head=[
+                        hit["chunk_id"] for hit in graph_hits[: settings.GRAPH_RESERVE] if hit.get("chunk_id")
+                    ],
+                )
+                hits = reranker.rerank(cleaned_query, pool) + rest
         logger.info(
             "Retrieval[%s]: %d vector hits, %d graph hits, %d fused",
             retrieval_mode,
@@ -486,6 +559,18 @@ class RAGService:
                     allow_semantic=True,
                 )
                 rescue = bool(selected_hits)
+            # A question about the company itself ("Công ty có bao nhiêu nhân
+            # viên?") is not answered by a law or standard about companies in
+            # general: with only external evidence, refuse (ADR 0003). Asking in
+            # the external tab or naming the law is asking for that text.
+            if (
+                selected_hits
+                and scope is None
+                and _internal_authorities(authorities)
+                and about_the_company(cleaned_query)
+                and all(_label(hit, "authority") == EXTERNAL_AUTHORITY for hit in selected_hits)
+            ):
+                selected_hits, rescue = [], False
         # Internal rules before guidance before external references: the LLM
         # reads them in that order and the prompt gives the internal rule the last
         # word (ADR 0003). sorted() is stable, so the evidence order holds within a tier.

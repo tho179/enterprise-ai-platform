@@ -31,6 +31,18 @@ _STOPWORDS = {
     "khong", "bi", "moi", "vay", "nhi", "rat", "qua", "hon", "nua", "day", "kia",
     "ay", "no", "ho", "chung",
 }
+# English function words, for the English handbooks and NIST guides: without
+# them "What is Queenbee used for?" scored every NIST window that says "what"
+# and "is" above the one passage naming Queenbee. Words that are also folded
+# Vietnamese syllables stay out: "it" (ít nhất), "to" (tổ chức), "an" (an
+# toàn), "can" (cần), "on" (ổn), "in" (in ấn), "be" (bé), "my" (Mỹ).
+_STOPWORDS |= {
+    "is", "are", "was", "were", "has", "have", "had", "does", "did", "what",
+    "which", "how", "why", "when", "where", "who", "whom", "for", "of", "and",
+    "or", "with", "from", "by", "this", "that", "these", "those", "its", "our",
+    "we", "you", "your", "they", "their", "there", "if", "as", "into", "about",
+    "should", "would", "could", "any", "at",
+}
 
 
 def _content_terms(text: str) -> set[str]:
@@ -486,6 +498,21 @@ def _anchor_windows(anchors: List[str], content: str, max_chars: int = 400):
             yield window.strip()
 
 
+# "Công ty" as the subject or owner in a question means this company: "Công ty
+# có bao nhiêu nhân viên?", "... của công ty là bao nhiêu?". "Công ty đại chúng
+# là gì?" and "công ty chứng khoán" are about companies in general.
+_COMPANY_SUBJECT_RE = re.compile(
+    r"^cong ty (?:co|duoc|da|dang|se|phai|minh|ta)\b"
+    r"|\b(?:cua|tai|o|trong|voi) cong ty\b(?! (?:co phan|tnhh|dai chung|chung khoan|niem yet|nuoc ngoai|me|con|khac))"
+    r"|\bcong ty (?:minh|ta|chung ta|chung toi|em|toi)\b"
+)
+
+
+def about_the_company(query: str) -> bool:
+    """Whether the question asks about this company rather than companies in general."""
+    return bool(_COMPANY_SUBJECT_RE.search(" ".join(re.findall(r"[0-9a-z]+", fold_text(query)))))
+
+
 def select_evidence(
     query: str,
     hits: List[Dict[str, Any]],
@@ -716,10 +743,14 @@ def select_evidence(
             ]
 
     # ADR 0003: an internal rule answers before an external reference. When an
-    # internal window clears its gate among the three strongest, the external
+    # internal window clears its gate among the strongest ones, the external
     # ones are not evidence ("tiêu chí lựa chọn nhà cung cấp": the company's own
-    # procedure, not the UNDP code).
-    if any(not external(c) and passes_gate(c) for c in candidates[:3]) and any(external(c) for c in candidates):
+    # procedure, not the UNDP code). The window count grew from 3 to
+    # INTERNAL_FIRST_WINDOWS once laws on the same topics joined the KB: several
+    # articles of the Labour Code could fill the first three places ahead of the
+    # collective agreement's own clause on working hours.
+    head = candidates[: settings.INTERNAL_FIRST_WINDOWS]
+    if any(not external(c) and passes_gate(c) for c in head) and any(external(c) for c in candidates):
         candidates = [candidate for candidate in candidates if not external(candidate)]
 
     if not candidates:
