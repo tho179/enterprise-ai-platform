@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
+  AppstoreOutlined,
+  BookOutlined,
   CloseOutlined,
+  CustomerServiceOutlined,
+  GlobalOutlined,
+  RiseOutlined,
+  TeamOutlined,
   DeleteOutlined,
   DislikeOutlined,
   LikeOutlined,
@@ -14,7 +20,7 @@ import {
   SafetyCertificateOutlined,
   SendOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Drawer, Empty, Grid, Input, Popconfirm, Segmented, Spin, Tag, Tooltip } from 'antd'
+import { Alert, App as AntApp, Button, Drawer, Empty, Grid, Input, Popconfirm, Select, Spin, Tag, Tooltip } from 'antd'
 import { useSearchParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -85,6 +91,16 @@ function citationKey(citation: Citation): string {
   return citation.chunk_id ?? `${citation.document_id ?? 'doc'}-${citation.index}`
 }
 
+// One icon per chat tab (ADR 0009), shown in the tab list beside the conversation.
+const SCOPE_ICONS: Record<ChatScopeKey, ReactNode> = {
+  chung: <AppstoreOutlined />,
+  quy_che: <BookOutlined />,
+  nhan_su: <TeamOutlined />,
+  it: <CustomerServiceOutlined />,
+  marketing: <RiseOutlined />,
+  tham_khao: <GlobalOutlined />,
+}
+
 function loadSessions(userId: string | undefined): ChatSession[] {
   if (!userId) return []
   return readChatStorage<ChatSession[]>(userId) ?? []
@@ -143,6 +159,7 @@ export function ChatPage() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   // Chat tab (ADR 0009) for a new conversation, and the domain the AI suggests.
+  const { modal } = AntApp.useApp()
   const [newScope, setNewScope] = useState<ChatScopeKey>('chung')
   const [suggestedDomain, setSuggestedDomain] = useState<Domain | null>(null)
   // Tabs with no document the user may read are hidden ("Chung" always shows).
@@ -193,7 +210,9 @@ export function ChatPage() {
       ? messages.find((message) => message.id === inspectorMessageId)
       : null) ?? latestAnswer
   const citations = inspectorMessage?.citations ?? []
-  const showInspector = isWide && inspectorOpen && citations.length > 0
+  // The sources column stays while the window is wide and it is open, also when the
+  // conversation has no answer yet: switching tab used to remove a whole column.
+  const showInspector = isWide && inspectorOpen
 
   useEffect(() => {
     if (session) writeChatStorage(session.id, sessions)
@@ -433,6 +452,52 @@ export function ChatPage() {
     if (reask && lastQuestion) setInput(lastQuestion)
   }
 
+  // Another tab means another conversation: confirm when this one has content,
+  // so a click on the tab list never wipes the screen by surprise.
+  const requestScope = (key: ChatScopeKey) => {
+    if (key === scope) return
+    if (!activeStarted) {
+      switchScope(key)
+      return
+    }
+    modal.confirm({
+      title: `Chuyển sang tab "${chatScope(key).label}"?`,
+      content:
+        'Cuộc trò chuyện hiện tại vẫn được lưu trong Lịch sử. Tab mới mở một cuộc trò chuyện mới và chỉ tìm trong tài liệu của tab đó.',
+      okText: 'Chuyển tab',
+      cancelText: 'Ở lại',
+      onOk: () => switchScope(key),
+    })
+  }
+
+  const scopeList = (
+    <nav className="chat-scopes" aria-label="Phạm vi hỏi đáp">
+      <div className="chat-scopes__head">Phạm vi hỏi đáp</div>
+      <div role="radiogroup" aria-label="Phạm vi tài liệu" className="chat-scopes__list">
+        {visibleScopes.map((item) => {
+          const documents = documentsIn(item.key)
+          const active = item.key === scope
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={`chat-scope-item chat-scope-item--${item.key}${active ? ' chat-scope-item--active' : ''}`}
+              onClick={() => requestScope(item.key)}
+            >
+              <span className="chat-scope-item__icon" aria-hidden>
+                {SCOPE_ICONS[item.key]}
+              </span>
+              <span className="chat-scope-item__label">{item.label}</span>
+              {documents !== null ? <span className="chat-scope-item__count">{documents}</span> : null}
+            </button>
+          )
+        })}
+      </div>
+    </nav>
+  )
+
   if (!session) return null
 
   const handleSend = () => {
@@ -580,6 +645,7 @@ export function ChatPage() {
     <div className="chat-page">
       <div className={`chat-workspace${showInspector ? ' chat-workspace--inspector' : ''}`}>
         <aside className="chat-sessions">
+          {scopeList}
           <Button
             type="primary"
             className="chat-sessions__new"
@@ -604,9 +670,23 @@ export function ChatPage() {
                 {activeSession?.title ?? 'Cuộc trò chuyện mới'}
               </h2>
               <div className="chat-thread__meta">
-                Trợ lý AI · Trích dẫn từ kho tri thức nội bộ
+                <span className={`chat-scope-badge chat-scope-badge--${scope}`}>
+                  {SCOPE_ICONS[scope]} {chatScope(scope).label}
+                </span>
+                {activeStarted && scope !== 'chung'
+                  ? ' · Cuộc trò chuyện chỉ tìm trong tab này'
+                  : ' · Trích dẫn từ kho tri thức nội bộ'}
               </div>
             </div>
+            <Select
+              className="chat-scope-compact"
+              size="small"
+              value={scope}
+              onChange={(value: ChatScopeKey) => requestScope(value)}
+              aria-label="Phạm vi tài liệu (màn hình hẹp)"
+              options={visibleScopes.map((item) => ({ value: item.key, label: item.label }))}
+              popupMatchSelectWidth={false}
+            />
             <Tooltip title="Lịch sử trò chuyện">
               <Button
                 className="chat-history-trigger"
@@ -800,32 +880,11 @@ export function ChatPage() {
                 }}
               />
             ) : null}
-            <div className="chat-scope" role="radiogroup" aria-label="Phạm vi tài liệu">
-              <Segmented
-                size="small"
-                value={scope}
-                onChange={(value) => switchScope(value as ChatScopeKey)}
-                options={visibleScopes.map((item) => {
-                  const documents = documentsIn(item.key)
-                  return {
-                    value: item.key,
-                    label: (
-                      <Tooltip title={documents === null ? undefined : `${documents} tài liệu bạn được đọc`}>
-                        <span>{item.label}</span>
-                      </Tooltip>
-                    ),
-                  }
-                })}
-              />
-              {suggestedScope ? (
+            {suggestedScope ? (
+              <div className="chat-scope-suggestion">
                 <Button size="small" type="link" onClick={() => switchScope(suggestedScope.key, true)}>
                   Câu hỏi về {DOMAIN_LABELS[suggestedDomain as Domain]}? Hỏi lại trong tab {suggestedScope.label}
                 </Button>
-              ) : null}
-            </div>
-            {activeStarted && scope !== 'chung' ? (
-              <div className="muted text-sm" style={{ margin: '0 0 6px 2px' }}>
-                Cuộc trò chuyện này chỉ tìm trong tab <b>{chatScope(scope).label}</b>; đổi tab sẽ mở cuộc trò chuyện mới.
               </div>
             ) : null}
             <div className="chat-composer__inner">
@@ -870,7 +929,7 @@ export function ChatPage() {
           </div>
         </section>
 
-        {showInspector && inspectorMessage ? (
+        {showInspector ? (
           <aside className="inspector chat-inspector">
             <div className="inspector__head">
               <FileSearchOutlined />
@@ -885,11 +944,20 @@ export function ChatPage() {
                 aria-label="Đóng nguồn trích dẫn"
               />
             </div>
-            <InspectorBody
-              message={inspectorMessage}
-              activeCitationKey={activeCitationKey}
-              onSelectCitation={openCitation}
-            />
+            {inspectorMessage ? (
+              <InspectorBody
+                message={inspectorMessage}
+                activeCitationKey={activeCitationKey}
+                onSelectCitation={openCitation}
+              />
+            ) : (
+              <div className="inspector__body">
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description="Nguồn trích dẫn của câu trả lời sẽ hiện ở đây."
+                />
+              </div>
+            )}
             <div className="inspector__foot">
               <Tag
                 icon={<SafetyCertificateOutlined />}

@@ -142,6 +142,23 @@ describe('ChatPage', () => {
     expect(screen.queryByText('Marketing – Kinh doanh')).not.toBeInTheDocument()
   })
 
+  it('asks before leaving a conversation for another tab, and stays on "Ở lại"', async () => {
+    ask.mockResolvedValue({
+      success: true, query: 'q', answer: 'Trả lời về VPN', citations: [], execution_time_ms: 1, model_used: 'm',
+    })
+
+    renderChat()
+    submit('Cách kết nối VPN?')
+    expect(await screen.findByText('Trả lời về VPN')).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('radio', { name: /Quy chế – Quy định/ }))
+    expect((await screen.findAllByText(/Chuyển sang tab "Quy chế – Quy định"\?/)).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Ở lại' }))
+
+    expect(screen.getByText('Trả lời về VPN')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Chung/ })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('warns when every source is an external reference', async () => {
     ask.mockResolvedValue({
       success: true,

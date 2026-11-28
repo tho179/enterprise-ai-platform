@@ -377,3 +377,110 @@
     transition: none;
   }
 }
+
+/* ---------- Chat tabs beside the conversation (ADR 0009) ---------- */
+/* Each tab keeps one hue (categorical slots, fixed order); the label stays in text ink. */
+.chat-scopes {
+  padding: 12px 10px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.chat-scopes__head {
+  margin: 0 4px 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.chat-scopes__list { display: flex; flex-direction: column; gap: 2px; }
+.chat-scope-item {
+  --scope-hue: var(--chart-cat-1);
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  transition: background 120ms ease, color 120ms ease;
+}
+.chat-scope-item:hover { background: var(--surface-2); color: var(--text); }
+.chat-scope-item:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 1px; }
+.chat-scope-item__icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--scope-hue) 14%, white);
+  color: var(--scope-hue);
+  font-size: 14px;
+}
+.chat-scope-item__label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-scope-item__count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+.chat-scope-item--active {
+  background: color-mix(in srgb, var(--scope-hue) 12%, white);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--scope-hue);
+}
+.chat-scope-item--active:hover { background: color-mix(in srgb, var(--scope-hue) 16%, white); }
+.chat-scope-item--chung { --scope-hue: #475569; }
+.chat-scope-item--quy_che { --scope-hue: var(--chart-cat-1); }
+.chat-scope-item--nhan_su { --scope-hue: var(--chart-cat-6); }
+.chat-scope-item--it { --scope-hue: var(--chart-cat-7); }
+.chat-scope-item--marketing { --scope-hue: var(--chart-cat-2); }
+.chat-scope-item--tham_khao { --scope-hue: #b45309; }
+
+.chat-scope-badge {
+  --scope-hue: #475569;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--scope-hue) 12%, white);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.chat-scope-badge .anticon { color: var(--scope-hue); }
+.chat-scope-badge--quy_che { --scope-hue: var(--chart-cat-1); }
+.chat-scope-badge--nhan_su { --scope-hue: var(--chart-cat-6); }
+.chat-scope-badge--it { --scope-hue: var(--chart-cat-7); }
+.chat-scope-badge--marketing { --scope-hue: var(--chart-cat-2); }
+.chat-scope-badge--tham_khao { --scope-hue: #b45309; }
+
+.chat-scope-suggestion { margin: 0 0 4px; }
+
+/* Compact tab selector only when the side column is hidden. */
+.chat-scope-compact { display: none; min-width: 170px; }
+@media (max-width: 1199px) {
+  .chat-scope-compact { display: inline-flex; }
+}
+
+/* A new conversation fades in instead of the screen snapping to empty. */
+.chat-empty { animation: chat-fade-in 180ms ease-out; }
+@keyframes chat-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
