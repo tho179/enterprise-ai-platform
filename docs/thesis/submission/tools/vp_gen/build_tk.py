@@ -4,7 +4,7 @@
     python build_tk.py --only TK2_2    # one figure
     python build_tk.py --png <dir>     # PNG somewhere else (preview)
 
-Needs Visual Paradigm CE 18.1 (headless command line) and Edge for svg2png.py.
+Needs Visual Paradigm CE 18.x (headless command line) and Edge for svg2png.py.
 """
 from __future__ import annotations
 
@@ -17,18 +17,23 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SUBMISSION = HERE.parents[1]
-VP = Path(r"C:\Program Files\Visual Paradigm CE 18.1")
+# Any installed Visual Paradigm CE (18.0 and 18.1 both work), newest first.
+VP = max(Path(r"C:\Program Files").glob("Visual Paradigm CE *"), default=Path(r"C:\Program Files\Visual Paradigm CE 18.1"))
 PROJECT = SUBMISSION / "assets/vp/EAKWP_thiet_ke_lop.vpp"
 
 
 def vp(command: str, *args: str) -> None:
     """Run a VP command-line tool from its bin directory (it resolves paths from there)."""
+    if not (VP / "jre/bin/java.exe").exists():
+        sys.exit(f"Visual Paradigm not found at {VP}")
     result = subprocess.run(
         [str(VP / "jre/bin/java.exe"), "-cp", r"..\lib\*;..\ormlib\*", command, *args],
         cwd=VP / "bin", capture_output=True, text=True, errors="replace",
     )
     bad = [line for line in (result.stdout + result.stderr).splitlines()
            if any(word in line for word in ("Exception", "CommunityExpired", "not found"))]
+    if any("CommunityExpired" in line or "Community expired" in line for line in (result.stdout + result.stderr).splitlines()):
+        sys.exit("Visual Paradigm Community licence expired: open Visual Paradigm once and renew the free key.")
     if bad:
         print("VP warning:", *bad[:3], sep="\n  ", file=sys.stderr)
 
@@ -46,13 +51,15 @@ def main() -> None:
 
     subprocess.run([sys.executable, str(HERE / "tk_diagrams.py"), str(tmp / "tk.xml"), str(tmp / "names.txt")],
                    check=True)
-    # A fresh project: class names must not clash with the Chapter 2 project.
-    PROJECT.unlink(missing_ok=True)
-    vp("com.vp.cmd.ImportXML", "-project", str(PROJECT), "-file", str(tmp / "tk.xml"))
-    vp("com.vp.cmd.ExportDiagramImage", "-project", str(PROJECT), "-out", str(tmp / "svg"),
+    # A fresh project (class names must not clash with the Chapter 2 project), built
+    # in the temp folder: the committed .vpp is replaced only once the export worked.
+    fresh = tmp / PROJECT.name
+    vp("com.vp.cmd.ImportXML", "-project", str(fresh), "-file", str(tmp / "tk.xml"))
+    vp("com.vp.cmd.ExportDiagramImage", "-project", str(fresh), "-out", str(tmp / "svg"),
        "-diagram", "@" + str(tmp / "names.txt"), "-type", "svg")
-    for backup in PROJECT.parent.glob(PROJECT.name + ".bak_*"):   # VP's backup on save
-        backup.unlink()
+    if not any((tmp / "svg").glob("*.svg")):
+        sys.exit("Visual Paradigm exported no diagram; the project and figures are unchanged.")
+    shutil.copy2(fresh, PROJECT)
 
     for svg in (tmp / "svg").glob("*.svg"):
         if svg.stem.startswith(args.only):

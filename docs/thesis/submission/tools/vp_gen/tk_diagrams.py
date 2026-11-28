@@ -232,30 +232,37 @@ def backend_auth(p: Project):
         Band("api", "Tầng API (Controller) và bộ lọc yêu cầu", items(
             ("jf", K(J("security/JwtAuthenticationFilter"), [], ["doFilterInternal(request, response, filterChain)"])),
             ("au", ctrl("auth/AuthController", ["register(request)", "login(request)"])),
-            ("uc", ctrl("user/UserController", ["getAllUsers(pageable)", "createUser(request)",
-                                                "updateRole(id, request)", "updateStatus(id, request)"])),
+            ("uc", ctrl("user/UserController", ["getAllUsers(pageable)", "createUser(request)", "updateDetails(id, request)",
+                                                "resetPassword(id)", "updateRole(id, request)", "updateStatus(id, request)"])),
+            ("me", ctrl("user/MeController", ["me()", "update(request)", "changePassword(request)"])),
         ), gap=26, grid=True),
         Band("svc", "Tầng nghiệp vụ (Service)", items(
             ("js", K(J("security/JwtService"), ["jwtExpiration"], ["generateToken(email, role)", "extractEmail(token)",
-                                                                  "extractRole(token)", "isTokenValid(token, email)"])),
-            ("as", K(J("auth/AuthService"), [], ["register(request)", "login(request)"])),
-            ("us", K(J("user/UserService"), [], ["getAllUsers(pageable)", "createUser(request)",
-                                               "updateRole(id, role)", "setActive(id, active)"])),
-        ), gap=26, grid=True, bottom=36),
+                                                                  "extractIssuedAt(token)", "isTokenValid(token, email)"])),
+            ("as", K(J("auth/AuthService"), ["selfRegistration"], ["register(request)", "login(request)"])),
+            ("us", K(J("user/UserService"), [], ["getAllUsers(pageable)", "createUser(request)", "updateDetails(id, request)",
+                                               "resetPassword(id)", "updateRole(id, role)", "setActive(id, active)"])),
+            ("ps", K(J("user/ProfileService"), [], ["me()", "update(request)", "changePassword(request)"])),
+            ("pp", K(J("user/PasswordPolicy"), [], ["check(password)", "temporary()"])),
+        ), gap=26, grid=True, bottom=60),
         Band("data", "Tầng truy cập dữ liệu", items(
             ("ur", K(J("user/UserRepository"), [], ["findByEmail(email)", "existsByEmail(email)"])),
         )),
         Band("dom", "Tầng miền (Entity) và DTO", items(
             ("lr", K(J("auth/dto/LoginRequest"), None, [], stereotype="DTO")),
-            ("u", K(J("user/User"), ["id", "fullName", "email", "password", "role", "active"], [])),
+            ("u", K(J("user/User"), ["id", "fullName", "email", "password", "role", "active", "position",
+                                     "department", "phone", "mustChangePassword", "passwordChangedAt"], [])),
             ("ar", K(J("auth/dto/AuthResponse"), None, [], stereotype="DTO")),
         ), gap=40),
     ])
     down(cd, "jf", "js")
     down(cd, "au", "as")
     down(cd, "uc", "us")
+    down(cd, "me", "ps")
     around(cd, "as", "js")                       # AuthService.login issues the token
-    for source in ("as", "us"):
+    around(cd, "us", "pp")                       # both check passwords with PasswordPolicy
+    around(cd, "ps", "pp")
+    for source in ("as", "us", "ps"):
         down(cd, source, "ur")
     # The filter also reloads the user: run down the left margin, past JwtService.
     jf, ur = cd.shapes["jf"], cd.shapes["ur"]

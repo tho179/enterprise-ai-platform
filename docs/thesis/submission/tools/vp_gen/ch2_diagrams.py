@@ -132,7 +132,7 @@ dep("ai", "model", "nạp trong tiến trình")
 # ---------------------------------------------------------------------------
 d = p.diagram("H2_2_phan_ra_chuc_nang", "ClassDiagram")
 modules = [
-    ("M1. Xác thực và người dùng", ["Đăng nhập", "Đăng ký tài khoản", "Xem danh sách người dùng", "Tạo tài khoản", "Đổi vai trò", "Khóa / mở khóa"]),
+    ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu"]),
     ("M2. Quản lý tài liệu", ["Xem và lọc tài liệu", "Xem chi tiết, phiên bản", "Xem đoạn trích", "Xem PDF gốc", "Tải lên tài liệu", "Tải phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu"]),
     ("M3. Nạp và xử lý tài liệu", ["Trích xuất, OCR", "Phân đoạn theo cấu trúc", "Tạo embedding, ghi Qdrant", "Theo dõi tiến trình", "Thử lại bản lỗi", "Nạp lại bản hiện hành"]),
     ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý tác tử"]),
@@ -185,16 +185,20 @@ for a, u in [
 # ---------------------------------------------------------------------------
 usecase_diagram(
     "H2_4_uc_xac_thuc_nguoi_dung", "M1. Xác thực và quản lý người dùng",
-    [["Đăng nhập", "Đăng ký tài khoản", "Xem danh sách người dùng", "Tạo tài khoản", "Đổi vai trò", "Khóa / mở khóa tài khoản"],
+    # No self-registration (ADR 0012): the administrator gives accounts with a temporary password.
+    [["Đăng nhập", "Đổi mật khẩu", "Xem, sửa hồ sơ cá nhân", "Xem danh sách người dùng", "Tạo tài khoản",
+      "Sửa thông tin, đổi vai trò", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"],
      ["Kiểm tra mật khẩu BCrypt", "Cấp JWT (1 giờ)", "Kiểm tra quyền ADMIN"]],
     ["Người dùng", "Quản trị viên"], [],
-    [("Người dùng", "Đăng nhập"), ("Người dùng", "Đăng ký tài khoản"),
+    [("Người dùng", "Đăng nhập"), ("Người dùng", "Đổi mật khẩu"), ("Người dùng", "Xem, sửa hồ sơ cá nhân"),
      ("Quản trị viên", "Xem danh sách người dùng"), ("Quản trị viên", "Tạo tài khoản"),
-     ("Quản trị viên", "Đổi vai trò"), ("Quản trị viên", "Khóa / mở khóa tài khoản")],
+     ("Quản trị viên", "Sửa thông tin, đổi vai trò"), ("Quản trị viên", "Đặt lại mật khẩu"),
+     ("Quản trị viên", "Khóa / mở khóa tài khoản")],
     incl=[("Đăng nhập", "Kiểm tra mật khẩu BCrypt"), ("Đăng nhập", "Cấp JWT (1 giờ)"),
-          ("Đăng ký tài khoản", "Cấp JWT (1 giờ)"),
-          ("Tạo tài khoản", "Kiểm tra quyền ADMIN"), ("Đổi vai trò", "Kiểm tra quyền ADMIN"),
-          ("Khóa / mở khóa tài khoản", "Kiểm tra quyền ADMIN")],
+          ("Đổi mật khẩu", "Kiểm tra mật khẩu BCrypt"), ("Đổi mật khẩu", "Cấp JWT (1 giờ)"),
+          ("Tạo tài khoản", "Kiểm tra quyền ADMIN"), ("Sửa thông tin, đổi vai trò", "Kiểm tra quyền ADMIN"),
+          ("Đặt lại mật khẩu", "Kiểm tra quyền ADMIN"), ("Khóa / mở khóa tài khoản", "Kiểm tra quyền ADMIN")],
+    ext=[("Đổi mật khẩu", "Đăng nhập")],
     gen=[("Quản trị viên", "Người dùng")],
 )
 usecase_diagram(
@@ -445,7 +449,10 @@ UID = "char"
 table("users", "users", [
     ("id", UID, 0, True, False), ("email", V, 255, False, False), ("full_name", V, 255, False, False),
     ("password", V, 255, False, False), ("role", V, 255, False, False), ("active", B, 0, False, True),
-    ("created_at", TS, 0, False, False)], 20, 20)
+    ("manager_id", UID, 0, False, True), ("position", V, 120, False, True), ("department", V, 120, False, True),
+    ("phone", V, 30, False, True), ("must_change_password", B, 0, False, False),
+    ("password_changed_at", TS, 0, False, True), ("created_at", TS, 0, False, False),
+    ("updated_at", TS, 0, False, True)], 20, 20)
 table("documents", "documents", [
     ("id", UID, 0, True, False), ("document_code", V, 64, False, False), ("title", V, 255, False, False),
     ("category", V, 64, False, False), ("allowed_roles", V, 255, False, False), ("created_by", V, 255, False, False),

@@ -823,9 +823,10 @@ LAYOUTS = {
         left={"Người dùng": None, "Quản trị viên": None},
         right={"Mô hình ngôn ngữ (LLM)": 0.3, "Dịch vụ AI": None}, actor_gap=230, font=18, label_font=16),
     "H2_4_uc_xac_thuc_nguoi_dung": dict(
-        cols=[[("Đăng nhập", 0), ("Đăng ký tài khoản", 1), ("Xem danh sách người dùng", 2.5),
-               ("Tạo tài khoản", 3.5), ("Đổi vai trò", 4.5), ("Khóa / mở khóa tài khoản", 5.5)],
-              [("Kiểm tra mật khẩu BCrypt", 0), ("Cấp JWT (1 giờ)", 1.5), ("Kiểm tra quyền ADMIN", 4.5)]],
+        cols=[[("Đăng nhập", 0), ("Đổi mật khẩu", 1.25), ("Xem, sửa hồ sơ cá nhân", 2.5),
+               ("Xem danh sách người dùng", 4), ("Tạo tài khoản", 5), ("Sửa thông tin, đổi vai trò", 6),
+               ("Đặt lại mật khẩu", 7), ("Khóa / mở khóa tài khoản", 8)],
+              [("Kiểm tra mật khẩu BCrypt", 0), ("Cấp JWT (1 giờ)", 1.25), ("Kiểm tra quyền ADMIN", 6.5)]],
         left={"Người dùng": None, "Quản trị viên": None}, right={}, font=16, label_font=15),
     "H2_5_uc_quan_ly_tai_lieu": dict(
         cols=[[("Xem danh sách tài liệu", 0), ("Xem chi tiết và phiên bản", 1), ("Xem đoạn trích", 2),

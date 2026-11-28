@@ -36,7 +36,7 @@ Ba vai trò người dùng khác nhau chủ yếu ở **quyền đọc tài li�
 
 Yêu cầu chức năng gom thành năm module (chi tiết ở Bảng 2.5 và 2.6):
 
-1. **M1. Xác thực và người dùng:** đăng nhập, đăng ký, quản lý tài khoản và vai trò.
+1. **M1. Xác thực và người dùng:** đăng nhập, hồ sơ cá nhân và đổi mật khẩu; quản trị viên cấp và quản lý tài khoản (hệ thống nội bộ không có tự đăng ký).
 2. **M2. Quản lý tài liệu:** xem, lọc, tải lên, tạo phiên bản, đặt hiện hành, xóa, xem tệp gốc và đoạn trích; gắn nhãn, duyệt, ngừng hiệu lực.
 3. **M3. Nạp và xử lý tài liệu:** đưa tệp qua 5 bước để thành tri thức truy xuất được; theo dõi, thử lại, nạp lại.
 4. **M4. Hỏi đáp và tìm kiếm:** hỏi đáp có trích dẫn theo tab, tìm kiếm ngữ nghĩa, xem bằng chứng trên PDF, xem vết xử lý của tác tử, lịch sử và đánh giá câu trả lời.
@@ -46,7 +46,7 @@ Yêu cầu chức năng gom thành năm module (chi tiết ở Bảng 2.5 và 2.
 
 | Nhóm | Yêu cầu | Cách đáp ứng |
 | :--- | :--- | :--- |
-| Bảo mật | Chỉ người đã xác thực được gọi API; mật khẩu không lưu dạng rõ | JWT ký HMAC, hạn 1 giờ; BCrypt; API quản trị yêu cầu vai trò (`SecurityConfig`) |
+| Bảo mật | Chỉ người đã xác thực được gọi API; mật khẩu không lưu dạng rõ; không có tài khoản tự tạo | JWT ký HMAC, hạn 1 giờ; BCrypt; API quản trị yêu cầu vai trò (`SecurityConfig`); tự đăng ký tắt mặc định; mật khẩu tạm phải đổi ở lần đăng nhập đầu; đổi mật khẩu kết thúc các phiên cũ |
 | Bảo mật | Dịch vụ AI không bị gọi trực tiếp từ ngoài | `ai-service` chỉ mở `127.0.0.1` và kiểm tra `X-Internal-Token` |
 | Phân quyền dữ liệu | Không lộ tài liệu ngoài quyền, kể cả qua câu trả lời AI | Backend tự gắn `user_roles` từ JWT; Qdrant và Neo4j lọc theo `allowed_roles` trong truy vấn |
 | An toàn AI | Chống chèn lệnh; tài liệu mật không rời công ty | Đoạn trích được rào trong thẻ `<tai_lieu>`; nhà cung cấp LLM chọn theo độ mật tài liệu (Chương 5) |
@@ -109,8 +109,8 @@ Một ứng dụng nguyên khối dễ triển khai hơn nhưng có ba bất l�
 
 | Module | Mã | Chức năng | Dịch vụ | Tác nhân |
 | :--- | :--- | :--- | :--- | :--- |
-| M1 | CN1.1–CN1.2 | Đăng nhập; đăng ký | backend | Người dùng; Khách |
-| | CN1.3–CN1.6 | Xem danh sách, tạo tài khoản, đổi vai trò, khóa/mở khóa | backend | Quản trị viên |
+| M1 | CN1.1–CN1.2 | Đăng nhập; hồ sơ cá nhân và đổi mật khẩu | backend | Người dùng |
+| | CN1.3–CN1.6 | Xem danh sách; tạo tài khoản (mật khẩu tạm); sửa thông tin và đổi vai trò; khóa/mở khóa và đặt lại mật khẩu | backend | Quản trị viên |
 | M2 | CN2.1–CN2.4 | Xem và lọc tài liệu; chi tiết và phiên bản; đoạn trích; tệp gốc | backend | Người dùng |
 | | CN2.5–CN2.6 | Tải lên tài liệu mới; tải phiên bản mới | backend, ai-service | Quản trị viên |
 | | CN2.7–CN2.8 | Đặt phiên bản hiện hành; xóa tài liệu | backend (+ ai-service khi xóa) | Quản trị viên |
@@ -157,9 +157,10 @@ Một ứng dụng nguyên khối dễ triển khai hơn nhưng có ba bất l�
 
 | Use case | Mô tả |
 | :--- | :--- |
-| Đăng nhập | Kiểm tra email, mật khẩu BCrypt, tài khoản còn hoạt động; cấp JWT có vai trò |
-| Đăng ký | Khách tự đăng ký, luôn nhận vai trò `EMPLOYEE` |
-| Quản lý tài khoản | Quản trị viên xem danh sách (20 dòng/trang), tạo tài khoản, đổi vai trò, khóa/mở khóa; mọi API ghi yêu cầu `ADMIN` |
+| Đăng nhập | Kiểm tra email, mật khẩu BCrypt, tài khoản còn hoạt động; cấp JWT có vai trò. Không có tự đăng ký: `POST /api/auth/register` trả `403` trừ khi bật `app.self-registration` (ADR 0012) |
+| Đổi mật khẩu | «extend» Đăng nhập: tài khoản còn mật khẩu tạm bị chặn mọi API trừ `/api/me` cho đến khi đổi; cần mật khẩu hiện tại, mật khẩu mới ≥ 8 ký tự có chữ và số; trả JWT mới, các JWT cấp trước đó hết hiệu lực |
+| Xem, sửa hồ sơ cá nhân | Xem họ tên, email, chức vụ, phòng ban, quản lý trực tiếp; chỉ tự sửa số điện thoại (họ tên, chức vụ, phòng ban là dữ liệu nhân sự do quản trị viên giữ) |
+| Quản lý tài khoản | Quản trị viên xem danh sách (20 dòng/trang), tạo tài khoản với mật khẩu tạm, sửa họ tên, chức vụ, phòng ban, đổi vai trò, khóa/mở khóa, đặt lại mật khẩu (mật khẩu tạm 10 ký tự hiện một lần); mọi API ghi yêu cầu `ADMIN` |
 
 *Bảng 2.7. Use case module M1.*
 
@@ -230,9 +231,9 @@ Mỗi kịch bản gồm tác nhân, điều kiện trước, điều kiện sau
 | Mục | Nội dung |
 | :--- | :--- |
 | Tác nhân | Người dùng |
-| Trước / sau | Có tài khoản, chưa đăng nhập / Trình duyệt giữ JWT hạn 1 giờ, mở trang mặc định theo vai trò |
-| Luồng chuẩn | 1. Nhập email, mật khẩu. 2. `POST /api/auth/login`. 3. `AuthService` tìm người dùng theo email. 4. So khớp BCrypt. 5. Kiểm tra tài khoản còn hoạt động. 6. `JwtService` sinh JWT. 7. Trả `token`, `role`, `fullName`. 8. Lưu phiên, chuyển trang. |
-| Ngoại lệ | 3a/4a. Sai email hoặc mật khẩu: `401` "Email hoặc mật khẩu không đúng." (một thông báo chung để không lộ email nào tồn tại). 5a. Tài khoản bị khóa: `403` "Tài khoản đã bị khóa." 8a. JWT hết hạn ở lần gọi sau: `401`, về trang đăng nhập. |
+| Trước / sau | Có tài khoản do quản trị viên cấp, chưa đăng nhập / Trình duyệt giữ JWT hạn 1 giờ, mở trang mặc định theo vai trò |
+| Luồng chuẩn | 1. Nhập email, mật khẩu. 2. `POST /api/auth/login`. 3. `AuthService` tìm người dùng theo email. 4. So khớp BCrypt. 5. Kiểm tra tài khoản còn hoạt động. 6. `JwtService` sinh JWT. 7. Trả `token`, `role`, `fullName`, `mustChangePassword`. 8. Lưu phiên, chuyển trang. |
+| Ngoại lệ | 3a/4a. Sai email hoặc mật khẩu: `401` "Email hoặc mật khẩu không đúng." (một thông báo chung để không lộ email nào tồn tại). 5a. Tài khoản bị khóa: `403` "Tài khoản đã bị khóa." 8a. `mustChangePassword = true` (mật khẩu tạm): chuyển tới `/change-password`; mọi API khác trả `403 PASSWORD_CHANGE_REQUIRED` đến khi đổi xong. 8b. JWT hết hạn, hoặc cấp trước lần đổi/đặt lại mật khẩu gần nhất: `401`, về trang đăng nhập. |
 
 *Bảng 2.12. Kịch bản Đăng nhập.*
 
@@ -241,9 +242,9 @@ Mỗi kịch bản gồm tác nhân, điều kiện trước, điều kiện sau
 | Mục | Nội dung |
 | :--- | :--- |
 | Tác nhân | Quản trị viên |
-| Trước / sau | Đăng nhập `ADMIN` / Tài khoản được tạo hoặc cập nhật; đổi vai trò và khóa có hiệu lực từ yêu cầu kế tiếp của người đó |
-| Luồng chuẩn | 1. Mở trang Người dùng, tải danh sách phân trang. 2. Thêm người dùng: họ tên, email, mật khẩu, vai trò. 3. Kiểm tra email chưa có, băm mật khẩu, lưu `active = true`. 4. Đổi vai trò: `PATCH /api/users/{id}/role`. 5. Khóa: `PATCH /api/users/{id}/status`. |
-| Ngoại lệ | 3a. Email đã có: `409` "Email đã tồn tại." 3b/4a. Vai trò ngoài bốn vai trò: `400` "Vai trò không hợp lệ." *. Người gọi không phải `ADMIN`: `403`. |
+| Trước / sau | Đăng nhập `ADMIN` / Tài khoản được tạo hoặc cập nhật; đổi vai trò, khóa và đặt lại mật khẩu có hiệu lực từ yêu cầu kế tiếp của người đó |
+| Luồng chuẩn | 1. Mở trang Người dùng, tải danh sách phân trang. 2. Thêm người dùng: họ tên, email, chức vụ, phòng ban, mật khẩu tạm, vai trò. 3. Kiểm tra email chưa có, kiểm tra mật khẩu theo `PasswordPolicy`, băm mật khẩu, lưu `active = true`, `must_change_password = true`. 4. Nút "Quản lý" mở ngăn quản lý tài khoản: sửa thông tin `PATCH /api/users/{id}`; đổi vai trò `PATCH /api/users/{id}/role`. 5. Đặt lại mật khẩu: `POST /api/users/{id}/reset-password` trả mật khẩu tạm một lần, đặt `password_changed_at` (phiên cũ hết hiệu lực). 6. Khóa: `PATCH /api/users/{id}/status`. |
+| Ngoại lệ | 3a. Email đã có: `409` "Email đã tồn tại." 3b. Mật khẩu yếu: `400` "Mật khẩu phải có cả chữ và số." 3c/4a. Vai trò ngoài bốn vai trò: `400` "Vai trò không hợp lệ." *. Người gọi không phải `ADMIN`: `403`. |
 
 *Bảng 2.13. Kịch bản Quản lý người dùng.*
 
@@ -323,7 +324,7 @@ Các biểu đồ dùng ký hiệu Boundary – Control – Entity: trang giao d
 
 *Hình 2.10. Biểu đồ tuần tự chức năng Đăng nhập.*
 
-Kiểm tra mật khẩu và trạng thái hoạt động nằm cùng `AuthService.login`; chỉ nhánh hợp lệ mới gọi `generateToken`, nên tài khoản bị khóa không thể nhận token.
+Kiểm tra mật khẩu và trạng thái hoạt động nằm cùng `AuthService.login`; chỉ nhánh hợp lệ mới gọi `generateToken`, nên tài khoản bị khóa không thể nhận token. Token vẫn được cấp cho tài khoản còn mật khẩu tạm, nhưng `JwtAuthenticationFilter` chỉ cho token đó gọi `/api/me` (xem và đổi mật khẩu); token có thời điểm cấp (`iat`) trước `password_changed_at` bị từ chối.
 
 ### 2.8.2. Quản lý người dùng
 
@@ -573,7 +574,8 @@ Nguyên tắc **Python đo, Cypher quyết định**: `extract` và `consistency
 | Use case | Lớp phân tích (B / C / E) | Lớp thiết kế | API | PostgreSQL / Qdrant / Neo4j |
 | :--- | :--- | :--- | :--- | :--- |
 | Đăng nhập (M1) | Màn hình đăng nhập / Xác thực / Người dùng | `AuthController.login`, `AuthService.login`, `JwtService.generateToken`, `UserRepository.findByEmail` | `POST /api/auth/login` | `users` |
-| Quản lý người dùng (M1) | Màn hình người dùng / Quản lý tài khoản / Người dùng | `UserController`, `UserService.createUser`, `updateRole`, `setActive` | `/api/users`, `/{id}/role`, `/{id}/status` | `users` |
+| Hồ sơ, đổi mật khẩu (M1) | Màn hình hồ sơ, đổi mật khẩu / Hồ sơ / Người dùng | `MeController`, `ProfileService.update`, `changePassword`, `PasswordPolicy.check`, `JwtAuthenticationFilter` | `GET`, `PATCH /api/me`; `PATCH /api/me/password` | `users` |
+| Quản lý người dùng (M1) | Màn hình người dùng / Quản lý tài khoản / Người dùng | `UserController`, `UserService.createUser`, `updateDetails`, `resetPassword`, `updateRole`, `setActive` | `/api/users`, `/{id}`, `/{id}/reset-password`, `/{id}/role`, `/{id}/status` | `users` |
 | Tải lên tài liệu (M2) | Màn hình tải lên / Kiểm tra và lưu tệp, Điều phối nạp / Tài liệu, Phiên bản, Nhiệm vụ | `DocumentController.upload`, `DocumentService.upload`, `DocumentFormats.checkHeader`, `IngestionService.process` | `POST /api/documents/upload` | `documents`, `document_versions`, `ingestion_tasks` |
 | Nạp 5 bước (M3) | Trích xuất và chia đoạn, Lập chỉ mục, Đồng bộ đồ thị / Đoạn, Vector, Thực thể | `AiParseClient.parse`, `AiIngestClient.ingest`; `extract_pdf`, `ingest_chunks`, `QdrantService.upsert_chunks`, `Neo4jStore.upsert_record` | `POST /api/v1/extract`, `/api/v1/ingest` | `document_chunks`; `enterprise_documents`; `Document`, `Chunk`, `Entity` |
 | Theo dõi nạp (M3) | Màn hình tải lên / Điều phối nạp / Nhiệm vụ | `IngestionController.status` | `GET /api/ai/status/{taskId}` | `ingestion_tasks` |
@@ -624,13 +626,13 @@ Mọi lớp trong Hình 2.31–2.36 thuộc ít nhất một use case. Hỏi đ�
 
 *Hình 2.37. Sơ đồ thực thể – quan hệ của cơ sở dữ liệu PostgreSQL (nhóm bảng tài liệu và nhật ký).*
 
-Lược đồ do Flyway quản lý (V1–V10), Hibernate chạy chế độ `validate`. Năm quan hệ một – nhiều của nhóm tài liệu (`documents` → `document_versions`, `document_chunks`, `ingestion_tasks`; `document_versions` → `document_chunks`, `ingestion_tasks`) có khóa ngoại vật lý `ON DELETE CASCADE` từ V3. `ai_audit_logs` cố ý không trỏ tới `users` hay `documents`: mỗi dòng là ảnh chụp lúc hỏi, xóa tài liệu hay người dùng không làm mất nhật ký.
+Lược đồ do Flyway quản lý (V1–V11), Hibernate chạy chế độ `validate`. Năm quan hệ một – nhiều của nhóm tài liệu (`documents` → `document_versions`, `document_chunks`, `ingestion_tasks`; `document_versions` → `document_chunks`, `ingestion_tasks`) có khóa ngoại vật lý `ON DELETE CASCADE` từ V3. `ai_audit_logs` cố ý không trỏ tới `users` hay `documents`: mỗi dòng là ảnh chụp lúc hỏi, xóa tài liệu hay người dùng không làm mất nhật ký.
 
 ### 2.11.3. Từ điển dữ liệu
 
 | Bảng | Cột chính (kiểu) | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
-| `users` | `id` uuid, `email`, `full_name`, `password`, `role`, `active`, `manager_id`, `created_at` | PK; `email` UNIQUE | `password` là băm BCrypt; `role` ∈ {EMPLOYEE, MANAGER, IT_SUPPORT, ADMIN}; `active=false` là bị khóa |
+| `users` | `id` uuid, `email`, `full_name`, `password`, `role`, `active`, `manager_id`, `position`, `department`, `phone`, `must_change_password`, `password_changed_at`, `created_at`, `updated_at` | PK; `email` UNIQUE; `must_change_password` NOT NULL DEFAULT false | `password` là băm BCrypt; `role` ∈ {EMPLOYEE, MANAGER, IT_SUPPORT, ADMIN}; `active=false` là bị khóa; `position`, `department` do quản trị viên giữ, `phone` người dùng tự sửa (V11); `must_change_password` bật khi mật khẩu do quản trị viên đặt; JWT cấp trước `password_changed_at` bị từ chối |
 | `documents` | `id` uuid, `document_code`, `title`, `category`, `allowed_roles`, `authority`, `domain`, `sensitivity`, `owner_email`, `lifecycle_status`, `next_review_date` | PK; `document_code` UNIQUE; `CHECK` trên ba nhãn và vòng đời | `id` cũng là `document_id` ở Qdrant, Neo4j; nhãn ở mục 5.4.1 |
 | `document_versions` | `id`, `document_id`, `version_number`, `status`, `is_current`, `page_count`, `chunk_count`, `file_hash`, `file_name`, `storage_path`, `error_message`, `review_status`, `reviewed_by`, `reviewed_at`, `review_note` | PK; FK → `documents`; index (`document_id`, `is_current`) | `status` ∈ {PROCESSING, INGESTED, FAILED}; `review_status` ∈ {PENDING_REVIEW, APPROVED, REJECTED}; `file_hash` SHA-256 |
 
@@ -688,8 +690,9 @@ Không dùng giao dịch phân tán; nhất quán được giữ bằng bốn qu
 
 | Nhóm | Phương thức và đường dẫn | Quyền | Chức năng |
 | :--- | :--- | :--- | :--- |
-| Xác thực | `POST /api/auth/register`, `/api/auth/login` | Công khai | CN1.1–1.2 |
-| Người dùng | `GET`, `POST /api/users`; `PATCH /api/users/{id}/role`, `/status` | ADMIN | CN1.3–1.6 |
+| Xác thực | `POST /api/auth/login` (`/register` trả `403`, tắt mặc định) | Công khai | CN1.1 |
+| Tài khoản của tôi | `GET`, `PATCH /api/me`; `PATCH /api/me/password` | Đăng nhập (cả khi còn mật khẩu tạm) | CN1.2 |
+| Người dùng | `GET`, `POST /api/users`; `PATCH /api/users/{id}`, `/{id}/role`, `/status`; `POST /api/users/{id}/reset-password` | ADMIN | CN1.3–1.6 |
 | Tài liệu | `GET /api/documents`, `/{id}`, `/{id}/versions`, `/{id}/chunks`, `/{id}/file` | Đăng nhập, lọc `allowed_roles` | CN2.1–2.4 |
 | | `GET /api/documents/{id}/chunks/{chunkId}/preview`, `.../highlighted` | Đăng nhập (chỉ PDF) | CN4.3 |
 | | `POST /api/documents/upload`, `/{id}/versions`; `/versions/{id}/retry`, `/reindex` | ADMIN, trả `202` | CN2.5–2.6, CN3.5–3.6 |
@@ -728,6 +731,7 @@ Giao diện là ứng dụng trang đơn (React): thanh điều hướng bên tr
 | Màn hình | Đường dẫn | Vai trò | Chức năng |
 | :--- | :--- | :--- | :--- |
 | Đăng nhập; Tổng quan | `/login`; `/dashboard` | Công khai; đăng nhập | CN1.1; số liệu kho, trạng thái |
+| Đổi mật khẩu lần đầu; Hồ sơ cá nhân | `/change-password`; `/profile` | Đăng nhập | CN1.2 |
 | Trợ lý AI | `/chat` | Đăng nhập | CN4.1, 4.3–4.7 |
 | Tìm kiếm tri thức | `/search` | Đăng nhập | CN4.2 |
 | Kho tài liệu; chi tiết | `/documents`, `/documents/:id` | Đăng nhập | CN2.1–2.8, 3.5–3.6 |
