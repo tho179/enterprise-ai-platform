@@ -206,7 +206,7 @@ Hệ thống chạy đầu–cuối trên dữ liệu thật: tài liệu sáu �
 | Phân tích, thiết kế hệ thống microservice | 5 module, 28 chức năng lõi và 9 chức năng bổ sung; use case, kịch bản, tuần tự, hoạt động, trạng thái; lớp phân tích BCE → lớp thiết kế → mã nguồn; 14 bảng PostgreSQL, Qdrant, Redis, Neo4j | Chương 2 (40 hình), Chương 5 |
 | Chọn mô hình học sâu bằng thực nghiệm | 4 mô hình nhúng trên 321 đoạn, 18 câu; E5-Small kết hợp cross-encoder; giữ dấu khi nhúng | Chương 3 |
 | Cơ sở tri thức đồ thị và GraphRAG | KB 3 tầng viết bằng Cypher (10 tệp), 60 tài liệu từ PDF, web, upload; 7 vấn đề tích hợp xử lý bằng luật trong KB; precision trích xuất 0,976; RAG nối KB bằng mã chỉ rõ | Chương 4 |
-| Tác tử hỏi đáp và vận hành | 9 luật tác tử trong KB; so sánh với học tăng cường; duyệt bốn mắt, nhãn, chính sách LLM theo độ mật, 6 tab, lịch sử, bộ đệm, giám sát, vòng phản hồi | Chương 5 |
+| Tác tử hỏi đáp và vận hành | 9 luật tác tử trong KB; so sánh với học tăng cường; duyệt trước khi nạp (tự duyệt có ghi vết), nhãn, chính sách LLM theo độ mật, 6 tab, lịch sử, bộ đệm, giám sát, vòng phản hồi | Chương 5 |
 | Kiểm chứng | 93/100 câu, 100% toàn vẹn tab, p95 5,8 s; 496 ca kiểm thử tự động | Chương 6 |
 
 *Bảng KL.1. Đối chiếu mục tiêu và kết quả.*

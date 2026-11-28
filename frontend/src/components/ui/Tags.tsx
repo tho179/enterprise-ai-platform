@@ -1,6 +1,12 @@
 import { Tag } from 'antd'
 import type { Role, TicketPriority } from '@/api/types'
 import {
+  DOCUMENT_STATE_COLORS,
+  DOCUMENT_STATE_HINTS,
+  DOCUMENT_STATE_LABELS,
+  type DocumentState,
+} from '@/lib/documentState'
+import {
   ROLE_LABELS,
   STATUS_LABELS,
   TICKET_PRIORITY_LABELS,
@@ -24,6 +30,15 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function StatusTag({ status }: { status: string }) {
   return <Tag color={STATUS_COLORS[status] ?? 'default'}>{STATUS_LABELS[status] ?? status}</Tag>
+}
+
+/** A document or version as a person sees it: pipeline and review together. */
+export function DocumentStateTag({ state }: { state: DocumentState }) {
+  return (
+    <Tag color={DOCUMENT_STATE_COLORS[state]} title={DOCUMENT_STATE_HINTS[state]}>
+      {DOCUMENT_STATE_LABELS[state]}
+    </Tag>
+  )
 }
 
 const ROLE_COLORS: Record<Role, string> = {

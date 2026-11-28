@@ -30,7 +30,8 @@ import { DocumentPdfModal } from '@/components/documents/DocumentPdfModal'
 import { GovernancePanel } from '@/components/documents/GovernancePanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState } from '@/components/ui/States'
-import { StatusTag } from '@/components/ui/Tags'
+import { DocumentStateTag } from '@/components/ui/Tags'
+import { documentState, versionState } from '@/lib/documentState'
 import { MAX_UPLOAD_BYTES, REVIEW_STATUS_LABELS } from '@/lib/constants'
 import { formatDateTime } from '@/lib/dates'
 import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT, isSupportedDocument } from '@/lib/documentFormats'
@@ -163,7 +164,7 @@ export function DocumentDetailPage() {
     {
       title: 'Trạng thái',
       key: 'status',
-      render: (_, version) => <StatusTag status={version.status} />,
+      render: (_, version) => <DocumentStateTag state={versionState(version)} />,
     },
     {
       title: 'Duyệt',
@@ -296,7 +297,7 @@ export function DocumentDetailPage() {
         title={
           <span className="row row--wrap" style={{ gap: 10 }}>
             {document.title}
-            <StatusTag status={document.currentVersion.status} />
+            <DocumentStateTag state={documentState(document)} />
           </span>
         }
         description={`${document.documentCode} · ${document.category} · Cập nhật ${formatDateTime(document.updatedAt)}`}

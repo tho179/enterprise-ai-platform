@@ -24,8 +24,9 @@ import java.util.UUID;
  * AI stores, labels, and retirement.
  *
  * <ul>
- *   <li>Four eyes: the reviewer (MANAGER or ADMIN) is not the uploader, unless
- *       {@code app.documents.allow-self-review} is set (a one-person installation).</li>
+ *   <li>A MANAGER or ADMIN approves. The uploader may approve their own version
+ *       (ADR 0013, {@code app.documents.allow-self-review}, default true); the
+ *       note then says "Tự duyệt". Set it to false for four eyes.</li>
  *   <li>Approving publishes the stored chunks; rejecting keeps the previous
  *       approved version answering.</li>
  *   <li>Retiring removes the document from the AI stores; the record and its
@@ -56,7 +57,7 @@ public class DocumentReviewService {
             AiIngestClient aiIngestClient,
             NotificationService notifications,
             CurrentUser currentUser,
-            @Value("${app.documents.allow-self-review:false}") boolean allowSelfReview
+            @Value("${app.documents.allow-self-review:true}") boolean allowSelfReview
     ) {
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
@@ -88,7 +89,8 @@ public class DocumentReviewService {
         requireReviewer();
         DocumentVersionEntity version = pendingVersion(versionId);
         DocumentEntity document = activeDocument(version.getDocumentId());
-        if (!allowSelfReview && currentUser.fullName().equals(version.getCreatedBy())) {
+        boolean selfReview = currentUser.fullName().equals(version.getCreatedBy());
+        if (!allowSelfReview && selfReview) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Người tải lên không tự duyệt được phiên bản của mình; cần một người duyệt khác.");
         }
@@ -96,7 +98,9 @@ public class DocumentReviewService {
         version.setReviewStatus(DocumentLabels.REVIEW_APPROVED);
         version.setReviewedBy(currentUser.fullName());
         version.setReviewedAt(LocalDateTime.now());
-        version.setReviewNote(comment);
+        // The history shows that nobody else looked at it.
+        version.setReviewNote(!selfReview ? comment
+                : comment == null || comment.isBlank() ? "Tự duyệt (người tải lên)." : "Tự duyệt: " + comment);
         version.setStatus("PROCESSING");
         versionRepository.save(version);
 

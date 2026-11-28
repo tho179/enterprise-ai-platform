@@ -36,6 +36,7 @@ const BY_LABEL: Record<string, { tone: KpiTone; icon: ReactNode }> = {
   'Đơn chờ duyệt': { tone: 'yellow', icon: <ClockCircleOutlined /> },
   'Đơn nghỉ chờ duyệt': { tone: 'yellow', icon: <ClockCircleOutlined /> },
   'Chờ duyệt': { tone: 'yellow', icon: <ClockCircleOutlined /> },
+  'Tài liệu chờ duyệt': { tone: 'yellow', icon: <ClockCircleOutlined /> },
   'Ngày nghỉ chờ duyệt': { tone: 'orange', icon: <CalendarOutlined /> },
   'Ngày phép còn lại': { tone: 'aqua', icon: <CalendarOutlined /> },
   'Đã duyệt': { tone: 'green', icon: <CheckCircleOutlined /> },

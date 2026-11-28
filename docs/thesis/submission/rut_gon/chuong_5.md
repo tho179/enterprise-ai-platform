@@ -170,7 +170,7 @@ Chín chức năng bổ sung ở Bảng 2.6 dùng lại các tầng và kho đã
 
 *Bảng 5.4. Gói, lớp, bảng dữ liệu của các chức năng bổ sung.*
 
-### 5.4.1. Nhãn, duyệt bốn mắt, vòng đời và chính sách LLM
+### 5.4.1. Nhãn, duyệt trước khi nạp, vòng đời và chính sách LLM
 
 **Nhãn.** Mỗi tài liệu mang ba nhãn (migration `V7__document_governance.sql`, ràng buộc `CHECK`), cùng đi theo đoạn sang Qdrant và Neo4j:
 
@@ -182,18 +182,20 @@ Chín chức năng bổ sung ở Bảng 2.6 dùng lại các tầng và kho đã
 
 *Bảng 5.5. Ba nhãn quản trị tài liệu.*
 
-**Duyệt bốn mắt.** Phiên bản mới được trích xuất và phân đoạn nhưng ở trạng thái `PENDING_REVIEW` và **chưa** vào Qdrant, Neo4j. Quản lý hoặc quản trị viên khác người tải lên duyệt thì mới nạp; từ chối phải ghi lý do:
+**Duyệt trước khi nạp.** Phiên bản mới được trích xuất và phân đoạn nhưng ở trạng thái `PENDING_REVIEW` và **chưa** vào Qdrant, Neo4j; giao diện hiển thị "Chờ duyệt" (không phải "Đã nạp") và nhân viên chưa thấy tài liệu. Quản lý hoặc quản trị viên duyệt thì mới nạp; từ chối phải ghi lý do. Người tải lên được tự duyệt sau khi xác nhận, lịch sử phiên bản ghi "Tự duyệt"; đặt `app.documents.allow-self-review=false` để bắt buộc bốn mắt (ADR 0013):
 
 ```java
 // backend/.../document/DocumentReviewService.java (approve, rút gọn)
 requireReviewer();                                              // MANAGER hoặc ADMIN
 DocumentVersionEntity version = pendingVersion(versionId);      // PENDING_REVIEW và đã xử lý xong
-if (!allowSelfReview && currentUser.fullName().equals(version.getCreatedBy())) {
+boolean selfReview = currentUser.fullName().equals(version.getCreatedBy());
+if (!allowSelfReview && selfReview) {                           // mặc định cho phép (ADR 0013)
     throw new ResponseStatusException(HttpStatus.FORBIDDEN,
         "Người tải lên không tự duyệt được phiên bản của mình; cần một người duyệt khác.");
 }
 version.setReviewStatus(DocumentLabels.REVIEW_APPROVED);
 version.setReviewedBy(currentUser.fullName());
+version.setReviewNote(selfReview ? "Tự duyệt (người tải lên)." : comment);  // lịch sử ghi rõ
 IngestionTaskEntity task = createTask(document.getId(), version.getId(), "Đã duyệt, chờ đưa vào trợ lý AI.");
 ingestionService.publish(task.getId());                         // bước 4: nhúng và lập chỉ mục
 ```

@@ -668,3 +668,13 @@
 .choice-group .ant-radio-button-wrapper::before { display: none; }
 .choice-checks.ant-checkbox-group { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-top: 6px; }
 @media (max-width: 760px) { .form-grid.form-grid--code { grid-template-columns: 1fr; } }
+
+/* ---------- Document filters as buttons, five KPI tiles ---------- */
+.kpi-grid.kpi-grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .kpi-grid.kpi-grid--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .kpi-grid.kpi-grid--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.filter-rows { display: grid; gap: 8px; margin: -4px 0 14px; }
+.filter-row { display: flex; align-items: center; gap: 12px; }
+.filter-row__label { width: 76px; flex: none; color: var(--muted); font-size: 12.5px; }
+.filter-row .choice-group .ant-radio-button-wrapper { padding: 2px 12px; font-size: 13px; }
+@media (max-width: 700px) { .filter-row { flex-direction: column; align-items: flex-start; gap: 4px; } }

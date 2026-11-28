@@ -34,6 +34,8 @@ public class DocumentService {
     private static final long MAX_FILE_BYTES = 25L * 1024 * 1024;
     private static final Pattern DOCUMENT_CODE = Pattern.compile("^[A-Za-z0-9-]{1,32}$");
     private static final List<String> KNOWN_ROLES = List.of("EMPLOYEE", "MANAGER", "IT_SUPPORT", "ADMIN");
+    /** Who reviews versions (ADR 0003) and therefore also sees the unapproved ones. */
+    private static final List<String> REVIEWERS = List.of("MANAGER", "ADMIN");
 
     private final DocumentRepository documentRepository;
     private final DocumentVersionRepository versionRepository;
@@ -250,12 +252,17 @@ public class DocumentService {
         String cat = (category == null || category.isBlank()) ? null : category.trim();
         String stat = (status == null || status.isBlank()) ? null : status.trim();
 
+        boolean reviewer = isReviewer();
         List<DocumentSummaryDto> items = documentRepository.findByFilters(keyword, cat, stat)
                 .stream()
                 .filter(this::canRead)
                 .map(document -> {
                     DocumentVersionEntity current = currentVersion(document.getId());
-                    return current != null ? summary(document, current) : null;
+                    // Not yet published: only reviewers see a document whose current version waits for review.
+                    if (current == null || (!reviewer && !current.isApproved())) {
+                        return null;
+                    }
+                    return summary(document, current);
                 })
                 .filter(dto -> dto != null)
                 .toList();
@@ -265,9 +272,11 @@ public class DocumentService {
 
     public DocumentDetailDto get(UUID id) {
         DocumentEntity document = findDocument(id);
+        boolean reviewer = isReviewer();
         List<DocumentVersionDto> versions = versionRepository
                 .findByDocumentIdOrderByVersionNumberDesc(id)
                 .stream()
+                .filter(version -> reviewer || version.isApproved())
                 .map(this::toVersionDto)
                 .toList();
         DocumentVersionEntity current = currentVersion(id);
@@ -293,8 +302,10 @@ public class DocumentService {
 
     public List<DocumentVersionDto> versions(UUID id) {
         findDocument(id);
+        boolean reviewer = isReviewer();
         return versionRepository.findByDocumentIdOrderByVersionNumberDesc(id)
                 .stream()
+                .filter(version -> reviewer || version.isApproved())
                 .map(this::toVersionDto)
                 .toList();
     }
@@ -531,11 +542,25 @@ public class DocumentService {
     }
 
     private DocumentEntity findDocument(UUID id) {
-        // A document the user may not read looks the same as a missing one.
+        // A document the user may not read, or not yet published to them, looks the same as a missing one.
         return documentRepository.findById(id)
                 .filter(this::canRead)
+                .filter(this::publishedToCurrentUser)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy tài liệu."));
+    }
+
+    private boolean isReviewer() {
+        return REVIEWERS.contains(currentUser.role());
+    }
+
+    /** Reviewers see every document; others only those whose current version was approved. */
+    private boolean publishedToCurrentUser(DocumentEntity document) {
+        if (isReviewer()) {
+            return true;
+        }
+        DocumentVersionEntity current = currentVersion(document.getId());
+        return current != null && current.isApproved();
     }
 
     private boolean canRead(DocumentEntity document) {

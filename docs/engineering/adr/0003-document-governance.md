@@ -1,6 +1,6 @@
 # ADR 0003 — Document governance: labels, review gate, lifecycle
 
-- Status: accepted (2026-11-27)
+- Status: accepted (2026-11-27); self-review default changed by ADR 0013
 - Deciders: project owner; reviewers MANAGER/ADMIN
 - Related: ADR 0004 (LLM provider policy), migration `V7__document_governance.sql`
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeftOutlined,
+  AuditOutlined,
   CloudUploadOutlined,
   FilePdfOutlined,
   FileTextOutlined,
@@ -61,7 +62,7 @@ const PIPELINE_STEPS = [
   { title: 'Tải tệp lên', description: 'Lưu tệp và kiểm tra định dạng, dung lượng.' },
   { title: 'Trích xuất văn bản', description: 'Đọc cấu trúc trang và tiêu đề mục (OCR nếu là PDF scan).' },
   { title: 'Chia đoạn', description: 'Chia theo Chương/Điều/mục, giữ ngữ cảnh và số trang.' },
-  { title: 'Chờ duyệt', description: 'Quản lý hoặc quản trị viên khác duyệt; chưa dùng để trả lời.' },
+  { title: 'Chờ duyệt', description: 'Quản lý hoặc quản trị viên duyệt (kể cả người tải lên); chưa dùng để trả lời.' },
   { title: 'Tạo embedding', description: 'Vector hóa đoạn trích bằng mô hình đa ngữ.' },
   { title: 'Ghi Qdrant và Neo4j', description: 'Vector vào Qdrant; tài liệu, đoạn, thực thể vào đồ thị tri thức. Thành phiên bản hiện hành.' },
 ]
@@ -214,13 +215,20 @@ export function UploadPage() {
                 title={awaitingReview ? 'Đã tải lên, đang chờ duyệt' : 'Nạp tài liệu thành công'}
                 subTitle={
                   awaitingReview
-                    ? `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích. Tài liệu sẽ vào Qdrant và đồ thị tri thức Neo4j ngay khi một quản lý hoặc quản trị viên khác duyệt ở trang Duyệt tài liệu.`
+                    ? `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích. Tài liệu sẽ vào Qdrant và đồ thị tri thức Neo4j ngay khi được duyệt ở trang Duyệt tài liệu (bạn có thể tự duyệt).`
                     : `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích, ghi vào Qdrant và đồ thị tri thức Neo4j.`
                 }
                 extra={[
+                  ...(awaitingReview
+                    ? [
+                        <Button key="review" type="primary" icon={<AuditOutlined />} onClick={() => navigate('/documents/reviews')}>
+                          Duyệt ngay
+                        </Button>,
+                      ]
+                    : []),
                   <Button
                     key="view"
-                    type="primary"
+                    type={awaitingReview ? 'default' : 'primary'}
                     icon={<FileTextOutlined />}
                     onClick={() =>
                       navigate(
@@ -520,8 +528,8 @@ export function UploadPage() {
           />
           <div className="step-note">
             <strong>Duyệt trước khi dùng:</strong> bản mới chỉ được trợ lý AI dùng và thay
-            bản hiện hành sau khi được duyệt và ghi xong vào Qdrant, Neo4j. Người tải lên
-            không tự duyệt bản của mình.
+            bản hiện hành sau khi được duyệt và ghi xong vào Qdrant, Neo4j. Quản lý hoặc
+            quản trị viên duyệt, kể cả người tải lên (lịch sử ghi "Tự duyệt").
           </div>
           {succeeded ? (
             <Tag color="success" icon={<FileTextOutlined />} style={{ marginTop: 12 }}>

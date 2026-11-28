@@ -22,7 +22,7 @@ export function ReviewQueuePage() {
   const { session } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
 
   const pendingQuery = useQuery({
     queryKey: ['document-reviews'],
@@ -39,6 +39,23 @@ export function ReviewQueuePage() {
     },
     onError: (error) => message.error(error.message),
   })
+
+  // Reviewers may approve their own upload (ADR 0013); they confirm it, and the
+  // history then records "Tự duyệt".
+  const approveRow = (row: PendingReview, ownUpload: boolean) => {
+    if (!ownUpload) {
+      approve.mutate(row.versionId)
+      return
+    }
+    modal.confirm({
+      title: `Tự duyệt "${row.title}"?`,
+      content:
+        'Bạn là người tải lên phiên bản này. Sau khi duyệt, tài liệu được ghi vào Qdrant và đồ thị tri thức Neo4j, và trợ lý AI bắt đầu dùng. Lịch sử phiên bản ghi "Tự duyệt".',
+      okText: 'Tự duyệt',
+      cancelText: 'Hủy',
+      onOk: () => approve.mutateAsync(row.versionId),
+    })
+  }
 
   const columns: TableProps<PendingReview>['columns'] = [
     {
@@ -93,15 +110,14 @@ export function ReviewQueuePage() {
             <Button size="small" onClick={() => navigate(`/documents/${row.documentId}`)}>
               Xem và từ chối
             </Button>
+            {ownUpload ? <Tag color="blue">Bạn tải lên</Tag> : null}
             <Button
               size="small"
               type="primary"
-              disabled={ownUpload}
-              title={ownUpload ? 'Người tải lên không tự duyệt được phiên bản của mình.' : undefined}
               loading={approve.isPending && approve.variables === row.versionId}
-              onClick={() => approve.mutate(row.versionId)}
+              onClick={() => approveRow(row, ownUpload)}
             >
-              Duyệt
+              {ownUpload ? 'Tự duyệt' : 'Duyệt'}
             </Button>
           </Space>
         )
@@ -113,7 +129,7 @@ export function ReviewQueuePage() {
     <div>
       <PageHeader
         title="Duyệt tài liệu"
-        description="Phiên bản mới chỉ có trong trợ lý AI sau khi được một người khác người tải lên duyệt."
+        description='Phiên bản mới chỉ được trợ lý AI dùng sau khi quản lý hoặc quản trị viên duyệt. Người tải lên được tự duyệt; lịch sử ghi rõ "Tự duyệt".'
       />
       {pendingQuery.isError ? (
         <ErrorState message="Không tải được danh sách chờ duyệt." onRetry={() => pendingQuery.refetch()} />

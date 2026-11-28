@@ -23,7 +23,8 @@ import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { ErrorState } from '@/components/ui/States'
-import { StatusTag } from '@/components/ui/Tags'
+import { DocumentStateTag } from '@/components/ui/Tags'
+import { documentState } from '@/lib/documentState'
 import { CHAT_SUGGESTIONS } from '@/components/layout/navConfig'
 import { DOCUMENT_CATEGORIES, ROLE_LABELS, TICKET_PRIORITY_LABELS } from '@/lib/constants'
 import { formatDate, formatDateTime, formatRelative } from '@/lib/dates'
@@ -93,9 +94,14 @@ export function DashboardPage() {
   })
 
   const documents = documentsQuery.data?.items ?? []
-  const ingested = documents.filter(
-    (document) => document.currentVersion.status === 'INGESTED',
-  ).length
+  // "Đã nạp" means approved and in the AI stores; a chunked version waiting for review is not.
+  const ingested = documents.filter((document) => documentState(document) === 'READY').length
+  const reviewsQuery = useQuery({
+    queryKey: ['document-reviews'],
+    queryFn: () => documentsApi.pendingReviews(),
+    enabled: role === 'ADMIN' || role === 'MANAGER',
+  })
+  const pendingReviews = reviewsQuery.data ?? []
   const failed = documents.filter(
     (document) => document.currentVersion.status === 'FAILED',
   ).length
@@ -136,6 +142,13 @@ export function DashboardPage() {
     .slice(0, 5)
 
   const prepareLeaves = pendingApprovals.slice(0, 4)
+  const reviewTasks = pendingReviews.slice(0, 3).map((item) => ({
+    key: `review-${item.versionId}`,
+    icon: <ClockCircleOutlined />,
+    title: item.title,
+    meta: `v${item.versionNumber} · Chờ duyệt · ${item.uploadedBy}`,
+    to: '/documents/reviews',
+  }))
   const itTasks = [...queueActive]
     .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
     .slice(0, 4)
@@ -176,19 +189,19 @@ export function DashboardPage() {
             hint: `${documents.length} tài liệu trong kho`,
           },
           {
+            label: 'Tài liệu chờ duyệt',
+            value: pendingReviews.length,
+            hint: 'Trợ lý AI chưa dùng',
+          },
+          {
             label: 'Tài liệu nạp lỗi',
             value: failed,
-            hint: 'Cần kiểm tra pipeline',
+            hint: processing ? `${processing} phiên bản đang xử lý` : 'Cần kiểm tra pipeline',
           },
           {
             label: 'Người dùng hoạt động',
             value: activeUsers,
             hint: `${users.length} tài khoản`,
-          },
-          {
-            label: 'Phiên bản đang xử lý',
-            value: processing,
-            hint: 'Pipeline đang chạy',
           },
         ]
       : role === 'MANAGER'
@@ -206,14 +219,14 @@ export function DashboardPage() {
                 : 'Đang tải số dư',
             },
             {
+              label: 'Tài liệu chờ duyệt',
+              value: pendingReviews.length,
+              hint: 'Duyệt để trợ lý AI dùng',
+            },
+            {
               label: 'Ticket đang mở',
               value: mineOpen,
               hint: 'Yêu cầu của tôi',
-            },
-            {
-              label: 'Tài liệu đã nạp',
-              value: ingested,
-              hint: `${documents.length} tài liệu trong kho`,
             },
           ]
         : role === 'IT_SUPPORT'
@@ -266,13 +279,16 @@ export function DashboardPage() {
 
   const tasks =
     role === 'MANAGER'
-      ? prepareLeaves.map((item) => ({
-          key: item.id,
-          icon: <CheckSquareOutlined />,
-          title: `${item.employeeName} · ${formatDate(item.startDate)} – ${formatDate(item.endDate)}`,
-          meta: `${item.totalDays} ngày · ${item.reason}`,
-          to: '/approvals',
-        }))
+      ? [
+          ...reviewTasks,
+          ...prepareLeaves.map((item) => ({
+            key: item.id,
+            icon: <CheckSquareOutlined />,
+            title: `${item.employeeName} · ${formatDate(item.startDate)} – ${formatDate(item.endDate)}`,
+            meta: `${item.totalDays} ngày · ${item.reason}`,
+            to: '/approvals',
+          })),
+        ].slice(0, 5)
       : role === 'IT_SUPPORT'
         ? itTasks.map((item) => ({
             key: item.id,
@@ -282,7 +298,7 @@ export function DashboardPage() {
             to: '/tickets/queue',
           }))
         : role === 'ADMIN'
-          ? adminTasks.map((item) => ({
+          ? [...reviewTasks, ...adminTasks.map((item) => ({
               key: item.id,
               icon:
                 item.currentVersion.status === 'FAILED' ? (
@@ -295,7 +311,7 @@ export function DashboardPage() {
                 item.currentVersion.status === 'FAILED' ? 'Nạp lỗi' : 'Đang xử lý'
               }`,
               to: `/documents/${item.id}`,
-            }))
+            }))].slice(0, 5)
           : employeeTasks
 
   return (
@@ -392,7 +408,7 @@ export function DashboardPage() {
                             {formatRelative(document.updatedAt)}
                           </span>
                         </span>
-                        <StatusTag status={document.currentVersion.status} />
+                        <DocumentStateTag state={documentState(document)} />
                       </Link>
                     ))}
                   </div>

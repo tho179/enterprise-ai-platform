@@ -13,6 +13,8 @@ import type { WorkspaceCounts } from '@/components/layout/useWorkspaceCounts'
 const GROUPS: { title: string; keys: string[] }[] = [
   { title: 'Làm việc', keys: ['dashboard', 'chat', 'search', 'documents'] },
   { title: 'Quản trị', keys: ['reports', 'upload', 'users'] },
+  // Review queues: each item shows only for the roles that may open it.
+  { title: 'Kiểm duyệt', keys: ['reviews', 'suggestions', 'ai-monitoring'] },
   { title: 'Tiện ích', keys: ['leave', 'approvals', 'tickets', 'queue'] },
 ]
 
@@ -57,6 +59,7 @@ export function Sidebar({
   const countFor = (item: RailItem): number | undefined => {
     if (item.key === 'documents') return counts.documents || undefined
     if (item.key === 'approvals') return counts.pendingApprovals || undefined
+    if (item.key === 'reviews') return counts.pendingReviews || undefined
     if (item.key === 'queue') return counts.queueOpen || undefined
     return undefined
   }

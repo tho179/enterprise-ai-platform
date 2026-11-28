@@ -17,6 +17,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SEARCH_SUGGESTIONS } from '@/components/layout/navConfig'
+import { documentState } from '@/lib/documentState'
 import { formatPercent } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -185,7 +186,8 @@ export function SearchPage() {
             placeholder="Tất cả tài liệu"
             value={documentId}
             onChange={(value) => setDocumentId(value)}
-            options={documents.map((document) => ({
+            // Only documents the assistant uses: a version waiting for review has no vectors yet.
+            options={documents.filter((document) => documentState(document) === 'READY').map((document) => ({
               value: document.id,
               label: `${document.title} · ${document.documentCode}`,
             }))}

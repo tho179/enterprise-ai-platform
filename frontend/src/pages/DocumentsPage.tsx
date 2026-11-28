@@ -8,7 +8,7 @@ import {
   SearchOutlined,
   UploadOutlined,
 } from '@ant-design/icons'
-import { App as AntApp, Button, Input, Popconfirm, Select, Table, Tooltip } from 'antd'
+import { App as AntApp, Button, Input, Popconfirm, Radio, Table, Tooltip } from 'antd'
 import type { TableProps } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -19,13 +19,13 @@ import { DocumentPdfModal, type PdfTarget } from '@/components/documents/Documen
 import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
-import { StatusTag } from '@/components/ui/Tags'
-import { DOCUMENT_CATEGORIES, STATUS_LABELS } from '@/lib/constants'
+import { DocumentStateTag } from '@/components/ui/Tags'
+import { DOCUMENT_CATEGORIES } from '@/lib/constants'
+import { DOCUMENT_STATE_LABELS, DOCUMENT_STATES, documentState } from '@/lib/documentState'
 import { formatNumber } from '@/lib/format'
 import { formatDateTime, formatRelative } from '@/lib/dates'
 import { usePageTitle } from '@/lib/usePageTitle'
 
-const DOCUMENT_STATUSES = ['UPLOADED', 'PROCESSING', 'INGESTED', 'FAILED'] as const
 
 export function DocumentsPage() {
   usePageTitle('Kho tài liệu')
@@ -78,21 +78,25 @@ export function DocumentsPage() {
 
   const documents = documentsQuery.data?.items ?? []
 
-  const counts = useMemo(
-    () => ({
+  // Pipeline and review together: "INGESTED" but not approved is "Chờ duyệt", not "Đã nạp".
+  const counts = useMemo(() => {
+    const byState: Record<string, number> = {}
+    const byCategory: Record<string, number> = {}
+    for (const document of documents) {
+      const state = documentState(document)
+      byState[state] = (byState[state] ?? 0) + 1
+      byCategory[document.category] = (byCategory[document.category] ?? 0) + 1
+    }
+    return {
       total: documents.length,
-      ingested: documents.filter(
-        (document) => document.currentVersion.status === 'INGESTED',
-      ).length,
-      processing: documents.filter(
-        (document) => document.currentVersion.status === 'PROCESSING',
-      ).length,
-      failed: documents.filter(
-        (document) => document.currentVersion.status === 'FAILED',
-      ).length,
-    }),
-    [documents],
-  )
+      ready: byState.READY ?? 0,
+      pending: byState.PENDING_REVIEW ?? 0,
+      processing: byState.PROCESSING ?? 0,
+      failed: byState.FAILED ?? 0,
+      byState,
+      byCategory,
+    }
+  }, [documents])
 
   const filtered = documents.filter((document) => {
     const search = query.trim().toLowerCase()
@@ -101,7 +105,7 @@ export function DocumentsPage() {
       document.title.toLowerCase().includes(search) ||
       document.documentCode.toLowerCase().includes(search)
     const matchesCategory = !category || document.category === category
-    const matchesStatus = !status || document.currentVersion.status === status
+    const matchesStatus = !status || documentState(document) === status
     return matchesSearch && matchesCategory && matchesStatus
   })
 
@@ -131,7 +135,7 @@ export function DocumentsPage() {
             {document.documentCode} · {document.category}
           </span>
           <span className="mobile-only" style={{ marginTop: 2 }}>
-            <StatusTag status={document.currentVersion.status} />
+            <DocumentStateTag state={documentState(document)} />
           </span>
         </div>
       ),
@@ -144,7 +148,7 @@ export function DocumentsPage() {
       render: (_, document) => (
         <div className="row" style={{ gap: 6 }}>
           <span className="mono">v{document.currentVersion.versionNumber}</span>
-          <StatusTag status={document.currentVersion.status} />
+          <DocumentStateTag state={documentState(document)} />
         </div>
       ),
     },
@@ -256,14 +260,11 @@ export function DocumentsPage() {
         }
       />
 
-      <div className="kpi-grid">
+      <div className="kpi-grid kpi-grid--5">
         <KpiCard label="Tổng tài liệu" value={counts.total} hint="Trong kho tri thức" />
-        <KpiCard label="Đã nạp" value={counts.ingested} hint="Sẵn sàng tìm kiếm" />
-        <KpiCard
-          label="Đang xử lý"
-          value={counts.processing}
-          hint="Pipeline đang chạy"
-        />
+        <KpiCard label="Đã nạp" value={counts.ready} hint="Đã duyệt, trợ lý AI đang dùng" />
+        <KpiCard label="Chờ duyệt" value={counts.pending} hint="Trợ lý AI chưa dùng" />
+        <KpiCard label="Đang xử lý" value={counts.processing} hint="Pipeline đang chạy" />
         <KpiCard label="Nạp lỗi" value={counts.failed} hint="Cần kiểm tra" />
       </div>
 
@@ -276,33 +277,6 @@ export function DocumentsPage() {
           allowClear
           className="toolbar__search"
           aria-label="Tìm tài liệu"
-        />
-        <Select
-          allowClear
-          placeholder="Danh mục"
-          value={category || undefined}
-          onChange={(value) => {
-            const next = value ?? ''
-            setCategory(next)
-            updateParams(next, status)
-          }}
-          options={DOCUMENT_CATEGORIES.map((item) => ({ value: item, label: item }))}
-          className="toolbar__select"
-        />
-        <Select
-          allowClear
-          placeholder="Trạng thái"
-          value={status || undefined}
-          onChange={(value) => {
-            const next = value ?? ''
-            setStatus(next)
-            updateParams(category, next)
-          }}
-          options={DOCUMENT_STATUSES.map((item) => ({
-            value: item,
-            label: STATUS_LABELS[item],
-          }))}
-          className="toolbar__select"
         />
         {hasFilters ? (
           <Button type="text" onClick={clearFilters}>
@@ -329,6 +303,57 @@ export function DocumentsPage() {
         ) : null}
         <div className="toolbar__right muted text-sm">
           {filtered.length} / {documents.length} tài liệu
+        </div>
+      </div>
+
+      {/*
+        Buttons instead of dropdowns: every choice and its count is visible, and a
+        stray click from a browser extension cannot close a list before a pick.
+      */}
+      <div className="filter-rows">
+        <div className="filter-row">
+          <span className="filter-row__label">Trạng thái</span>
+          <Radio.Group
+            size="small"
+            className="choice-group"
+            optionType="button"
+            buttonStyle="solid"
+            value={status}
+            onChange={(event) => {
+              const next = event.target.value as string
+              setStatus(next)
+              updateParams(category, next)
+            }}
+            options={[
+              { value: '', label: `Tất cả (${counts.total})` },
+              ...DOCUMENT_STATES.filter((state) => counts.byState[state] || status === state).map((state) => ({
+                value: state,
+                label: `${DOCUMENT_STATE_LABELS[state]} (${counts.byState[state] ?? 0})`,
+              })),
+            ]}
+          />
+        </div>
+        <div className="filter-row">
+          <span className="filter-row__label">Danh mục</span>
+          <Radio.Group
+            size="small"
+            className="choice-group"
+            optionType="button"
+            buttonStyle="solid"
+            value={category}
+            onChange={(event) => {
+              const next = event.target.value as string
+              setCategory(next)
+              updateParams(next, status)
+            }}
+            options={[
+              { value: '', label: 'Tất cả' },
+              ...DOCUMENT_CATEGORIES.filter((item) => counts.byCategory[item] || category === item).map((item) => ({
+                value: item,
+                label: `${item} (${counts.byCategory[item] ?? 0})`,
+              })),
+            ]}
+          />
         </div>
       </div>
 

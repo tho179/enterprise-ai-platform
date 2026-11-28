@@ -63,7 +63,7 @@ class DocumentReviewServiceTest {
     }
 
     @Test
-    void theUploaderCannotApproveTheirOwnVersion() {
+    void withFourEyesTheUploaderCannotApproveTheirOwnVersion() {
         when(user.fullName()).thenReturn("Quản trị viên");
         when(user.role()).thenReturn("ADMIN");
 
@@ -83,6 +83,7 @@ class DocumentReviewServiceTest {
         solo.approve(version.getId(), null);
 
         verify(ingestion).publish("task-9");
+        assertEquals("Tự duyệt (người tải lên).", version.getReviewNote());
     }
 
     @Test

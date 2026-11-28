@@ -216,6 +216,29 @@ class DocumentServiceTest {
     }
 
     @Test
+    void aDocumentWaitingForReviewIsHiddenFromEmployeesButNotFromReviewers() {
+        DocumentEntity published = document("*");
+        DocumentEntity waiting = document("*");
+        when(documents.findByFilters(any(), any(), any())).thenReturn(List.of(published, waiting));
+        when(versions.findByDocumentIdAndCurrentTrue(published.getId()))
+                .thenReturn(Optional.of(version(published.getId(), "INGESTED", true)));
+        DocumentVersionEntity pending = version(waiting.getId(), "INGESTED", true);
+        pending.setReviewStatus(DocumentLabels.REVIEW_PENDING);
+        when(versions.findByDocumentIdAndCurrentTrue(waiting.getId())).thenReturn(Optional.of(pending));
+        when(documents.findById(waiting.getId())).thenReturn(Optional.of(waiting));
+
+        when(user.role()).thenReturn("EMPLOYEE");
+        assertEquals(1, service.list(null, null, null).total());
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.get(waiting.getId()));
+        assertEquals(HttpStatus.NOT_FOUND, statusOf(error));
+
+        for (String reviewer : List.of("MANAGER", "ADMIN")) {
+            when(user.role()).thenReturn(reviewer);
+            assertEquals(2, service.list(null, null, null).total());
+        }
+    }
+
+    @Test
     void aDocumentTheUserMayNotReadLooksLikeItDoesNotExist() {
         DocumentEntity managers = document("MANAGER");
         when(documents.findById(managers.getId())).thenReturn(Optional.of(managers));
