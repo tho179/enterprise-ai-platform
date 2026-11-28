@@ -50,5 +50,5 @@ Pass = trích đúng đoạn gold và đủ dữ kiện, hoặc từ chối đú
 - Kho tri thức lúc chạy có thêm 4 tài liệu thí điểm (1 DOCX hướng dẫn chữ ký số,
   3 trang sổ tay Basecamp) và 1 PDF NIST CSF thêm khi kiểm thử; chúng không là gold
   của câu nào.
-- Cổng chất lượng (agent, có LLM): 93/100, khớp cột agent ở trên.
+- Cổng chất lượng (agent, không LLM, `scripts/26_quality_gate.py`): 93/100, khớp cột agent ở trên.
 - Thí điểm tài liệu không phải PDF (ADR 0006): 14/14 câu trích đúng tài liệu và mục.

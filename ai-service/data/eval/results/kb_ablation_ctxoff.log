@@ -1,0 +1,38 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2571.39it/s]
+/app/app/qdrant_service.py:39: UserWarning: Api key is used with an insecure connection.
+  client = QdrantClient(
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 2532.83it/s]
+flat_rag {"n": 100, "R@5": 0.5294, "MRR": 0.5069, "pass": 0.57, "refusal": 0.8667, "false_refusal": 0.4471, "ms": 975.9842}
+graph_rag {"n": 100, "R@5": 0.9176, "MRR": 0.8631, "pass": 0.86, "refusal": 0.8667, "false_refusal": 0.0235, "ms": 880.3073}
+hybrid_rag {"n": 100, "R@5": 0.9529, "MRR": 0.9086, "pass": 0.86, "refusal": 0.8667, "false_refusal": 0.0118, "ms": 572.0171}
+agent {"n": 100, "R@5": 0.9294, "MRR": 0.885, "pass": 0.93, "refusal": 0.8, "false_refusal": 0.0118, "ms": 777.1987}
+| Nhóm câu hỏi | n | flat_rag R@5 / Pass | graph_rag R@5 / Pass | hybrid_rag R@5 / Pass | agent R@5 / Pass |
+|---|---|---|---|---|---|
+| goc_26_cau | 18 | 0.78 / 0.72 | 0.67 / 0.39 | 0.89 / 0.39 | 0.83 / 0.78 |
+| dieu_khoan_upload | 30 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| dieu_khoan_kb1 | 20 | 0.00 / 0.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| kb2_web | 15 | 0.00 / 0.00 | 0.93 / 1.00 | 0.93 / 1.00 | 0.93 / 1.00 |
+| thuoc_tinh | 2 | 0.50 / 0.50 | 1.00 / 0.50 | 0.50 / 0.50 | 0.00 / 1.00 |
+| out_of_scope | 15 | – / 0.87 | – / 0.87 | – / 0.87 | – / 0.80 |
+| overall | 100 | 0.53 / 0.57 | 0.92 / 0.86 | 0.95 / 0.86 | 0.93 / 0.93 |
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2241.21it/s]
+/app/app/qdrant_service.py:39: UserWarning: Api key is used with an insecure connection.
+  client = QdrantClient(
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 2568.18it/s]
+quy_che {"recall_n": 70, "recall_pass": 65, "refusal_n": 15, "refusal_pass": 12, "answers": 85, "citations": 79, "outside": 0, "integrity": 1.0}
+nhan_su {"recall_n": 22, "recall_pass": 22, "refusal_n": 15, "refusal_pass": 15, "answers": 37, "citations": 23, "outside": 0, "integrity": 1.0}
+it {"recall_n": 12, "recall_pass": 11, "refusal_n": 15, "refusal_pass": 15, "answers": 27, "citations": 13, "outside": 0, "integrity": 1.0}
+marketing {"recall_n": 10, "recall_pass": 10, "refusal_n": 15, "refusal_pass": 15, "answers": 25, "citations": 14, "outside": 0, "integrity": 1.0}
+tham_khao {"recall_n": 39, "recall_pass": 39, "refusal_n": 15, "refusal_pass": 15, "answers": 54, "citations": 44, "outside": 0, "integrity": 1.0}
+| Tab | Trích dẫn trong tab | Câu có đáp án trong tab: trích đúng | Câu ngoài phạm vi: từ chối |
+|---|---|---|---|
+| quy_che | 100% (79 trích dẫn) | 65/70 (93%) | 12/15 (80%) |
+| nhan_su | 100% (23 trích dẫn) | 22/22 (100%) | 15/15 (100%) |
+| it | 100% (13 trích dẫn) | 11/12 (92%) | 15/15 (100%) |
+| marketing | 100% (14 trích dẫn) | 10/10 (100%) | 15/15 (100%) |
+| tham_khao | 100% (44 trích dẫn) | 39/39 (100%) | 15/15 (100%) |
+quy_che misses: q013 q014 q017 q020 g067
+it misses: q014
+INTEGRITY OK
