@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { notificationsApi } from '@/api/notifications'
 import { profileApi } from '@/api/profile'
+import { ChangePasswordModal } from '@/components/account/ChangePasswordModal'
 import { useAuth } from '@/auth/AuthContext'
 import { DEMO_MODE, ROLE_LABELS } from '@/lib/constants'
 import { formatRelative } from '@/lib/dates'
@@ -27,6 +28,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const [query, setQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
   // Position and department for the account drawer, fetched when it opens.
   const meQuery = useQuery({ queryKey: ['me'], queryFn: profileApi.me, enabled: accountOpen && Boolean(session) })
 
@@ -226,7 +228,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
                 icon={<LockOutlined />}
                 onClick={() => {
                   setAccountOpen(false)
-                  navigate('/profile#doi-mat-khau')
+                  setPasswordOpen(true)
                 }}
               >
                 Đổi mật khẩu
@@ -247,6 +249,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
             </div>
           </div>
         </Drawer>
+        <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       </div>
     </header>
   )

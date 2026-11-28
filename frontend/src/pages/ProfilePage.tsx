@@ -9,11 +9,10 @@ import {
 } from '@ant-design/icons'
 import { App as AntApp, Avatar, Button, Form, Input, Skeleton } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
 import { profileApi } from '@/api/profile'
-import { ChangePasswordForm } from '@/components/account/ChangePasswordForm'
+import { ChangePasswordModal } from '@/components/account/ChangePasswordModal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState } from '@/components/ui/States'
 import { RoleTag } from '@/components/ui/Tags'
@@ -38,14 +37,7 @@ export function ProfilePage() {
   const [phoneForm] = Form.useForm<{ phone: string }>()
   const profileQuery = useQuery({ queryKey: ['me'], queryFn: profileApi.me })
   const profile = profileQuery.data
-  const { hash } = useLocation()
-
-  // "Đổi mật khẩu" in the account drawer opens this page at the password card.
-  useEffect(() => {
-    if (hash === '#doi-mat-khau' && profile) {
-      document.getElementById('doi-mat-khau')?.scrollIntoView({ block: 'start' })
-    }
-  }, [hash, profile])
+  const [passwordOpen, setPasswordOpen] = useState(false)
 
   useEffect(() => {
     if (profile) phoneForm.setFieldsValue({ phone: profile.phone ?? '' })
@@ -65,7 +57,13 @@ export function ProfilePage() {
       <PageHeader
         title="Hồ sơ cá nhân"
         description="Thông tin tài khoản của bạn. Họ tên, chức vụ và phòng ban do quản trị viên cập nhật."
+        actions={
+          <Button icon={<LockOutlined />} onClick={() => setPasswordOpen(true)}>
+            Đổi mật khẩu
+          </Button>
+        }
       />
+      <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
 
       {profileQuery.isError ? (
         <ErrorState message="Không tải được hồ sơ." onRetry={() => profileQuery.refetch()} />
@@ -125,20 +123,6 @@ export function ProfilePage() {
             )}
           </section>
 
-          <section className="panel profile-card" id="doi-mat-khau">
-            <h3 className="panel__title">
-              <LockOutlined /> Đổi mật khẩu
-            </h3>
-            <p className="muted text-sm" style={{ marginTop: 0 }}>
-              Sau khi đổi, các phiên đăng nhập khác (máy khác, trình duyệt khác) sẽ bị đăng xuất.
-            </p>
-            <ChangePasswordForm
-              onChanged={() => {
-                void message.success('Đã đổi mật khẩu.')
-                void queryClient.invalidateQueries({ queryKey: ['me'] })
-              }}
-            />
-          </section>
         </div>
       )}
     </div>

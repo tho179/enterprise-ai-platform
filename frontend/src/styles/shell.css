@@ -547,7 +547,7 @@
 .account-panel__job { color: var(--text-2, var(--muted)); font-size: 13px; }
 .profile-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 760px);
   gap: 18px;
   align-items: start;
 }
@@ -569,7 +569,6 @@
 .profile-field__label { color: var(--muted); font-size: 13px; }
 .profile-field__value { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
 .profile-phone { max-width: 360px; }
-#doi-mat-khau { scroll-margin-top: 16px; }
 .first-password {
   display: grid;
   min-height: 100vh;
