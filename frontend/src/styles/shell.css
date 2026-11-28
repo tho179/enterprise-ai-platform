@@ -484,3 +484,55 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+
+/* ---------- Account block in the sidebar footer ---------- */
+.app-sidebar__account {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 10px;
+  margin: -4px 12px 14px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 5%);
+}
+.app-sidebar__avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand-600);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.app-sidebar__who { display: flex; min-width: 0; flex-direction: column; line-height: 1.25; }
+.app-sidebar__who strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app-sidebar__who span { color: var(--nav-muted); font-size: 11.5px; }
+.app-sidebar__logout {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nav-text);
+  cursor: pointer;
+  font-size: 15px;
+}
+.app-sidebar__logout:hover { background: rgb(249 112 102 / 18%); color: #fecdca; }
+.app-sidebar__logout:focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 1px; }
+
+/* Notifications in the drawer: full width and height, the drawer shows the title. */
+.ant-drawer .notif-panel { width: auto; max-width: none; }
+.ant-drawer .notif-panel__title { display: none; }
+.ant-drawer .notif-panel__list { max-height: none; }

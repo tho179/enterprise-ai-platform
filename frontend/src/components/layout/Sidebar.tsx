@@ -1,10 +1,11 @@
-import { CloseOutlined } from '@ant-design/icons'
+import { CloseOutlined, LogoutOutlined } from '@ant-design/icons'
 import { Tooltip } from 'antd'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { healthApi } from '@/api/health'
 import { useAuth } from '@/auth/AuthContext'
-import { formatNumber } from '@/lib/format'
+import { ROLE_LABELS } from '@/lib/constants'
+import { formatNumber, initials } from '@/lib/format'
 import { isRailItemActive, RAIL_ITEMS, type RailItem } from '@/components/layout/navConfig'
 import type { WorkspaceCounts } from '@/components/layout/useWorkspaceCounts'
 
@@ -31,7 +32,8 @@ export function Sidebar({
   onNavigate: () => void
   onClose: () => void
 }) {
-  const { session } = useAuth()
+  const { session, logout } = useAuth()
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const healthQuery = useQuery({
     queryKey: ['health'],
@@ -147,6 +149,32 @@ export function Sidebar({
           <span>{status.text}</span>
         </div>
       </Tooltip>
+
+      {/* Who is signed in, and sign-out as a plain button (no menu to open). */}
+      {session ? (
+        <div className="app-sidebar__account">
+          <span className="app-sidebar__avatar" aria-hidden="true">
+            {initials(session.fullName)}
+          </span>
+          <span className="app-sidebar__who">
+            <strong title={session.email}>{session.fullName}</strong>
+            <span>{ROLE_LABELS[session.role]}</span>
+          </span>
+          <Tooltip title="Đăng xuất" placement="right">
+            <button
+              type="button"
+              className="app-sidebar__logout"
+              aria-label="Đăng xuất"
+              onClick={() => {
+                logout()
+                navigate('/login', { replace: true })
+              }}
+            >
+              <LogoutOutlined />
+            </button>
+          </Tooltip>
+        </div>
+      ) : null}
     </aside>
   )
 }

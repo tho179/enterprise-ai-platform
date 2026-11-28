@@ -6,7 +6,7 @@ import {
   MenuOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { Avatar, Badge, Button, Empty, Input, Popover, Spin, Tag, Tooltip } from 'antd'
+import { Avatar, Badge, Button, Drawer, Empty, Input, Spin, Tag, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
 import { Dropdown } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -155,21 +155,33 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
             </Tag>
           </Tooltip>
         ) : null}
-        <Popover
-          content={notificationContent}
-          trigger="click"
-          placement="bottomRight"
-          arrow={false}
-          open={notifOpen}
-          onOpenChange={setNotifOpen}
-          styles={{ content: { padding: 0 } }}
+        {/*
+          A drawer with a mask, not a popover: it closes only on its mask or X.
+          A popover closes on any outside mousedown, and some browser extensions
+          send those to the page, so the bell looked dead on such machines.
+        */}
+        <button
+          type="button"
+          className="topbar__icon-btn"
+          aria-label="Thông báo"
+          aria-haspopup="dialog"
+          aria-expanded={notifOpen}
+          onClick={() => setNotifOpen(true)}
         >
-          <button type="button" className="topbar__icon-btn" aria-label="Thông báo">
-            <Badge count={unread} size="small" offset={[-2, 2]}>
-              <BellOutlined />
-            </Badge>
-          </button>
-        </Popover>
+          <Badge count={unread} size="small" offset={[-2, 2]}>
+            <BellOutlined />
+          </Badge>
+        </button>
+        <Drawer
+          title="Thông báo"
+          placement="right"
+          size={400}
+          open={notifOpen}
+          onClose={() => setNotifOpen(false)}
+          styles={{ body: { padding: 0 } }}
+        >
+          {notificationContent}
+        </Drawer>
         <Dropdown
           menu={{
             items: userMenu,
