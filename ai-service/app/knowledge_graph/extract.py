@@ -183,6 +183,9 @@ def _blocks(text: str) -> List[str]:
     return blocks
 
 
+_TOC_LEADER_RE = re.compile(r"(?:\.{4,}|…{2,}|_{4,}|-{4,})")
+
+
 def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Build the structure-aware nodes consumed by AdaptiveChunker."""
     pages = list(pages)
@@ -196,9 +199,14 @@ def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     section: List[tuple] = []  # (level, title), shallowest first
     in_toc = False
     for page in pages:
+        # A table of contents ends at the first page without dot leaders. Without
+        # this, a document that never says "Chương"/"Điều 1" (English standards,
+        # guides numbered "1.", "2.") lost everything after its contents page.
+        if in_toc and not _TOC_LEADER_RE.search(page.get("text", "") or ""):
+            in_toc = False
         for block in _blocks(page.get("text", "")):
             # Phát hiện Mục lục (TOC) và chuỗi chấm dẫn trang để loại bỏ
-            is_toc_item = bool(re.search(r"(?:\.{4,}|…{2,}|_{4,}|-{4,})", block))
+            is_toc_item = bool(_TOC_LEADER_RE.search(block))
             has_toc_keyword = bool(re.search(r"(?i)\b(?:mục lục|table of contents|muc luc)\b", block))
 
             if has_toc_keyword or is_toc_item:
