@@ -57,6 +57,12 @@ interface ChatMessage {
   feedback?: 1 | -1 | null
 }
 
+/** Questions asked in a conversation, also before its messages are fetched. */
+function questionsIn(session: ChatSession): number {
+  const asked = session.messages.filter((message) => message.role === 'user').length
+  return asked > 0 ? asked : (session.questionCount ?? 0)
+}
+
 interface ChatSession {
   id: string
   title: string
@@ -67,6 +73,8 @@ interface ChatSession {
   serverId?: string
   /** Messages fetched from the server (sessions listed from another device). */
   loaded?: boolean
+  /** Questions stored on the server, shown before the messages are fetched. */
+  questionCount?: number
   /** Chat tab (ADR 0009); fixed once the conversation has a question. */
   scope?: ChatScopeKey
 }
@@ -239,6 +247,7 @@ export function ChatPage() {
               updatedAt: item.updatedAt,
               messages: [],
               loaded: false,
+              questionCount: item.messageCount,
               scope: chatScope(item.scope).key,
             }))
           return fresh.length > 0 ? [...previous, ...fresh] : previous
@@ -610,7 +619,7 @@ export function ChatPage() {
                 {item.title}
               </span>
               <span className="chat-session__meta">
-                {item.messages.length} tin nhắn · {formatRelative(item.updatedAt)}
+                {questionsIn(item)} câu hỏi · {formatRelative(item.updatedAt)}
                 {pendingSessionId === item.id ? ' · đang trả lời…' : ''}
               </span>
             </span>

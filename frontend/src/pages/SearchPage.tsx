@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { InputRef } from 'antd'
 import {
   ArrowRightOutlined,
   FileSearchOutlined,
@@ -6,7 +7,7 @@ import {
   MessageOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { Button, Input, Select, Skeleton, Tag } from 'antd'
+import { App as AntApp, Button, Input, Select, Skeleton, Tag } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
@@ -59,6 +60,8 @@ function resultMeta(hit: SearchHit): string {
 export function SearchPage() {
   usePageTitle('Tìm kiếm tri thức')
   const { session } = useAuth()
+  const { message } = AntApp.useApp()
+  const inputRef = useRef<InputRef>(null)
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const submittedQuery = (searchParams.get('q') ?? '').trim()
@@ -119,7 +122,12 @@ export function SearchPage() {
 
   const runSearch = () => {
     const query = input.trim()
-    if (!query) return
+    if (!query) {
+      // Say why nothing happened instead of a button that looks dead.
+      void message.info('Nhập từ khóa cần tìm trước khi bấm Tìm kiếm.')
+      inputRef.current?.focus()
+      return
+    }
     const next = new URLSearchParams()
     next.set('q', query)
     if (documentId) next.set('document', documentId)
@@ -156,6 +164,7 @@ export function SearchPage() {
       <section className="search-hero">
         <div className="search-bar">
           <Input
+            ref={inputRef}
             size="large"
             allowClear
             prefix={<SearchOutlined />}
