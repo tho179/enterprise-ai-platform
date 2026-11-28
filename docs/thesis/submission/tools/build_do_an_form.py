@@ -109,7 +109,14 @@ def _make_omml_clean(latex: str):
     verbatim, and \ln n runs together as "lnn"."""
     latex = re.sub(r"\\arg\s*\\(min|max)", r"\\mathrm{arg\\,\1}", latex)
     latex = re.sub(r"\\(ln|log|exp)(?![a-zA-Z])\s*(?=[A-Za-z0-9\\])", r"\\\1\\,", latex)
-    return _orig_make_omml(latex)
+    omml = _orig_make_omml(latex)
+    if omml is not None:
+        # Word drops the space in \text{nếu } unless the run says to keep it.
+        for t in omml.iter("{http://schemas.openxmlformats.org/officeDocument/2006/math}t"):
+            if t.text and t.text != t.text.strip():
+                t.text = t.text.replace("\u00a0", " ")
+                t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    return omml
 
 
 bd.make_omml = _make_omml_clean

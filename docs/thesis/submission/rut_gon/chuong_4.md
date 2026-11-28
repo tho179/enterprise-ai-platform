@@ -407,7 +407,7 @@ Precision chung có trọng số theo số lượt nhắc là **0,976** (lần g
 
 Tiêu đề mục là văn bản tự do nên cùng khái niệm có nhiều dạng do OCR, cắt dòng, dấu câu. Độ giống $s$ trên tên đã bỏ dấu là giá trị lớn hơn giữa trung bình Dice–Levenshtein (APOC) và Jaccard từ; mức thuộc "cùng một thực thể":
 
-> **Công thức 4.2.** $\mu(s) = 0$ nếu $s \le 0{,}76$; $\;\dfrac{s - 0{,}76}{0{,}14}$ nếu $0{,}76 < s < 0{,}90$; $\;1$ nếu $s \ge 0{,}90$
+> **Công thức 4.2.** $\mu(s) = \begin{cases} 0 & \text{nếu }s \le 0{,}76 \\ \dfrac{s - 0{,}76}{0{,}14} & \text{nếu }0{,}76 < s < 0{,}90 \\ 1 & \text{nếu }s \ge 0{,}90 \end{cases}$
 
 $\mu = 1$ tạo `SAME_AS` (tên dùng thay nhau khi truy xuất); $0 < \mu < 1$ tạo `POSSIBLY_SAME_AS` chờ người duyệt. Ba luật rõ đi kèm: khác số thì khác thực thể ("Nghị định 155/2020" ≠ "156/2020"); thực thể đánh số không hợp nhất mờ ("Điều 7" và "Điều 17" không được so); khác nhau ở từ phủ định ("**chưa** xác định" / "**đã** xác định") thì hạ xuống chờ duyệt.
 
