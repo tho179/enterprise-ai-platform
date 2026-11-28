@@ -2877,6 +2877,13 @@ select {
   max-width: 100%;
   overflow-x: auto;
 }
+/* Six tabs do not fit one line beside the citation panel: wrap, never clip. */
+.chat-scope .ant-segmented {
+  max-width: 100%;
+}
+.chat-scope .ant-segmented-group {
+  flex-wrap: wrap;
+}
 
 /* Answer rating (ADR 0005) */
 .chat-feedback {

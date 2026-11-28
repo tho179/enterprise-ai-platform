@@ -15,7 +15,7 @@ export function isUploadCitation(citation: Citation): boolean {
 }
 
 const SOURCE_LABELS: Record<string, string> = {
-  upload: 'Tài liệu nội bộ',
+  upload: 'Tài liệu tải lên',
   pdf: 'KB1 · PDF',
   web: 'KB2 · Web',
 }

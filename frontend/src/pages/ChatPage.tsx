@@ -70,6 +70,13 @@ function isExternalOnly(citations?: Citation[]): boolean {
   return Boolean(citations?.length) && citations!.every((item) => item.authority === 'tham_khao_ngoai')
 }
 
+/** Where the cited passages come from, for the citation panel. */
+function sourceNote(citations: Citation[]): string {
+  if (!citations.length) return ''
+  if (isExternalOnly(citations)) return 'Nội dung trích từ tài liệu tham khảo bên ngoài, không phải quy định của công ty.'
+  return 'Nội dung trích từ kho tri thức của công ty.'
+}
+
 function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`
 }
@@ -111,8 +118,8 @@ function InspectorBody({
         />
       )}
       <div className="inspector__note">
-        <SafetyCertificateOutlined /> Nội dung trích từ tài liệu nội bộ. Bấm vào
-        trích dẫn để xem toàn văn.
+        <SafetyCertificateOutlined /> {sourceNote(citations)} Bấm vào trích dẫn để
+        xem toàn văn.
       </div>
     </div>
   )
@@ -884,8 +891,11 @@ export function ChatPage() {
               onSelectCitation={openCitation}
             />
             <div className="inspector__foot">
-              <Tag icon={<SafetyCertificateOutlined />} color="green">
-                Trích từ tài liệu nội bộ
+              <Tag
+                icon={<SafetyCertificateOutlined />}
+                color={isExternalOnly(citations) ? 'orange' : 'green'}
+              >
+                {isExternalOnly(citations) ? 'Trích từ tài liệu tham khảo bên ngoài' : 'Trích từ kho tri thức công ty'}
               </Tag>
             </div>
           </aside>
