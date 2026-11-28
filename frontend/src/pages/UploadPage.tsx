@@ -11,11 +11,12 @@ import {
   Alert,
   App as AntApp,
   Button,
+  Checkbox,
   Form,
   Input,
   Progress,
+  Radio,
   Result,
-  Select,
   Steps,
   Tag,
   Upload,
@@ -55,13 +56,36 @@ interface UploadFormValues {
 const toOptions = <T extends string>(labels: Record<T, string>) =>
   (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }))
 
+// What really happens (ADR 0003, 0012): nothing reaches the AI stores before a review.
 const PIPELINE_STEPS = [
-  { title: 'Tải tệp lên', description: 'Lưu tệp tạm và kiểm tra định dạng.' },
-  { title: 'Trích xuất văn bản', description: 'Đọc cấu trúc trang và tiêu đề mục.' },
-  { title: 'Chia đoạn', description: 'Chunk theo mục, giữ ngữ cảnh và số trang.' },
-  { title: 'Tạo embedding', description: 'Vector hóa đoạn trích bằng model đa ngữ.' },
-  { title: 'Ghi kho vector', description: 'Ghi Qdrant và đánh dấu phiên bản hiện hành.' },
+  { title: 'Tải tệp lên', description: 'Lưu tệp và kiểm tra định dạng, dung lượng.' },
+  { title: 'Trích xuất văn bản', description: 'Đọc cấu trúc trang và tiêu đề mục (OCR nếu là PDF scan).' },
+  { title: 'Chia đoạn', description: 'Chia theo Chương/Điều/mục, giữ ngữ cảnh và số trang.' },
+  { title: 'Chờ duyệt', description: 'Quản lý hoặc quản trị viên khác duyệt; chưa dùng để trả lời.' },
+  { title: 'Tạo embedding', description: 'Vector hóa đoạn trích bằng mô hình đa ngữ.' },
+  { title: 'Ghi Qdrant và Neo4j', description: 'Vector vào Qdrant; tài liệu, đoạn, thực thể vào đồ thị tri thức. Thành phiên bản hiện hành.' },
 ]
+
+const AUTHORITY_HINTS: Record<Authority, string> = {
+  noi_bo_bat_buoc: 'Quy định bắt buộc: luôn được ưu tiên khi trả lời.',
+  noi_bo_huong_dan: 'Hướng dẫn nội bộ: dùng khi không có quy định bắt buộc nói về việc đó.',
+  tham_khao_ngoai: 'Tài liệu bên ngoài: câu trả lời ghi rõ "tham khảo, không phải quy định của công ty".',
+}
+
+const SENSITIVITY_HINTS: Record<Sensitivity, string> = {
+  mat: 'Chỉ mô hình AI chạy nội bộ được đọc tài liệu này.',
+  noi_bo: 'Dành cho người trong công ty; mọi mô hình AI đã cấu hình được đọc.',
+  cong_khai: 'Không giới hạn mô hình AI.',
+}
+
+/** Backend step (1-5) and status -> index in PIPELINE_STEPS. */
+function stepIndex(step: number | undefined, awaitingReview: boolean, done: boolean): number {
+  if (awaitingReview) return 3
+  if (done) return 5
+  if (!step || step <= 1) return 1
+  if (step <= 3) return 2
+  return 4
+}
 
 export function UploadPage() {
   usePageTitle('Tải tài liệu')
@@ -98,19 +122,25 @@ export function UploadPage() {
       ? (status?.status ?? 'PROCESSING')
       : 'idle'
   const failed = phase === 'FAILED' || statusQuery.isError
-  const succeeded = phase === 'INGESTED'
-  const activeStep = succeeded ? 4 : task ? Math.min(status?.step ?? 1, 3) : 0
+  const finished = phase === 'INGESTED'
+  // With the review gate the pipeline stops after chunking: the version waits for a reviewer.
+  const awaitingReview = finished && /chờ duyệt/i.test(status?.message ?? '')
+  const succeeded = finished && !awaitingReview
+  const activeStep = task ? stepIndex(status?.step, awaitingReview, succeeded) : 0
+  const authority = (Form.useWatch('authority', form) ?? 'noi_bo_bat_buoc') as Authority
+  const sensitivity = (Form.useWatch('sensitivity', form) ?? 'noi_bo') as Sensitivity
 
   useEffect(() => {
-    if (succeeded && !invalidatedRef.current) {
+    if (finished && !invalidatedRef.current) {
       invalidatedRef.current = true
       void queryClient.invalidateQueries({ queryKey: ['documents'] })
       if (task?.documentId) {
         void queryClient.invalidateQueries({ queryKey: ['document', task.documentId] })
       }
-      message.success('Tài liệu đã nạp thành công vào kho tri thức.')
+      if (awaitingReview) message.info('Đã tải lên. Tài liệu đang chờ duyệt.')
+      else message.success('Tài liệu đã vào Qdrant và đồ thị tri thức.')
     }
-  }, [succeeded, queryClient, task?.documentId, message])
+  }, [finished, awaitingReview, queryClient, task?.documentId, message])
 
   const handleSubmit = (values: UploadFormValues) => {
     if (uploadMutation.isPending || task) return
@@ -153,11 +183,7 @@ export function UploadPage() {
     invalidatedRef.current = false
   }
 
-  const percent = succeeded
-    ? 100
-    : failed
-      ? 100
-      : Math.min(90, 12 + activeStep * 20)
+  const percent = finished || failed ? 100 : Math.min(90, 12 + activeStep * 16)
 
   return (
     <div>
@@ -171,7 +197,7 @@ export function UploadPage() {
       </Button>
       <PageHeader
         title="Tải tài liệu"
-        description="Đưa tài liệu mới (PDF, Word, Excel, Markdown, HTML, TXT) vào pipeline nạp tri thức. Tài liệu chỉ được dùng để trả lời sau khi pipeline hoàn tất."
+        description="Đưa tài liệu mới (PDF, Word, Excel, Markdown, HTML, TXT) vào kho tri thức. Tài liệu chỉ được dùng để trả lời sau khi được duyệt và ghi vào Qdrant, Neo4j."
         actions={
           <Button icon={<FileTextOutlined />} onClick={() => navigate('/documents')}>
             Danh sách tài liệu
@@ -181,12 +207,16 @@ export function UploadPage() {
 
       <div className="upload-layout">
         <div className="stack">
-          {succeeded ? (
+          {finished ? (
             <Panel title="Kết quả nạp tài liệu">
               <Result
-                status="success"
-                title="Nạp tài liệu thành công"
-                subTitle={`Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích và đưa tài liệu vào kho vector.`}
+                status={awaitingReview ? 'info' : 'success'}
+                title={awaitingReview ? 'Đã tải lên, đang chờ duyệt' : 'Nạp tài liệu thành công'}
+                subTitle={
+                  awaitingReview
+                    ? `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích. Tài liệu sẽ vào Qdrant và đồ thị tri thức Neo4j ngay khi một quản lý hoặc quản trị viên khác duyệt ở trang Duyệt tài liệu.`
+                    : `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích, ghi vào Qdrant và đồ thị tri thức Neo4j.`
+                }
                 extra={[
                   <Button
                     key="view"
@@ -236,7 +266,7 @@ export function UploadPage() {
             </Panel>
           ) : (
             <Panel title="Thông tin tài liệu">
-              {task && !succeeded ? (
+              {task && !finished ? (
                 <div style={{ marginBottom: 18 }}>
                   <Alert
                     type="info"
@@ -254,7 +284,7 @@ export function UploadPage() {
                       {PIPELINE_STEPS[activeStep]?.title ?? 'Đang xử lý'}
                     </Tag>
                     <span className="muted text-sm">
-                      Bước {activeStep + 1}/5
+                      Bước {activeStep + 1}/{PIPELINE_STEPS.length}
                     </span>
                   </div>
                 </div>
@@ -273,7 +303,7 @@ export function UploadPage() {
                 }}
                 disabled={phase !== 'idle'}
               >
-                <div className="form-grid">
+                <div className="form-grid form-grid--code">
                   <Form.Item
                     label="Mã tài liệu"
                     name="documentCode"
@@ -289,90 +319,105 @@ export function UploadPage() {
                     <Input placeholder="DOC-NQLD" style={{ textTransform: 'uppercase' }} />
                   </Form.Item>
                   <Form.Item
-                    label="Danh mục"
-                    name="category"
-                    rules={[{ required: true, message: 'Chọn danh mục.' }]}
+                    label="Tiêu đề tài liệu"
+                    name="title"
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập tiêu đề.' },
+                      { min: 5, message: 'Tiêu đề tối thiểu 5 ký tự.' },
+                      { max: 200, message: 'Tiêu đề tối đa 200 ký tự.' },
+                    ]}
                   >
-                    <Select
-                      options={DOCUMENT_CATEGORIES.map((item) => ({
-                        value: item,
-                        label: item,
-                      }))}
-                      // The category suggests how binding the document is; the field
-                      // below can still be changed.
-                      onChange={(category: string) =>
-                        form.setFieldValue(
-                          'authority',
-                          category === 'Tham khảo'
-                            ? 'tham_khao_ngoai'
-                            : category === 'Hướng dẫn'
-                              ? 'noi_bo_huong_dan'
-                              : 'noi_bo_bat_buoc',
-                        )
-                      }
-                    />
+                    <Input placeholder="Ví dụ: Nội quy Lao động 2026" />
                   </Form.Item>
                 </div>
-                <div className="form-grid">
-                  <Form.Item
-                    label="Mức ràng buộc"
-                    name="authority"
-                    rules={[{ required: true, message: 'Chọn mức ràng buộc.' }]}
-                    extra="Quy định nội bộ luôn được ưu tiên hơn tài liệu tham khảo khi trả lời."
-                  >
-                    <Select options={toOptions(AUTHORITY_LABELS)} />
-                  </Form.Item>
-                  <Form.Item
-                    label="Lĩnh vực"
-                    name="domain"
-                    rules={[{ required: true, message: 'Chọn lĩnh vực.' }]}
-                  >
-                    <Select options={toOptions(DOMAIN_LABELS)} />
-                  </Form.Item>
-                </div>
+
+                {/*
+                  Short lists are buttons, not dropdowns: every choice is visible, and
+                  nothing can close a list before it is picked (some browser
+                  extensions send stray clicks that closed the dropdowns here).
+                */}
+                <Form.Item
+                  label="Danh mục"
+                  name="category"
+                  rules={[{ required: true, message: 'Chọn danh mục.' }]}
+                >
+                  <Radio.Group
+                    className="choice-group"
+                    optionType="button"
+                    buttonStyle="solid"
+                    options={DOCUMENT_CATEGORIES.map((item) => ({ value: item, label: item }))}
+                    // The category suggests how binding the document is; the field
+                    // below can still be changed.
+                    onChange={(event) => {
+                      const category = event.target.value as string
+                      form.setFieldValue(
+                        'authority',
+                        category === 'Tham khảo'
+                          ? 'tham_khao_ngoai'
+                          : category === 'Hướng dẫn'
+                            ? 'noi_bo_huong_dan'
+                            : 'noi_bo_bat_buoc',
+                      )
+                    }}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Mức ràng buộc"
+                  name="authority"
+                  rules={[{ required: true, message: 'Chọn mức ràng buộc.' }]}
+                  extra={AUTHORITY_HINTS[authority]}
+                >
+                  <Radio.Group
+                    className="choice-group"
+                    optionType="button"
+                    buttonStyle="solid"
+                    options={toOptions(AUTHORITY_LABELS)}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Lĩnh vực"
+                  name="domain"
+                  rules={[{ required: true, message: 'Chọn lĩnh vực.' }]}
+                >
+                  <Radio.Group
+                    className="choice-group"
+                    optionType="button"
+                    buttonStyle="solid"
+                    options={toOptions(DOMAIN_LABELS)}
+                  />
+                </Form.Item>
                 <div className="form-grid">
                   <Form.Item
                     label="Mức nhạy cảm"
                     name="sensitivity"
                     rules={[{ required: true, message: 'Chọn mức nhạy cảm.' }]}
-                    extra="Mật: chỉ mô hình AI chạy nội bộ được đọc. Công khai: mọi mô hình."
+                    extra={SENSITIVITY_HINTS[sensitivity]}
                   >
-                    <Select options={toOptions(SENSITIVITY_LABELS)} />
+                    <Radio.Group
+                      className="choice-group"
+                      optionType="button"
+                      buttonStyle="solid"
+                      options={toOptions(SENSITIVITY_LABELS)}
+                    />
                   </Form.Item>
                   <Form.Item
-                    label="Người chịu trách nhiệm"
-                    name="ownerEmail"
-                    rules={[{ type: 'email', message: 'Email không hợp lệ.' }]}
-                    extra="Để trống: người tải lên."
+                    label="Vai trò được xem"
+                    name="allowedRoles"
+                    extra="Không chọn: mọi người dùng đã đăng nhập. Quản trị viên luôn xem được."
                   >
-                    <Input placeholder="ten@congty.vn" />
+                    <Checkbox.Group
+                      className="choice-checks"
+                      options={READER_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+                    />
                   </Form.Item>
                 </div>
                 <Form.Item
-                  label="Vai trò được xem"
-                  name="allowedRoles"
-                  extra="Để trống: mọi người dùng đã đăng nhập. Quản trị viên luôn xem được."
+                  label="Người chịu trách nhiệm"
+                  name="ownerEmail"
+                  rules={[{ type: 'email', message: 'Email không hợp lệ.' }]}
+                  extra="Để trống: người tải lên."
                 >
-                  <Select
-                    mode="multiple"
-                    allowClear
-                    placeholder="Mọi người dùng"
-                    options={READER_ROLES.map((role) => ({
-                      value: role,
-                      label: ROLE_LABELS[role],
-                    }))}
-                  />
-                </Form.Item>
-                <Form.Item
-                  label="Tiêu đề tài liệu"
-                  name="title"
-                  rules={[
-                    { required: true, message: 'Vui lòng nhập tiêu đề.' },
-                    { min: 5, message: 'Tiêu đề tối thiểu 5 ký tự.' },
-                    { max: 200, message: 'Tiêu đề tối đa 200 ký tự.' },
-                  ]}
-                >
-                  <Input placeholder="Ví dụ: Nội quy Lao động 2026" />
+                  <Input placeholder="ten@congty.vn" style={{ maxWidth: 420 }} />
                 </Form.Item>
 
                 <Form.Item label="Tệp tài liệu" required>
@@ -470,16 +515,21 @@ export function UploadPage() {
             direction="vertical"
             size="small"
             current={activeStep}
-            status={failed ? 'error' : succeeded ? 'finish' : 'process'}
+            status={failed ? 'error' : succeeded ? 'finish' : awaitingReview ? 'wait' : 'process'}
             items={PIPELINE_STEPS}
           />
           <div className="step-note">
-            <strong>Kiểm soát phiên bản:</strong> bản mới chỉ thay thế bản hiện hành
-            sau khi toàn bộ pipeline thành công.
+            <strong>Duyệt trước khi dùng:</strong> bản mới chỉ được trợ lý AI dùng và thay
+            bản hiện hành sau khi được duyệt và ghi xong vào Qdrant, Neo4j. Người tải lên
+            không tự duyệt bản của mình.
           </div>
           {succeeded ? (
             <Tag color="success" icon={<FileTextOutlined />} style={{ marginTop: 12 }}>
               Sẵn sàng tìm kiếm
+            </Tag>
+          ) : awaitingReview ? (
+            <Tag color="gold" style={{ marginTop: 12 }}>
+              Đang chờ duyệt
             </Tag>
           ) : null}
         </Panel>

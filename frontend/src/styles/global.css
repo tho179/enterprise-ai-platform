@@ -1735,8 +1735,7 @@ select {
 
 .upload-layout {
   display: grid;
-  max-width: 1040px;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px;
   align-items: start;
 }

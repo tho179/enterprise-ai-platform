@@ -1,0 +1,42 @@
+const path = require('path')
+const { chromium } = require(path.resolve(__dirname, '../../../../frontend/node_modules/playwright-core'))
+;(async () => {
+  const b = await chromium.launch({ channel: 'msedge', headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] })
+  const p = await (await b.newContext({ viewport: { width: 1903, height: 1040 } })).newPage()
+  const errs = []
+  p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)) })
+  p.on('pageerror', (e) => errs.push('pageerror ' + e))
+  await p.goto('http://localhost:3000/login')
+  await p.getByPlaceholder('ten.ban@congty.vn').fill('admin@congty.vn')
+  await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123')
+  await p.locator('button[type="submit"]').click()
+  await p.waitForURL((u) => !u.pathname.startsWith('/login'))
+  // No real document: the upload and its status are answered here.
+  await p.route('**/api/documents/upload', (r) => r.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ taskId: 't1', versionId: 'v1', documentId: 'd1' }) }))
+  await p.route('**/api/**/t1**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'INGESTED', step: 5, chunkCount: 42, message: 'Đã tạo 42 đoạn trích. Phiên bản đang chờ duyệt trước khi đưa vào trợ lý AI.' }) }))
+  await p.goto('http://localhost:3000/documents/upload'); await p.waitForTimeout(1800)
+  await p.screenshot({ path: path.join(process.argv[2], 'upload2_top.png') })
+  const stray = () => p.evaluate(() => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'click']) document.body.dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: 5, clientY: 5 })) })
+  const pick = async (label) => { await p.locator('main .ant-radio-button-wrapper', { hasText: label }).first().click(); await stray(); await p.waitForTimeout(150) }
+  for (const l of ['Tham khảo', 'Pháp chế', 'Mật (chỉ AI nội bộ)']) await pick(l)
+  await p.locator('main .ant-checkbox-wrapper', { hasText: 'Quản lý' }).click()
+  const checked = await p.locator('main .ant-radio-button-wrapper-checked').allInnerTexts()
+  const roles = await p.locator('main .ant-checkbox-wrapper-checked').allInnerTexts()
+  const hints = await p.locator('main .ant-form-item-extra').allInnerTexts()
+  console.log('chọn:', checked, 'vai trò:', roles)
+  console.log('gợi ý:', hints.slice(0, 3))
+  const lay = await p.evaluate(() => {
+    const r = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)] }
+    return { content: r(document.querySelector('.page-header, main h1')?.closest('div') || document.body), cards: [...document.querySelectorAll('main .panel')].map(r), header: r(document.querySelector('main .page-header') || document.body) }
+  })
+  console.log('layout', JSON.stringify(lay))
+  await p.locator('main input[placeholder="DOC-NQLD"]').fill('TEST-UI')
+  await p.locator('main input[placeholder^="Ví dụ: Nội quy"]').fill('Tài liệu thử giao diện')
+  await p.locator('main input[type="file"]').setInputFiles({ name: 'thu.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') })
+  await p.getByRole('button', { name: /Bắt đầu nạp/ }).click(); await p.waitForTimeout(2500)
+  console.log('kết quả:', (await p.locator('main .ant-result-title').innerText().catch(() => '?')), '|', (await p.locator('main .ant-result-subtitle').innerText().catch(() => '?')).slice(0, 120))
+  console.log('bước đang ở:', await p.locator('main .ant-steps-item-wait .ant-steps-item-title, main .ant-steps-item-process .ant-steps-item-title').first().innerText().catch(() => '?'))
+  await p.screenshot({ path: path.join(process.argv[2], 'upload2_result.png') })
+  console.log('errors', errs)
+  await b.close()
+})()

@@ -654,3 +654,17 @@
 
 .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 560px) { .form-row-2 { grid-template-columns: 1fr; } }
+
+/* ---------- Choices as buttons (upload form) ---------- */
+.form-grid.form-grid--code { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); }
+.choice-group.ant-radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-group .ant-radio-button-wrapper {
+  height: auto;
+  padding: 6px 14px;
+  border-inline-start-width: 1px;
+  border-radius: 8px !important;
+  line-height: 1.4;
+}
+.choice-group .ant-radio-button-wrapper::before { display: none; }
+.choice-checks.ant-checkbox-group { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-top: 6px; }
+@media (max-width: 760px) { .form-grid.form-grid--code { grid-template-columns: 1fr; } }
