@@ -33,8 +33,9 @@ const BASE = process.env.BASE || 'http://localhost:3000'
   await page.waitForTimeout(400)
   await stray()
   await page.waitForTimeout(500)
-  console.log('user dropdown open after stray events:', await page.locator('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu').isVisible().catch(() => false))
-  await page.keyboard.press('Escape')
+  console.log('account drawer open after stray events:', await page.locator('.ant-drawer-open .account-panel').isVisible().catch(() => false))
+  await page.locator('.ant-drawer-open .ant-drawer-close').click()
+  await page.waitForTimeout(500)
 
   console.log('sidebar account shows:', (await page.locator('.app-sidebar__who').innerText()).replace(/\n/g, ' / '))
   await page.locator('.app-sidebar__logout').click()

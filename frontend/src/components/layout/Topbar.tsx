@@ -7,8 +7,6 @@ import {
   SearchOutlined,
 } from '@ant-design/icons'
 import { Avatar, Badge, Button, Drawer, Empty, Input, Spin, Tag, Tooltip } from 'antd'
-import type { MenuProps } from 'antd'
-import { Dropdown } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { notificationsApi } from '@/api/notifications'
@@ -25,6 +23,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
 
   const notificationsQuery = useQuery({
     queryKey: ['notifications'],
@@ -53,25 +52,11 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
     })
   }
 
-  const userMenu: MenuProps['items'] = [
-    {
-      key: 'profile',
-      disabled: true,
-      label: (
-        <div style={{ padding: '2px 0', minWidth: 190 }}>
-          <div style={{ color: 'var(--text)', fontWeight: 600 }}>{session.fullName}</div>
-          <div style={{ color: 'var(--muted)', fontSize: 12 }}>{session.email}</div>
-          <Tag color="blue" style={{ marginTop: 6 }}>
-            {ROLE_LABELS[session.role]}
-          </Tag>
-        </div>
-      ),
-    },
-    { type: 'divider' },
-    { key: 'dashboard', label: 'Tổng quan', icon: <AppstoreOutlined /> },
-    { type: 'divider' },
-    { key: 'logout', label: 'Đăng xuất', icon: <LogoutOutlined />, danger: true },
-  ]
+  const signOut = () => {
+    setAccountOpen(false)
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   const notificationContent = (
     <div className="notif-panel">
@@ -182,33 +167,56 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         >
           {notificationContent}
         </Drawer>
-        <Dropdown
-          menu={{
-            items: userMenu,
-            onClick: ({ key }) => {
-              if (key === 'logout') {
-                logout()
-                navigate('/login', { replace: true })
-              }
-              if (key === 'dashboard') navigate('/dashboard')
-            },
-          }}
-          trigger={['click']}
-          placement="bottomRight"
+        {/* Same reason as the bell: a drawer, not a dropdown that any stray mousedown closes. */}
+        <button
+          type="button"
+          className="topbar__user"
+          aria-haspopup="dialog"
+          aria-expanded={accountOpen}
+          onClick={() => setAccountOpen(true)}
         >
-          <button type="button" className="topbar__user">
-            <Avatar
-              size={30}
-              style={{ background: 'var(--brand-700)', fontSize: 11, fontWeight: 600 }}
-            >
+          <Avatar
+            size={30}
+            style={{ background: 'var(--brand-700)', fontSize: 11, fontWeight: 600 }}
+          >
+            {initials(session.fullName)}
+          </Avatar>
+          <span className="topbar__user-meta">
+            <span className="topbar__user-name">{session.fullName}</span>
+            <span className="topbar__user-role">{ROLE_LABELS[session.role]}</span>
+          </span>
+        </button>
+        <Drawer
+          title="Tài khoản"
+          placement="right"
+          size={340}
+          open={accountOpen}
+          onClose={() => setAccountOpen(false)}
+        >
+          <div className="account-panel">
+            <Avatar size={56} style={{ background: 'var(--brand-700)', fontSize: 18, fontWeight: 600 }}>
               {initials(session.fullName)}
             </Avatar>
-            <span className="topbar__user-meta">
-              <span className="topbar__user-name">{session.fullName}</span>
-              <span className="topbar__user-role">{ROLE_LABELS[session.role]}</span>
-            </span>
-          </button>
-        </Dropdown>
+            <div className="account-panel__name">{session.fullName}</div>
+            <div className="account-panel__email">{session.email}</div>
+            <Tag color="blue">{ROLE_LABELS[session.role]}</Tag>
+            <div className="account-panel__actions">
+              <Button
+                block
+                icon={<AppstoreOutlined />}
+                onClick={() => {
+                  setAccountOpen(false)
+                  navigate('/dashboard')
+                }}
+              >
+                Tổng quan
+              </Button>
+              <Button block danger icon={<LogoutOutlined />} onClick={signOut}>
+                Đăng xuất
+              </Button>
+            </div>
+          </div>
+        </Drawer>
       </div>
     </header>
   )
