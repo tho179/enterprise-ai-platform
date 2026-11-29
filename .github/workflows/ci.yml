@@ -56,7 +56,7 @@ jobs:
       - run: python -m pytest tests/ -q
 
   backend:
-    name: Backend (Maven test)
+    name: Java services (Maven test)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -67,15 +67,25 @@ jobs:
         image: postgres:15
         env:
           POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DB_URL: jdbc:postgresql://localhost:5432/ci
-      DB_USERNAME: postgres
-      DB_PASSWORD: ci
-      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret-ci-only-secret-0000
+      # ServiceStartsTest: each service starts against its own empty database (ADR 0015).
+      SERVICE_DB_TESTS: "true"
+      IDENTITY_DB_URL: jdbc:postgresql://localhost:5432/identity_db
+      DOCUMENT_DB_URL: jdbc:postgresql://localhost:5432/document_db
+      ASSISTANT_DB_URL: jdbc:postgresql://localhost:5432/assistant_db
+      WORKPLACE_DB_URL: jdbc:postgresql://localhost:5432/workplace_db
+      IDENTITY_DB_USERNAME: postgres
+      DOCUMENT_DB_USERNAME: postgres
+      ASSISTANT_DB_USERNAME: postgres
+      WORKPLACE_DB_USERNAME: postgres
+      IDENTITY_DB_PASSWORD: ci
+      DOCUMENT_DB_PASSWORD: ci
+      ASSISTANT_DB_PASSWORD: ci
+      WORKPLACE_DB_PASSWORD: ci
+      JWT_SECRET: Y2ktb25seS1zZWNyZXQtY2ktb25seS1zZWNyZXQtY2ktb25seS1zZWNyZXQtMDAwMA==
       REDIS_HOST: localhost
     steps:
       - uses: actions/checkout@v4
@@ -84,6 +94,13 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+      - name: One database per service
+        env:
+          PGPASSWORD: ci
+        run: |
+          for db in identity_db document_db assistant_db workplace_db; do
+            psql -h localhost -U postgres -c "CREATE DATABASE $db"
+          done
       - run: ./mvnw -B test
 
   frontend:

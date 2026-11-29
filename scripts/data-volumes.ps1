@@ -43,7 +43,9 @@ $backupDir = Join-Path $root 'backups'
 # Compose names volumes <project>_<volume>; the project is the folder name unless COMPOSE_PROJECT_NAME is set.
 $project = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { (Split-Path -Leaf $root).ToLower() }
 
-$volumes = @('postgres_data', 'qdrant_data', 'neo4j_data', 'backend_uploads')
+# backend_uploads holds document-service's files (ADR 0015 kept the name); workplace_uploads the ticket
+# attachments; rabbitmq_data the events not yet consumed.
+$volumes = @('postgres_data', 'qdrant_data', 'neo4j_data', 'backend_uploads', 'workplace_uploads', 'rabbitmq_data')
 if ($WithModels) { $volumes += 'huggingface_cache' }
 
 Push-Location $root
