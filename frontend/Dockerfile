@@ -9,7 +9,7 @@ RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extr
 
 COPY . .
 
-ARG VITE_USE_MOCKS=true
+ARG VITE_USE_MOCKS=false
 ARG VITE_API_BASE_URL=
 ENV VITE_USE_MOCKS=$VITE_USE_MOCKS \
     VITE_API_BASE_URL=$VITE_API_BASE_URL

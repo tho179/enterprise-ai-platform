@@ -1,9 +1,0 @@
-..................................................................       [100%]
-============================= slowest 5 durations ==============================
-6.64s call     tests/test_document_parser.py::TestDocumentParser::test_extract_scanned_pdf
-0.76s call     tests/test_document_parser.py::TestDocumentParser::test_extract_native_pdf
-0.03s call     tests/test_extract_chunks.py::TestExtractChunks::test_extract_endpoint_returns_chunks
-0.02s call     tests/test_internal_auth.py::test_right_token_passes_the_middleware
-0.01s call     tests/test_internal_auth.py::test_health_stays_public
-66 passed in 17.06s
-pytest exit=0

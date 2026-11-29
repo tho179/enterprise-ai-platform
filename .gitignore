@@ -39,3 +39,10 @@ certs/*.pem
 # Docker secrets (docker-compose.secrets.yml)
 secrets/
 .env.bak-*
+
+# Tool and editor logs
+.copilot-cockpit-logs/
+desktop.ini
+
+# Files the tests write on every run
+ai-service/data/test_outputs/

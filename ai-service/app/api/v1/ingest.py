@@ -1,6 +1,4 @@
-import json
 import logging
-from pathlib import Path
 from app.singleton import shared
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -74,47 +72,4 @@ def delete_document_vectors(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Vector deletion failed: {str(exc)}"
-        )
-
-@router.post("/bootstrap-debug", response_model=IngestResponse, status_code=status.HTTP_200_OK)
-def bootstrap_debug_data(
-    qdrant: QdrantService = Depends(get_qdrant_service),
-    embedder: EmbeddingService = Depends(get_embedding_service)
-) -> IngestResponse:
-    """
-    Seed/bootstrap Qdrant collection using precomputed debug chunks if available.
-    """
-    embedded_file = Path("debug/06_embedded_chunks.json")
-    enriched_file = Path("debug/05_enriched_chunks.json")
-
-    try:
-        if embedded_file.exists():
-            chunks = json.loads(embedded_file.read_text(encoding="utf-8"))
-            upserted = qdrant.upsert_chunks(chunks)
-        elif enriched_file.exists():
-            chunks = json.loads(enriched_file.read_text(encoding="utf-8"))
-            embedded_chunks = embedder.embed_chunks(chunks)
-            upserted = qdrant.upsert_chunks(embedded_chunks)
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No preprocessed debug files found (05_enriched_chunks.json or 06_embedded_chunks.json)"
-            )
-
-        graph_synced_count = sync_ingest_chunks(chunks)
-        total_in_db = qdrant.count()
-        return IngestResponse(
-            success=True,
-            upserted_count=upserted,
-            collection_name=qdrant.collection_name,
-            total_points_in_db=total_in_db,
-            graph_synced_count=graph_synced_count
-        )
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.error(f"Error bootstrapping debug data: {exc}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Bootstrap failed: {str(exc)}"
         )
