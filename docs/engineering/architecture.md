@@ -1,11 +1,11 @@
 # Kiến trúc hệ thống — Enterprise AI Platform
 
 Tài liệu kiến trúc theo mô hình C4 (ngữ cảnh → container → thành phần) và các
-quyết định nền tảng. Quyết định chi tiết nằm trong `adr/` (ADR 0001–0014); yêu cầu
+quyết định nền tảng. Quyết định chi tiết nằm trong `adr/` (ADR 0001–0015); yêu cầu
 phi chức năng trong `nfr.md`; mô hình mối đe doạ trong `threat-model.md`; đối chiếu
 pháp lý trong `compliance.md`; đánh giá tác động dữ liệu cá nhân trong `dpia.md`.
 
-Cập nhật: 2026-11-28 (nhánh `feature/rag-governance`).
+Cập nhật: 2026-11-29 (nhánh `feature/microservices`, ADR 0015).
 
 ## 1. Ngữ cảnh (C4 mức 1)
 
@@ -25,42 +25,67 @@ chỉ với tài liệu có độ mật cho phép nhà cung cấp đó (ADR 0004
 
 ## 2. Container (C4 mức 2)
 
+Bốn service Java, mỗi service một database, đứng sau một API gateway; giữa các
+service là REST nội bộ và sự kiện qua RabbitMQ (ADR 0015).
+
 ```mermaid
 flowchart TB
     subgraph Client
         FE["frontend<br/>React + Vite + antd<br/>:3000 (nginx)"]
     end
-    subgraph Ứng dụng
-        BE["backend<br/>Spring Boot (Java 17)<br/>:8080<br/>JWT, phân quyền, quy trình duyệt,<br/>lịch sử chat, audit, bộ đệm câu trả lời"]
-        AI["ai-service<br/>FastAPI (Python 3.11)<br/>127.0.0.1:8001, X-Internal-Token<br/>trích xuất, OCR, truy xuất, rerank,<br/>agent, LLM, guardrails"]
+    GW["api-gateway<br/>Spring Cloud Gateway :8080<br/>định tuyến, X-Request-Id,<br/>kiểm tra tài khoản sau token"]
+    subgraph Services["Service (chỉ trong mạng nội bộ)"]
+        ID["identity-service :8081<br/>tài khoản, đăng nhập, hồ sơ,<br/>ký token"]
+        DOC["document-service :8082<br/>tài liệu, phiên bản, duyệt,<br/>pipeline nạp"]
+        AS["assistant-service :8083<br/>hỏi đáp, lịch sử chat,<br/>bộ đệm, audit AI"]
+        WP["workplace-service :8084<br/>nghỉ phép, phê duyệt, ticket,<br/>thông báo + WebSocket, báo cáo"]
+        AI["ai-service :8001 (FastAPI)<br/>trích xuất, OCR, truy xuất,<br/>rerank, agent, LLM"]
     end
-    subgraph Dữ liệu
-        PG[("PostgreSQL 15<br/>người dùng, tài liệu, phiên bản,<br/>đoạn trích, lịch sử, audit, đề xuất")]
-        RD[("Redis 7<br/>giới hạn tần suất,<br/>bộ đệm câu trả lời")]
-        QD[("Qdrant 1.19<br/>vector tài liệu tải lên")]
-        NJ[("Neo4j 5.26<br/>đồ thị tri thức KB0/KB1/KB2,<br/>ontology, chỉ mục toàn văn + vector")]
-        FS[["backend_uploads<br/>tệp gốc"]]
+    subgraph Data["Dữ liệu"]
+        IDB[("identity_db")]
+        DDB[("document_db")]
+        ADB[("assistant_db")]
+        WDB[("workplace_db<br/>+ bản sao tài khoản")]
+        RD[("Redis<br/>rate limit, bộ đệm")]
+        MQ{{"RabbitMQ<br/>enterprise.events"}}
+        QD[("Qdrant")]
+        NJ[("Neo4j")]
     end
-    FE -->|HTTPS/JSON + JWT| BE
-    BE -->|REST + token nội bộ| AI
-    BE --> PG
-    BE --> RD
-    BE --> FS
-    AI --> QD
-    AI --> NJ
+    FE -->|/api, /ws + JWT| GW
+    GW -->|/internal/auth/check| ID
+    GW --> ID & DOC & AS & WP
+    ID --> IDB
+    DOC --> DDB
+    AS --> ADB
+    AS --> RD
+    WP --> WDB
+    DOC -->|extract, ingest| AI
+    AS -->|chat| AI
+    WP -->|phân loại ticket| AI
+    WP -->|/internal/users| ID
+    AI --> QD & NJ
+    ID -. user.upserted .-> MQ
+    DOC -. document.index-changed,<br/>notification.requested .-> MQ
+    MQ -.-> AS & WP
     AI -->|HTTPS| LLM["LLM bên ngoài"]
 ```
 
 | Container | Trách nhiệm | Không làm |
 |---|---|---|
-| frontend | Giao diện, hiển thị trích dẫn, xem tệp gốc an toàn | Không giữ quyền; lịch sử trình duyệt chỉ là bản sao tiện dụng |
-| backend | Danh tính, vai trò, quy trình duyệt 4 mắt, nhãn quản trị, lịch sử, audit, giới hạn tần suất, bộ đệm, lọc trường gửi sang AI | Không gọi LLM trực tiếp |
-| ai-service | Đọc tài liệu (PDF/OCR, DOCX, XLSX, MD, HTML, TXT), chia đoạn, nhúng, truy xuất lai, rerank, chính sách bằng chứng, agent, LLM, kiểm chứng | Không xác thực người dùng (chỉ nhận lời gọi có token nội bộ) |
-| PostgreSQL | Nguồn sự thật cho tài liệu, nhãn, trạng thái duyệt, lịch sử | — |
-| Qdrant / Neo4j | Chỉ mục phục vụ truy xuất; dựng lại được từ PostgreSQL + tệp gốc | Không là nguồn sự thật |
+| frontend | Giao diện, hiển thị trích dẫn, xem tệp gốc an toàn | Không giữ quyền |
+| api-gateway | Cửa vào duy nhất: định tuyến, gắn `X-Request-Id`, hỏi identity về tài khoản sau mỗi token, chặn `/internal/**` | Không chứa nghiệp vụ, không có database |
+| identity-service | Tài khoản, mật khẩu, vai trò, quản lý trực tiếp; ký token; phát `user.upserted` | Không biết tài liệu, đơn từ |
+| document-service | Tài liệu, nhãn, duyệt 4 mắt, vòng đời, pipeline nạp sang ai-service | Không gửi thông báo trực tiếp (phát sự kiện) |
+| assistant-service | Hỏi đáp qua ai-service, lịch sử, bộ đệm, giới hạn tần suất, audit (che PII) | Không đọc bảng tài liệu |
+| workplace-service | Nghỉ phép, phê duyệt, ticket, thông báo + WebSocket, báo cáo; bản sao tài khoản | Không sửa tài khoản |
+| ai-service | Đọc tài liệu, chia đoạn, nhúng, truy xuất lai, rerank, agent, LLM | Không xác thực người dùng |
+| PostgreSQL | Mỗi service một database và một login riêng | Login của service này không mở được database của service khác |
+| RabbitMQ | Sự kiện giữa các service, hàng đợi lỗi `.dlq` | Không là nguồn sự thật (outbox giữ sự kiện chưa gửi) |
+| Qdrant / Neo4j | Chỉ mục truy xuất; dựng lại được từ document_db + tệp gốc | Không là nguồn sự thật |
 
-Các cổng dữ liệu và ai-service chỉ mở trên `127.0.0.1`; chỉ backend và frontend
-nhận kết nối từ mạng.
+Chỉ gateway và frontend nhận kết nối từ mạng; các service, database, RabbitMQ
+(trừ giao diện quản trị trên `127.0.0.1:15672`) và ai-service ở trong mạng
+Docker hoặc trên `127.0.0.1`.
 
 ## 3. Thành phần chính (C4 mức 3)
 
@@ -69,13 +94,18 @@ nhận kết nối từ mạng.
 ```mermaid
 sequenceDiagram
     participant U as Người dùng
-    participant BE as backend
+    participant GW as api-gateway
+    participant ID as identity-service
+    participant BE as assistant-service
     participant C as Redis (bộ đệm)
     participant AI as ai-service
     participant S as Qdrant + Neo4j
     participant L as LLM
-    U->>BE: POST /api/ai/chat (JWT)
-    BE->>BE: lọc trường, giới hạn độ dài, rate limit, vai trò → user_roles
+    U->>GW: POST /api/ai/chat (JWT)
+    GW->>ID: /internal/auth/check (tài khoản còn khoá? đổi mật khẩu? đổi vai trò?)
+    ID-->>GW: 204
+    GW->>BE: chuyển tiếp + X-Request-Id
+    BE->>BE: xác minh chữ ký token, lọc trường, giới hạn độ dài, rate limit, vai trò → user_roles
     BE->>BE: ngữ cảnh = 2 lượt gần nhất từ DB (bỏ lịch sử trình duyệt)
     BE->>C: câu độc lập? tra khoá (phiên bản KB, vai trò, câu hỏi, phạm vi)
     alt trúng bộ đệm
@@ -103,10 +133,10 @@ stateDiagram-v2
     [*] --> PROCESSING: ADMIN tải lên (kiểm tra đuôi + byte đầu)
     PROCESSING --> INGESTED: trích xuất, OCR + sửa dấu, chia đoạn
     PROCESSING --> FAILED
-    INGESTED --> PENDING_REVIEW: chưa có trong trợ lý
+    INGESTED --> PENDING_REVIEW: chưa có trong trợ lý; phát notification.requested
     PENDING_REVIEW --> APPROVED: người khác người tải lên duyệt
     PENDING_REVIEW --> REJECTED: kèm lý do
-    APPROVED --> Published: nạp vector + đồ thị, vô hiệu bộ đệm
+    APPROVED --> Published: nạp vector + đồ thị, phát document.index-changed
     Published --> Retired: ADMIN ngừng hiệu lực (xoá vector)
     Retired --> Published: khôi phục
 ```
@@ -143,18 +173,27 @@ tác vụ (ADR 0014).
 | [0007](adr/0007-answer-cache.md) | Bộ đệm câu trả lời lặp lại |
 | [0008](adr/0008-feedback-loop.md) | 👍 → câu hỏi kiểm thử có người duyệt |
 | [0014](adr/0014-durable-ingestion-queue.md) | Bảng `ingestion_tasks` làm hàng đợi bền; endpoint nghiên cứu sau cờ |
+| [0015](adr/0015-microservices.md) | Bốn service, mỗi service một database; API gateway; sự kiện qua RabbitMQ (outbox, inbox, DLQ) |
 
 ## 5. Triển khai
 
 - Docker Compose một máy (`docker-compose.yml`); image ghim theo digest hoặc phiên
   bản dữ liệu; khoá bí mật qua `.env` hoặc Docker secrets (`docker-compose.secrets.yml`).
+- `backend/` là một dự án Maven nhiều module: `platform-common` (thư viện) và năm
+  ứng dụng (`identity-service`, `document-service`, `assistant-service`,
+  `workplace-service`, `api-gateway`), build bằng một `backend/Dockerfile` với
+  `--build-arg SERVICE=<module>`.
+- Database: một máy chủ PostgreSQL, mỗi service một database và login, tạo bởi
+  `deploy/postgres/init` khi volume trống. Dữ liệu từ monolith được chuyển bằng
+  `scripts/split-database.ps1` (một lần, có sao lưu và đối chiếu số dòng).
 - Quy trình phát hành, cổng chất lượng và hoàn tác: `release-process.md`.
-- Sao lưu: volume PostgreSQL, Qdrant, Neo4j và `backend_uploads`
-  (`scripts/` có công cụ chuyển dữ liệu sang máy khác). Qdrant và Neo4j dựng lại
-  được bằng "Lập chỉ mục lại" từ PostgreSQL + tệp gốc, trừ KB1/KB2 (nạp bằng script).
+- Sao lưu: `scripts/data-volumes.ps1` (PostgreSQL, Qdrant, Neo4j, tệp tài liệu,
+  tệp đính kèm ticket, RabbitMQ). Qdrant và Neo4j dựng lại được bằng "Lập chỉ mục
+  lại" từ document_db + tệp gốc, trừ KB1/KB2 (nạp bằng script).
 
 ## 6. Giới hạn đã biết
 
-- Một máy, không HA; Redis/Qdrant/Neo4j là điểm lỗi đơn (bộ đệm và rate limit tự tắt khi Redis lỗi).
+- Một máy, mỗi service một bản, không HA; PostgreSQL, RabbitMQ, Redis, Qdrant, Neo4j là điểm lỗi đơn (bộ đệm và rate limit tự tắt khi Redis lỗi; sự kiện chờ trong outbox khi RabbitMQ dừng).
+- Token ký HMAC bằng khoá mọi service cùng giữ; chuyển sang khoá riêng của identity-service (RS256) khi cần (ADR 0015).
 - OCR tiếng Việt còn lỗi dấu ngoài các cụm đã sửa; PDF scan chất lượng thấp cần kiểm tra thủ công.
 - Đánh giá tự động dựa trên bộ 100 câu và câu từ người dùng đã duyệt; chưa có đánh giá con người định kỳ.

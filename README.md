@@ -20,9 +20,13 @@ cd enterprise-ai-platform
 # Tạo cấu hình và điền các secret bắt buộc (mỗi giá trị: openssl rand -hex 48)
 cp .env.example .env
 
-# Khởi động 7 dịch vụ: frontend, backend, ai-service, postgres, redis, qdrant, neo4j
+# Khởi động: frontend, api-gateway, 4 service Java, ai-service, postgres, rabbitmq, redis, qdrant, neo4j
 docker compose up -d
 ```
+
+Máy đã chạy bản monolith trước đây: chạy **một lần** `.\scripts\split-database.ps1`
+trước `docker compose up -d --build --remove-orphans`. Script sao lưu database cũ,
+chia dữ liệu sang database của từng service và đối chiếu số dòng (ADR 0015).
 
 Máy có phần mềm diệt virus chặn HTTPS (ví dụ Norton Web Shield) làm `npm ci`, maven,
 Hugging Face và LLM trong container báo lỗi chứng chỉ. Cách sửa: [certs/README.md](certs/README.md).
@@ -31,23 +35,30 @@ Cài trên **máy thứ hai** (laptop) và mang theo dữ liệu: xem mục
 [Chuyển sang máy khác](#-chuyển-sang-máy-khác-laptop).
 
 Compose dừng ngay kèm thông báo nếu thiếu `POSTGRES_PASSWORD`, `NEO4J_PASSWORD`,
-`QDRANT_API_KEY`, `INTERNAL_API_TOKEN` hoặc `JWT_SECRET`.
+`QDRANT_API_KEY`, `INTERNAL_API_TOKEN`, `JWT_SECRET`, `RABBITMQ_PASSWORD` hoặc
+mật khẩu database của từng service (`IDENTITY_DB_PASSWORD`, `DOCUMENT_DB_PASSWORD`,
+`ASSISTANT_DB_PASSWORD`, `WORKPLACE_DB_PASSWORD`).
 
 ### 3. Danh sách các dịch vụ & Cổng truy cập (Service Endpoints)
 
 | Dịch vụ | Công nghệ | Cổng / URL | Mô tả |
 | :--- | :--- | :--- | :--- |
 | **Frontend** | React + nginx | [http://localhost:3000](http://localhost:3000) | Giao diện người dùng, cổng vào duy nhất cho trình duyệt |
-| **Backend API** | Spring Boot 4 / Java 17 | [http://localhost:8080](http://localhost:8080) | JWT, RBAC, tài liệu, AI Gateway (`/api/ai/*`), audit, rate limit, nghỉ phép, ticket IT, phê duyệt, thông báo (WebSocket `/ws/notifications`), báo cáo |
-| **AI Service** | FastAPI / Python 3.11 | `127.0.0.1:8001` | OCR, chunking, embedding, GraphRAG. Chỉ nhận lời gọi có `X-Internal-Token` từ backend |
+| **API Gateway** | Spring Cloud Gateway | [http://localhost:8080](http://localhost:8080) | Cửa vào duy nhất của `/api` và `/ws`: định tuyến, `X-Request-Id`, kiểm tra tài khoản sau mỗi token |
+| **identity-service** | Spring Boot 4 / Java 17 | nội bộ `:8081` | Tài khoản, đăng nhập, hồ sơ; ký JWT (`/api/auth`, `/api/users`, `/api/me`) |
+| **document-service** | Spring Boot 4 / Java 17 | nội bộ `:8082` | Tài liệu, phiên bản, duyệt, pipeline nạp (`/api/documents`, `/api/ai/status`) |
+| **assistant-service** | Spring Boot 4 / Java 17 | nội bộ `:8083` | Hỏi đáp, lịch sử chat, bộ đệm, rate limit, audit AI (`/api/ai`, `/api/chat`, `/api/knowledge`) |
+| **workplace-service** | Spring Boot 4 / Java 17 | nội bộ `:8084` | Nghỉ phép, phê duyệt, ticket IT, thông báo + WebSocket `/ws/notifications`, báo cáo |
+| **AI Service** | FastAPI / Python 3.11 | `127.0.0.1:8001` | OCR, chunking, embedding, GraphRAG. Chỉ nhận lời gọi có `X-Internal-Token` từ các service |
+| **RabbitMQ** | RabbitMQ 4 | `127.0.0.1:15672` (quản trị) | Sự kiện giữa các service: `user.upserted`, `document.index-changed`, `notification.requested` |
 | **Qdrant** | Qdrant | `127.0.0.1:6333` | Vector 384 chiều, yêu cầu API key |
 | **Neo4j** | Neo4j 5 Community | `127.0.0.1:7474`, `7687` | Knowledge graph, cùng `chunk_id` với Qdrant |
-| **PostgreSQL** | Postgres 15 | `127.0.0.1:5432` (`POSTGRES_PORT`) | Dữ liệu nghiệp vụ, schema do Flyway quản lý |
-| **Redis** | Redis 7 Alpine | `127.0.0.1:6379` | Bộ đếm rate limit của AI Gateway |
+| **PostgreSQL** | Postgres 15 | `127.0.0.1:5432` (`POSTGRES_PORT`) | Mỗi service một database và login (`identity_db`, `document_db`, `assistant_db`, `workplace_db`), schema do Flyway của từng service quản lý |
+| **Redis** | Redis 7 Alpine | `127.0.0.1:6379` | Rate limit và bộ đệm câu trả lời của assistant-service |
 | **Ollama** (tùy chọn) | profile `local-llm` | `127.0.0.1:11434` | LLM cục bộ, API tương thích OpenAI |
 
-Tài khoản demo do backend tạo trên DB trống (mật khẩu chung trong
-[DemoDataInitializer.java](backend/src/main/java/com/tho/enterpriseai/config/DemoDataInitializer.java)):
+Tài khoản demo do identity-service tạo trên DB trống (mật khẩu chung trong
+[DemoDataInitializer.java](backend/identity-service/src/main/java/com/tho/enterpriseai/config/DemoDataInitializer.java)):
 
 | Tài khoản | Vai trò | Dùng để thử |
 | :--- | :--- | :--- |
@@ -99,16 +110,23 @@ docker compose down
 ```
 enterprise-ai-platform/
 ├── frontend/              # React + Vite, phục vụ bằng nginx
-├── backend/               # Mã nguồn Spring Boot (Java 17, JPA, JWT, Flyway, Postgres, Redis)
-│   ├── Dockerfile         # Multi-stage build (Maven 3.9 -> Eclipse Temurin JRE 17)
-│   └── src/               # Java Controllers, Services, Repositories
+├── backend/               # Các service Java (Maven nhiều module, ADR 0015)
+│   ├── platform-common/   # Thư viện chung: xác minh JWT, lỗi, token nội bộ, outbox/inbox sự kiện
+│   ├── identity-service/  # Tài khoản, đăng nhập, hồ sơ            → identity_db
+│   ├── document-service/  # Tài liệu, duyệt, pipeline nạp          → document_db
+│   ├── assistant-service/ # Hỏi đáp, lịch sử chat, bộ đệm, audit   → assistant_db + Redis
+│   ├── workplace-service/ # Nghỉ phép, phê duyệt, ticket, thông báo → workplace_db
+│   ├── api-gateway/       # Spring Cloud Gateway, cửa vào duy nhất
+│   └── Dockerfile         # Một Dockerfile, chọn module bằng --build-arg SERVICE=...
 ├── ai-service/            # Mã nguồn AI Service (Python 3.11, FastAPI, PyTorch, PyMuPDF, OCR)
 │   ├── Dockerfile         # Đóng gói kèm Tesseract OCR tiếng Việt, Poppler, PyTorch CPU
 │   ├── app/               # Parser, OCR, Structure Analyzer, Embeddings, Qdrant, Retriever
 │   ├── scripts/           # Ingest data, Test Semantic Retrieval, Debug scripts
 │   ├── tests/             # Bộ Unit Tests tự động
 │   └── data/              # Dữ liệu tài liệu mẫu (sample PDFs)
+├── deploy/postgres/init/ # Tạo database + login cho từng service khi volume Postgres trống
 ├── scripts/data-volumes.ps1  # Sao lưu / khôi phục dữ liệu Docker để chuyển máy
+├── scripts/split-database.ps1  # Một lần: chia database của monolith cho từng service
 ├── certs/                 # CA bổ sung cho máy có antivirus chặn HTTPS (*.pem bị gitignore)
 ├── backups/               # Bản sao lưu volume (gitignore, không đẩy lên GitHub)
 ├── docker-compose.yml     # File điều phối toàn bộ cụm dịch vụ (Zero-Setup)
@@ -223,7 +241,7 @@ khoản demo; nạp lại KB1/KB2 bằng `ai-service/data/kb/kb_export.cypher`
 | :--- | :--- |
 | **Xem logs toàn bộ hệ thống** | `docker compose logs -f` |
 | **Xem logs riêng AI Service** | `docker compose logs -f ai-service` |
-| **Xem logs riêng Backend** | `docker compose logs -f backend` |
+| **Xem logs một service** | `docker compose logs -f document-service` (hoặc `identity-service`, `assistant-service`, `workplace-service`, `api-gateway`) |
 | **Khởi động lại một dịch vụ** | `docker compose restart ai-service` |
 | **Cập nhật & Rebuild khi sửa Dockerfile** | `docker compose up -d --build` |
 | **Dừng hệ thống** | `docker compose down` |

@@ -68,12 +68,15 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Yêu cầu hệ thống cho Backend (Spring Boot)
+### 3. Yêu cầu hệ thống cho các service Java (Spring Boot)
 - **JDK**: Eclipse Temurin hoặc OpenJDK 17+.
 - **Maven**: Maven 3.9+ (hoặc dùng `./mvnw`).
 ```bash
 cd backend
-./mvnw clean compile
+./mvnw clean test                       # mọi module: platform-common, 4 service, api-gateway
+./mvnw -pl document-service -am test    # một service và thư viện nó dùng
+# Chạy một service trên máy (cần Postgres, RabbitMQ, JWT_SECRET, <SERVICE>_DB_URL... như trong docker-compose.yml):
+./mvnw -pl identity-service -am spring-boot:run
 ```
 
 ---
