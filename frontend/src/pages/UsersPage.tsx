@@ -19,7 +19,7 @@ import {
   Form,
   Input,
   Modal,
-  Select,
+  Radio,
   Table,
   Tag,
 } from 'antd'
@@ -32,6 +32,7 @@ import type { UpdateUserInput } from '@/api/users'
 import { PASSWORD_RULES } from '@/api/profile'
 import { useAuth } from '@/auth/AuthContext'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { RoleTag } from '@/components/ui/Tags'
@@ -286,22 +287,10 @@ export function UsersPage() {
       render: (_, user) =>
         user.role === 'ADMIN' ? (
           <span className="muted">—</span>
+        ) : user.managerName ? (
+          user.managerName
         ) : (
-          <Select
-            size="small"
-            style={{ width: '100%' }}
-            allowClear
-            placeholder="Mọi quản lý"
-            value={user.managerId ?? undefined}
-            loading={managerMutation.isPending && managerMutation.variables?.id === user.id}
-            aria-label={`Quản lý trực tiếp của ${user.fullName}`}
-            options={users
-              .filter((candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== user.id)
-              .map((candidate) => ({ value: candidate.id, label: candidate.fullName }))}
-            onChange={(managerId?: string) =>
-              managerMutation.mutate({ id: user.id, managerId: managerId ?? null })
-            }
-          />
+          <span className="muted">Mọi quản lý</span>
         ),
     },
     {
@@ -381,16 +370,15 @@ export function UsersPage() {
           style={{ maxWidth: 330 }}
           aria-label="Tìm người dùng"
         />
-        <Select
-          allowClear
-          placeholder="Vai trò"
-          value={roleFilter || undefined}
-          onChange={(value) => updateRoleFilter(value ?? '')}
+        <ChoiceButtons
+          ariaLabel="Lọc theo vai trò"
+          allLabel="Mọi vai trò"
+          value={roleFilter}
+          onChange={(value) => updateRoleFilter(value)}
           options={ASSIGNABLE_ROLES.map((role) => ({
             value: role,
             label: ROLE_LABELS[role],
           }))}
-          style={{ minWidth: 170 }}
         />
         <div className="toolbar__right muted text-sm">
           {filtered.length} / {users.length} tài khoản
@@ -487,19 +475,17 @@ export function UsersPage() {
           >
             <Input placeholder="nhanvien@congty.vn" />
           </Form.Item>
-          <div className="form-row-2">
-            <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
-              <Input placeholder="Ví dụ: Chuyên viên" />
-            </Form.Item>
-            <Form.Item label="Phòng ban" name="department">
-              <Select
-                allowClear
-                showSearch
-                placeholder="Chọn phòng ban"
+          <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
+            <Input placeholder="Ví dụ: Chuyên viên" />
+          </Form.Item>
+          <Form.Item label="Phòng ban" name="department">
+              <Radio.Group
+                className="choice-group"
+                optionType="button"
+                buttonStyle="solid"
                 options={DEPARTMENTS.map((value) => ({ value, label: value }))}
               />
-            </Form.Item>
-          </div>
+          </Form.Item>
           <Form.Item
             label="Mật khẩu tạm"
             name="password"
@@ -526,7 +512,10 @@ export function UsersPage() {
               </span>
             }
           >
-            <Select
+            <Radio.Group
+              className="choice-group"
+              optionType="button"
+              buttonStyle="solid"
               options={ASSIGNABLE_ROLES.map((role) => ({
                 value: role,
                 label: ROLE_LABELS[role],
@@ -601,10 +590,10 @@ export function UsersPage() {
                   <Input placeholder="Ví dụ: Chuyên viên" />
                 </Form.Item>
                 <Form.Item label="Phòng ban" name="department">
-                  <Select
-                    allowClear
-                    showSearch
-                    placeholder="Chọn phòng ban"
+                  <Radio.Group
+                    className="choice-group"
+                    optionType="button"
+                    buttonStyle="solid"
                     options={DEPARTMENTS.map((value) => ({ value, label: value }))}
                   />
                 </Form.Item>
@@ -623,14 +612,15 @@ export function UsersPage() {
 
             <section className="user-drawer__section">
               <h4>Vai trò</h4>
-              <Select
-                style={{ width: '100%' }}
+              <Radio.Group
+                className="choice-group"
+                optionType="button"
+                buttonStyle="solid"
                 value={managed.role}
-                disabled={managed.id === session?.id}
-                loading={roleMutation.isPending}
+                disabled={managed.id === session?.id || roleMutation.isPending}
                 aria-label={`Vai trò của ${managed.fullName}`}
                 options={ASSIGNABLE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
-                onChange={(role: Role) => roleMutation.mutate({ id: managed.id, role })}
+                onChange={(event) => roleMutation.mutate({ id: managed.id, role: event.target.value as Role })}
               />
               <div className="muted text-sm" style={{ marginTop: 6 }}>
                 {managed.id === session?.id
@@ -638,6 +628,32 @@ export function UsersPage() {
                   : ROLE_DESCRIPTIONS[managed.role]}
               </div>
             </section>
+
+            {managed.role !== 'ADMIN' ? (
+              <section className="user-drawer__section">
+                <h4>Quản lý trực tiếp</h4>
+                <Radio.Group
+                  className="choice-group"
+                  optionType="button"
+                  buttonStyle="solid"
+                  value={managed.managerId ?? ''}
+                  disabled={managerMutation.isPending}
+                  aria-label={`Quản lý trực tiếp của ${managed.fullName}`}
+                  options={[
+                    { value: '', label: 'Mọi quản lý' },
+                    ...users
+                      .filter((candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== managed.id)
+                      .map((candidate) => ({ value: candidate.id, label: candidate.fullName })),
+                  ]}
+                  onChange={(event) =>
+                    managerMutation.mutate({ id: managed.id, managerId: (event.target.value as string) || null })
+                  }
+                />
+                <div className="muted text-sm" style={{ marginTop: 6 }}>
+                  Đơn nghỉ phép của người này chuyển đến quản lý được chọn.
+                </div>
+              </section>
+            ) : null}
 
             <section className="user-drawer__section">
               <h4>Bảo mật</h4>

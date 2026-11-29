@@ -10,21 +10,7 @@ import {
   ReloadOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons'
-import {
-  Alert,
-  App as AntApp,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Progress,
-  Select,
-  Table,
-  Tabs,
-  Tag,
-  Timeline,
-  Upload,
-} from 'antd'
+import { Alert, Button, Drawer, Form, Input, Progress, Radio, Table, Tabs, Tag, Timeline, Upload, App as AntApp } from 'antd'
 import type { TableProps } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
@@ -39,6 +25,7 @@ import type {
 } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -234,9 +221,10 @@ export function TicketsPage() {
     {
       title: 'Cập nhật',
       key: 'updated',
-      width: 150,
-      render: (_, ticket) =>
-        formatDateTime(ticket.resolvedAt ?? ticket.createdAt),
+      width: 170,
+      render: (_, ticket) => (
+        <span className="nowrap">{formatDateTime(ticket.resolvedAt ?? ticket.createdAt)}</span>
+      ),
     },
     {
       title: '',
@@ -332,16 +320,15 @@ export function TicketsPage() {
             children: (
               <div className="stack">
                 <div className="toolbar">
-                  <Select
-                    allowClear
-                    placeholder="Trạng thái"
-                    value={statusFilter || undefined}
-                    onChange={(value) => setStatusFilter(value ?? '')}
+                  <ChoiceButtons
+                    ariaLabel="Lọc theo trạng thái"
+                    allLabel="Tất cả"
+                    value={statusFilter}
+                    onChange={(value) => setStatusFilter(value)}
                     options={MY_STATUSES.map((status) => ({
                       value: status,
                       label: STATUS_LABELS[status],
                     }))}
-                    style={{ minWidth: 180 }}
                   />
                   <div className="toolbar__right muted text-sm">
                     {filtered.length} yêu cầu
@@ -476,7 +463,10 @@ export function TicketsPage() {
                         name="category"
                         rules={[{ required: true, message: 'Chọn nhóm sự cố.' }]}
                       >
-                        <Select
+                        <Radio.Group
+                          className="choice-group"
+                          optionType="button"
+                          buttonStyle="solid"
                           options={FORM_CATEGORIES.map((category) => ({
                             value: category,
                             label: TICKET_CATEGORY_LABELS[category],
@@ -488,7 +478,10 @@ export function TicketsPage() {
                         name="priority"
                         rules={[{ required: true, message: 'Chọn mức ưu tiên.' }]}
                       >
-                        <Select
+                        <Radio.Group
+                          className="choice-group"
+                          optionType="button"
+                          buttonStyle="solid"
                           options={FORM_PRIORITIES.map((priority) => ({
                             value: priority,
                             label: TICKET_PRIORITY_LABELS[priority],

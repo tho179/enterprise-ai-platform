@@ -13,9 +13,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Button, Input, Skeleton, Tag } from 'antd'
 import { Link, useNavigate } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
-import { healthApi } from '@/api/health'
 import { leaveApi } from '@/api/leave'
-import { notificationsApi } from '@/api/notifications'
 import { ticketsApi } from '@/api/tickets'
 import { usersApi } from '@/api/users'
 import { useAuth } from '@/auth/AuthContext'
@@ -27,8 +25,7 @@ import { DocumentStateTag } from '@/components/ui/Tags'
 import { documentState } from '@/lib/documentState'
 import { CHAT_SUGGESTIONS } from '@/components/layout/navConfig'
 import { DOCUMENT_CATEGORIES, ROLE_LABELS, TICKET_PRIORITY_LABELS } from '@/lib/constants'
-import { formatDate, formatDateTime, formatRelative } from '@/lib/dates'
-import { formatNumber } from '@/lib/format'
+import { formatDate, formatRelative } from '@/lib/dates'
 import { usePageTitle } from '@/lib/usePageTitle'
 import type { Ticket } from '@/api/types'
 
@@ -83,15 +80,6 @@ export function DashboardPage() {
     queryFn: usersApi.list,
     enabled: role === 'ADMIN',
   })
-  const notificationsQuery = useQuery({
-    queryKey: ['notifications'],
-    queryFn: notificationsApi.list,
-  })
-  const healthQuery = useQuery({
-    queryKey: ['health'],
-    queryFn: healthApi.get,
-    refetchInterval: (query) => (query.state.data?.ai === 'healthy' ? 60_000 : 10_000),
-  })
 
   const documents = documentsQuery.data?.items ?? []
   // "Đã nạp" means approved and in the AI stores; a chunked version waiting for review is not.
@@ -126,7 +114,6 @@ export function DashboardPage() {
   const resolved = queue.filter((ticket) => ticket.status === 'RESOLVED').length
   const users = usersQuery.data ?? []
   const activeUsers = users.filter((user) => user.active).length
-  const health = healthQuery.data
 
   // A category keeps its colour whichever others are empty: the slot follows
   // its place in DOCUMENT_CATEGORIES, not its rank in the list shown.
@@ -317,19 +304,8 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Không gian làm việc"
         title={`Chào ${session?.fullName?.split(' ').slice(-1)[0] ?? 'bạn'}`}
-        description={`${ROLE_LABELS[role]} · Đây là những việc đang cần bạn xử lý hôm nay.`}
-        actions={
-          <>
-            <Button icon={<MessageOutlined />} onClick={() => navigate('/chat')}>
-              Hỏi trợ lý AI
-            </Button>
-            <Button type="primary" onClick={() => navigate('/search')}>
-              Tìm kiếm tri thức
-            </Button>
-          </>
-        }
+        description={`${ROLE_LABELS[role]} · những việc đang chờ bạn hôm nay.`}
       />
 
       {documentsQuery.isError ? (
@@ -462,53 +438,6 @@ export function DashboardPage() {
                 </div>
               </Panel>
 
-              <Panel
-                title="Trạng thái hệ thống"
-                extra={
-                  healthQuery.isLoading ? (
-                    <Tag>Đang kiểm tra</Tag>
-                  ) : (
-                    <Tag color={health?.ai === 'healthy' ? 'success' : 'red'}>
-                      {health?.ai === 'healthy' ? 'Ổn định' : 'Cần kiểm tra'}
-                    </Tag>
-                  )
-                }
-              >
-                <div className="detail-list">
-                  <div className="detail-row">
-                    <span className="detail-row__label">AI service</span>
-                    <span className="detail-row__value">
-                      {healthQuery.isLoading
-                        ? 'Đang kiểm tra…'
-                        : health?.ai === 'healthy'
-                          ? 'Đang phản hồi'
-                          : 'Không phản hồi'}
-                      {health?.latencyMs !== undefined ? ` · ${health.latencyMs} ms` : ''}
-                    </span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="detail-row__label">Vector store</span>
-                    <span className="detail-row__value">
-                      {health?.qdrantVectors !== undefined
-                        ? `${formatNumber(health.qdrantVectors)} vector`
-                        : healthQuery.isLoading
-                          ? '…'
-                          : 'Chưa có dữ liệu'}
-                    </span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="detail-row__label">Model</span>
-                    <span className="detail-row__value mono" title={health?.model}>
-                      {health?.model ?? '—'}
-                    </span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="detail-row__label">Phiên bản</span>
-                    <span className="detail-row__value">EAKWP Console v1.0</span>
-                  </div>
-                </div>
-              </Panel>
-
               <Panel title="Danh mục tài liệu" extra={<Tag icon={<DatabaseOutlined />}>{documents.length}</Tag>}>
                 <div className="bar-list">
                   {categories.map((item) => (
@@ -540,35 +469,6 @@ export function DashboardPage() {
                 </div>
               </Panel>
 
-              <Panel
-                title="Thông báo gần đây"
-                extra={<span className="muted text-sm">{notificationsQuery.data?.length ?? 0} mục</span>}
-                flush
-              >
-                {notificationsQuery.data && notificationsQuery.data.length > 0 ? (
-                  <div className="list">
-                    {notificationsQuery.data.slice(0, 4).map((item) => (
-                      <Link
-                        key={item.id}
-                        to={item.href ?? '/dashboard'}
-                        className="list-row"
-                      >
-                        <span className="list-row__icon">
-                          {item.read ? <CheckSquareOutlined /> : <ClockCircleOutlined />}
-                        </span>
-                        <span className="list-row__body">
-                          <span className="list-row__title">{item.title}</span>
-                          <span className="list-row__meta">
-                            {formatDateTime(item.createdAt)} · {formatRelative(item.createdAt)}
-                          </span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="panel-empty">Không có thông báo.</div>
-                )}
-              </Panel>
             </div>
           </div>
         </>

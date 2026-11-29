@@ -69,7 +69,6 @@ export function LoginPage() {
           </div>
 
           <div style={{ marginTop: 56 }}>
-            <p className="login-brand__kicker">Tri thức có căn cứ</p>
             <h1 className="login-brand__title">
               Mọi câu trả lời nội bộ đều có nguồn để đối chiếu.
             </h1>
@@ -210,13 +209,10 @@ export function LoginPage() {
             </div>
           ) : null}
 
-          <Alert
-            type="info"
-            showIcon
-            className="login-card__provision"
-            title="Chưa có tài khoản?"
-            description="Hệ thống nội bộ không cho tự đăng ký. Tài khoản do quản trị viên cấp; liên hệ bộ phận IT hoặc quản trị viên để được cấp hoặc đặt lại mật khẩu."
-          />
+          <p className="login-card__provision">
+            Chưa có tài khoản hoặc quên mật khẩu? Tài khoản do quản trị viên cấp, hãy liên hệ
+            bộ phận IT.
+          </p>
 
           <Typography.Paragraph className="login-card__meta">
             Bằng việc đăng nhập, bạn đồng ý tuân thủ chính sách an toàn thông tin và

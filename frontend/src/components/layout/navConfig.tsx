@@ -196,7 +196,7 @@ export function getShellMeta(pathname: string): { title: string; subtitle: strin
   if (pathname === '/ai/suggestions') {
     return {
       title: 'Đề xuất từ người dùng',
-      subtitle: 'Câu trả lời được 👍 chờ duyệt thành câu hỏi kiểm thử',
+      subtitle: 'Câu trả lời được đánh giá hữu ích, chờ duyệt thành câu hỏi kiểm thử',
     }
   }
   if (pathname === '/documents/reviews') {

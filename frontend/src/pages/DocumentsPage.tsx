@@ -184,13 +184,6 @@ export function DocumentsPage() {
       ),
     },
     {
-      title: 'Người tạo',
-      dataIndex: 'createdBy',
-      key: 'createdBy',
-      width: 150,
-      responsive: ['xxl'],
-    },
-    {
       title: '',
       key: 'actions',
       width: 150,

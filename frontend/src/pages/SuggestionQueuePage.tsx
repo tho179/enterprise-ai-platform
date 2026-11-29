@@ -82,7 +82,7 @@ export function SuggestionQueuePage() {
       ),
     },
     {
-      title: 'Câu trả lời đã được 👍',
+      title: 'Câu trả lời được đánh giá hữu ích',
       key: 'answer',
       render: (_, row) => (
         <div className="text-sm" style={{ whiteSpace: 'pre-wrap', maxHeight: 160, overflow: 'auto' }}>
@@ -135,7 +135,7 @@ export function SuggestionQueuePage() {
     <div>
       <PageHeader
         title="Đề xuất từ người dùng"
-        description="Câu trả lời được người hỏi đánh giá 👍 (đã che dữ liệu cá nhân). Nhận một đề xuất thêm nó vào bộ câu hỏi kiểm thử; kho tri thức không thay đổi."
+        description="Câu trả lời được người hỏi đánh giá hữu ích (đã che dữ liệu cá nhân). Nhận một đề xuất thêm nó vào bộ câu hỏi kiểm thử; kho tri thức không thay đổi."
         actions={
           <Button icon={<DownloadOutlined />} onClick={() => void download()}>
             Tải bộ câu kiểm thử
@@ -154,15 +154,17 @@ export function SuggestionQueuePage() {
       {listQuery.isError ? (
         <ErrorState message="Không tải được danh sách đề xuất." onRetry={() => listQuery.refetch()} />
       ) : (
-        <Table
-          rowKey="id"
-          size="small"
-          loading={listQuery.isLoading}
-          columns={columns}
-          dataSource={listQuery.data ?? []}
-          pagination={{ pageSize: 20, hideOnSinglePage: true }}
-          locale={{ emptyText: <Empty description="Chưa có đề xuất nào." /> }}
-        />
+        <div className="table-card">
+          <Table
+            rowKey="id"
+            size="small"
+            loading={listQuery.isLoading}
+            columns={columns}
+            dataSource={listQuery.data ?? []}
+            pagination={{ pageSize: 20, hideOnSinglePage: true }}
+            locale={{ emptyText: <Empty description="Chưa có đề xuất nào." /> }}
+          />
+        </div>
       )}
       <Modal
         open={rejecting !== null}

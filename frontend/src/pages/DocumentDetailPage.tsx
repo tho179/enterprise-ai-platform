@@ -262,6 +262,12 @@ export function DocumentDetailPage() {
     )
   })
 
+  // "doc-<uuid>-v1-c12" -> 13: a number people can say, not the store key.
+  const chunkNumber = (vectorId: string): number | null => {
+    const match = /-c(\d+)$/.exec(vectorId)
+    return match ? Number(match[1]) + 1 : null
+  }
+
   const collapseItems = filteredChunks.map((chunk) => ({
     key: chunk.id,
     label: (
@@ -271,8 +277,8 @@ export function DocumentDetailPage() {
         </span>
         <span className="chunk-label__meta">
           Trang {chunk.pageStart}
-          {chunk.pageEnd !== chunk.pageStart ? ` → ${chunk.pageEnd}` : ''} ·{' '}
-          <span className="mono">{chunk.vectorId}</span>
+          {chunk.pageEnd !== chunk.pageStart ? `–${chunk.pageEnd}` : ''}
+          {chunkNumber(chunk.vectorId) ? ` · Đoạn ${chunkNumber(chunk.vectorId)}` : ''}
         </span>
       </div>
     ),

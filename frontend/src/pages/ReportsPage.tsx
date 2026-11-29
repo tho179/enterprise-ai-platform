@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Select, Table } from 'antd'
+import { Table } from 'antd'
 import type { TableProps } from 'antd'
 import {
   AlertOutlined,
@@ -17,6 +17,7 @@ import type { EmployeeLeaveFigures, ReportSummary } from '@/api/types'
 import { BarChart, RingStat, ShareBar, UsageBar } from '@/components/charts/Charts'
 import type { ChartRow } from '@/components/charts/Charts'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -108,12 +109,12 @@ export function ReportsPage() {
             : 'Nghỉ phép của toàn công ty và tình hình xử lý yêu cầu IT.'
         }
         actions={
-          <Select
+          <ChoiceButtons
+            size="middle"
+            ariaLabel="Năm thống kê"
             value={year}
-            onChange={setYear}
-            aria-label="Năm thống kê"
-            style={{ width: 130 }}
-            options={[thisYear, thisYear - 1, thisYear - 2].map((value) => ({ value, label: `Năm ${value}` }))}
+            onChange={(value) => setYear(Number(value) || thisYear)}
+            options={[thisYear - 2, thisYear - 1, thisYear].map((value) => ({ value, label: `Năm ${value}` }))}
           />
         }
       />

@@ -14,6 +14,7 @@ import { documentsApi } from '@/api/documents'
 import { searchApi } from '@/api/search'
 import type { SearchHit } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SEARCH_SUGGESTIONS } from '@/components/layout/navConfig'
@@ -194,16 +195,16 @@ export function SearchPage() {
             loading={documentsQuery.isLoading}
             aria-label="Lọc theo tài liệu"
           />
-          <Select
-            style={{ width: 150 }}
+          <ChoiceButtons
+            size="middle"
+            ariaLabel="Số kết quả"
             value={topK}
-            onChange={(value) => setTopK(value)}
+            onChange={(value) => setTopK(Number(value) || 10)}
             options={[
               { value: 5, label: '5 kết quả' },
               { value: 10, label: '10 kết quả' },
               { value: 20, label: '20 kết quả' },
             ]}
-            aria-label="Số kết quả"
           />
           {!submittedQuery ? (
             <div className="search-suggestions">

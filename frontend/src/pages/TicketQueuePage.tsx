@@ -9,17 +9,7 @@ import {
   FileSearchOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
-import {
-  App as AntApp,
-  Button,
-  Form,
-  Input,
-  Modal,
-  Select,
-  Skeleton,
-  Table,
-  Tag,
-} from 'antd'
+import { Button, Form, Input, Modal, Radio, Skeleton, Table, Tag, App as AntApp } from 'antd'
 import type { TableProps } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
@@ -30,6 +20,7 @@ import { CitationCard, CitationModal } from '@/components/citations/CitationList
 import { KpiCard } from '@/components/ui/KpiCard'
 import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
 import { TicketAttachment } from '@/components/workflow/TicketAttachment'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -271,32 +262,36 @@ export function TicketQueuePage() {
               style={{ maxWidth: 340 }}
               aria-label="Tìm ticket"
             />
-            <Select
-              allowClear
-              placeholder="Trạng thái"
-              value={statusFilter || undefined}
-              onChange={(value) => setStatusFilter(value ?? '')}
-              options={STATUS_OPTIONS.map((status) => ({
-                value: status,
-                label: STATUS_LABELS[status],
-              }))}
-              style={{ minWidth: 160 }}
-            />
-            <Select
-              allowClear
-              placeholder="Ưu tiên"
-              value={priorityFilter || undefined}
-              onChange={(value) => setPriorityFilter(value ?? '')}
-              options={(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const).map(
-                (priority) => ({
-                  value: priority,
-                  label: TICKET_PRIORITY_LABELS[priority],
-                }),
-              )}
-              style={{ minWidth: 150 }}
-            />
             <div className="toolbar__right muted text-sm">
               {filtered.length} ticket
+            </div>
+          </div>
+          <div className="filter-rows">
+            <div className="filter-row">
+              <span className="filter-row__label">Trạng thái</span>
+              <ChoiceButtons
+                ariaLabel="Lọc theo trạng thái"
+                allLabel="Tất cả"
+                value={statusFilter}
+                onChange={(value) => setStatusFilter(value)}
+                options={STATUS_OPTIONS.map((status) => ({
+                  value: status,
+                  label: STATUS_LABELS[status],
+                }))}
+              />
+            </div>
+            <div className="filter-row">
+              <span className="filter-row__label">Ưu tiên</span>
+              <ChoiceButtons
+                ariaLabel="Lọc theo ưu tiên"
+                allLabel="Tất cả"
+                value={priorityFilter}
+                onChange={(value) => setPriorityFilter(value)}
+                options={(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const).map((priority) => ({
+                  value: priority,
+                  label: TICKET_PRIORITY_LABELS[priority],
+                }))}
+              />
             </div>
           </div>
 
@@ -603,14 +598,20 @@ export function TicketQueuePage() {
           }
         >
           <Form.Item label="Danh mục" name="category" rules={[{ required: true }]}>
-            <Select
+            <Radio.Group
+              className="choice-group"
+              optionType="button"
+              buttonStyle="solid"
               options={(['NETWORK', 'HARDWARE', 'SOFTWARE', 'ACCOUNT', 'OTHER'] as TicketCategory[]).map(
                 (value) => ({ value, label: TICKET_CATEGORY_LABELS[value] }),
               )}
             />
           </Form.Item>
           <Form.Item label="Mức ưu tiên" name="priority" rules={[{ required: true }]}>
-            <Select
+            <Radio.Group
+              className="choice-group"
+              optionType="button"
+              buttonStyle="solid"
               options={(['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as TicketPriority[]).map((value) => ({
                 value,
                 label: TICKET_PRIORITY_LABELS[value],

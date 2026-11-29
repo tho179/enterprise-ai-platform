@@ -134,14 +134,16 @@ export function ReviewQueuePage() {
       {pendingQuery.isError ? (
         <ErrorState message="Không tải được danh sách chờ duyệt." onRetry={() => pendingQuery.refetch()} />
       ) : (
-        <Table
-          rowKey="versionId"
-          loading={pendingQuery.isLoading}
-          columns={columns}
-          dataSource={pendingQuery.data ?? []}
-          pagination={false}
-          locale={{ emptyText: <Empty description="Không có phiên bản nào chờ duyệt." /> }}
-        />
+        <div className="table-card">
+          <Table
+            rowKey="versionId"
+            loading={pendingQuery.isLoading}
+            columns={columns}
+            dataSource={pendingQuery.data ?? []}
+            pagination={false}
+            locale={{ emptyText: <Empty description="Không có phiên bản nào chờ duyệt." /> }}
+          />
+        </div>
       )}
     </div>
   )

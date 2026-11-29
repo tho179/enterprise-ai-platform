@@ -16,7 +16,6 @@ import {
   Input,
   Popconfirm,
   Progress,
-  Select,
   Table,
   Tabs,
   Tag,
@@ -31,6 +30,7 @@ import { leaveApi } from '@/api/leave'
 import type { LeaveRequest, LeaveStatus } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -355,16 +355,15 @@ export function LeavePage() {
                 </div>
 
                 <div className="toolbar">
-                  <Select
-                    allowClear
-                    placeholder="Trạng thái"
-                    value={statusFilter || undefined}
-                    onChange={(value) => setStatusFilter(value ?? '')}
+                  <ChoiceButtons
+                    ariaLabel="Lọc theo trạng thái"
+                    allLabel="Tất cả"
+                    value={statusFilter}
+                    onChange={(value) => setStatusFilter(value)}
                     options={LEAVE_STATUSES.map((status) => ({
                       value: status,
                       label: STATUS_LABELS[status],
                     }))}
-                    style={{ minWidth: 180 }}
                   />
                   <div className="toolbar__right muted text-sm">
                     {filteredLeaves.length} đơn

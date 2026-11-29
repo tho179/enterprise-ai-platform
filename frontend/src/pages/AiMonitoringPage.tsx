@@ -92,8 +92,8 @@ export function AiMonitoringPage() {
               hint={`${formatNumber(data.rateLimited)} lần chạm giới hạn tần suất`} />
             <KpiCard tone="yellow" icon={<FlagOutlined />} label="Bị đánh cờ" value={formatNumber(data.flagged)}
               hint="Chèn lệnh hoặc chính sách LLM" />
-            <KpiCard tone="green" icon={<LikeOutlined />} label="Đánh giá" value={`👍 ${formatNumber(data.helpful)} · 👎 ${formatNumber(data.wrong)}`}
-              hint="Người dùng chấm câu trả lời" />
+            <KpiCard tone="green" icon={<LikeOutlined />} label="Đánh giá" value={`${formatNumber(data.helpful)} / ${formatNumber(data.helpful + data.wrong)}`}
+              hint="Câu trả lời được đánh giá hữu ích" />
           </div>
 
           <Panel title="Kết quả các lượt hỏi" className="report-panel monitor-outcomes">

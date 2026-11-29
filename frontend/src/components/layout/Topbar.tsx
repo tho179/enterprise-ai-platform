@@ -123,8 +123,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           {meta.title}
         </h1>
         <p className="topbar__subtitle hide-tablet">{meta.subtitle}</p>
-      </div>
-      <div className="topbar__actions">
+        {/* The page names itself below; on a desktop the bar holds search, not a second title. */}
         <Input
           className="topbar__search hide-tablet"
           placeholder="Tìm tài liệu, câu hỏi…"
@@ -140,6 +139,8 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           allowClear
           aria-label="Tìm kiếm nhanh"
         />
+      </div>
+      <div className="topbar__actions">
         {DEMO_MODE ? (
           <Tooltip title="Một số phân hệ dùng dữ liệu mô phỏng (MSW).">
             <Tag color="gold" className="hide-tablet" style={{ margin: 0 }}>

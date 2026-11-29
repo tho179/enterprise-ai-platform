@@ -37,7 +37,7 @@ const toOptions = <T extends string>(labels: Record<T, string>) =>
  * how binding it is, and the versions waiting for a reviewer.
  */
 export function GovernancePanel({ document, role, userName, onChanged }: GovernancePanelProps) {
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
   const [editing, setEditing] = useState(false)
   const [rejecting, setRejecting] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -161,12 +161,21 @@ export function GovernancePanel({ document, role, userName, onChanged }: Governa
                         <Button
                           size="small"
                           type="primary"
-                          disabled={ownUpload}
-                          title={ownUpload ? 'Người tải lên không tự duyệt được phiên bản của mình.' : undefined}
                           loading={approve.isPending && approve.variables === version.id}
-                          onClick={() => approve.mutate(version.id)}
+                          onClick={() =>
+                            ownUpload
+                              ? modal.confirm({
+                                  title: `Tự duyệt phiên bản v${version.versionNumber}?`,
+                                  content:
+                                    'Bạn là người tải lên phiên bản này. Sau khi duyệt, tài liệu được ghi vào Qdrant và Neo4j, và trợ lý AI bắt đầu dùng. Lịch sử ghi "Tự duyệt".',
+                                  okText: 'Tự duyệt',
+                                  cancelText: 'Hủy',
+                                  onOk: () => approve.mutateAsync(version.id),
+                                })
+                              : approve.mutate(version.id)
+                          }
                         >
-                          Duyệt
+                          {ownUpload ? 'Tự duyệt' : 'Duyệt'}
                         </Button>
                         <Button size="small" onClick={() => setRejecting(version.id)}>
                           Từ chối
