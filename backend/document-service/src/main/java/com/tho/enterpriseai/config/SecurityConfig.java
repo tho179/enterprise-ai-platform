@@ -1,0 +1,39 @@
+package com.tho.enterpriseai.config;
+
+import com.tho.enterpriseai.security.InternalTokenFilter;
+import com.tho.enterpriseai.security.JwtAuthenticationFilter;
+import com.tho.enterpriseai.security.ServiceSecurity;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+/** document-service: everyone reads, ADMIN changes, MANAGER and ADMIN review (ADR 0003). */
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtAuthenticationFilter jwtFilter,
+            InternalTokenFilter internalFilter
+    ) throws Exception {
+        ServiceSecurity.base(http, jwtFilter, internalFilter)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/internal/**").hasRole(InternalTokenFilter.ROLE)
+                        // Review comes before the ADMIN-only rules on /api/documents/versions/**.
+                        .requestMatchers(HttpMethod.GET, "/api/documents/reviews/pending").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/versions/*/approve",
+                                "/api/documents/versions/*/reject").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/*/retire", "/api/documents/*/restore").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/upload").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/*/versions").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/versions/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/documents/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasRole("ADMIN")
+                        .anyRequest().authenticated());
+        return http.build();
+    }
+}
