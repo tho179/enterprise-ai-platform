@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -41,6 +41,7 @@ class DocumentServiceTest {
     private final DocumentChunkRepository chunks = mock(DocumentChunkRepository.class);
     private final IngestionTaskRepository tasks = mock(IngestionTaskRepository.class);
     private final IngestionService ingestion = mock(IngestionService.class);
+    private final IngestionQueue queue = mock(IngestionQueue.class);
     private final AiIngestClient aiIngest = mock(AiIngestClient.class);
     private final CurrentUser user = mock(CurrentUser.class);
     private final PdfProcessor pdf = mock(PdfProcessor.class);
@@ -52,7 +53,7 @@ class DocumentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DocumentService(documents, versions, chunks, tasks, ingestion, aiIngest, user, pdf,
+        service = new DocumentService(documents, versions, chunks, tasks, ingestion, queue, aiIngest, user, pdf,
                 uploads.toString(), true);
         when(user.role()).thenReturn("ADMIN");
         when(user.fullName()).thenReturn("Quản trị viên");
@@ -95,11 +96,12 @@ class DocumentServiceTest {
         UploadTicketDto ticket = service.upload("ql-01", "Quy chế", "Quy chế", "EMPLOYEE, manager",
                 file("quy-che.pdf", PDF));
 
-        InOrder order = inOrder(documents, versions, tasks, ingestion);
+        InOrder order = inOrder(documents, versions, tasks, queue);
         order.verify(documents).save(any());
         order.verify(versions).save(any());
         order.verify(tasks).save(any());
-        order.verify(ingestion).process("task-1", false);
+        order.verify(queue).submit(argThat(task -> "task-1".equals(task.getId())
+                && task.getKind() == IngestionTaskEntity.Kind.PROCESS));
         assertEquals("task-1", ticket.taskId());
         try (var stored = Files.list(uploads)) {
             assertEquals(1, stored.count(), "the PDF is kept for re-indexing");
@@ -191,7 +193,7 @@ class DocumentServiceTest {
                 () -> service.uploadVersion(doc.getId(), file("v2.pdf", PDF)));
 
         assertEquals(HttpStatus.CONFLICT, statusOf(error));
-        verify(ingestion, never()).process(anyString(), anyBoolean());
+        verify(queue, never()).submit(any());
     }
 
     // ------------------------------------------------------------ read access

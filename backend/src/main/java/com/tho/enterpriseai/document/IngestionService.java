@@ -3,7 +3,6 @@ package com.tho.enterpriseai.document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
@@ -50,10 +49,13 @@ public class IngestionService {
     }
 
     /**
-     * @param replaceExisting re-chunk a version that is already ingested. The old
-     *                        chunks stay searchable until the new ones are ready.
+     * Runs on an ingestion worker (IngestionQueue). Safe to run again for the same
+     * task: chunks left by an interrupted run are replaced.
+     *
+     * @param replaceExisting re-chunk a version that is already ingested, also
+     *                        dropping its vectors. The old chunks stay searchable
+     *                        until the new ones are ready.
      */
-    @Async("ingestionExecutor")
     public void process(String taskId, boolean replaceExisting) {
         IngestionTaskEntity task = taskRepository.findById(taskId).orElse(null);
         if (task == null) {
@@ -118,8 +120,8 @@ public class IngestionService {
                 logger.warn("Version {} has no structured chunks; using page-based fallback", version.getId());
                 chunks = buildPageChunks(document, version, fallbackContent);
             }
+            chunkRepository.deleteByVersionId(version.getId());
             if (replaceExisting) {
-                chunkRepository.deleteByVersionId(version.getId());
                 aiIngestClient.deleteVersionVectors(document.getId(), version.getId());
             }
             chunkRepository.saveAll(chunks);
@@ -145,7 +147,7 @@ public class IngestionService {
             aiIngestClient.ingest(document, version, chunks);
             updateTask(task, "PROCESSING", 4, chunks.size(), "Đang ghi kho vector.");
 
-            // Lưu INGESTED trước, rồi mới đánh dấu current: luồng @Async không có
+            // Lưu INGESTED trước, rồi mới đánh dấu current: luồng worker (IngestionQueue) không có
             // shared session nên save(version) sau markCurrent sẽ merge lại bản sao
             // stale (is_current=false) và ghi đè mất cờ just-lưu.
             version.setStatus("INGESTED");
@@ -164,8 +166,8 @@ public class IngestionService {
     /**
      * Send an approved version's stored chunks to the AI stores and make it the
      * current version. No re-parsing: the chunks were made when it was uploaded.
+     * Runs on an ingestion worker (IngestionQueue); safe to run again.
      */
-    @Async("ingestionExecutor")
     public void publish(String taskId) {
         IngestionTaskEntity task = taskRepository.findById(taskId).orElse(null);
         if (task == null) {

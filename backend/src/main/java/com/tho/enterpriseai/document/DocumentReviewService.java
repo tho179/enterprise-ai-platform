@@ -44,6 +44,7 @@ public class DocumentReviewService {
     private final DocumentVersionRepository versionRepository;
     private final IngestionTaskRepository taskRepository;
     private final IngestionService ingestionService;
+    private final IngestionQueue ingestionQueue;
     private final AiIngestClient aiIngestClient;
     private final NotificationService notifications;
     private final CurrentUser currentUser;
@@ -54,6 +55,7 @@ public class DocumentReviewService {
             DocumentVersionRepository versionRepository,
             IngestionTaskRepository taskRepository,
             IngestionService ingestionService,
+            IngestionQueue ingestionQueue,
             AiIngestClient aiIngestClient,
             NotificationService notifications,
             CurrentUser currentUser,
@@ -63,6 +65,7 @@ public class DocumentReviewService {
         this.versionRepository = versionRepository;
         this.taskRepository = taskRepository;
         this.ingestionService = ingestionService;
+        this.ingestionQueue = ingestionQueue;
         this.aiIngestClient = aiIngestClient;
         this.notifications = notifications;
         this.currentUser = currentUser;
@@ -105,7 +108,7 @@ public class DocumentReviewService {
         versionRepository.save(version);
 
         IngestionTaskEntity task = createTask(document.getId(), version.getId(), "Đã duyệt, chờ đưa vào trợ lý AI.");
-        ingestionService.publish(task.getId());
+        ingestionQueue.submit(task);
         logger.info("Version {} of document {} approved by {}", version.getId(), document.getId(), currentUser.email());
         return new UploadTicketDto(task.getId(), version.getId(), document.getId());
     }
@@ -199,8 +202,8 @@ public class DocumentReviewService {
         versionRepository.findByDocumentIdAndCurrentTrue(document.getId())
                 .filter(DocumentVersionEntity::isApproved)
                 .filter(version -> "INGESTED".equals(version.getStatus()))
-                .ifPresent(version -> ingestionService.publish(
-                        createTask(document.getId(), version.getId(), message).getId()));
+                .ifPresent(version -> ingestionQueue.submit(
+                        createTask(document.getId(), version.getId(), message)));
     }
 
     private DocumentVersionEntity pendingVersion(UUID versionId) {
@@ -233,6 +236,7 @@ public class DocumentReviewService {
                 .id(ingestionService.newTaskId())
                 .documentId(documentId)
                 .versionId(versionId)
+                .kind(IngestionTaskEntity.Kind.PUBLISH)
                 .status("PROCESSING")
                 .step(4)
                 .chunkCount(0)

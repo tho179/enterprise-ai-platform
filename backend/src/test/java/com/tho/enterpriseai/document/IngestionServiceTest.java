@@ -127,6 +127,20 @@ class IngestionServiceTest {
     }
 
     @Test
+    void runningATaskAgainReplacesChunksLeftByAnInterruptedRun() {
+        when(parser.parse(any(Path.class))).thenThrow(new RuntimeException("ai-service down"));
+        when(pdf.extract(any(Path.class))).thenReturn(twoPages());
+
+        service.process("task-1", false);
+
+        InOrder order = inOrder(chunks);
+        order.verify(chunks).deleteByVersionId(version.getId());
+        order.verify(chunks).saveAll(anyList());
+        // A new upload has no vectors yet; only a re-index drops them.
+        verify(indexer, never()).deleteVersionVectors(document.getId(), version.getId());
+    }
+
+    @Test
     void aNewVersionBecomesCurrentAndOldVectorsAreDropped() {
         DocumentVersionEntity old = DocumentVersionEntity.builder().id(UUID.randomUUID())
                 .documentId(document.getId()).versionNumber(0).status("INGESTED").current(true).build();

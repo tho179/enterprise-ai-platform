@@ -42,6 +42,7 @@ public class DocumentService {
     private final DocumentChunkRepository chunkRepository;
     private final IngestionTaskRepository taskRepository;
     private final IngestionService ingestionService;
+    private final IngestionQueue ingestionQueue;
     private final AiIngestClient aiIngestClient;
     private final CurrentUser currentUser;
     private final PdfProcessor pdfProcessor;
@@ -55,6 +56,7 @@ public class DocumentService {
             DocumentChunkRepository chunkRepository,
             IngestionTaskRepository taskRepository,
             IngestionService ingestionService,
+            IngestionQueue ingestionQueue,
             AiIngestClient aiIngestClient,
             CurrentUser currentUser,
             PdfProcessor pdfProcessor,
@@ -67,6 +69,7 @@ public class DocumentService {
         this.chunkRepository = chunkRepository;
         this.taskRepository = taskRepository;
         this.ingestionService = ingestionService;
+        this.ingestionQueue = ingestionQueue;
         this.aiIngestClient = aiIngestClient;
         this.currentUser = currentUser;
         this.pdfProcessor = pdfProcessor;
@@ -144,8 +147,8 @@ public class DocumentService {
                     .reviewStatus(initialReviewStatus())
                     .build());
 
-            IngestionTaskEntity task = createTask(document.getId(), version.getId());
-            ingestionService.process(task.getId(), false);
+            IngestionTaskEntity task = createTask(document.getId(), version.getId(), IngestionTaskEntity.Kind.PROCESS);
+            ingestionQueue.submit(task);
             return new UploadTicketDto(task.getId(), version.getId(), document.getId());
         } catch (RuntimeException exception) {
             deleteQuietly(stored.path());
@@ -186,8 +189,8 @@ public class DocumentService {
             document.setUpdatedAt(now);
             documentRepository.save(document);
 
-            IngestionTaskEntity task = createTask(document.getId(), version.getId());
-            ingestionService.process(task.getId(), false);
+            IngestionTaskEntity task = createTask(document.getId(), version.getId(), IngestionTaskEntity.Kind.PROCESS);
+            ingestionQueue.submit(task);
             return new UploadTicketDto(task.getId(), version.getId(), document.getId());
         } catch (RuntimeException exception) {
             deleteQuietly(stored.path());
@@ -215,8 +218,8 @@ public class DocumentService {
         version.setErrorMessage(null);
         versionRepository.save(version);
 
-        IngestionTaskEntity task = createTask(version.getDocumentId(), version.getId());
-        ingestionService.process(task.getId(), false);
+        IngestionTaskEntity task = createTask(version.getDocumentId(), version.getId(), IngestionTaskEntity.Kind.PROCESS);
+        ingestionQueue.submit(task);
         return new UploadTicketDto(task.getId(), version.getId(), version.getDocumentId());
     }
 
@@ -242,8 +245,8 @@ public class DocumentService {
         version.setErrorMessage(null);
         versionRepository.save(version);
 
-        IngestionTaskEntity task = createTask(version.getDocumentId(), version.getId());
-        ingestionService.process(task.getId(), true);
+        IngestionTaskEntity task = createTask(version.getDocumentId(), version.getId(), IngestionTaskEntity.Kind.REINDEX);
+        ingestionQueue.submit(task);
         return new UploadTicketDto(task.getId(), version.getId(), version.getDocumentId());
     }
 
@@ -528,11 +531,12 @@ public class DocumentService {
         return rects;
     }
 
-    private IngestionTaskEntity createTask(UUID documentId, UUID versionId) {
+    private IngestionTaskEntity createTask(UUID documentId, UUID versionId, IngestionTaskEntity.Kind kind) {
         return taskRepository.save(IngestionTaskEntity.builder()
                 .id(ingestionService.newTaskId())
                 .documentId(documentId)
                 .versionId(versionId)
+                .kind(kind)
                 .status("PROCESSING")
                 .step(1)
                 .chunkCount(0)

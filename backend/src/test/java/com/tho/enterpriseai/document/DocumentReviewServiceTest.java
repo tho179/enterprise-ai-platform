@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,11 +29,12 @@ class DocumentReviewServiceTest {
     private final DocumentVersionRepository versions = mock(DocumentVersionRepository.class);
     private final IngestionTaskRepository tasks = mock(IngestionTaskRepository.class);
     private final IngestionService ingestion = mock(IngestionService.class);
+    private final IngestionQueue queue = mock(IngestionQueue.class);
     private final AiIngestClient ai = mock(AiIngestClient.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private final CurrentUser user = mock(CurrentUser.class);
     private final DocumentReviewService service =
-            new DocumentReviewService(documents, versions, tasks, ingestion, ai, notifications, user, false);
+            new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, notifications, user, false);
 
     private DocumentEntity document;
     private DocumentVersionEntity version;
@@ -59,7 +61,7 @@ class DocumentReviewServiceTest {
 
         assertEquals(DocumentLabels.REVIEW_APPROVED, version.getReviewStatus());
         assertEquals("Trần Thu Hà", version.getReviewedBy());
-        verify(ingestion).publish("task-9");
+        verify(queue).submit(argThat(DocumentReviewServiceTest::isPublishTask));
     }
 
     @Test
@@ -71,18 +73,18 @@ class DocumentReviewServiceTest {
                 () -> service.approve(version.getId(), null));
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
-        verify(ingestion, never()).publish(anyString());
+        verify(queue, never()).submit(any());
     }
 
     @Test
     void selfReviewCanBeAllowedForAOnePersonInstallation() {
         DocumentReviewService solo =
-                new DocumentReviewService(documents, versions, tasks, ingestion, ai, notifications, user, true);
+                new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, notifications, user, true);
         when(user.fullName()).thenReturn("Quản trị viên");
 
         solo.approve(version.getId(), null);
 
-        verify(ingestion).publish("task-9");
+        verify(queue).submit(argThat(DocumentReviewServiceTest::isPublishTask));
         assertEquals("Tự duyệt (người tải lên).", version.getReviewNote());
     }
 
@@ -101,7 +103,7 @@ class DocumentReviewServiceTest {
         service.reject(version.getId(), "Sai số hiệu văn bản");
 
         assertEquals(DocumentLabels.REVIEW_REJECTED, version.getReviewStatus());
-        verify(ingestion, never()).publish(anyString());
+        verify(queue, never()).submit(any());
     }
 
     @Test
@@ -127,7 +129,7 @@ class DocumentReviewServiceTest {
 
         service.restore(document.getId());
         assertEquals(DocumentLabels.ACTIVE, document.getLifecycleStatus());
-        verify(ingestion).publish("task-9");
+        verify(queue).submit(argThat(DocumentReviewServiceTest::isPublishTask));
     }
 
     @Test
@@ -143,7 +145,7 @@ class DocumentReviewServiceTest {
                 DocumentLabels.SENSITIVITY_CONFIDENTIAL, null, null);
 
         assertEquals(DocumentLabels.SENSITIVITY_CONFIDENTIAL, document.getSensitivity());
-        verify(ingestion).publish("task-9");
+        verify(queue).submit(argThat(DocumentReviewServiceTest::isPublishTask));
     }
 
     @Test
@@ -161,5 +163,9 @@ class DocumentReviewServiceTest {
         assertEquals(1, service.pending().size());
         document.setLifecycleStatus(DocumentLabels.RETIRED);
         assertEquals(0, service.pending().size());
+    }
+
+    private static boolean isPublishTask(IngestionTaskEntity task) {
+        return "task-9".equals(task.getId()) && task.getKind() == IngestionTaskEntity.Kind.PUBLISH;
     }
 }
