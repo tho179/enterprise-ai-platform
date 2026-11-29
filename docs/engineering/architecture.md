@@ -1,7 +1,7 @@
 # Kiến trúc hệ thống — Enterprise AI Platform
 
 Tài liệu kiến trúc theo mô hình C4 (ngữ cảnh → container → thành phần) và các
-quyết định nền tảng. Quyết định chi tiết nằm trong `adr/` (ADR 0001–0008); yêu cầu
+quyết định nền tảng. Quyết định chi tiết nằm trong `adr/` (ADR 0001–0014); yêu cầu
 phi chức năng trong `nfr.md`; mô hình mối đe doạ trong `threat-model.md`; đối chiếu
 pháp lý trong `compliance.md`; đánh giá tác động dữ liệu cá nhân trong `dpia.md`.
 
@@ -111,6 +111,11 @@ stateDiagram-v2
     Retired --> Published: khôi phục
 ```
 
+Mỗi bước xử lý là một dòng `ingestion_tasks` (`PROCESS`, `REINDEX`, `PUBLISH`),
+ghi trước khi giao cho worker. `IngestionQueue` quét lại các dòng còn `PROCESSING`
+khi khởi động và mỗi phút, nên khởi động lại hay worker bận đều không làm mất
+tác vụ (ADR 0014).
+
 ### 3.3 Thành phần ai-service
 
 | Mô-đun | Vai trò |
@@ -137,6 +142,7 @@ stateDiagram-v2
 | [0006](adr/0006-non-pdf-documents.md) | DOCX, XLSX, Markdown, HTML, TXT |
 | [0007](adr/0007-answer-cache.md) | Bộ đệm câu trả lời lặp lại |
 | [0008](adr/0008-feedback-loop.md) | 👍 → câu hỏi kiểm thử có người duyệt |
+| [0014](adr/0014-durable-ingestion-queue.md) | Bảng `ingestion_tasks` làm hàng đợi bền; endpoint nghiên cứu sau cờ |
 
 ## 5. Triển khai
 

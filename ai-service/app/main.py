@@ -122,9 +122,10 @@ app.include_router(search_router, prefix="/api/v1")
 app.include_router(ingest_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
 app.include_router(extract_router, prefix="/api/v1")
-app.include_router(knowledge_graph_router, prefix="/api/v1")
-app.include_router(evaluation_router, prefix="/api/v1")
 app.include_router(tickets_router, prefix="/api/v1")
+if settings.RESEARCH_API_ENABLED:
+    app.include_router(knowledge_graph_router, prefix="/api/v1")
+    app.include_router(evaluation_router, prefix="/api/v1")
 
 @app.get("/", tags=["Health"])
 def root():

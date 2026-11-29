@@ -234,6 +234,9 @@ class Settings:
     # GraphRAG: đồng bộ chunk upload vào Neo4j và trộn ứng viên graph với vector.
     # Tắt mặc định để test/CLI chạy được khi không có Neo4j; compose bật true.
     GRAPH_ENABLED: bool = os.getenv("GRAPH_ENABLED", "false").lower() in ("1", "true", "yes")
+    # Research endpoints (/eval, /knowledge-graph loaders and stats). The backend
+    # never calls them; compose turns them off, tests and the CLI keep them.
+    RESEARCH_API_ENABLED: bool = os.getenv("RESEARCH_API_ENABLED", "true").lower() in ("1", "true", "yes")
     # Graph documents the chat API may cite. Empty (default) = the whole KB:
     # uploads, KB1 PDFs and KB2 web pages; each citation carries its
     # source_type/source_uri. "upload" restricts the graph to uploaded documents.
