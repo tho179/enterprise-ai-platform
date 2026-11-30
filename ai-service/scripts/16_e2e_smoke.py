@@ -1,6 +1,8 @@
 """End-to-end check against the running compose stack (run from the host).
 
-Uploads a copy of an existing PDF restricted to MANAGER, then verifies:
+Uploads a copy of an existing PDF restricted to MANAGER, has the manager approve
+the new version (a version reaches the AI stores only once approved, ADR 0003),
+then verifies:
 - every chunk reaches Postgres, Qdrant and Neo4j under the same chunk_id;
 - chat through the gateway returns a citation resolvable to that document;
 - an EMPLOYEE can neither see the document nor receive answers from it;
@@ -95,7 +97,9 @@ def main() -> int:
     neo4j_headers = {"Authorization": f"Basic {credentials}"}
 
     documents = request(f"{base}/api/documents", headers=admin)["items"]
-    source = min(documents, key=lambda item: item["currentVersion"]["chunkCount"])
+    pdfs = [item for item in documents
+            if str(item["currentVersion"].get("fileName", "")).lower().endswith(".pdf")]
+    source = min(pdfs, key=lambda item: item["currentVersion"]["chunkCount"])
     pdf = request(f"{base}/api/documents/{source['id']}/file", headers=admin, raw=True)
 
     code = f"E2E-{uuid.uuid4().hex[:8].upper()}"
@@ -107,14 +111,23 @@ def main() -> int:
     document_id = ticket["documentId"]
 
     results = []
-    try:
+
+    def wait(task_id):
         deadline = time.time() + 900
         while time.time() < deadline:
-            task = request(f"{base}/api/ai/status/{ticket['taskId']}", headers=admin)
+            task = request(f"{base}/api/ai/status/{task_id}", headers=admin)
             if task["status"] != "PROCESSING":
-                break
+                return task
             time.sleep(3)
-        results.append(check("upload ingested", task["status"] == "INGESTED", task))
+        return task
+
+    try:
+        task = wait(ticket["taskId"])
+        results.append(check("upload ingested, waiting for review", task["status"] == "INGESTED", task))
+        published = request(f"{base}/api/documents/versions/{ticket['versionId']}/approve", "POST",
+                            {"note": "e2e"}, manager)
+        task = wait(published["taskId"])
+        results.append(check("approved version published", task["status"] == "INGESTED", task))
 
         chunks = request(f"{base}/api/documents/{document_id}/chunks", headers=admin)
         chunk_ids = {chunk["chunkId"] for chunk in chunks}
