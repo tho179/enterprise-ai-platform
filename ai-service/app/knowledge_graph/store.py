@@ -329,35 +329,9 @@ class Neo4jStore:
         return {key: int(value) for key, value in (rows[0] if rows else {}).items()}
 
     def sample(self, kb_id: str, chunk_limit: int = 5) -> Dict[str, Any]:
-        docs = self._run(
-            """
-            MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
-            RETURN d { .doc_id, .title, .source_uri, .source_type, .content_hash,
-                       .page_count, .version, .is_current } AS doc
-            ORDER BY d.title LIMIT 3
-            """,
-            kb_id=kb_id,
-        )
-        chunks = self._run(
-            """
-            MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
-                  -[:HAS_CHUNK]->(c:Chunk)
-            RETURN c { .chunk_id, .chunk_index, .text, .page_start, .page_end,
-                       .section_path } AS chunk, d.title AS title
-            ORDER BY d.title, c.chunk_index LIMIT $limit
-            """,
-            kb_id=kb_id,
-            limit=chunk_limit,
-        )
-        entities = self._run(
-            """
-            MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(:Document)
-                  -[:HAS_CHUNK]->(:Chunk)-[:MENTIONS]->(e:Entity)
-            RETURN DISTINCT e { .entity_id, .name, .type } AS entity
-            ORDER BY entity.type, entity.name LIMIT 20
-            """,
-            kb_id=kb_id,
-        )
+        docs = self._run(schema.SAMPLE_DOCUMENTS, kb_id=kb_id)
+        chunks = self._run(schema.SAMPLE_CHUNKS, kb_id=kb_id, limit=chunk_limit)
+        entities = self._run(schema.SAMPLE_ENTITIES, kb_id=kb_id)
         return {
             "kb": kb_id,
             "documents": [row["doc"] for row in docs],

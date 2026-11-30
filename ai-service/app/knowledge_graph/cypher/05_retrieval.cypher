@@ -229,3 +229,23 @@ WHERE coalesce(d.is_current, true) AND d.duplicate_of IS NULL
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
 RETURN coalesce(d.domain, 'chung') AS domain, coalesce(d.authority, 'noi_bo_bat_buoc') AS authority,
        count(DISTINCT d) AS documents;
+
+// Mẫu dữ liệu của một KB cho API /api/v1/knowledge-graph/sample: tài liệu, đoạn, thực thể.
+// :name SAMPLE_DOCUMENTS
+MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
+RETURN d { .doc_id, .title, .source_uri, .source_type, .content_hash,
+           .page_count, .version, .is_current } AS doc
+ORDER BY d.title LIMIT 3;
+
+// :name SAMPLE_CHUNKS
+MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
+      -[:HAS_CHUNK]->(c:Chunk)
+RETURN c { .chunk_id, .chunk_index, .text, .page_start, .page_end,
+           .section_path } AS chunk, d.title AS title
+ORDER BY d.title, c.chunk_index LIMIT $limit;
+
+// :name SAMPLE_ENTITIES
+MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(:Document)
+      -[:HAS_CHUNK]->(:Chunk)-[:MENTIONS]->(e:Entity)
+RETURN DISTINCT e { .entity_id, .name, .type } AS entity
+ORDER BY entity.type, entity.name LIMIT 20;
