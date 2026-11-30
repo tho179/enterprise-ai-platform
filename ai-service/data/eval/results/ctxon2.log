@@ -1,59 +1,0 @@
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 3311.05it/s]
-/app/app/qdrant_service.py:39: UserWarning: Api key is used with an insecure connection.
-  client = QdrantClient(
-Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 2701.62it/s]
-group                     pass   rate  floor
-dieu_khoan_kb1         20/20     1.00   0.95
-dieu_khoan_upload      30/30     1.00   0.95
-goc_26_cau             14/18     0.78   0.70
-kb2_web                15/15     1.00   0.90
-out_of_scope           12/15     0.80   0.80
-thuoc_tinh              2/2      1.00   1.00
-overall                93/100    0.93   0.90
-failures: {'answered_out_of_scope': 3, 'wrong_citation': 3, 'refused_gold_in_top10': 1}
-  - q003 [out_of_scope] answered_out_of_scope: Số lượng thành viên Ban Kiểm soát của công ty là bao nhiêu?
-  - q004 [out_of_scope] answered_out_of_scope: Nghị quyết Đại hội đồng cổ đông được thông qua khi đạt tỷ lệ bao nhiêu?
-  - q009 [out_of_scope] answered_out_of_scope: Cổ tức phải được thanh toán đầy đủ trong thời hạn bao lâu kể từ ngày kết thúc họp ĐHĐCĐ?
-  - q013 [goc_26_cau] wrong_citation: Công ty có thể mua lại cổ phần của chính mình không?
-  - q014 [goc_26_cau] wrong_citation: Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không?
-  - q017 [goc_26_cau] refused_gold_in_top10: Quy trình xử lý vụ việc gây rối hoặc vi phạm kỷ luật lao động được thực hiện qua những bướ
-  - q020 [goc_26_cau] wrong_citation: Quy định về bảo mật và quản lý mật khẩu của nhân viên bao gồm những yêu cầu gì?
-
-QUALITY GATE PASSED
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2742.04it/s]
-/app/app/qdrant_service.py:39: UserWarning: Api key is used with an insecure connection.
-  client = QdrantClient(
-Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 2565.38it/s]
-hybrid_rag {"n": 100, "R@5": 0.9529, "MRR": 0.9076, "pass": 0.86, "refusal": 0.8667, "false_refusal": 0.0118, "ms": 1412.8583}
-agent {"n": 100, "R@5": 0.9294, "MRR": 0.8831, "pass": 0.93, "refusal": 0.8, "false_refusal": 0.0118, "ms": 781.6185}
-| Nhóm câu hỏi | n | hybrid_rag R@5 / Pass | agent R@5 / Pass |
-|---|---|---|---|
-| goc_26_cau | 18 | 0.89 / 0.39 | 0.83 / 0.78 |
-| dieu_khoan_upload | 30 | 1.00 / 1.00 | 1.00 / 1.00 |
-| dieu_khoan_kb1 | 20 | 1.00 / 1.00 | 1.00 / 1.00 |
-| kb2_web | 15 | 0.93 / 1.00 | 0.93 / 1.00 |
-| thuoc_tinh | 2 | 0.50 / 0.50 | 0.00 / 1.00 |
-| out_of_scope | 15 | – / 0.87 | – / 0.80 |
-| overall | 100 | 0.95 / 0.86 | 0.93 / 0.93 |
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2617.35it/s]
-/app/app/qdrant_service.py:39: UserWarning: Api key is used with an insecure connection.
-  client = QdrantClient(
-Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 2836.69it/s]
-quy_che {"recall_n": 70, "recall_pass": 65, "refusal_n": 15, "refusal_pass": 12, "answers": 85, "citations": 80, "outside": 0, "integrity": 1.0}
-nhan_su {"recall_n": 22, "recall_pass": 22, "refusal_n": 15, "refusal_pass": 15, "answers": 37, "citations": 23, "outside": 0, "integrity": 1.0}
-it {"recall_n": 12, "recall_pass": 11, "refusal_n": 15, "refusal_pass": 15, "answers": 27, "citations": 13, "outside": 0, "integrity": 1.0}
-marketing {"recall_n": 10, "recall_pass": 10, "refusal_n": 15, "refusal_pass": 15, "answers": 25, "citations": 14, "outside": 0, "integrity": 1.0}
-tham_khao {"recall_n": 39, "recall_pass": 39, "refusal_n": 15, "refusal_pass": 15, "answers": 54, "citations": 44, "outside": 0, "integrity": 1.0}
-| Tab | Trích dẫn trong tab | Câu có đáp án trong tab: trích đúng | Câu ngoài phạm vi: từ chối |
-|---|---|---|---|
-| quy_che | 100% (80 trích dẫn) | 65/70 (93%) | 12/15 (80%) |
-| nhan_su | 100% (23 trích dẫn) | 22/22 (100%) | 15/15 (100%) |
-| it | 100% (13 trích dẫn) | 11/12 (92%) | 15/15 (100%) |
-| marketing | 100% (14 trích dẫn) | 10/10 (100%) | 15/15 (100%) |
-| tham_khao | 100% (44 trích dẫn) | 39/39 (100%) | 15/15 (100%) |
-quy_che misses: q013 q014 q017 q020 g067
-it misses: q014
-INTEGRITY OK
