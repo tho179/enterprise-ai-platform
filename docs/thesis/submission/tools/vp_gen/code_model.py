@@ -15,7 +15,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[5]
-JAVA_ROOT = REPO / "backend/src/main/java/com/tho/enterpriseai"
+# The Java services are Maven modules (ADR 0015); a class is looked up in this order,
+# so user/User and ai/AiGatewayClient resolve to identity- and assistant-service.
+JAVA_MODULES = ["identity-service", "document-service", "assistant-service", "platform-common",
+                "workplace-service", "api-gateway"]
+JAVA_ROOTS = [REPO / "backend" / m / "src/main/java/com/tho/enterpriseai" for m in JAVA_MODULES]
+JAVA_ROOT = JAVA_ROOTS[0]
+
+
+def java_path(rel: str) -> Path:
+    for root in JAVA_ROOTS:
+        path = root / f"{rel}.java"
+        if path.exists():
+            return path
+    raise FileNotFoundError(f"{rel}.java in none of {JAVA_MODULES}")
 PY_ROOT = REPO / "ai-service"
 
 STEREOTYPES = {
@@ -111,7 +124,7 @@ _DECL = r"public\s+(?:final\s+|abstract\s+)?(class|interface|record|enum)\s+(\w+
 
 
 def java_class(rel: str) -> ClassModel:
-    path = JAVA_ROOT / f"{rel}.java"
+    path = java_path(rel)
     text = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.S)
     decl = re.search(_DECL, text)
     prefix = text[:decl.start()]

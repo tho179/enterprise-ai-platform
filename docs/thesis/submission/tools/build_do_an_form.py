@@ -10,6 +10,7 @@ first chapter, black text, captions in italics below figures and tables.
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import shutil
 import sys
@@ -27,7 +28,7 @@ import build_docx as bd  # noqa: E402
 import render_code_images as rci  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent
-SOURCE_MD = BASE / "in_chuong_2_6.md"
+SOURCE_MD = BASE / "rut_gon_chuong_2_6.md"   # built by build_rut_gon.py from rut_gon/
 OUT_DOCX = BASE / "DO_AN_IN_CHUONG_2_6.docx"
 OUT_MD = BASE / "DO_AN_IN_CHUONG_2_6.md"
 COVER_DIR = BASE / "assets" / "cover"
@@ -58,13 +59,41 @@ def _inline_no_zwsp(*a, **k):
 
 
 bd.add_inline = _inline_no_zwsp
+REFERENCES_TITLE = "TÀI LIỆU THAM KHẢO"
+REFERENCE_RE = re.compile(r"^\[(\d{1,3})\]\s+(.*)$")
+
+
+def _citation_link(paragraph, token, font=bd.FONT_BODY, size=None, bold=None, italic=None, color=None):
+    """[n] in the text links to the bookmark ref_n on entry n of the reference list."""
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("w:anchor"), f"ref_{token[1:-1]}")
+    link.set(qn("w:history"), "1")
+    run = paragraph.add_run(token)
+    bd.set_run_font(run, font, size, bold, italic, color)
+    link.append(run._r)
+    paragraph._p.append(link)
+
+
+bd.add_citation = _citation_link
+_bookmark_id = [1000]
+
+
+def _bookmark(paragraph, name):
+    _bookmark_id[0] += 1
+    start = OxmlElement("w:bookmarkStart")
+    start.set(qn("w:id"), str(_bookmark_id[0]))
+    start.set(qn("w:name"), name)
+    end = OxmlElement("w:bookmarkEnd")
+    end.set(qn("w:id"), str(_bookmark_id[0]))
+    paragraph._p.insert(0, start)
+    paragraph._p.append(end)
 _orig_widths = bd.compute_table_widths
 
 
 def _plain(cell: str) -> tuple[str, bool]:
-    """Visible text of a cell and whether it is mostly inline code (Consolas 10 pt)."""
+    """Visible text of a cell and whether it is mostly inline code."""
     code = "".join(re.findall(r"`([^`]*)`", cell))
-    text = re.sub(r"[*`]", "", cell).strip()
+    text = re.sub(r"[*`]", "", re.sub(r"<br\s*/?>", " ", cell)).strip()
     return text, bool(code) and len(code) >= 0.6 * max(1, len(text))
 
 
@@ -81,8 +110,9 @@ def _widths(rows, n_cols, total_cm=16.0, min_cm=1.8):
                 continue
             text, is_code = _plain(row[c])
             unit = per_char_code if is_code else (per_char_bold if r == 0 else per_char)
-            # Word may break after "-" and "/", so those split words too.
-            words = re.split(r"(?<=[-/])|\s+", text)
+            # Word may break after "-" and "/", so those split words too, except
+            # between digits: a date such as 12/06/2012 has to fit on one line.
+            words = re.split(r"(?<=[-/])(?!\d)|\s+", text)
             longest = max((len(w) for w in words), default=1)
             col_min = max(col_min, unit * longest + pad)
             if r > 0:
@@ -91,11 +121,51 @@ def _widths(rows, n_cols, total_cm=16.0, min_cm=1.8):
         needs.append(col_len)
     if sum(mins) >= total_cm:
         return [m * total_cm / sum(mins) for m in mins]
-    spare = total_cm - sum(mins)
-    weights = [max(0.0, n * per_char - m) for n, m in zip(needs, mins)]
-    if sum(weights) == 0:
-        weights = [1.0] * n_cols
-    return [m + spare * w / sum(weights) for m, w in zip(mins, weights)]
+    return _shortest_table(rows, n_cols, mins, total_cm, per_char, per_char_bold, per_char_code, pad)
+
+
+def _shortest_table(rows, n_cols, mins, total_cm, per_char, per_char_bold, per_char_code, pad, step=0.1):
+    """Hand out the width left over after `mins` in small steps, each to the column
+    where it saves the most lines over the whole table: a short column such as
+    "M1" keeps its minimum and the long-text column gets the rest."""
+    cells = []
+    for r, row in enumerate(rows):
+        line = []
+        for c in range(n_cols):
+            text, is_code = _plain(row[c]) if c < len(row) else ("", False)
+            unit = per_char_code if is_code else (per_char_bold if r == 0 else per_char)
+            line.append((len(text), unit))
+        cells.append(line)
+
+    def height(widths):
+        """Estimated number of text lines of the table (wrapping costs ~8 % extra)."""
+        total = 0
+        for line in cells:
+            total += max(math.ceil(n * unit * 1.08 / max(0.1, w - pad)) if n else 1
+                         for (n, unit), w in zip(line, widths))
+        return total
+
+    widths = list(mins)
+    spare = total_cm - sum(widths)
+    current = height(widths)
+    look = 0.6
+    while spare >= step - 1e-9:
+        best, best_gain = None, 0.0
+        for c in range(n_cols):
+            trial = list(widths)
+            trial[c] += min(look, spare)
+            gain = (current - height(trial)) / min(look, spare)
+            if gain > best_gain + 1e-9:
+                best, best_gain = c, gain
+        if best is None:
+            break
+        widths[best] += step
+        spare -= step
+        current = height(widths)
+    if spare > 0:  # nothing shortens the table any more: give the rest to the text columns
+        needs = [max(n for n, _ in (line[c] for line in cells[1:] or cells)) for c in range(n_cols)]
+        widths = [w + spare * n / (sum(needs) or 1) for w, n in zip(widths, needs)]
+    return widths
 
 
 bd.compute_table_widths = _widths
@@ -128,6 +198,7 @@ ROTATE_GRAPHS = True        # always turn large Neo4j graph views (off with --co
 COMPACT_GRAPH_H = None      # max height (cm) of a Neo4j figure; 12.5 with --compact
 TABLE_PT = 13               # table text size; 12 with --compact
 TABLE_KEEP_WHOLE = True     # keep every table on one page; off with --compact
+SHORT_CELL = 16             # a column whose cells are all at most this long is centred
 ROTATE_MIN_WIDTH_PX = 0     # --compact: turn only figures wider than this (VP exports 3400 px)
 PRINT_LONG_CM = 23.0        # long side of a rotated figure on the page
 
@@ -275,8 +346,9 @@ def clean_body(text: str) -> str:
             "Để tránh tuyên bố quá mức, bảng dưới tách rõ **đã có code**, **đã kiểm thử** và **đã chạy trong môi trường thật**",
             "Bảng dưới tổng hợp trạng thái từng hạng mục: đã có code, đã kiểm thử, đã chạy thật",
         )
-        if CAPTION_RE.match(s):
-            out.append(line)  # captions keep their markers; the builder renders them in italics
+        if CAPTION_RE.match(s) or REFERENCE_RE.match(s):
+            # captions are rendered in italics; reference entries keep the italic titles of IEEE style
+            out.append(line)
             continue
         out.append(_strip_marks(line))
     return "\n".join(out) + "\n"
@@ -348,7 +420,7 @@ class FormDocx(bd.ThesisDocx):
         return section
 
     def _add_cover(self):
-        self._full_page_image(COVER_DIR / "bia_1.png")
+        self._full_page_image(COVER_DIR / "bia_1_khung.png")   # the cover with frame_cover() drawn on it
 
     def _add_body_section(self):
         self._pending_break = False
@@ -396,7 +468,18 @@ class FormDocx(bd.ThesisDocx):
         if level == 1:
             text = re.sub(r"^(CHƯƠNG\s+\d+)\.\s*", r"\1: ", text)
             self._begin_chapter(text)
+            self._references = text.strip().upper() == REFERENCES_TITLE
         super()._heading(level, text)
+
+    def _reference(self, number, rest):
+        """One entry of the reference list: hanging indent, bookmark ref_n for the [n] links."""
+        p = self._new_para("Normal")
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.paragraph_format.left_indent = Cm(1.0)
+        p.paragraph_format.first_line_indent = Cm(-1.0)
+        bd.set_run_font(p.add_run(f"[{number}]\t"), bd.FONT_BODY, None, None, None, BLACK)
+        bd.add_inline(p, rest)
+        _bookmark(p, f"ref_{number}")
 
     def _flush(self, buffer):
         if not buffer:
@@ -410,6 +493,10 @@ class FormDocx(bd.ThesisDocx):
                 self._rot["caption"] = text
             else:
                 self._rot["notes"].append(text)
+            return
+        ref = REFERENCE_RE.match(text) if getattr(self, "_references", False) else None
+        if ref:
+            self._reference(ref.group(1), ref.group(2))
             return
         if CAPTION_RE.match(text):
             p = self._new_para("Caption VN")
@@ -459,19 +546,27 @@ class FormDocx(bd.ThesisDocx):
         table = self.doc.tables[-1]
         for cell in table.rows[0].cells:
             cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        # Same type as the body text: Times New Roman 13 pt, inline code Consolas 10 pt.
+        # A column of short values (numbers, codes, labels, results) is centred; a
+        # column holding sentences or several lines stays left-aligned for reading.
+        for c in range(len(table.columns)):
+            body = [r[c] if c < len(r) else "" for r in rows[1:]]
+            short = all(not re.search(r"<br\s*/?>", v)
+                        and (len(_plain(v)[0]) <= SHORT_CELL or len(re.findall(r"[^\W\d_]", _plain(v)[0])) <= 3)
+                        for v in body)                # short, or a figure such as 5.025.000.000.000
+            align = WD_ALIGN_PARAGRAPH.CENTER if short else WD_ALIGN_PARAGRAPH.LEFT
+            for row in table.rows[1:]:
+                for p in row.cells[c].paragraphs:
+                    p.alignment = align
+        # Same type as the body text: Times New Roman.
         m_ns = "http://schemas.openxmlformats.org/officeDocument/2006/math"
         for row in table.rows:
             for cell in row.cells:
                 for p in cell.paragraphs:
                     p.paragraph_format.line_spacing = 1.1
                     for run in p.runs:
-                        if run.font.name == bd.FONT_CODE:
-                            run.font.size = Pt(10)
-                        else:
-                            run.font.name = bd.FONT_BODY
-                            run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), bd.FONT_BODY)
-                            run.font.size = Pt(TABLE_PT)
+                        run.font.name = bd.FONT_BODY
+                        run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), bd.FONT_BODY)
+                        run.font.size = Pt(TABLE_PT)
                     for omml in p._p.iter(f"{{{m_ns}}}oMath"):
                         bd.set_omml_size(omml, TABLE_PT)
         # Keep each table on one page together with its caption (which follows it);
@@ -691,7 +786,8 @@ def restore_full_resolution(pdf_path: Path, sources: list[Path]) -> None:
     for page in doc:
         # skip the cover pages: their near-blank picture can otherwise match a
         # mostly-white diagram of the same aspect ratio and get replaced by it
-        if "HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG" in page.get_text():
+        # (the drawn cover's spaces come back as no-break spaces)
+        if page.number < 2 or "HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG" in page.get_text().replace("\xa0", " "):
             continue
         for info in page.get_images(full=True):
             xref, w, h = info[0], info[2], info[3]
@@ -834,12 +930,88 @@ def export_pdf(docx_path: Path):
     out = fitz.open(str(pdf))
     out.delete_pages(0, 1)
     cover = fitz.open(str(COVER_DIR / "bia_2_trang.pdf"))
-    out.insert_pdf(cover, start_at=0)
+    out.insert_pdf(cover, from_page=1, to_page=1, start_at=0)
+    make_cover(out)
     tmp_pdf = pdf.with_name(pdf.stem + "_tmp.pdf")
     out.save(str(tmp_pdf), garbage=3, deflate=True)
     out.close()
     shutil.move(str(tmp_pdf), str(pdf))
     print(f"exported {pdf} ({pdf.stat().st_size:,} bytes)")
+
+
+FONTS = Path("C:/Windows/Fonts")
+COVER_LINES = {
+    "ministry": "BỘ KHOA HỌC VÀ CÔNG NGHỆ",
+    "institute": "HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG",
+    "faculty": "KHOA CÔNG NGHỆ THÔNG TIN 1",
+    "kind": "ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC",
+    "title": ["ĐỀ TÀI: HỆ THỐNG QUẢN LÝ TRI THỨC DOANH NGHIỆP",
+              "VÀ XỬ LÝ YÊU CẦU NGHIỆP VỤ ỨNG DỤNG RAG VÀ AI TẠO SINH"],
+    "supervisor": ("Giảng viên hướng dẫn: ", "PGS.TS Trần Đình Quế"),
+    "students": [("Nguyễn Quý Thọ", "B22DCCN836"), ("Nguyễn Xuân Đạt", "B22DCCN200"),
+                 ("Hoàng Lê Đức", "B22DCCN224")],
+    "years": ("Niên khóa: ", "2022 - 2027"),
+    "system": ("Hệ: ", "Đại học chính quy"),
+    "place": "HÀ NỘI - 2026",
+}
+
+
+def make_cover(out) -> None:
+    """First page of `out`: the cover in the layout of the group's mobile-app report
+    (ornamental frame, logo, centred lines), with the thesis's own text in Times New
+    Roman. Frame and logo: assets/cover/khung_mad.jpg, logo_ptit.png."""
+    import fitz
+
+    w, h = 595.92, 842.88
+    page = out.new_page(pno=0, width=w, height=h)
+    fw, fh = 546.0, 754.0                                   # frame size in the source report
+    page.insert_image(fitz.Rect((w - fw) / 2, (h - fh) / 2, (w + fw) / 2, (h + fh) / 2),
+                      filename=str(COVER_DIR / "khung_mad.jpg"))
+    lw = 106.0                                              # logo width; height from its aspect
+    lh = lw * 1525 / 1200
+    page.insert_image(fitz.Rect((w - lw) / 2, 162, (w + lw) / 2, 162 + lh),
+                      filename=str(COVER_DIR / "logo_ptit.png"))
+    faces = {"r": FONTS / "times.ttf", "b": FONTS / "timesbd.ttf"}
+    metrics = {k: fitz.Font(fontfile=str(v)) for k, v in faces.items()}
+    for k, v in faces.items():
+        page.insert_font(fontname="tnr" + k, fontfile=str(v))
+
+    def width(text, face, size):
+        return metrics[face].text_length(text, fontsize=size)
+
+    def centred(y, parts, size):
+        """parts: [(text, face)] written one after another, the whole line centred."""
+        x = (w - sum(width(t, f, size) for t, f in parts)) / 2
+        for text, face in parts:
+            page.insert_text((x, y), text, fontname="tnr" + face, fontsize=size)
+            x += width(text, face, size)
+
+    L = COVER_LINES
+    centred(90, [(L["ministry"], "r")], 13)
+    centred(113, [(L["institute"], "b")], 14)
+    centred(136, [(L["faculty"], "b")], 14)
+    page.draw_line((w / 2 - 55, 149), (w / 2 + 55, 149), color=(0, 0, 0), width=0.6, dashes="[3 2] 0")
+    centred(338, [(L["kind"], "b")], 24)
+    size = 15
+    while max(width(t, "b", size) for t in L["title"]) > 440:
+        size -= 0.5
+    for i, line in enumerate(L["title"]):
+        centred(380 + i * 23, [(line, "b")], size)
+    y = 470
+    centred(y, [(L["supervisor"][0], "b"), (L["supervisor"][1], "r")], 13)
+    centred(y + 34, [("Sinh viên thực hiện:", "b")], 13)
+    names = L["students"]
+    col = max(width(n, "r", 13) for n, _ in names) + 40
+    block = col + max(width(c, "r", 13) for _, c in names)
+    x0 = (w - block) / 2
+    for i, (name, code) in enumerate(names):
+        yy = y + 66 + i * 30
+        page.insert_text((x0, yy), name, fontname="tnrr", fontsize=13)
+        page.insert_text((x0 + col, yy), code, fontname="tnrr", fontsize=13)
+    yy = y + 66 + len(names) * 30 + 8
+    centred(yy, [(L["years"][0], "b"), (L["years"][1], "r")], 13)
+    centred(yy + 34, [(L["system"][0], "b"), (L["system"][1], "r")], 13)
+    centred(772, [(L["place"], "b")], 13)
 
 
 def main():

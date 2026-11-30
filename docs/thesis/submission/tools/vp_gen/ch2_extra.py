@@ -116,75 +116,84 @@ swimlane_activity("HD_quan_ly_nguoi_dung", [("Quản trị viên", 240), ("Front
     "a5": ("action", "Chọn tạo tài khoản, đổi vai trò hoặc khóa / mở khóa", 0, .5, 3, 210),
     "a6": ("action", "POST /api/users hoặc PATCH /{id}/role, /{id}/status", 1, .5, 3, 270),
     "d1": ("decision", "", 2, .7, 3),
-    "e403": ("action", "Trả 403 (không phải ADMIN)", 2, .25, 2, 180),
+    "e403": ("action", "Trả 403 (không phải ADMIN)", 2, .25, 4, 180),
     "d2": ("decision", "", 2, .7, 4),
-    "e4xx": ("action", "Trả 409 email trùng / 400 vai trò sai", 2, .25, 4, 190),
-    "a7": ("action", "Lưu users (mật khẩu BCrypt khi tạo)", 2, .7, 5, 220),
+    "e4xx": ("action", "Trả 409 email trùng / 400 vai trò sai", 2, .25, 5, 190),
+    "a7": ("action", "Lưu users (BCrypt khi tạo); sự kiện user.upserted", 2, .7, 6, 250),
     "a8": ("action", "Báo lỗi", 1, .5, 5, 160),
-    "a9": ("action", "Cập nhật bảng", 1, .5, 6, 180),
+    "a9": ("action", "Cập nhật bảng", 1, .5, 7, 180),
     "x1": ("final", "", 1, .1, 5),
-    "x2": ("final", "", 1, .5, 7),
+    "x2": ("final", "", 1, .5, 8),
 }, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "a3", ""), ("a3", "a4", ""), ("a4", "a5", ""), ("a5", "a6", ""),
     ("a6", "d1", ""), ("d1", "e403", "[không phải ADMIN]"), ("d1", "d2", "[ADMIN]"),
     ("d2", "e4xx", "[không hợp lệ]"), ("d2", "a7", "[hợp lệ]"), ("e403", "a8", ""), ("e4xx", "a8", ""),
     ("a8", "x1", ""), ("a7", "a9", ""), ("a9", "x2", "")])
 
-# Tải lên và nạp tài liệu (UploadPage -> DocumentService.upload -> IngestionService.process @Async)
-swimlane_activity("HD_tai_len_nap", [("Quản trị viên", 220), ("Frontend", 420), ("Backend", 470), ("ai-service", 250)], {
+# Tải lên và nạp tài liệu (UploadPage -> DocumentService.upload -> IngestionQueue -> IngestionService.process).
+# Formats of ADR 0006; the new version waits for review (ADR 0003) and reaches Qdrant only when approved.
+swimlane_activity("HD_tai_len_nap", [("Quản trị viên", 220), ("Frontend", 400), ("Backend", 480), ("ai-service", 250)], {
     "s": ("initial", "", 0, .5, 0),
-    "a1": ("action", "Chọn PDF, nhập mã, tiêu đề, danh mục, quyền", 0, .5, 1, 200),
+    "a1": ("action", "Chọn tệp, nhập mã, tiêu đề, danh mục, quyền", 0, .5, 1, 200),
     "d0": ("decision", "", 1, .3, 1),
     "a2": ("action", "POST /api/documents/upload", 1, .3, 2, 180),
     "d1": ("decision", "", 2, .7, 2),
-    "a3": ("action", "Lưu tệp, tính SHA-256", 2, .7, 3, 220),
-    "a4": ("action", "Tạo phiên bản PROCESSING và nhiệm vụ nạp", 2, .7, 4, 250),
+    "a3": ("action", "Kiểm tra byte đầu tệp, lưu tệp, SHA-256", 2, .7, 3, 260),
+    "a4": ("action", "Tạo phiên bản chờ duyệt và nhiệm vụ nạp; xếp hàng", 2, .7, 4, 260),
     "a5": ("action", "Trả 202 ACCEPTED {taskId}", 2, .25, 5, 190),
     "a6": ("action", "Hỏi trạng thái mỗi 1,4 giây", 1, .5, 5, 230),
     "b1": ("action", "Trích xuất văn bản, OCR, chia đoạn", 3, .5, 5, 210),
     "d2": ("decision", "", 3, .5, 6),
-    "b2": ("action", "Trích xuất bằng PDFBox", 2, .7, 6, 220),
+    "b2": ("action", "Tệp PDF: trích xuất bằng PDFBox", 2, .7, 6, 240),
     "a7": ("action", "Lưu document_chunks", 2, .7, 7, 220),
-    "b3": ("action", "Tạo embedding, ghi Qdrant, đồng bộ KB", 3, .5, 8, 210),
-    "d3": ("decision", "", 3, .5, 9),
-    "a8": ("action", "Đặt INGESTED, hiện hành; xóa vector bản cũ", 2, .7, 9, 260),
-    "a9": ("action", "Đặt FAILED, lưu thông báo lỗi", 2, .7, 10, 240),
+    "a8": ("action", "INGESTED, chờ duyệt; báo người duyệt (sự kiện)", 2, .7, 8, 270),
+    "a9": ("action", "Đặt FAILED, lưu lý do lỗi", 2, .3, 9, 220),
     "e1": ("action", "Báo lỗi tệp hoặc 409 mã trùng", 1, .8, 1, 150),
-    "a10": ("action", "Hiển thị kết quả nạp", 1, .5, 10, 210),
+    "a10": ("action", "Hiển thị: chờ duyệt hoặc lỗi", 1, .5, 9, 210),
     "x1": ("final", "", 1, .8, 0),
-    "x2": ("final", "", 1, .5, 11),
-}, [("s", "a1", ""), ("a1", "d0", ""), ("d0", "a2", "[PDF ≤ 25 MB]"), ("d0", "e1", "[sai định dạng / quá 25 MB]"),
+    "x2": ("final", "", 1, .5, 10),
+}, [("s", "a1", ""), ("a1", "d0", ""), ("d0", "a2", "[đúng định dạng, ≤ 25 MB]"),
+    ("d0", "e1", "[không hợp lệ]"),
     ("a2", "d1", ""), ("d1", "a3", "[mã mới]"), ("d1", "e1", "[mã đã tồn tại]"), ("e1", "x1", ""),
     ("a3", "a4", ""), ("a4", "a5", ""), ("a5", "a6", ""), ("a4", "b1", ""),
-    ("b1", "d2", ""), ("d2", "a7", "[trích xuất được]"), ("d2", "b2", "[lỗi]"), ("b2", "a7", ""),
-    ("a7", "b3", ""), ("b3", "d3", ""), ("d3", "a8", "[thành công]"), ("d3", "a9", "[lỗi]"),
-    ("a8", "a10", ""), ("a9", "a10", ""), ("a6", "a10", ""), ("a10", "x2", "")])
+    ("b1", "d2", ""), ("d2", "a7", "[trích xuất được]"), ("d2", "b2", "[lỗi, tệp PDF]"), ("b2", "a7", ""),
+    ("d2", "a9", "[lỗi, tệp khác]", [(1235, 594), (1235, 826), (884, 826)]),
+    ("a7", "a8", ""), ("a8", "a10", ""), ("a9", "a10", ""), ("a6", "a10", ""), ("a10", "x2", "")])
 
-# Hỏi đáp có trích dẫn (AiGatewayService.forward -> ai-service chat/ask)
-swimlane_activity("HD_hoi_dap", [("Người dùng", 220), ("Frontend", 260), ("Backend", 480), ("ai-service", 470)], {
+# Hỏi đáp có trích dẫn: gateway account check -> ChatHistoryService.ask (context) -> AiGatewayService.forward
+# (rate limit, answer cache, roles, audit) -> ai-service agent; the turn is stored with its citations.
+swimlane_activity("HD_hoi_dap", [("Người dùng", 200), ("Frontend", 240), ("Backend", 540), ("ai-service", 420)], {
     "s": ("initial", "", 0, .5, 0),
-    "a1": ("action", "Nhập câu hỏi", 0, .5, 1, 180),
-    "a2": ("action", "POST /api/ai/chat", 1, .5, 1, 200),
-    "a3": ("action", "Tăng bộ đếm Redis ai:rate:{email}:{phút}", 2, .3, 1, 260),
-    "d1": ("decision", "", 2, .3, 2),
-    "a4": ("action", "Ghi nhật ký RATE_LIMITED, trả 429", 2, .3, 3, 250),
-    "a5": ("action", "Gắn user_roles theo vai trò", 2, .78, 2, 190),
-    "b1": ("action", "Tác tử: nhận thức câu hỏi, chọn luật", 3, .22, 3, 200),
-    "b2": ("action", "Truy xuất lai, chấm lại", 3, .22, 5, 200),
-    "d2": ("decision", "", 3, .22, 6),
-    "b3": ("action", "Sinh câu trả lời (LLM hoặc trích nguyên văn)", 3, .22, 7, 200),
-    "b4": ("action", "Từ chối, citations rỗng", 3, .76, 7, 170),
-    "a6": ("action", "Ghi nhật ký OK, model_used, latency", 2, .5, 8, 260),
-    "a7": ("action", "Hiển thị lỗi 429", 1, .5, 3, 180),
-    "a8": ("action", "Hiển thị câu trả lời, trích dẫn, vết tác tử", 1, .5, 8, 230),
-    "a9": ("action", "Mở PDF tại trích dẫn", 0, .5, 9, 190),
-    "x1": ("final", "", 1, .5, 4),
-    "x2": ("final", "", 0, .5, 10),
-}, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "a3", ""), ("a3", "d1", ""),
-    ("d1", "a4", "[> 30 yêu cầu/phút]"), ("d1", "a5", "[≤ 30]", None), ("a4", "a7", ""), ("a7", "x1", ""),
-    ("a5", "b1", ""), ("b1", "b2", ""), ("b2", "d2", ""), ("d2", "b3", "[qua cổng bằng chứng]"),
-    ("d2", "b4", "[không đủ căn cứ]"), ("b3", "a6", ""),
-    ("b4", "a6", "", [(1327, 682), (1327, 742), (860, 742)]), ("a6", "a8", ""),
-    ("a8", "a9", ""), ("a9", "x2", "")])
+    "a1": ("action", "Nhập câu hỏi, chọn tab", 0, .5, 1, 170),
+    "a2": ("action", "POST /api/ai/chat", 1, .5, 1, 190),
+    "g1": ("action", "Gateway kiểm tra tài khoản (identity)", 2, .3, 1, 250),
+    "dg": ("decision", "", 2, .3, 2),
+    "eg": ("action", "Trả 401 / 403", 2, .15, 3, 140),
+    "h1": ("action", "Đọc 2 lượt gần nhất của phiên", 2, .75, 2, 240),
+    "r1": ("action", "Tăng bộ đếm ai:rate:{email}:{phút}", 2, .75, 3, 240),
+    "d1": ("decision", "", 2, .75, 4),
+    "e429": ("action", "Ghi RATE_LIMITED, trả 429", 2, .22, 5, 190),
+    "c1": ("action", "Tra bộ đệm câu trả lời (Redis)", 2, .75, 5, 230),
+    "dc": ("decision", "", 2, .75, 6),
+    "b1": ("action", "Tác tử: nhận thức câu hỏi, chọn luật", 3, .3, 6, 200),
+    "b2": ("action", "Truy xuất lai, chấm lại", 3, .3, 7, 200),
+    "d2": ("decision", "", 3, .3, 8),
+    "b3": ("action", "Sinh câu trả lời (LLM hoặc trích nguyên văn)", 3, .3, 9, 200),
+    "b4": ("action", "Từ chối, citations rỗng", 3, .8, 9, 170),
+    "a6": ("action", "Ghi nhật ký; lưu bộ đệm nếu trượt và có trích dẫn", 2, .75, 10, 250),
+    "a6b": ("action", "Lưu tin nhắn và trích dẫn vào phiên", 2, .75, 11, 220),
+    "a7": ("action", "Hiển thị lỗi", 1, .5, 4, 160),
+    "a8": ("action", "Hiển thị câu trả lời, trích dẫn, vết tác tử", 1, .5, 11, 220),
+    "a9": ("action", "Mở PDF tại trích dẫn", 0, .5, 12, 180),
+    "x1": ("final", "", 1, .5, 5),
+    "x2": ("final", "", 0, .5, 13),
+}, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "g1", ""), ("g1", "dg", ""),
+    ("dg", "eg", "[không hợp lệ]"), ("dg", "h1", "[hợp lệ]"), ("eg", "a7", ""),
+    ("h1", "r1", ""), ("r1", "d1", ""), ("d1", "e429", "[> 30 yêu cầu/phút]"), ("d1", "c1", "[≤ 30]"),
+    ("e429", "a7", ""), ("a7", "x1", ""), ("c1", "dc", ""), ("dc", "b1", "[trượt]"),
+    ("dc", "a6", "[trúng]"),
+    ("b1", "b2", ""), ("b2", "d2", ""), ("d2", "b3", "[đủ căn cứ]"), ("d2", "b4", "[không đủ căn cứ]"),
+    ("b3", "a6", ""), ("b4", "a6", "", [(1326, 850), (1326, 910), (975, 910)]),
+    ("a6", "a6b", ""), ("a6b", "a8", ""), ("a8", "a9", ""), ("a9", "x2", "")])
 
 # Tìm kiếm ngữ nghĩa (AiGatewayService.search -> ai-service /api/v1/search, reranker on)
 swimlane_activity("HD_tim_kiem", [("Người dùng", 220), ("Frontend", 250), ("Backend", 480), ("ai-service", 280)], {
@@ -218,7 +227,7 @@ swimlane_activity("HD_xoa_tai_lieu", [("Quản trị viên", 220), ("Frontend", 
     "b1": ("action", "Xóa vector của tài liệu", 3, .5, 3, 200),
     "d2": ("decision", "", 2, .7, 4),
     "e502": ("action", "Trả 502: không xóa được vector", 2, .2, 4, 170),
-    "a3": ("action", "Xóa tệp PDF các phiên bản", 2, .7, 5, 220),
+    "a3": ("action", "Xóa tệp gốc các phiên bản", 2, .7, 5, 220),
     "a4": ("action", "Xóa tasks, chunks, versions, document", 2, .7, 6, 260),
     "a5": ("action", "Báo lỗi", 1, .5, 4, 150),
     "a6": ("action", "Làm mới danh sách", 1, .5, 7, 180),
@@ -249,47 +258,68 @@ def state_diagram(name, states, transitions, final_kind="FinalState2"):
     return d
 
 
-# DocumentVersion.status + is_current (DocumentService, IngestionService)
+# DocumentVersion.status, review_status, is_current and the document's lifecycle
+# (DocumentService, IngestionService, DocumentReviewService; ADR 0003, 0013).
 state_diagram("TT_phien_ban", {
-    "i": ("initial", "", 40, 150, 0, 0),
-    "proc": ("state", "PROCESSING", 160, 130, 170, 60),
-    "fail": ("state", "FAILED", 160, 330, 170, 60),
-    "cur": ("state", "INGESTED, hiện hành", 520, 130, 200, 60),
-    "arc": ("state", "INGESTED, không hiện hành", 520, 330, 220, 60),
-    "f": ("final", "", 880, 250, 0, 0),
-}, [("i", "proc", "tải lên / tải phiên bản mới"),
-    ("proc", "cur", "nạp xong 5/5"),
-    ("proc", "fail", "lỗi ở bước bất kỳ"),
-    ("fail", "proc", "thử lại (retry)", [(290, 330), (290, 190)]),
-    ("cur", "proc", "nạp lại (reindex)", [(560, 130), (560, 90), (290, 90), (290, 130)]),
-    ("cur", "arc", "bản khác thành hiện hành", [(580, 190), (580, 330)]),
-    ("arc", "cur", "đặt hiện hành", [(680, 330), (680, 190)]),
-    ("cur", "f", "xóa tài liệu"),
+    "i": ("initial", "", 40, 210, 0, 0),
+    "proc": ("state", "PROCESSING", 280, 190, 170, 60),
+    "fail": ("state", "FAILED", 280, 400, 170, 60),
+    "pend": ("state", "INGESTED, chờ duyệt", 690, 190, 200, 60),
+    "rej": ("state", "Bị từ chối", 690, 400, 200, 60),
+    "cur": ("state", "INGESTED, hiện hành", 1150, 190, 210, 60),
+    "arc": ("state", "INGESTED, không hiện hành", 1150, 400, 230, 60),
+    "ret": ("state", "Ngừng hiệu lực", 1640, 190, 190, 60),
+    "f": ("final", "", 1720, 418, 0, 0),
+}, [("i", "proc", "tải lên / phiên bản mới"),
+    ("proc", "fail", "lỗi ở bước bất kỳ", [(335, 250), (335, 400)]),
+    ("fail", "proc", "thử lại", [(405, 400), (405, 250)]),
+    ("proc", "pend", "nạp xong, chưa duyệt"),
+    ("pend", "rej", "từ chối (ghi lý do)", [(790, 250), (790, 400)]),
+    ("pend", "cur", "duyệt: ghi Qdrant, Neo4j"),
+    ("cur", "proc", "nạp lại (reindex)", [(1210, 190), (1210, 140), (420, 140), (420, 190)]),
+    ("proc", "cur", "nạp lại xong", [(350, 190), (350, 100), (1290, 100), (1290, 190)]),
+    ("cur", "arc", "bản khác thành hiện hành", [(1200, 250), (1200, 400)]),
+    ("arc", "cur", "đặt hiện hành", [(1330, 400), (1330, 250)]),
+    ("cur", "ret", "ngừng hiệu lực (xóa vector)", [(1360, 205), (1640, 205)]),
+    ("ret", "cur", "khôi phục", [(1640, 235), (1360, 235)]),
     ("arc", "f", "xóa tài liệu"),
-    ("fail", "f", "xóa tài liệu", [(245, 390), (245, 430), (892, 430), (892, 274)])])
+    ("ret", "f", "xóa tài liệu"),
+    ("rej", "f", "xóa tài liệu", [(790, 460), (790, 500), (1732, 500), (1732, 442)]),
+    ("fail", "f", "xóa tài liệu", [(365, 460), (365, 530), (1742, 530), (1742, 442)])])
 
 # ingestion_tasks.step (IngestionService.updateTask, Bảng 2.18)
+# ingestion_tasks (IngestionQueue + IngestionService.process / publish): every task is
+# PROCESSING until a worker ends it; sweep() hands an orphaned one to a worker again.
 state_diagram("TT_nhiem_vu_nap", {
-    "i": ("initial", "", 20, 60, 0, 0),
-    "s1": ("state", "Bước 1: đọc, OCR tệp PDF", 90, 40, 220, 60),
-    "s2": ("state", "Bước 2: chia đoạn", 450, 40, 190, 60),
-    "s3": ("state", "Bước 3: tạo embedding", 780, 40, 200, 60),
-    "s4": ("state", "Bước 4: ghi kho vector", 1100, 40, 200, 60),
-    "ok": ("state", "INGESTED (bước 5)", 1100, 220, 200, 60),
-    "ko": ("state", "FAILED (giữ bước lỗi)", 600, 220, 220, 60),
-    "f": ("final", "", 1400, 238, 0, 0),
-}, [("i", "s1", ""), ("s1", "s2", "đã trích N trang"), ("s2", "s3", "đã tạo M đoạn"), ("s3", "s4", ""),
-    ("s4", "ok", "ghi xong"), ("s1", "ko", "lỗi"), ("s2", "ko", "lỗi"), ("s3", "ko", "lỗi"), ("s4", "ko", "lỗi"),
-    ("ok", "f", ""), ("ko", "f", "", [(710, 280), (710, 330), (1412, 330), (1412, 262)])])
+    "i": ("initial", "", 10, 60, 0, 0),
+    "q": ("state", "Chờ worker (PROCESSING, bước 0)", 60, 40, 250, 60),
+    "s1": ("state", "Bước 1: đọc tệp, OCR nếu PDF quét", 480, 40, 260, 60),
+    "s2": ("state", "Bước 2: chia đoạn", 910, 40, 180, 60),
+    "s3": ("state", "Bước 3: lưu document_chunks", 1250, 40, 240, 60),
+    "s4": ("state", "Bước 4: ghi Qdrant, Neo4j", 1690, 40, 230, 60),
+    "pend": ("state", "INGESTED, chờ duyệt (bước 5)", 1250, 220, 240, 60),
+    "cur": ("state", "INGESTED, hiện hành (bước 5)", 1690, 220, 230, 60),
+    "ko": ("state", "FAILED (giữ bước lỗi)", 600, 360, 240, 60),
+    "f1": ("final", "", 1550, 238, 0, 0),
+    "f2": ("final", "", 1980, 238, 0, 0),
+    "f3": ("final", "", 500, 378, 0, 0),
+}, [("i", "q", ""), ("q", "s1", "PROCESS, REINDEX"),
+    ("q", "s4", "PUBLISH (bản đã duyệt)", [(185, 40), (185, 12), (1805, 12), (1805, 40)]),
+    ("s1", "s2", "đã trích N trang"), ("s2", "s3", "đã tạo M đoạn"),
+    ("s3", "pend", "[chưa duyệt]"), ("s3", "s4", "[đã duyệt]"), ("s4", "cur", "ghi xong"),
+    ("s1", "q", "khởi động lại: sweep nộp lại", [(530, 100), (530, 160), (185, 160), (185, 100)]),
+    ("s1", "ko", "lỗi"), ("s2", "ko", "lỗi"), ("s3", "ko", "lỗi"),
+    ("s4", "ko", "lỗi", [(1920, 70), (2040, 70), (2040, 400), (840, 400)]),
+    ("pend", "f1", ""), ("cur", "f2", ""), ("ko", "f3", "")])
 
 
 # ---------------------------------------------------------------------------
 # deployment (docker-compose.yml)
 # ---------------------------------------------------------------------------
 d = p.diagram("TK_trien_khai", "DeploymentDiagram")
-client = d.add(Shape(p.el("Node", "Máy người dùng"), 10, 80, 230, 130))
-browser = d.add(Shape(p.el("Component", "Trình duyệt (React SPA)"), 25, 120, 200, 62), client)
-host = d.add(Shape(p.el("Node", "Máy chủ Docker (docker-compose)"), 300, 10, 1500, 420))
+client = d.add(Shape(p.el("Node", "Máy người dùng"), 10, 190, 230, 130))
+browser = d.add(Shape(p.el("Component", "Trình duyệt (React SPA)"), 25, 230, 200, 62), client)
+host = d.add(Shape(p.el("Node", "Máy chủ Docker (docker-compose, ADR 0015)"), 300, 10, 2240, 610))
 C = {}
 
 
@@ -297,17 +327,25 @@ def box(key, label, x, y, w=210, h=62):
     C[key] = d.add(Shape(p.el("Component", label), x, y, w, h), host)
 
 
-# row 1: services; row 2: what each one owns, placed under its owner
-box("fe", "frontend: Nginx :3000", 330, 110)
-box("be", "backend: Spring Boot :8080", 610, 110)
-box("ai", "ai-service: FastAPI :8001", 1110, 110)
-box("ol", "ollama :11434", 1520, 110, 200)
-box("vol", "volume backend_uploads", 380, 300)
-box("pg", "postgres 15 :5432", 610, 300)
-box("rd", "redis 7 :6379", 840, 300)
-box("qd", "qdrant :6333 / :6334", 1080, 300)
-box("n4", "neo4j 5.26 :7474 / :7687", 1310, 300)
-box("hf", "volume huggingface_cache", 1540, 300, 200)
+# row 1: entry and ai-service (so the services' calls to it rise above the other
+# services instead of running through them); row 2: the four Java services;
+# row 3: what they own, PostgreSQL and RabbitMQ in the middle, files at the ends.
+box("fe", "frontend: Nginx :3000", 330, 60)
+box("gw", "api-gateway :8080", 700, 60)
+box("ai", "ai-service: FastAPI :8001", 1800, 60, 230)
+box("ol", "ollama :11434", 2160, 60, 200)
+box("id", "identity-service :8081", 330, 260)
+box("doc", "document-service :8082", 620, 260)
+box("as", "assistant-service :8083", 910, 260)
+box("wp", "workplace-service :8084", 1200, 260)
+box("vol", "volume backend_uploads", 330, 500)
+box("pg", "postgres 15 :5432 (4 CSDL)", 620, 500)
+box("mq", "rabbitmq 4.4 :5672", 910, 500)
+box("wvol", "volume workplace_uploads", 1200, 500, 230)
+box("rd", "redis 7 :6379", 1500, 500)
+box("qd", "qdrant :6333 / :6334", 1760, 500)
+box("n4", "neo4j 5.26 :7474 / :7687", 2010, 500, 220)
+box("hf", "volume huggingface_cache", 2270, 500, 240)
 
 
 def link(a, b, label, sa=None, sb=None):
@@ -316,11 +354,16 @@ def link(a, b, label, sa=None, sb=None):
 
 
 link(None, "fe", "HTTP :3000", sa=browser)
-link("fe", "be", "proxy /api/")
-link("be", "ai", "REST /api/v1")
-link("be", "pg", "JDBC")
-link("be", "rd", "INCR / EXPIRE")
-link("be", "vol", "PDF gốc")
+link("fe", "gw", "proxy /api/, /ws/")
+for service in ("id", "doc", "as", "wp"):
+    link("gw", service, "HTTP")
+    link(service, "pg", "JDBC")
+    link(service, "mq", "AMQP")
+link("doc", "vol", "PDF gốc")
+link("wp", "wvol", "tệp đính kèm")
+link("as", "rd", "INCR / bộ đệm")
+for service in ("doc", "as", "wp"):
+    link(service, "ai", "REST /api/v1")
 link("ai", "qd", "HTTP / gRPC")
 link("ai", "n4", "Bolt")
 link("ai", "ol", "HTTP (LLM)")
@@ -373,7 +416,7 @@ def nosql_table(d, name, cols, x, y, w=260):
 
 
 d = p.diagram("CSDL_neo4j", "ERDiagram")
-V, I, F, B, TX = "varchar", "integer", "float", "bit", "clob"
+V, I, F, B, TX, UID = "varchar", "integer", "float", "bit", "clob", "char"
 kb, kbc = nosql_table(d, "KnowledgeBase", [("kb_id", V, 16, True), ("name", V, 128, False)], 10, 10, 220)
 doc, docc = nosql_table(d, "Document", [("doc_id", V, 64, True), ("title", V, 255, False), ("source_uri", V, 512, False),
                                         ("source_type", V, 16, False), ("content_hash", V, 64, False),
@@ -389,13 +432,21 @@ for a, b, rel in [(kb, doc, "HAS_DOCUMENT"), (doc, ch, "HAS_CHUNK"), (ch, en, "M
     d.connect(p.rel("DBForeignKey", a.el, b.el, rel, extra=_sp("fromMultiplicity", "1") + _sp("toMultiplicity", "0..*")), a, b)
 
 d = p.diagram("CSDL_qdrant_redis", "ERDiagram")
+# payload = AiIngestClient.ingest metadata + chunk_id, content (qdrant_service.upsert_chunks);
+# point id = UUIDv5(chunk_id). Redis keys: AiRateLimiter, AiAnswerCache (ADR 0007).
 nosql_table(d, "Qdrant: enterprise_documents", [
-    ("point_id", V, 64, True), ("vector", F, 384, False), ("chunk_id", V, 128, False), ("content", TX, 0, False),
-    ("document_id", V, 36, False), ("document_code", V, 64, False), ("title", V, 255, False),
-    ("document_type", V, 64, False), ("version_id", V, 36, False), ("version_number", I, 0, False),
-    ("allowed_roles", V, 255, False), ("page_start", I, 0, False), ("page_end", I, 0, False),
-    ("chunk_index", I, 0, False), ("section_path", V, 512, False)], 10, 10, 300)
-nosql_table(d, "Redis: ai:rate:{email}:{phút}", [("value: số yêu cầu (INCR)", I, 0, False), ("TTL: 120 giây (EXPIRE)", I, 0, False)], 380, 10, 280)
+    ("point_id = UUIDv5(chunk_id)", UID, 36, True), ("vector", F, 384, False), ("chunk_id", V, 128, False),
+    ("content", TX, 0, False), ("document_id", V, 36, False), ("document_code", V, 64, False),
+    ("title", V, 255, False), ("document_type", V, 64, False), ("version_id", V, 36, False),
+    ("version_number", I, 0, False), ("allowed_roles[]", V, 64, False), ("authority", V, 32, False),
+    ("domain", V, 32, False), ("sensitivity", V, 16, False), ("file_format", V, 8, False),
+    ("page_start", I, 0, False), ("page_end", I, 0, False), ("chunk_index", I, 0, False),
+    ("section_path[]", V, 512, False)], 10, 10, 320)
+nosql_table(d, "Redis: ai:rate:{email}:{phút}", [("value: số yêu cầu (INCR)", I, 0, False),
+                                                  ("TTL: 2 phút (EXPIRE)", I, 0, False)], 400, 10, 300)
+nosql_table(d, "Redis: ai:answers:{sha256}", [("value: câu trả lời (JSON)", TX, 0, False),
+                                              ("TTL: 24 giờ", I, 0, False)], 400, 110, 300)
+nosql_table(d, "Redis: ai:answers:version", [("value: phiên bản chỉ mục (INCR)", I, 0, False)], 400, 210, 300)
 
 if __name__ == "__main__":
     Path(sys.argv[1]).write_text(p.xml(), encoding="utf-8")

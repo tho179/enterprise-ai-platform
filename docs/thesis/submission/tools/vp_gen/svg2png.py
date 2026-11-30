@@ -20,7 +20,7 @@ with sync_playwright() as p:
         page = b.new_page(viewport={"width": int(w) + 20, "height": int(h) + 20}, device_scale_factor=scale)
         body = re.sub(r"<\?xml[^>]*>|<!DOCTYPE[^>]*>", "", text)
         page.set_content("<html><head><style>html,body{margin:0;background:#fff}"
-                         "svg text{font-family:Arial,'Segoe UI',sans-serif !important}</style></head>"
+                         "svg text{font-family:'Times New Roman',serif !important}</style></head>"
                          f"<body>{body}</body></html>")
         page.locator("svg").first.screenshot(path=str(dst / (svg.stem + ".png")))
         page.close()

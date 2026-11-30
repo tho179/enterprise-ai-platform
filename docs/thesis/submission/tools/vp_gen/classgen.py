@@ -97,7 +97,8 @@ class ClassDiagram:
         return shape
 
     def cls(self, key, model: ClassModel | str, x, y, w=None, h=None, stereotype=None,
-            members=True, parent: Shape | None = None, fill=BLUE, types: dict | None = None) -> Shape:
+            members=True, parent: Shape | None = None, fill=BLUE, types: dict | None = None,
+            fit: bool | None = None) -> Shape:
         """A class box. With members=True VP sizes it to fit its compartments."""
         if isinstance(model, str):
             model = ClassModel(model)
@@ -112,7 +113,7 @@ class ClassDiagram:
                 name, _, args = short_signature(o.name).partition("(")
                 op = MemberEl("Operation", Member(name, o.type, o.visibility), el)
                 op.params = [a.strip() for a in args.rstrip(")").split(",") if a.strip()]
-        fit = members and (model.attributes or model.operations)
+        fit = (members and bool(model.attributes or model.operations)) if fit is None else fit
         w = w or 200
         h = h or (44 if not fit else 40 + 18 * (len(model.attributes) + len(model.operations)))
         shape = Shape(el, x, y, w, h, fill=fill, font=self.font, fit=bool(fit))

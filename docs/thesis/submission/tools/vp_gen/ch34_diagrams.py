@@ -45,66 +45,59 @@ flow("enc", "pp")
 flow("pq", "cos")
 flow("pp", "cos")
 
-# H4.1 Five knowledge layers -------------------------------------------------------
+# H4.1 Five knowledge layers (as Table 4.2) ------------------------------------------
 d = p.diagram("H4_1_nam_lop_tri_thuc", "ClassDiagram")
 layers = [
-    "L4 Thủ tục: quy tắc trả lời, trích dẫn, từ chối | RAG service + prompt",
-    "L3 Quan hệ: thực thể, quan hệ, đồ thị | Neo4j (KB1, KB2, KB), RAG đọc qua graph_search",
-    "L2 Ngữ nghĩa: chunk + embedding 384 chiều | Qdrant + document_chunks",
-    "L1 Cấu trúc: chương, điều, khoản, trang | section_path, document_sections",
-    "L0 Bản gốc: PDF, hash, phiên bản | Filesystem + PostgreSQL",
+    "L4 Thủ tục: chọn bằng chứng, trích dẫn, từ chối | Chính sách trả lời và tác tử",
+    "L3 Quan hệ: thực thể, quan hệ, dữ kiện, bản thể, luật | Neo4j (KB1, KB2, KB)",
+    "L2 Ngữ nghĩa: đoạn và vector 384 chiều | Qdrant, Chunk.embedding trong Neo4j",
+    "L1 Cấu trúc: chương, điều, khoản, trang | section_path, page_start, page_end",
+    "L0 Bản gốc: tệp, hash, phiên bản | Kho tệp, PostgreSQL",
 ]
 L = [d.add(Shape(p.el("Class", t), 10, 10 + i * 100, 640, 50)) for i, t in enumerate(layers)]
 for upper, lower in zip(L, L[1:]):
     d.connect(p.rel("Dependency", upper.el, lower.el), upper, lower)
 
-# H4.2 Knowledge base build pipeline -------------------------------------------------
+# H4.2 Pipeline from a document to citable passages: the six tiers of Table 4.3 -------
 d, N, node, flow = activity("H4_2_pipeline_xay_kb")
-stages = [("pdf", "PDF gốc (01_pages)"), ("ocr", "Parse + OCR (text + boxes)"),
-          ("blk", "Phân tích block (02_nodes)"), ("tree", "Cây cấu trúc (03_structured)"),
-          ("chk", "Adaptive chunk (04_chunks)"), ("meta", "Metadata (05_enriched)"),
-          ("emb", "Embedding (06_embedded)"), ("qd", "Qdrant (points)")]
-node("start", "InitialNode", "", 125, 10, 20, 20, cap=(155, 10, 10, 10))
+stages = [("in", "Thu nhận: PDF (OCR trang quét), DOCX, XLSX, MD, HTML, TXT"),
+          ("st", "Phân tích cấu trúc: Phần, Chương, Mục, Điều"),
+          ("ch", "Phân đoạn theo cấu trúc (≤ 1.200 ký tự)"),
+          ("me", "Làm giàu metadata: phiên bản, trang, quyền, nhãn"),
+          ("em", "Nhúng vector (Multilingual-E5-Small, 384 chiều)"),
+          ("ix", "Lập chỉ mục: Qdrant và nút Chunk trong Neo4j")]
+node("start", "InitialNode", "", 165, 10, 20, 20, cap=(195, 10, 10, 10))
 for i, (k, t) in enumerate(stages):
-    row, col = divmod(i, 4)
-    x = 10 + (col if row == 0 else 3 - col) * 300
-    node(k, "ActivityAction", t, x, 70 + row * 130, 250)
-node("end", "ActivityFinalNode", "", 123, 330, 24, 24, cap=(153, 332, 10, 10))
-flow("start", "pdf")
-for (a, _), (b, _) in zip(stages, stages[1:]):
-    flow(a, b)
-flow("qd", "end")
+    row, col = divmod(i, 3)
+    x = 10 + (col if row == 0 else 2 - col) * 380
+    node(k, "ActivityAction", t, x, 70 + row * 140, 340, 60)
+node("end", "ActivityFinalNode", "", 168, 360, 24, 24, cap=(198, 362, 10, 10))
+flow("start", "in")
+for (a_, _), (b_, _) in zip(stages, stages[1:]):
+    flow(a_, b_)
+flow("ix", "end")
 
-# H4.4 Hybrid retrieval pipeline -----------------------------------------------------
+# H4.3 Hybrid retrieval and evidence selection: the five steps of section 4.4 ---------
 d, N, node, flow = activity("H4_4_truy_xuat_lai")
-rows = [
-    [("emb", "Embedding câu hỏi (384 chiều)"), ("top", "Qdrant top-N (N = 300..1000)"),
-     ("dedup", "Dedup (page, content)"), ("comb", "Combined: cos + 0.9·lex + 0.45·article")],
-    [("ce", "Cross-encoder rerank top-10"), ("win", "Answer windows (1–4 câu, ≤ 800 ký tự)"),
-     ("shape", "Shape gate (count/time/ratio/yesno/who/article)"), ("cov", "IDF + bigram weighted coverage")],
-    [("wr", "Rerank cửa sổ"), ("sel", "Selection (intent limit + margin)"),
-     ("llm", "LLM (Gemini/OpenAI) hoặc extractive fallback"), ("cit", "Citation (chunk_id, pages, section)")],
-]
-node("start", "InitialNode", "", 140, 10, 20, 20, cap=(170, 10, 10, 10))
-order = []
-for r, row in enumerate(rows):
-    for c, (k, t) in enumerate(row):
-        x = 10 + (c if r % 2 == 0 else 3 - c) * 320
-        node(k, "ActivityAction", t, x, 70 + r * 130, 280, 56)
-        order.append(k)
-node("dec", "DecisionNode", "", 1080, 480, 40, 40, cap=(1130, 488, 10, 10))
-node("ans", "ActivityAction", "Trả lời kèm trích dẫn", 900, 580, 220)
-node("ref", "ActivityAction", "Từ chối: chưa đủ căn cứ", 1180, 580, 220)
-node("end1", "ActivityFinalNode", "", 998, 680, 24, 24, cap=(1028, 682, 10, 10))
-node("end2", "ActivityFinalNode", "", 1278, 680, 24, 24, cap=(1308, 682, 10, 10))
-flow("start", "emb")
-for a, b in zip(order, order[1:]):
-    flow(a, b)
-flow("cit", "dec")
-flow("dec", "ans", "[đủ căn cứ]")
-flow("dec", "ref", "[không đủ căn cứ]")
-flow("ans", "end1")
-flow("ref", "end2")
+node("start", "InitialNode", "", 10, 98, 20, 20, cap=(40, 98, 10, 10))
+node("emb", "ActivityAction", "Nhúng câu hỏi (E5-Small, 384 chiều)", 70, 80, 260, 56)
+node("qd", "ActivityAction", "Qdrant: ứng viên vector (lọc quyền, nhãn, tab)", 400, 10, 320, 56)
+node("gr", "ActivityAction", "Neo4j: ứng viên đồ thị (thực thể, toàn văn, cạnh)", 400, 150, 320, 56)
+node("rrf", "ActivityAction", "Trộn hai danh sách bằng RRF", 790, 80, 250, 56)
+node("ce", "ActivityAction", "Chấm lại 10 ứng viên (cross-encoder)", 1110, 80, 270, 56)
+node("win", "ActivityAction", "Cắt cửa sổ 1–4 câu, kiểm tra dạng câu trả lời", 1080, 290, 330, 56)
+node("gate", "ActivityAction", "Cổng điểm bằng chứng", 790, 290, 230, 56)
+node("dec", "DecisionNode", "", 660, 298, 40, 40, cap=(710, 298, 10, 10))
+node("ref", "ActivityAction", "Từ chối: chưa đủ căn cứ", 300, 290, 250, 56)
+node("gen", "ActivityAction", "LLM sinh câu trả lời và kiểm định (không có LLM: trích nguyên văn)", 470, 420, 420, 56)
+node("ans", "ActivityAction", "Trả lời kèm trích dẫn", 555, 540, 250, 56)
+node("end1", "ActivityFinalNode", "", 668, 650, 24, 24, cap=(698, 652, 10, 10))
+node("end2", "ActivityFinalNode", "", 413, 420, 24, 24, cap=(443, 422, 10, 10))
+for a_, b_ in [("start", "emb"), ("emb", "qd"), ("emb", "gr"), ("qd", "rrf"), ("gr", "rrf"), ("rrf", "ce"),
+               ("ce", "win"), ("win", "gate"), ("gate", "dec"), ("gen", "ans"), ("ans", "end1"), ("ref", "end2")]:
+    flow(a_, b_)
+flow("dec", "gen", "[qua cổng]")
+flow("dec", "ref", "[không qua cổng]")
 
 if __name__ == "__main__":
     Path(sys.argv[1]).write_text(p.xml(), encoding="utf-8")

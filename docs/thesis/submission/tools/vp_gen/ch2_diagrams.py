@@ -1,8 +1,8 @@
 """Chapter 2 diagrams (analysis & design) as a Visual Paradigm project.
 
 python ch2_diagrams.py -> ch2.xml, then ImportXML + ExportXML (images).
-Content follows the running code: backend (Spring Boot), ai-service (FastAPI),
-Flyway schema V1 + V2.
+Content follows the running code: the Java services behind api-gateway (Spring Boot),
+ai-service (FastAPI), each service's Flyway schema (ADR 0015).
 """
 import sys
 
@@ -61,7 +61,9 @@ def usecase_diagram(name, title, groups, left, right, links, incl=(), ext=(), ge
         d.connect(p.rel("Include", uc[a].el, uc[b].el, "«include»"), uc[a], uc[b])
     for a, b in ext:  # a extends b; VP puts the arrow head on the model's "from" end
         d.connect(p.rel("Extend", uc[b].el, uc[a].el, "«extend»"), uc[b], uc[a])
-    # Generalisation between actors is stated in the note: headless VP export cannot draw its arrow head.
+    # child -> parent; fix_vp_svg draws the hollow triangle at the parent
+    for child, parent in gen:
+        d.connect(p.rel("Generalization", act[child].el, act[parent].el), act[child], act[parent])
     if note_text:
         note(d, note_text, sx, sy + sys_h + 14, sys_w, 40)
     return d
@@ -96,36 +98,59 @@ d = p.diagram("H2_1_kien_truc_microservice", "ComponentDiagram")
 C = {}
 
 
-def comp(key, label, x, y, w=210, h=64):
+def comp(key, label, x, y, w=260, h=64):
     C[key] = d.add(Shape(p.el("Component", label), x, y, w, h))
 
 
-comp("browser", "Trình duyệt (người dùng)", 10, 200, 180)
-comp("fe", "frontend: React SPA + Nginx (:3000)", 300, 200, 240)
-comp("be", "backend: Spring Boot API Gateway (:8080)", 650, 195, 270, 74)
-comp("ai", "ai-service: FastAPI (:8001)", 1110, 195, 240, 74)
-comp("pg", "PostgreSQL 15 (6 bảng)", 520, 10, 200)
-comp("redis", "Redis 7 (rate limit)", 830, 10, 190)
-comp("files", "Kho tệp PDF (volume uploads)", 670, 400, 230)
-comp("qdrant", "Qdrant (vector 384 chiều)", 1060, 10, 210)
-comp("neo4j", "Neo4j 5 (đồ thị tri thức)", 1340, 10, 210)
-comp("llm", "LLM: Ollama / Gemini", 1460, 200, 190)
-comp("model", "Mô hình nhúng + reranker", 1115, 400, 230)
+# Microservice split (ADR 0015). Each Java service sits above its own database (database
+# per service), with the database box on the right of its column so the calls to
+# ai-service and to the file store run down the free left part; RabbitMQ is on the top
+# row, Redis beside assistant-service. Every link runs through a gap between boxes.
+comp("browser", "Trình duyệt (người dùng)", 20, 8)
+comp("fe", "frontend: React SPA + Nginx (:3000)", 420, 8)
+comp("gw", "api-gateway: Spring Cloud Gateway (:8080)", 860, 8, 300)
+comp("mq", "RabbitMQ (enterprise.events)", 1500, 8)
+for key, label, x in (("id", "identity-service (:8081)", 20), ("doc", "document-service (:8082)", 420),
+                      ("wp", "workplace-service (:8084)", 860), ("as", "assistant-service (:8083)", 1260)):
+    comp(key, label, x, 228)
+comp("redis", "Redis 7 (rate limit, bộ đệm)", 1660, 228)
+for key, label, x in (("idb", "PostgreSQL: identity_db", 20), ("ddb", "PostgreSQL: document_db", 420),
+                      ("wdb", "PostgreSQL: workplace_db", 860), ("adb", "PostgreSQL: assistant_db", 1260)):
+    comp(key, label, x + 80, 448, 180)
+comp("files", "Kho tệp gốc (volume uploads)", 420, 668)
+comp("ai", "ai-service: FastAPI (:8001)", 860, 668)
+comp("qdrant", "Qdrant (vector 384 chiều)", 420, 888)
+comp("model", "Mô hình nhúng + reranker", 860, 888)
+comp("neo4j", "Neo4j 5 (đồ thị tri thức)", 1260, 888)
+comp("llm", "LLM: API ngoài hoặc Ollama", 1660, 888)
 
-def dep(a, b, label):
-    d.connect(p.rel("Dependency", C[a].el, C[b].el, label), C[a], C[b])
+
+def dep(a, b, label, pts, lxy=None):
+    d.connect(p.rel("Dependency", C[a].el, C[b].el, label), C[a], C[b], points=pts, label_xy=lxy)
 
 
-dep("browser", "fe", "HTTPS")
-dep("fe", "be", "REST /api/* + JWT")
-dep("be", "ai", "REST /api/v1, X-Internal-Token")
-dep("be", "pg", "JDBC (Flyway)")
-dep("be", "redis", "INCR/EXPIRE")
-dep("be", "files", "đọc/ghi PDF")
-dep("ai", "qdrant", "gRPC/HTTP")
-dep("ai", "neo4j", "Bolt + Cypher")
-dep("ai", "llm", "HTTP")
-dep("ai", "model", "nạp trong tiến trình")
+dep("browser", "fe", "HTTPS", [(280, 40), (420, 40)], (318, 14))
+dep("fe", "gw", "/api, /ws", [(680, 40), (860, 40)], (724, 14))
+dep("gw", "id", "/api/auth, /api/users, /api/me", [(880, 72), (150, 228)], (330, 150))
+dep("gw", "doc", "/api/documents", [(950, 72), (560, 228)], (640, 104))
+dep("gw", "wp", "/api/leave-requests, /api/it-requests, /ws", [(1010, 72), (1010, 228)], (1018, 122))
+dep("gw", "as", "/api/ai, /api/chat", [(1120, 72), (1390, 228)], (1268, 104))
+dep("id", "mq", "user.upserted", [(260, 228), (1500, 56)], (560, 178))
+dep("doc", "mq", "document.index-changed, notification.requested", [(660, 228), (1500, 66)], (1150, 152))
+dep("mq", "wp", "user.upserted, notification.requested", [(1520, 72), (1110, 228)], (1150, 196))
+dep("mq", "as", "document.index-changed", [(1640, 72), (1500, 228)], (1590, 120))
+dep("as", "redis", "INCR, bộ đệm", [(1520, 260), (1660, 260)], (1546, 234))
+for svc, db in (("id", "idb"), ("doc", "ddb"), ("wp", "wdb"), ("as", "adb")):
+    x = C[db].x + 90
+    dep(svc, db, "JDBC", [(x, 292), (x, 448)], (x + 6, 360))
+dep("doc", "files", "đọc/ghi tệp", [(440, 292), (440, 668)], (446, 560))
+dep("doc", "ai", "/api/v1/extract, /ingest", [(660, 292), (880, 668)], (620, 590))
+dep("wp", "ai", "/api/v1/tickets/*", [(880, 292), (900, 668)], (760, 410))
+dep("as", "ai", "/api/v1/chat/ask, /search", [(1290, 292), (1110, 668)], (1180, 590))
+dep("ai", "qdrant", "gRPC/HTTP", [(880, 732), (600, 888)], (640, 790))
+dep("ai", "model", "nạp trong tiến trình", [(990, 732), (990, 888)], (996, 800))
+dep("ai", "neo4j", "Bolt + Cypher", [(1100, 732), (1360, 888)], (1236, 790))
+dep("ai", "llm", "HTTP", [(1120, 716), (1760, 888)], (1560, 812))
 
 # ---------------------------------------------------------------------------
 # H2.2 Functional decomposition
@@ -133,10 +158,10 @@ dep("ai", "model", "nạp trong tiến trình")
 d = p.diagram("H2_2_phan_ra_chuc_nang", "ClassDiagram")
 modules = [
     ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu"]),
-    ("M2. Quản lý tài liệu", ["Xem và lọc tài liệu", "Xem chi tiết, phiên bản", "Xem đoạn trích", "Xem PDF gốc", "Tải lên tài liệu", "Tải phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu"]),
-    ("M3. Nạp và xử lý tài liệu", ["Trích xuất, OCR", "Phân đoạn theo cấu trúc", "Tạo embedding, ghi Qdrant", "Theo dõi tiến trình", "Thử lại bản lỗi", "Nạp lại bản hiện hành"]),
-    ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý tác tử"]),
-    ("M5. Giám sát và tri thức", ["Xem nhật ký truy vấn AI", "Kiểm tra trạng thái AI", "Quản trị KB đồ thị", "Đánh giá truy xuất"]),
+    ("M2. Quản lý tài liệu", ["Xem và lọc tài liệu", "Xem chi tiết, phiên bản", "Xem đoạn trích", "Xem tệp gốc", "Tải lên tài liệu", "Tải phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu", "Gắn nhãn tài liệu", "Duyệt / từ chối phiên bản", "Ngừng hiệu lực / khôi phục"]),
+    ("M3. Nạp và xử lý tài liệu", ["Trích xuất đa định dạng, OCR", "Phân đoạn theo cấu trúc", "Nhúng, ghi Qdrant, Neo4j", "Theo dõi tiến trình", "Thử lại bản lỗi", "Nạp lại bản hiện hành"]),
+    ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý tác tử", "Hỏi theo tab chủ đề", "Lịch sử, đánh giá câu trả lời", "Trả lời lặp lại từ bộ đệm"]),
+    ("M5. Giám sát và tri thức", ["Xem nhật ký truy vấn AI", "Kiểm tra trạng thái AI", "Quản trị KB đồ thị", "Đánh giá truy xuất", "Giám sát AI", "Duyệt đề xuất câu hỏi"]),
 ]
 root = d.add(Shape(p.el("Class", "Hệ thống EAKWP"), 470, 10, 260, 44))
 mw, gap = 210, 24
@@ -157,21 +182,25 @@ for i, (mname, funcs) in enumerate(modules):
 # ---------------------------------------------------------------------------
 d = p.diagram("H2_3_use_case_tong_quan", "UseCaseDiagram")
 system = p.el("System", "Hệ thống EAKWP")
-S = d.add(Shape(system, 260, 10, 380, 610))
+S = d.add(Shape(system, 260, 10, 380, 690))
 labels = ["Đăng nhập", "Tra cứu tài liệu, xem PDF", "Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa",
-          "Quản lý người dùng", "Quản lý tài liệu và phiên bản", "Nạp và xử lý tài liệu",
+          "Duyệt tài liệu, câu hỏi đề xuất", "Quản lý người dùng", "Quản lý tài liệu và phiên bản", "Nạp và xử lý tài liệu",
           "Giám sát truy vấn AI", "Quản trị cơ sở tri thức đồ thị"]
 U = {}
 for i, label in enumerate(labels):
     U[label] = d.add(Shape(p.el("UseCase", label), 320, 40 + i * 63 + (20 if i >= 4 else 0), 260, UH), S)
 A = {}
 A["user"] = actor(d, p.el("Actor", "Người dùng"), 80, 130)
+A["manager"] = actor(d, p.el("Actor", "Quản lý"), 80, 300)
 A["admin"] = actor(d, p.el("Actor", "Quản trị viên"), 80, 420)
 A["ai"] = actor(d, p.el("Actor", "Dịch vụ AI"), 760, 250)
 A["llm"] = actor(d, p.el("Actor", "Mô hình ngôn ngữ (LLM)"), 760, 60)
+for child, parent in [("manager", "user"), ("admin", "manager")]:
+    d.connect(p.rel("Generalization", A[child].el, A[parent].el), A[child], A[parent])
 for a, u in [
     ("user", "Đăng nhập"), ("user", "Tra cứu tài liệu, xem PDF"), ("user", "Hỏi đáp có trích dẫn"),
     ("user", "Tìm kiếm ngữ nghĩa"),
+    ("manager", "Duyệt tài liệu, câu hỏi đề xuất"),
     ("admin", "Quản lý người dùng"), ("admin", "Quản lý tài liệu và phiên bản"),
     ("admin", "Nạp và xử lý tài liệu"), ("admin", "Giám sát truy vấn AI"),
     ("admin", "Quản trị cơ sở tri thức đồ thị"),
@@ -186,79 +215,86 @@ for a, u in [
 usecase_diagram(
     "H2_4_uc_xac_thuc_nguoi_dung", "M1. Xác thực và quản lý người dùng",
     # No self-registration (ADR 0012): the administrator gives accounts with a temporary password.
-    [["Đăng nhập", "Đổi mật khẩu", "Xem, sửa hồ sơ cá nhân", "Xem danh sách người dùng", "Tạo tài khoản",
-      "Sửa thông tin, đổi vai trò", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"],
-     ["Kiểm tra mật khẩu BCrypt", "Cấp JWT (1 giờ)", "Kiểm tra quyền ADMIN"]],
+    [["Đăng nhập", "Đổi mật khẩu", "Xem, sửa hồ sơ cá nhân", "Quản lý tài khoản"],
+     ["Tạo tài khoản", "Sửa thông tin, đổi vai trò", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"]],
     ["Người dùng", "Quản trị viên"], [],
-    [("Người dùng", "Đăng nhập"), ("Người dùng", "Đổi mật khẩu"), ("Người dùng", "Xem, sửa hồ sơ cá nhân"),
-     ("Quản trị viên", "Xem danh sách người dùng"), ("Quản trị viên", "Tạo tài khoản"),
-     ("Quản trị viên", "Sửa thông tin, đổi vai trò"), ("Quản trị viên", "Đặt lại mật khẩu"),
-     ("Quản trị viên", "Khóa / mở khóa tài khoản")],
-    incl=[("Đăng nhập", "Kiểm tra mật khẩu BCrypt"), ("Đăng nhập", "Cấp JWT (1 giờ)"),
-          ("Đổi mật khẩu", "Kiểm tra mật khẩu BCrypt"), ("Đổi mật khẩu", "Cấp JWT (1 giờ)"),
-          ("Tạo tài khoản", "Kiểm tra quyền ADMIN"), ("Sửa thông tin, đổi vai trò", "Kiểm tra quyền ADMIN"),
-          ("Đặt lại mật khẩu", "Kiểm tra quyền ADMIN"), ("Khóa / mở khóa tài khoản", "Kiểm tra quyền ADMIN")],
-    ext=[("Đổi mật khẩu", "Đăng nhập")],
+    [("Người dùng", "Đăng nhập"), ("Người dùng", "Xem, sửa hồ sơ cá nhân"), ("Quản trị viên", "Quản lý tài khoản")],
+    ext=[("Đổi mật khẩu", "Đăng nhập"), ("Tạo tài khoản", "Quản lý tài khoản"),
+         ("Sửa thông tin, đổi vai trò", "Quản lý tài khoản"), ("Đặt lại mật khẩu", "Quản lý tài khoản"),
+         ("Khóa / mở khóa tài khoản", "Quản lý tài khoản")],
     gen=[("Quản trị viên", "Người dùng")],
 )
 usecase_diagram(
     "H2_5_uc_quan_ly_tai_lieu", "M2. Quản lý tài liệu",
-    [["Xem danh sách tài liệu", "Xem chi tiết và phiên bản", "Xem đoạn trích", "Xem PDF gốc",
-      "Tải lên tài liệu mới", "Tải lên phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu"],
-     ["Lọc theo danh mục, trạng thái", "Kiểm tra tệp PDF (≤ 25 MB)", "Khởi chạy pipeline nạp", "Xóa vector ở ai-service"]],
+    [["Xem danh sách tài liệu", "Xem chi tiết và phiên bản", "Quản lý tài liệu"],
+     ["Lọc theo danh mục, trạng thái", "Xem đoạn trích", "Xem tệp gốc", "Tải lên tài liệu mới",
+      "Tải lên phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu"]],
     ["Người dùng", "Quản trị viên"], ["Dịch vụ AI"],
-    [("Người dùng", "Xem danh sách tài liệu"), ("Người dùng", "Xem chi tiết và phiên bản"),
-     ("Người dùng", "Xem đoạn trích"), ("Người dùng", "Xem PDF gốc"),
-     ("Quản trị viên", "Tải lên tài liệu mới"), ("Quản trị viên", "Tải lên phiên bản mới"),
-     ("Quản trị viên", "Đặt phiên bản hiện hành"), ("Quản trị viên", "Xóa tài liệu"),
-     ("Dịch vụ AI", "Khởi chạy pipeline nạp"), ("Dịch vụ AI", "Xóa vector ở ai-service")],
-    incl=[("Tải lên tài liệu mới", "Kiểm tra tệp PDF (≤ 25 MB)"), ("Tải lên phiên bản mới", "Kiểm tra tệp PDF (≤ 25 MB)"),
-          ("Tải lên tài liệu mới", "Khởi chạy pipeline nạp"), ("Tải lên phiên bản mới", "Khởi chạy pipeline nạp"),
-          ("Xóa tài liệu", "Xóa vector ở ai-service")],
-    ext=[("Lọc theo danh mục, trạng thái", "Xem danh sách tài liệu")],
+    [("Người dùng", "Xem danh sách tài liệu"), ("Quản trị viên", "Quản lý tài liệu"),
+     ("Dịch vụ AI", "Tải lên tài liệu mới"), ("Dịch vụ AI", "Tải lên phiên bản mới"), ("Dịch vụ AI", "Xóa tài liệu")],
+    ext=[("Lọc theo danh mục, trạng thái", "Xem danh sách tài liệu"),
+         ("Xem chi tiết và phiên bản", "Xem danh sách tài liệu"),
+         ("Xem đoạn trích", "Xem chi tiết và phiên bản"), ("Xem tệp gốc", "Xem chi tiết và phiên bản"),
+         ("Tải lên tài liệu mới", "Quản lý tài liệu"), ("Tải lên phiên bản mới", "Quản lý tài liệu"),
+         ("Đặt phiên bản hiện hành", "Quản lý tài liệu"), ("Xóa tài liệu", "Quản lý tài liệu")],
     gen=[("Quản trị viên", "Người dùng")],
+)
+# Governance of documents (ADR 0003, 0013): review, labels, retire / restore.
+usecase_diagram(
+    "H2_5b_uc_quan_tri_tai_lieu", "M2. Quản trị tài liệu: duyệt, nhãn, hiệu lực",
+    [["Xem phiên bản chờ duyệt", "Gắn nhãn tài liệu", "Ngừng hiệu lực / khôi phục"],
+     ["Duyệt / từ chối phiên bản"]],
+    ["Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
+    [("Quản lý", "Xem phiên bản chờ duyệt"), ("Quản trị viên", "Gắn nhãn tài liệu"),
+     ("Quản trị viên", "Ngừng hiệu lực / khôi phục"), ("Dịch vụ AI", "Duyệt / từ chối phiên bản"),
+     ("Dịch vụ AI", "Gắn nhãn tài liệu"), ("Dịch vụ AI", "Ngừng hiệu lực / khôi phục")],
+    ext=[("Duyệt / từ chối phiên bản", "Xem phiên bản chờ duyệt")],
+    gen=[("Quản trị viên", "Quản lý")],
 )
 usecase_diagram(
     "H2_6_uc_nap_tai_lieu", "M3. Nạp và xử lý tài liệu",
     [[("Theo dõi tiến trình nạp", 0), ("Thử lại phiên bản lỗi", 1.2), ("Nạp lại phiên bản hiện hành", 2.6)],
      [("Nạp tài liệu (5 bước)", 1.9)],
-     [("Trích xuất văn bản, OCR", 0), ("Phân đoạn theo Chương/Điều", 1.2), ("Tạo embedding, ghi Qdrant", 2.4), ("Ghi nút vào đồ thị Neo4j", 3.6)]],
+     [("Trích xuất đa định dạng, OCR", 0), ("Phân đoạn theo Chương/Điều", 1.2), ("Tạo embedding, ghi Qdrant", 2.4), ("Ghi nút vào đồ thị Neo4j", 3.6)]],
     ["Quản trị viên"], ["Dịch vụ AI"],
     [("Quản trị viên", "Theo dõi tiến trình nạp"), ("Quản trị viên", "Thử lại phiên bản lỗi"),
      ("Quản trị viên", "Nạp lại phiên bản hiện hành"),
-     ("Dịch vụ AI", "Trích xuất văn bản, OCR"), ("Dịch vụ AI", "Phân đoạn theo Chương/Điều"),
+     ("Dịch vụ AI", "Trích xuất đa định dạng, OCR"), ("Dịch vụ AI", "Phân đoạn theo Chương/Điều"),
      ("Dịch vụ AI", "Tạo embedding, ghi Qdrant"), ("Dịch vụ AI", "Ghi nút vào đồ thị Neo4j")],
-    incl=[("Nạp tài liệu (5 bước)", "Trích xuất văn bản, OCR"), ("Nạp tài liệu (5 bước)", "Phân đoạn theo Chương/Điều"),
+    incl=[("Nạp tài liệu (5 bước)", "Trích xuất đa định dạng, OCR"), ("Nạp tài liệu (5 bước)", "Phân đoạn theo Chương/Điều"),
           ("Nạp tài liệu (5 bước)", "Tạo embedding, ghi Qdrant"),
           ("Thử lại phiên bản lỗi", "Nạp tài liệu (5 bước)"), ("Nạp lại phiên bản hiện hành", "Nạp tài liệu (5 bước)")],
     ext=[("Ghi nút vào đồ thị Neo4j", "Tạo embedding, ghi Qdrant")],
 )
 usecase_diagram(
     "H2_7_uc_hoi_dap_tim_kiem", "M4. Hỏi đáp và tìm kiếm",
-    [[("Xem trích dẫn trên PDF", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3), ("Tìm kiếm ngữ nghĩa", 4.6)],
-     [("Sinh câu trả lời bằng LLM", 0), ("Giới hạn 30 yêu cầu/phút", 2), ("Lọc theo quyền tài liệu", 3.1), ("Ghi nhật ký truy vấn AI", 4.2)]],
+    [[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
+      ("Tìm kiếm ngữ nghĩa", 4.5), ("Xem lịch sử hội thoại", 5.75), ("Đánh giá câu trả lời", 7)],
+     [("Sinh câu trả lời bằng LLM", 0), ("Chọn tab chủ đề", 1)]],
     ["Người dùng"], ["Mô hình ngôn ngữ (LLM)", "Dịch vụ AI"],
     [("Người dùng", "Hỏi đáp có trích dẫn"), ("Người dùng", "Tìm kiếm ngữ nghĩa"),
-     ("Người dùng", "Xem trích dẫn trên PDF"), ("Người dùng", "Xem vết xử lý tác tử"),
-     ("Dịch vụ AI", "Lọc theo quyền tài liệu"), ("Mô hình ngôn ngữ (LLM)", "Sinh câu trả lời bằng LLM")],
-    incl=[("Hỏi đáp có trích dẫn", "Giới hạn 30 yêu cầu/phút"), ("Tìm kiếm ngữ nghĩa", "Giới hạn 30 yêu cầu/phút"),
-          ("Hỏi đáp có trích dẫn", "Lọc theo quyền tài liệu"), ("Tìm kiếm ngữ nghĩa", "Lọc theo quyền tài liệu"),
-          ("Hỏi đáp có trích dẫn", "Ghi nhật ký truy vấn AI"), ("Tìm kiếm ngữ nghĩa", "Ghi nhật ký truy vấn AI")],
-    ext=[("Xem trích dẫn trên PDF", "Hỏi đáp có trích dẫn"), ("Xem vết xử lý tác tử", "Hỏi đáp có trích dẫn"),
-         ("Sinh câu trả lời bằng LLM", "Hỏi đáp có trích dẫn")],
+     ("Người dùng", "Xem lịch sử hội thoại"),
+     ("Dịch vụ AI", "Hỏi đáp có trích dẫn"), ("Dịch vụ AI", "Tìm kiếm ngữ nghĩa"),
+     ("Mô hình ngôn ngữ (LLM)", "Sinh câu trả lời bằng LLM")],
+    ext=[("Xem trích dẫn trên tệp gốc", "Hỏi đáp có trích dẫn"), ("Xem vết xử lý tác tử", "Hỏi đáp có trích dẫn"),
+         ("Sinh câu trả lời bằng LLM", "Hỏi đáp có trích dẫn"), ("Chọn tab chủ đề", "Hỏi đáp có trích dẫn"),
+         ("Đánh giá câu trả lời", "Xem lịch sử hội thoại")],
 )
 usecase_diagram(
     "H2_8_uc_giam_sat_tri_thuc", "M5. Giám sát và quản trị tri thức",
-    [["Kiểm tra trạng thái dịch vụ AI", "Xem nhật ký truy vấn AI", "Quản trị KB đồ thị", "Đánh giá cấu hình truy xuất"],
+    [["Kiểm tra trạng thái dịch vụ AI", "Xem nhật ký truy vấn AI", "Quản trị KB đồ thị", "Đánh giá cấu hình truy xuất",
+      "Giám sát AI: từ chối, độ trễ, cảnh báo", "Duyệt đề xuất câu hỏi kiểm thử"],
      ["Nạp PDF vào KB1", "Nạp link vào KB2", "Gộp KB1 + KB2", "Bảo trì: trùng lặp, mâu thuẫn"]],
-    ["Người dùng", "Quản trị viên"], ["Dịch vụ AI"],
+    ["Người dùng", "Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
     [("Người dùng", "Kiểm tra trạng thái dịch vụ AI"), ("Quản trị viên", "Xem nhật ký truy vấn AI"),
+     ("Quản trị viên", "Giám sát AI: từ chối, độ trễ, cảnh báo"),
+     ("Quản lý", "Duyệt đề xuất câu hỏi kiểm thử"),
      ("Quản trị viên", "Quản trị KB đồ thị"), ("Quản trị viên", "Đánh giá cấu hình truy xuất"),
      ("Dịch vụ AI", "Nạp PDF vào KB1"), ("Dịch vụ AI", "Nạp link vào KB2"),
      ("Dịch vụ AI", "Gộp KB1 + KB2"), ("Dịch vụ AI", "Bảo trì: trùng lặp, mâu thuẫn")],
-    incl=[("Quản trị KB đồ thị", "Nạp PDF vào KB1"), ("Quản trị KB đồ thị", "Nạp link vào KB2"),
-          ("Quản trị KB đồ thị", "Gộp KB1 + KB2"), ("Quản trị KB đồ thị", "Bảo trì: trùng lặp, mâu thuẫn")],
-    gen=[("Quản trị viên", "Người dùng")],
+    ext=[("Nạp PDF vào KB1", "Quản trị KB đồ thị"), ("Nạp link vào KB2", "Quản trị KB đồ thị"),
+         ("Gộp KB1 + KB2", "Quản trị KB đồ thị"), ("Bảo trì: trùng lặp, mâu thuẫn", "Quản trị KB đồ thị")],
+    gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")],
 )
 
 # ---------------------------------------------------------------------------
@@ -338,16 +374,19 @@ def node(key, kind, label, x, y, w=260, h=44, cap=None):
 
 
 node("start", "InitialNode", "", 230, 10, 20, 20, cap=(260, 10, 10, 10))
-node("up", "ActivityAction", "Tải lên PDF hoặc phiên bản mới", 110, 60)
-node("save", "ActivityAction", "Lưu tệp, tạo phiên bản PROCESSING", 110, 134)
-node("ext", "ActivityAction", "Bước 1-2: trích xuất, OCR, chia đoạn", 110, 208)
-node("chk", "ActivityAction", "Bước 3: lưu document_chunks", 110, 282)
-node("emb", "ActivityAction", "Bước 4: tạo embedding, ghi Qdrant", 110, 356)
-node("dec", "DecisionNode", "", 220, 436, 40, 40, cap=(270, 448, 110, 16))
-node("ok", "ActivityAction", "INGESTED, đặt hiện hành, xóa vector bản cũ", 30, 520, 300)
-node("fail", "ActivityAction", "FAILED, lưu error_message", 420, 520, 230)
-node("retry", "ActivityAction", "Quản trị viên chọn Thử lại", 420, 208, 230)
-node("end", "ActivityFinalNode", "", 170, 610, 24, 24, cap=(200, 612, 10, 10))
+node("up", "ActivityAction", "Tải lên tệp hoặc phiên bản mới", 110, 60)
+node("save", "ActivityAction", "Lưu tệp, tạo phiên bản và nhiệm vụ nạp", 110, 134)
+node("ext", "ActivityAction", "Trích xuất, OCR, chia đoạn; lưu document_chunks", 110, 208, 280)
+node("dec", "DecisionNode", "", 230, 290, 40, 40, cap=(280, 302, 110, 16))
+node("pend", "ActivityAction", "INGESTED, chờ duyệt; báo người duyệt", 110, 364, 280)
+node("dec2", "DecisionNode", "", 230, 446, 40, 40, cap=(280, 458, 110, 16))
+node("pub", "ActivityAction", "Ghi vector vào Qdrant, đồng bộ Neo4j", 110, 520, 280)
+node("ok", "ActivityAction", "Đặt hiện hành; xóa vector bản cũ và bộ đệm câu trả lời", 70, 594, 360)
+node("end", "ActivityFinalNode", "", 238, 680, 24, 24, cap=(268, 682, 10, 10))
+node("fail", "ActivityAction", "FAILED, lưu lý do lỗi", 480, 290, 230)
+node("retry", "ActivityAction", "Quản trị viên chọn Thử lại", 480, 208, 230)
+node("rej", "ActivityAction", "REJECTED, ghi lý do từ chối", 480, 446, 230)
+node("end2", "ActivityFinalNode", "", 583, 530, 24, 24, cap=(613, 532, 10, 10))
 
 
 def flow(a, b, label="", pts=None):
@@ -357,14 +396,17 @@ def flow(a, b, label="", pts=None):
 flow("start", "up")
 flow("up", "save")
 flow("save", "ext")
-flow("ext", "chk")
-flow("chk", "emb")
-flow("emb", "dec")
-flow("dec", "ok", "[thành công]")
+flow("ext", "dec")
+flow("dec", "pend", "[xong]")
 flow("dec", "fail", "[lỗi]")
+flow("fail", "retry")
+flow("retry", "ext")
+flow("pend", "dec2")
+flow("dec2", "pub", "[duyệt]")
+flow("dec2", "rej", "[từ chối]")
+flow("rej", "end2")
+flow("pub", "ok")
 flow("ok", "end")
-flow("fail", "retry", "", pts=[(535, 520), (535, 252)])
-flow("retry", "ext", "", pts=[(420, 230), (370, 230)])
 
 # ---------------------------------------------------------------------------
 # H2.13 Class diagram: layers of the backend
@@ -413,7 +455,7 @@ d.connect(p.rel("Dependency", K["aus"].el, K["urr"].el), K["aus"], K["urr"],
           points=[(1450, 150), (1464, 150), (1464, 440), (1400, 440)])
 
 # ---------------------------------------------------------------------------
-# H2.14 ERD (Flyway V1 + V2)
+# H2.14 ERD: business tables of the four service databases
 # ---------------------------------------------------------------------------
 d = p.diagram("H2_14_erd_postgresql", "ERDiagram")
 T = {}
@@ -444,46 +486,98 @@ def foreign_key(parent, child, column):
 
 
 # VP CE only knows generic JDBC types: uuid -> char(36), boolean -> bit, text -> clob.
-V, I, B, TX, TS, BI = "varchar", "integer", "bit", "clob", "timestamp", "bigint"
+# Columns follow the migrations of each service. One diagram for the business tables of
+# the four databases; outbox_events / processed_events are infrastructure and are listed
+# in the data dictionary only.
+V, I, B, TX, TS, BI, DT, SI = "varchar", "integer", "bit", "clob", "timestamp", "bigint", "date", "smallint"
 UID = "char"
-table("users", "users", [
+USER_COLS = [
     ("id", UID, 0, True, False), ("email", V, 255, False, False), ("full_name", V, 255, False, False),
     ("password", V, 255, False, False), ("role", V, 255, False, False), ("active", B, 0, False, True),
     ("manager_id", UID, 0, False, True), ("position", V, 120, False, True), ("department", V, 120, False, True),
     ("phone", V, 30, False, True), ("must_change_password", B, 0, False, False),
     ("password_changed_at", TS, 0, False, True), ("created_at", TS, 0, False, False),
-    ("updated_at", TS, 0, False, True)], 20, 20)
-table("documents", "documents", [
+    ("updated_at", TS, 0, False, True)]
+
+
+def logical(parent, child, label, many="0..*"):
+    """Reference between two databases (no physical foreign key): a named relationship."""
+    sp = lambda n, v: f'<StringProperty displayName="{n}" name="{n}" value={q(v)}/>'  # noqa: E731
+    rel = p.rel("DBForeignKey", T[parent].el, T[child].el, label,
+                extra=sp("fromMultiplicity", "1") + sp("toMultiplicity", many))
+    d.connect(rel, T[parent], T[child])
+
+
+# row 1
+table("directory", "workplace_db.user_directory", [c for c in USER_COLS if c[0] != "password"], 20, 20)
+table("users", "identity_db.users", USER_COLS, 360, 20)
+table("documents", "document_db.documents", [
     ("id", UID, 0, True, False), ("document_code", V, 64, False, False), ("title", V, 255, False, False),
-    ("category", V, 64, False, False), ("allowed_roles", V, 255, False, False), ("created_by", V, 255, False, False),
-    ("created_at", TS, 0, False, False), ("updated_at", TS, 0, False, False)], 330, 20)
-table("versions", "document_versions", [
+    ("category", V, 64, False, False), ("allowed_roles", V, 255, False, False), ("authority", V, 32, False, False),
+    ("domain", V, 32, False, False), ("sensitivity", V, 16, False, False), ("owner_email", V, 255, False, True),
+    ("lifecycle_status", V, 16, False, False), ("next_review_date", DT, 0, False, True),
+    ("created_by", V, 255, False, False), ("created_at", TS, 0, False, False),
+    ("updated_at", TS, 0, False, False)], 700, 20)
+table("versions", "document_db.document_versions", [
     ("id", UID, 0, True, False), ("document_id", UID, 0, False, False), ("version_number", I, 0, False, False),
-    ("status", V, 32, False, False), ("is_current", B, 0, False, False), ("page_count", I, 0, False, False),
-    ("chunk_count", I, 0, False, False), ("file_hash", V, 64, False, False), ("file_name", V, 255, False, False),
-    ("storage_path", V, 1024, False, False), ("error_message", V, 2000, False, True),
-    ("created_by", V, 255, False, False), ("created_at", TS, 0, False, False)], 660, 20)
-table("chunks", "document_chunks", [
+    ("status", V, 32, False, False), ("is_current", B, 0, False, False), ("review_status", V, 16, False, False),
+    ("reviewed_by", V, 255, False, True), ("reviewed_at", TS, 0, False, True), ("review_note", V, 1000, False, True),
+    ("page_count", I, 0, False, False), ("chunk_count", I, 0, False, False), ("file_hash", V, 64, False, False),
+    ("file_name", V, 255, False, False), ("storage_path", V, 1024, False, False),
+    ("error_message", V, 2000, False, True), ("created_by", V, 255, False, False),
+    ("created_at", TS, 0, False, False)], 1040, 20)
+# row 2
+table("audit", "assistant_db.ai_audit_logs", [
+    ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("user_role", V, 64, False, False),
+    ("action", V, 32, False, False), ("query_text", V, 2000, False, False), ("document_id", V, 64, False, True),
+    ("status", V, 32, False, False), ("model_used", V, 128, False, True), ("result_count", I, 0, False, False),
+    ("latency_ms", BI, 0, False, False), ("guardrail_flags", V, 500, False, True), ("created_at", TS, 0, False, False)],
+    20, 420)
+table("sessions", "assistant_db.chat_sessions", [
+    ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("title", V, 200, False, False),
+    ("scope", V, 32, False, False), ("created_at", TS, 0, False, False), ("updated_at", TS, 0, False, False)], 360, 420)
+table("tasks", "document_db.ingestion_tasks", [
+    ("id", V, 64, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
+    ("kind", V, 16, False, False), ("status", V, 32, False, False), ("step", I, 0, False, False),
+    ("chunk_count", I, 0, False, False), ("message", V, 2000, False, True), ("updated_at", TS, 0, False, False)],
+    700, 420)
+table("chunks", "document_db.document_chunks", [
     ("id", UID, 0, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
     ("chunk_id", V, 128, False, False), ("chunk_index", I, 0, False, False), ("vector_id", V, 128, False, False),
     ("page_start", I, 0, False, False), ("page_end", I, 0, False, False), ("heading_level", I, 0, False, False),
     ("section_path", V, 512, False, False), ("content", TX, 0, False, False), ("highlight_json", TX, 0, False, True)],
-    660, 330)
-table("tasks", "ingestion_tasks", [
-    ("id", V, 64, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
-    ("status", V, 32, False, False), ("step", I, 0, False, False), ("chunk_count", I, 0, False, False),
-    ("message", V, 2000, False, True), ("updated_at", TS, 0, False, False)], 330, 330)
-table("audit", "ai_audit_logs", [
-    ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("user_role", V, 64, False, False),
-    ("action", V, 32, False, False), ("query_text", V, 2000, False, False), ("document_id", V, 64, False, True),
-    ("status", V, 32, False, False), ("model_used", V, 128, False, True), ("result_count", I, 0, False, False),
-    ("latency_ms", BI, 0, False, False), ("created_at", TS, 0, False, False)], 20, 330)
-# five logical foreign keys of V1 (no physical FOREIGN KEY, see section 2.11.3);
-# ai_audit_logs keeps user_email / document_id as a snapshot, so it references nothing.
+    1040, 420)
+# row 3
+table("suggestions", "assistant_db.qa_suggestions", [
+    ("id", UID, 0, True, False), ("message_id", UID, 0, False, False), ("question", V, 2000, False, False),
+    ("answer", TX, 0, False, False), ("chunk_ids", V, 2000, False, False), ("document_titles", V, 2000, False, True),
+    ("status", V, 16, False, False), ("reviewed_by", V, 255, False, True), ("reviewed_at", TS, 0, False, True),
+    ("review_note", V, 1000, False, True), ("created_at", TS, 0, False, False)], 20, 740)
+table("messages", "assistant_db.chat_messages", [
+    ("id", UID, 0, True, False), ("session_id", UID, 0, False, False), ("question", V, 2000, False, False),
+    ("answer", TX, 0, False, False), ("status", V, 16, False, False), ("model_used", V, 128, False, True),
+    ("verified", B, 0, False, True), ("latency_ms", BI, 0, False, False), ("guardrail_flags", V, 500, False, True),
+    ("feedback", SI, 0, False, True), ("feedback_note", V, 1000, False, True), ("created_at", TS, 0, False, False)],
+    360, 740)
+table("citations", "assistant_db.chat_citations", [
+    ("id", UID, 0, True, False), ("message_id", UID, 0, False, False), ("citation_index", I, 0, False, False),
+    ("chunk_id", V, 255, False, False), ("document_id", V, 64, False, True), ("document_version_id", V, 64, False, True),
+    ("title", V, 255, False, True), ("pages", V, 64, False, True), ("section_path", V, 1000, False, True),
+    ("snippet", TX, 0, False, False), ("source_type", V, 16, False, True), ("source_uri", V, 1024, False, True),
+    ("authority", V, 32, False, True)], 700, 740, 270)
+
+# physical foreign keys (ON DELETE CASCADE) inside document_db and assistant_db
 for parent, child, column in [("documents", "versions", "document_id"), ("documents", "tasks", "document_id"),
                               ("documents", "chunks", "document_id"), ("versions", "chunks", "version_id"),
-                              ("versions", "tasks", "version_id")]:
+                              ("versions", "tasks", "version_id"), ("sessions", "messages", "session_id"),
+                              ("messages", "citations", "message_id"), ("messages", "suggestions", "message_id")]:
     foreign_key(parent, child, column)
+# references between databases, kept by value (no foreign key)
+logical("users", "directory", "bản sao", many="1")
+logical("users", "documents", "owner_email")
+logical("users", "sessions", "user_email")
+logical("users", "audit", "user_email")
+logical("chunks", "citations", "chunk_id")
 
 open("ch2.xml", "w", encoding="utf-8").write(p.xml())
 print("diagrams:", [x.name for x in p.diagrams])

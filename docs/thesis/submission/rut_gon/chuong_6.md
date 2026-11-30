@@ -2,19 +2,19 @@
 
 ## 6.1. Môi trường triển khai và dữ liệu
 
-Hệ thống chạy bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không GPU); bảy container ở Bảng 2.4 khởi động bằng `docker compose up -d` (Ollama tùy chọn, không bật khi đo). Dữ liệu là dữ liệu thật của đồ án tại ngày 28/11/2026:
+Hệ thống chạy bằng Docker Compose trên một máy cá nhân (Windows 10, Docker Desktop, CPU, không GPU); mười hai container ở Bảng 2.4 khởi động bằng `docker compose up -d`, Ollama không được bật khi đo. Các phép đo chất lượng và độ trễ được thực hiện ngày 28/11/2026 trên dữ liệu thật của đồ án; Bảng 6.1 tóm tắt dữ liệu dùng khi đo.
 
 | Thành phần | Quy mô |
 | :--- | :--- |
 | Tài liệu tải lên qua giao diện (đã duyệt) | 15: quy chế, chính sách, thỏa ước lao động, hướng dẫn IT (DOCX, Markdown), sổ tay tham khảo, tài liệu marketing và luật bảo vệ người tiêu dùng |
 | KB hợp nhất trong Neo4j | 60 tài liệu (52 đang dùng), 1.995 đoạn, 2.723 nút, 10.188 cạnh (Bảng 4.7) |
 | Qdrant | Vector 384 chiều của các đoạn tài liệu tải lên |
-| Tài khoản | Tài khoản mẫu bốn vai trò do `DemoDataInitializer` tạo |
-| LLM | Chuỗi `LLM_CHAIN` (mục 5.7); trong ảnh chụp ngày 28/11 model trả lời là `qwen/qwen3.8-27b` qua Groq |
+| Tài khoản | Tài khoản mẫu cho bốn vai trò |
+| LLM | Chuỗi mô hình ở mục 5.7; trong ảnh chụp ngày 28/11, mô hình trả lời là `qwen/qwen3.8-27b` qua Groq |
 
 *Bảng 6.1. Môi trường và dữ liệu khi chụp và đo.*
 
-Mọi màn hình được chụp tự động bằng Playwright trên chính các container (`tools/capture_ui.cjs`, `tools/capture_ui_v2.cjs`), nên chụp lại được khi hệ thống thay đổi. Giao diện có một thanh điều hướng chia nhóm *Làm việc*, *Quản trị*, *Tiện ích*; mục quản trị chỉ hiện theo vai trò; chân thanh hiện trạng thái dịch vụ AI.
+Giao diện có thanh điều hướng chia ba nhóm Làm việc, Quản trị và Tiện ích; mục quản trị chỉ hiện theo vai trò; chân thanh điều hướng hiện trạng thái dịch vụ AI.
 
 ## 6.2. Kết quả chạy các chức năng
 
@@ -32,8 +32,6 @@ Mọi màn hình được chụp tự động bằng Playwright trên chính cá
 
 *Hình 6.3. Tải lên tài liệu mới (PDF, DOCX, XLSX, Markdown, HTML, TXT); sau khi được duyệt (Hình 5.1), tài liệu được nhúng và đồng bộ sang Qdrant, Neo4j.*
 
-Chi tiết một tài liệu với nhãn, người phụ trách và vòng đời ở Hình 5.2.
-
 ### 6.2.2. Hỏi đáp có trích dẫn
 
 ![Hỏi đáp có trích dẫn](assets/ui/07_hoi_dap_trich_dan.png)
@@ -42,9 +40,7 @@ Chi tiết một tài liệu với nhãn, người phụ trách và vòng đời
 
 ![Xem nguồn trên PDF](assets/ui/08_xem_nguon_pdf.png)
 
-*Hình 6.5. Bấm một trích dẫn mở đúng trang PDF gốc, đoạn dẫn chứng tô vàng theo tọa độ OCR.*
-
-Hỏi theo tab IT và tab Tham khảo bên ngoài, với cách trình bày và cảnh báo riêng của từng tab, ở Hình 5.3 và 5.4.
+*Hình 6.5. Bấm một trích dẫn mở đúng trang PDF gốc, đoạn dẫn chứng được tô sáng theo tọa độ OCR.*
 
 ### 6.2.3. Tác tử trả lời từ cơ sở tri thức
 
@@ -76,28 +72,26 @@ Hỏi theo tab IT và tab Tham khảo bên ngoài, với cách trình bày và c
 
 *Hình 6.11. Quản lý người dùng và vai trò (chỉ quản trị viên).*
 
-Hàng đợi duyệt tài liệu, hàng đợi đề xuất câu hỏi kiểm thử và trang giám sát AI ở Hình 5.1, 5.5 và 5.6.
-
 ## 6.3. Đánh giá đầu–cuối
 
 ### 6.3.1. Bộ câu hỏi và cách chấm
 
-| Bộ | Số câu | Nội dung | Script |
-| :--- | ---: | :--- | :--- |
-| `eval_questions_kb.json` | 100 | 26 câu gốc gán nhãn thủ công (18 có đáp án, 8 ngoài phạm vi) và 74 câu sinh từ cấu trúc KB: 30 điều khoản tài liệu upload, 20 điều khoản PDF KB1, 15 mốc thời gian web KB2, 2 thuộc tính, 7 ngoài phạm vi | `25_eval_by_group.py`, `26_quality_gate.py` |
-| `eval_questions_tabs.json` | 28 | 14 câu thí điểm DOCX/Markdown (IT, nhân sự), 10 câu marketing, 4 câu luật người tiêu dùng | `30_eval_scopes.py` |
+| Bộ | Số câu | Nội dung |
+| :--- | ---: | :--- |
+| Bộ toàn hệ thống | 100 | 26 câu gốc gán nhãn thủ công (18 có đáp án, 8 ngoài phạm vi) và 74 câu sinh từ cấu trúc KB: 30 điều khoản tài liệu tải lên, 20 điều khoản PDF của KB1, 15 mốc thời gian trên web KB2, 2 thuộc tính, 7 ngoài phạm vi |
+| Bộ theo tab | 28 | 14 câu về tài liệu DOCX/Markdown (IT, nhân sự), 10 câu marketing, 4 câu luật người tiêu dùng |
 
 *Bảng 6.2. Hai bộ đánh giá.*
 
-Một câu **đạt** khi câu trả lời trích đúng đoạn vàng và chứa đủ dữ kiện bắt buộc, hoặc — với câu ngoài phạm vi — khi hệ thống từ chối. Mọi lần đo chạy **không LLM** (trả trích đoạn nguyên văn) để kết quả không phụ thuộc cách diễn đạt và hạn mức của LLM; vì vậy chúng đo truy xuất, tác tử và chính sách bằng chứng. `26_quality_gate.py` so tỷ lệ đạt từng nhóm với **ngưỡng sàn** trong `quality_gate.json` và trả mã thoát 1 nếu có nhóm dưới sàn, dùng để chặn phát hành (`docs/engineering/release-process.md`).
+Một câu được tính là đạt khi câu trả lời trích đúng đoạn chuẩn (đoạn vàng) và chứa đủ dữ kiện bắt buộc; với câu ngoài phạm vi, câu đạt khi hệ thống từ chối. Mọi lần đo chạy không có LLM, hệ thống trả trích đoạn nguyên văn; các con số phản ánh chất lượng truy xuất, tác tử và chính sách bằng chứng. Các chỉ số xếp hạng MRR và Recall@k được tính theo Công thức 3.6 và 3.7. Tỷ lệ đạt của từng nhóm được so với một ngưỡng sàn; có nhóm dưới sàn thì bản phát hành bị chặn. Chất lượng câu trả lời do LLM viết chưa được đánh giá đầy đủ.
 
 ### 6.3.2. Kết quả trên bộ 100 câu
 
-So sánh bốn cấu hình có/không có KB theo nhóm câu hỏi đã trình bày ở Bảng 4.20. Chỉ số đầy đủ của cấu hình đang triển khai (tác tử):
+Bảng 6.3 nêu chỉ số của cấu hình đang triển khai là tác tử; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.18.
 
 | Chỉ số | Giá trị |
 | :--- | ---: |
-| Tỷ lệ đạt | **93/100** |
+| Tỷ lệ đạt | 93/100 |
 | MRR (85 câu có nhãn) | 0,885 |
 | Recall@1 / @3 / @5 / @10 | 0,859 / 0,906 / 0,929 / 0,941 |
 | Trích dẫn trúng đoạn vàng | 95,2% |
@@ -106,27 +100,27 @@ So sánh bốn cấu hình có/không có KB theo nhóm câu hỏi đã trình b
 | Từ chối nhầm câu có đáp án | 1,2% (1/85) |
 | Thời gian trung bình mỗi câu (không LLM) | 0,78 s |
 
-*Bảng 6.3. Tác tử trên bộ 100 câu (28/11/2026, `kb_agent_ctxoff.json`).*
+*Bảng 6.3. Tác tử trên bộ 100 câu (28/11/2026).*
 
 | Nhóm | Đạt | Tỷ lệ | Ngưỡng sàn |
 | :--- | ---: | ---: | ---: |
 | Điều khoản PDF KB1 | 20/20 | 1,00 | 0,95 |
-| Điều khoản tài liệu upload | 30/30 | 1,00 | 0,95 |
+| Điều khoản tài liệu tải lên | 30/30 | 1,00 | 0,95 |
 | 26 câu gốc (có đáp án) | 14/18 | 0,78 | 0,70 |
 | Mốc thời gian web KB2 | 15/15 | 1,00 | 0,90 |
 | Ngoài phạm vi | 12/15 | 0,80 | 0,80 |
 | Thuộc tính một giá trị | 2/2 | 1,00 | 1,00 |
-| **Toàn bộ** | **93/100** | **0,93** | 0,90 |
+| Toàn bộ | 93/100 | 0,93 | 0,90 |
 
-*Bảng 6.4. Cổng chất lượng: mọi nhóm đạt ngưỡng sàn (`QUALITY GATE PASSED`).*
+*Bảng 6.4. Tỷ lệ đạt theo nhóm so với ngưỡng sàn.*
 
 ### 6.3.3. Theo tab hỏi đáp
 
-Với mỗi tab, câu hỏi được gửi kèm đúng bộ lọc mà backend đặt cho tab đó (bản sao của `ChatScope.java`). Ba chỉ số: **toàn vẹn** (mọi trích dẫn nằm trong tab, yêu cầu 100%), **trích đúng** (câu có đoạn vàng thuộc tab trích được đoạn đó), **từ chối** (15 câu ngoài phạm vi hỏi trong tab bị từ chối).
+Với mỗi tab, câu hỏi được gửi kèm đúng bộ lọc mà assistant-service đặt cho tab đó. Ba chỉ số được đo: tính toàn vẹn (mọi trích dẫn nằm trong tab, yêu cầu 100%), trích đúng (câu có đoạn vàng thuộc tab trích được đoạn đó) và từ chối (15 câu ngoài phạm vi hỏi trong tab đều bị từ chối).
 
 | Tab | Trích dẫn nằm trong tab | Câu có đáp án trong tab: trích đúng | Câu ngoài phạm vi: từ chối |
 | :--- | :--- | ---: | ---: |
-| Quy chế – Quy định | 100% (79 trích dẫn) | 65/70 (93%) | 12/15 (80%) |
+| Quy chế – Quy định | 100% (79) | 65/70 (93%) | 12/15 (80%) |
 | Nhân sự | 100% (23) | 22/22 (100%) | 15/15 (100%) |
 | IT | 100% (13) | 11/12 (92%) | 15/15 (100%) |
 | Marketing – Kinh doanh | 100% (20) | 13/14 (93%) | 15/15 (100%) |
@@ -134,19 +128,18 @@ Với mỗi tab, câu hỏi được gửi kèm đúng bộ lọc mà backend đ
 
 *Bảng 6.5. Đánh giá theo tab (28/11/2026). Tab Chung trùng với Bảng 6.3.*
 
-Không trích dẫn nào ra ngoài tab, nên bộ lọc tab là ràng buộc cứng chứ không phải gợi ý. Trong bốn tab hẹp, câu ngoài phạm vi bị từ chối 100%: tập ứng viên nhỏ hơn nên đoạn "gần chủ đề" ít hơn. Tab Quy chế giữ 3 câu trả lời nhầm giống tab Chung vì các câu đó hỏi đúng chủ đề quy chế.
+Không trích dẫn nào nằm ngoài tab. Trong bốn tab hẹp, câu ngoài phạm vi bị từ chối 100%; tab Quy chế còn 3 câu trả lời nhầm như tab Chung.
 
 ### 6.3.4. Độ trễ
 
-| Phép đo | Trung vị | p95 | Nguồn |
-| :--- | ---: | ---: | :--- |
-| Không LLM, bộ 100 câu | 0,78 s (trung bình) | — | `kb_agent_ctxoff.json` |
-| Có LLM, người dùng thật, ngày 28/11 (21 câu) | 3,6 s | 5,8 s | `ai_audit_logs.latency_ms` |
-| Có LLM, 23–26/11, trước khi đổi thứ tự chuỗi LLM | — | khoảng 180 s | `ai_audit_logs.latency_ms` |
+| Phép đo | Trung vị | p95 |
+| :--- | ---: | ---: |
+| Không LLM, bộ 100 câu | 0,78 s (trung bình) | — |
+| Có LLM, người dùng thật, ngày 28/11 (21 câu) | 3,6 s | 5,8 s |
 
-*Bảng 6.6. Độ trễ. Yêu cầu phi chức năng P1: trung vị ≤ 5 s, p95 ≤ 10 s (`docs/engineering/nfr.md`).*
+*Bảng 6.6. Độ trễ, so với yêu cầu phi chức năng của dự án: trung vị không quá 5 s, p95 không quá 10 s.*
 
-Gần như toàn bộ thời gian là chờ LLM: truy xuất, chấm lại và tác tử tốn dưới 1 s. Độ trễ đuôi trước 27/11 đến từ các model đầu chuỗi hết hạn mức và phải chờ hết thời gian mới chuyển model sau; đặt model có hạn mức lớn lên đầu chuỗi và giới hạn tổng thời gian cho cả chuỗi (`budget_s`) đưa p95 về 5,8 s. Đo trên CPU cá nhân nên chỉ dùng để so sánh tương đối.
+Phần lớn thời gian là chờ LLM; truy xuất, chấm lại và tác tử tốn dưới 1 giây. Các số đo lấy trên CPU của máy cá nhân.
 
 ### 6.3.5. Phân tích bảy câu chưa đạt
 
@@ -162,36 +155,28 @@ Gần như toàn bộ thời gian là chờ LLM: truy xuất, chấm lại và t
 
 *Bảng 6.7. Các câu chưa đạt và nguyên nhân.*
 
-Ba câu ngoài phạm vi đều là câu **gần chủ đề**: đoạn được chọn đúng dạng thông tin (số lượng, tỷ lệ, thời hạn) và cùng từ vựng quản trị công ty, nhưng nói về một đối tượng khác với câu hỏi. Đây là giới hạn của cổng dựa trên điểm tương đồng; hướng khắc phục là cho bộ kiểm định LLM quyết định "tài liệu có trả lời đúng câu này không" thay vì chỉ "câu trả lời có dựa trên tài liệu không". Hai câu q014, q020 cần mở rộng truy vấn bằng tên gọi khác trong bản thể ("mật khẩu" ↔ "bí mật chứng thực") hoặc mô hình nhúng lớn hơn.
+Ba câu ngoài phạm vi đều là câu gần chủ đề: đoạn được chọn đúng dạng thông tin (số lượng, tỷ lệ, thời hạn) và cùng từ vựng quản trị công ty, nhưng nói về một đối tượng khác với câu hỏi. Hướng khắc phục là cho bộ kiểm định LLM xét "tài liệu có trả lời đúng câu này không". Hai câu q014, q020 cần mở rộng truy vấn bằng tên gọi khác trong bản thể ("mật khẩu" ↔ "bí mật chứng thực") hoặc mô hình nhúng lớn hơn.
 
-### 6.3.6. Tiến trình qua các lần đo
-
-| Ngày | Bộ câu | Tác tử đạt | Thay đổi chính trước lần đo |
-| :--- | :--- | ---: | :--- |
-| 15/11/2026 | 26 câu gốc | 73,1% | Tác tử luật, truy xuất lai, cổng −6,0 |
-| 23/11/2026 | 100 câu | 66% | Thêm 74 câu cần KB; KB viết bằng Cypher; RAG dùng toàn bộ KB |
-| 28/11/2026 | 100 câu | **93%** | Chỉ mục toàn văn gấp dấu và chỉ mục vector trong Neo4j; dạng câu trả lời và cổng theo cấu trúc; sửa dấu OCR; chỉ dùng tài liệu đã duyệt |
-
-*Bảng 6.8. Tỷ lệ đạt của tác tử qua các lần đo.*
-
-Bộ 100 câu giữ nguyên nội dung giữa hai lần đo cuối; 12 id đoạn vàng được gán lại theo nội dung vì lập chỉ mục lại làm chỉ số đoạn lùi một, không câu nào được thêm, bớt hay sửa đáp án.
-
-### 6.3.7. Kiểm thử phần mềm
+### 6.3.6. Kiểm thử phần mềm
 
 | Thành phần | Công cụ | Số ca | Kết quả |
 | :--- | :--- | ---: | :--- |
-| backend | JUnit 5, Spring Boot Test, MockMvc | 131 | Đạt |
-| ai-service | pytest | 318 | Đạt |
-| frontend | Vitest, Testing Library | 47 | Đạt |
-| Toàn hệ thống | `26_quality_gate.py`, `30_eval_scopes.py` | 100 + 128 lượt theo tab | Đạt ngưỡng sàn, toàn vẹn tab 100% |
+| api-gateway, platform-common | JUnit 5, Spring Boot Test | 9 | Đạt |
+| identity-service | JUnit 5, Spring Boot Test, MockMvc | 24 | Đạt |
+| document-service | JUnit 5, Spring Boot Test, MockMvc | 59 | Đạt |
+| assistant-service | JUnit 5, Spring Boot Test, MockMvc | 36 | Đạt |
+| workplace-service | JUnit 5, Spring Boot Test, MockMvc | 54 | Đạt |
+| ai-service | pytest | 331 | Đạt |
+| frontend | Vitest, Testing Library | 62 | Đạt |
+| Toàn hệ thống | Bộ 100 câu và 128 lượt theo tab | 228 lượt | Đạt ngưỡng sàn, toàn vẹn tab 100% |
 
-*Bảng 6.9. Kiểm thử tự động (28/11/2026).*
+*Bảng 6.8. Kiểm thử tự động trên bản microservice (29/11/2026).*
 
-GitHub Actions chạy kiểm thử đơn vị của ba thành phần ở mỗi lần đẩy mã; cổng chất lượng cần cả hệ thống đang chạy với dữ liệu đã lập chỉ mục nên chạy trước mỗi lần phát hành.
+Kiểm thử của các dịch vụ Java, ai-service và frontend chạy tự động ở mỗi lần đẩy mã; đánh giá toàn hệ thống chạy trước mỗi lần phát hành.
 
 ## 6.4. KẾT LUẬN
 
-Hệ thống chạy đầu–cuối trên dữ liệu thật: tài liệu sáu định dạng được duyệt rồi mới vào trợ lý; câu trả lời có trích dẫn mở tới đúng vùng trên tệp gốc; dữ kiện nhiều phiên bản được trả lời từ giá trị đã giải quyết mâu thuẫn; đáp án chỉ có trên web KB2 vẫn tìm được; câu ngoài phạm vi bị từ chối có kiểm soát. Trên 100 câu, tác tử đạt 93%, mọi nhóm qua ngưỡng sàn; theo tab, 100% trích dẫn nằm trong tab. Hạn chế còn lại là câu hỏi gần chủ đề (từ chối đúng 80% ở tab Chung) và khoảng cách từ vựng của mô hình nhúng nhỏ; bộ đánh giá do nhóm tự gán nhãn và chưa có lượt đo đầy đủ với LLM.
+Hệ thống chạy đầu–cuối trên dữ liệu thật: tài liệu sáu định dạng phải được duyệt rồi mới vào trợ lý; câu trả lời có trích dẫn mở tới đúng vùng trên tệp gốc; dữ kiện có nhiều phiên bản được trả lời từ giá trị đã giải quyết mâu thuẫn; đáp án chỉ có trên web KB2 vẫn tìm được; câu ngoài phạm vi bị từ chối có kiểm soát. Trên 100 câu, tác tử đạt 93%, mọi nhóm qua ngưỡng sàn; theo tab, 100% trích dẫn nằm trong tab. Hạn chế còn lại là câu hỏi gần chủ đề (từ chối đúng 80% ở tab Chung) và khoảng cách từ vựng của mô hình nhúng nhỏ; bộ đánh giá do nhóm tự gán nhãn và chưa có lượt đo đầy đủ với LLM.
 
 <!-- PAGEBREAK -->
 
@@ -199,37 +184,37 @@ Hệ thống chạy đầu–cuối trên dữ liệu thật: tài liệu sáu �
 
 ## Kết quả đạt được
 
-Đồ án xây dựng EAKWP, hệ thống quản lý tri thức doanh nghiệp hỏi đáp có trích dẫn trên tài liệu nội bộ tiếng Việt, gồm bảy dịch vụ chạy bằng Docker Compose. Đối chiếu với mục tiêu:
+Đồ án đã xây dựng EAKWP, hệ thống quản lý tri thức doanh nghiệp hỏi đáp có trích dẫn trên tài liệu nội bộ tiếng Việt, gồm api-gateway, bốn dịch vụ Java, một dịch vụ AI và các kho dữ liệu chạy bằng Docker Compose. Bảng KL.1 đối chiếu kết quả với mục tiêu.
 
 | Mục tiêu | Kết quả | Bằng chứng |
 | :--- | :--- | :--- |
-| Phân tích, thiết kế hệ thống microservice | 5 module, 28 chức năng lõi và 9 chức năng bổ sung; use case, kịch bản, tuần tự, hoạt động, trạng thái; lớp phân tích BCE → lớp thiết kế → mã nguồn; 14 bảng PostgreSQL, Qdrant, Redis, Neo4j | Chương 2 (40 hình), Chương 5 |
+| Phân tích, thiết kế hệ thống microservice | Bốn dịch vụ Java theo ngữ cảnh nghiệp vụ và một dịch vụ AI, mỗi dịch vụ một cơ sở dữ liệu, sự kiện qua RabbitMQ với outbox; 5 module, 36 chức năng; use case, kịch bản, tuần tự, hoạt động, trạng thái; lớp phân tích, lớp thiết kế; PostgreSQL, Qdrant, Redis, Neo4j | Chương 2, Chương 5 |
 | Chọn mô hình học sâu bằng thực nghiệm | 4 mô hình nhúng trên 321 đoạn, 18 câu; E5-Small kết hợp cross-encoder; giữ dấu khi nhúng | Chương 3 |
-| Cơ sở tri thức đồ thị và GraphRAG | KB 3 tầng viết bằng Cypher (10 tệp), 60 tài liệu từ PDF, web, upload; 7 vấn đề tích hợp xử lý bằng luật trong KB; precision trích xuất 0,976; RAG nối KB bằng mã chỉ rõ | Chương 4 |
+| Cơ sở tri thức đồ thị và GraphRAG | KB 3 tầng viết bằng Cypher (10 tệp), 60 tài liệu từ PDF, web, tài liệu tải lên; 7 vấn đề tích hợp xử lý bằng luật trong KB; precision trích xuất 0,976; truy xuất lai vector và đồ thị | Chương 4 |
 | Tác tử hỏi đáp và vận hành | 9 luật tác tử trong KB; so sánh với học tăng cường; duyệt trước khi nạp (tự duyệt có ghi vết), nhãn, chính sách LLM theo độ mật, 6 tab, lịch sử, bộ đệm, giám sát, vòng phản hồi | Chương 5 |
-| Kiểm chứng | 93/100 câu, 100% toàn vẹn tab, p95 5,8 s; 496 ca kiểm thử tự động | Chương 6 |
+| Kiểm chứng | 93/100 câu, 100% toàn vẹn tab, p95 5,8 s; 575 ca kiểm thử tự động | Chương 6 |
 
 *Bảng KL.1. Đối chiếu mục tiêu và kết quả.*
 
 Ba đóng góp chính:
 
-1. **Tri thức và luật là dữ liệu, không phải mã.** Bản thể, 9 luật suy diễn, 9 luật tác tử nằm trong Neo4j và được truy vấn bằng Cypher; đổi luật đổi kết luận mà không sửa dòng mã nào, và mỗi kết luận ghi lại luật đã đưa ra nó.
-2. **Câu trả lời có căn cứ hoặc không có câu trả lời.** Chỉ tài liệu đã được người khác duyệt mới làm căn cứ; mỗi đoạn phải đúng dạng thông tin câu hỏi cần và qua cổng điểm; quy định nội bộ đứng trước tài liệu tham khảo; tài liệu mật không rời máy chủ.
-3. **Đo trước khi tin.** Mọi quyết định thiết kế quan trọng có số đo đi kèm, kể cả các thử nghiệm bị loại: bỏ dấu khi nhúng, học tăng cường thay luật, ghép đường dẫn mục vào vector.
+1. Tri thức và luật được lưu như dữ liệu trong KB: bản thể, 9 luật suy diễn và 9 luật tác tử nằm trong Neo4j và được truy vấn bằng Cypher; mỗi kết luận ghi lại luật đã đưa ra nó.
+2. Câu trả lời phải có căn cứ, nếu không thì hệ thống từ chối. Chỉ tài liệu đã được duyệt mới làm căn cứ; mỗi đoạn phải đúng dạng thông tin câu hỏi cần và qua cổng điểm; quy định nội bộ đứng trước tài liệu tham khảo; tài liệu mật không rời máy chủ.
+3. Các lựa chọn mô hình và chính sách được kiểm chứng bằng số đo, kể cả các phương án bị loại như bỏ dấu khi nhúng hay học tăng cường thay cho luật.
 
 ## Hạn chế
 
 - Bộ đánh giá do nhóm tự gán nhãn, chưa có người gán thứ hai; 74/100 câu sinh theo mẫu dễ hơn câu tự nhiên; chưa có lượt đo đầy đủ chất lượng câu trả lời của LLM.
 - Từ chối đúng câu ngoài phạm vi ở tab Chung mới đạt 80%; mô hình nhúng nhỏ chưa nối được một số cặp đồng nghĩa chuyên ngành.
 - Mô hình dùng nguyên trọng số có sẵn, chưa tinh chỉnh trên dữ liệu doanh nghiệp.
-- Mỗi dịch vụ chạy một bản sao; tác vụ nạp chưa có hàng đợi bền.
+- Mỗi dịch vụ đang chạy một bản sao trên một máy; document-service và workplace-service còn hai điều kiện trước khi chạy được nhiều bản sao (mục 5.3.2).
 - Tài liệu marketing nội bộ thật chưa có; tab Marketing đang dùng tài liệu tham khảo công khai.
 
 ## Hướng phát triển
 
-1. **Dữ liệu đánh giá từ người dùng thật:** dùng vòng phản hồi có người duyệt (mục 5.4.4) để tăng bộ câu kiểm thử, rồi tinh chỉnh mô hình nhúng bằng InfoNCE trên các cặp đã duyệt và học chính sách tác tử từ dữ liệu đó.
-2. **Kiểm định theo câu hỏi:** bộ kiểm định LLM quyết định tài liệu có trả lời đúng câu hỏi không, để từ chối câu gần chủ đề; mở rộng truy vấn bằng tên gọi khác của bản thể.
-3. **Mở rộng ngang:** hàng đợi bền cho tác vụ nạp, kho tệp dùng chung, nhiều bản sao backend và ai-service sau Nginx `least_conn`.
-4. **Hệ đa tác tử:** tách tác tử truy xuất, kiểm định, cập nhật KB, giao tiếp qua hàng đợi thông điệp.
+1. Thu thập dữ liệu đánh giá từ người dùng thật qua vòng phản hồi có người duyệt (mục 5.4.4) để mở rộng bộ câu kiểm thử, rồi tinh chỉnh mô hình nhúng bằng InfoNCE trên các cặp đã duyệt và học chính sách tác tử từ dữ liệu đó.
+2. Kiểm định theo câu hỏi: để bộ kiểm định LLM quyết định tài liệu có trả lời đúng câu hỏi hay không, nhằm từ chối các câu gần chủ đề; mở rộng truy vấn bằng các tên gọi khác trong bản thể.
+3. Mở rộng ngang: khóa nhiệm vụ nạp theo dòng, kho tệp dùng chung, phát thông báo tới mọi bản sao; chạy nhiều bản sao của các dịch vụ sau bộ cân bằng tải.
+4. Hệ đa tác tử: tách tác tử truy xuất, kiểm định và cập nhật KB, giao tiếp qua RabbitMQ.
 
 <!-- PAGEBREAK -->

@@ -16,7 +16,7 @@ import sys
 
 import classgen
 from classgen import Band, ClassDiagram, around, down, layout_bands, no_types
-from code_model import ClassModel, cypher_file, java_class, py_class, py_module
+from code_model import ClassModel, Member, cypher_file, java_class, py_class, py_module
 from vpgen import Project
 
 J = java_class
@@ -43,24 +43,29 @@ LAYERS = [
     ("data", "4. Tầng truy cập dữ liệu và tích hợp"),
     ("store", "5. Tầng lưu trữ"),
 ]
-SYSTEMS = [("fe", "frontend (React)"), ("be", "backend (Spring Boot)"), ("ai", "ai-service (FastAPI)")]
+SYSTEMS = [("fe", "frontend (React)"), ("be", "api-gateway + 4 service Java (Spring Boot)"),
+           ("ai", "ai-service (FastAPI)")]
 CELLS = {
     ("pres", "fe"): [("LoginPage", "page"), ("ChatPage", "page"), ("SearchPage", "page"),
                      ("DocumentsPage", "page"), ("UploadPage", "page"), ("UsersPage", "page")],
-    ("api", "be"): [("AuthController", "RestController"), ("UserController", "RestController"),
-                    ("DocumentController", "RestController"), ("IngestionController", "RestController"),
+    # AccountCheckController (identity-service) is drawn in TK2_5; five boxes keep the corner
+    # of this cell free for the label of the call into ai-service.
+    ("api", "be"): [("api-gateway", "gateway"), ("AuthController", "RestController"),
+                    ("UserController", "RestController"), ("DocumentController", "RestController"),
                     ("AiGatewayController", "RestController")],
     ("api", "ai"): [("chat", "router"), ("search", "router"), ("extract", "router"),
                     ("ingest", "router"), ("knowledge_graph", "router")],
     ("svc", "be"): [("AuthService", "Service"), ("UserService", "Service"), ("DocumentService", "Service"),
-                    ("IngestionService", "Service"), ("AiGatewayService", "Service")],
+                    ("IngestionQueue", "Component"), ("IngestionService", "Service"), ("AiGatewayService", "Service")],
     ("svc", "ai"): [("RuleBasedAgent", "agent"), ("RAGService", "service"), ("answer_policy", "module"),
                     ("pipeline", "module"), ("extract", "module"), ("consistency", "module")],
-    ("data", "be"): [("*Repository (6)", "Repository"), ("AiParseClient", "Service"), ("AiIngestClient", "Service"),
-                     ("AiGatewayClient", "Service"), ("AiRateLimiter", "Component"), ("PdfProcessor", "Component")],
+    ("data", "be"): [("*Repository", "Repository"), ("AiParseClient", "Service"), ("AiIngestClient", "Service"),
+                     ("AiGatewayClient", "Service"), ("AiRateLimiter", "Component"), ("PdfProcessor", "Component"),
+                     ("EventPublisher", "Component"), ("OutboxRelay", "Component"), ("UserDirectorySync", "Component")],
     ("data", "ai"): [("VectorRetriever", "service"), ("EmbeddingService", "service"), ("RerankerService", "service"),
                      ("QdrantService", "service"), ("Neo4jStore", "store"), ("llm_client", "module")],
-    ("store", "be"): [("PostgreSQL", "database"), ("Redis", "database"), ("Tệp PDF", "storage")],
+    ("store", "be"): [("PostgreSQL (4 CSDL)", "database"), ("Redis", "database"), ("RabbitMQ", "broker"),
+                      ("Tệp gốc", "storage")],
     ("store", "ai"): [("Qdrant", "database"), ("Neo4j (KB Cypher)", "database"), ("LLM API", "external")],
 }
 
@@ -162,16 +167,18 @@ def backend_ingestion(p: Project):
             ("ds", K(J("document/DocumentService"), [], [
                 "upload(documentCode, title, category, allowedRoles, file)", "uploadVersion(documentId, file)",
                 "retry(versionId)", "reindex(versionId)"])),
+            ("iq", K(J("document/IngestionQueue"), ["held"], ["submit(task)", "sweep()"])),
             ("is", K(J("document/IngestionService"), [], [
-                "process(taskId, replaceExisting)", "dropSupersededVectors(documentId, currentVersionId)",
-                "newTaskId()"])),
-        ), gap=70, bottom=40),
+                "process(taskId, replaceExisting)", "publish(taskId)",
+                "dropSupersededVectors(documentId, currentVersionId)", "newTaskId()"])),
+        ), gap=40, bottom=40),
         Band("int", "Tầng tích hợp (Client gọi ai-service, xử lý PDF)", items(
             ("pp", K(J("document/PdfProcessor"), [], ["extract(file)", "locateInPage(page, content)",
                                                     "renderPdfWithHighlight(file, pageNumber, rects)"])),
             ("pc", K(J("document/AiParseClient"), ["client"], ["parse(file)"])),
-            ("ac", K(J("document/AiIngestClient"), ["client"], ["ingest(document, version, chunks)",
-                                                              "deleteVersionVectors(documentId, versionId)"])),
+            ("ac", K(J("document/AiIngestClient"), ["client", "events"], ["ingest(document, version, chunks)",
+                                                                        "deleteVersionVectors(documentId, versionId)"])),
+            ("ep", K(J("messaging/EventPublisher"), [], ["publish(type, payload)"])),
         ), gap=30),
         Band("ai", "ai-service: tầng API (FastAPI router, nhận lời gọi nội bộ)", items(
             ("ex", K(py_module("app/api/v1/extract.py"), [], ["extract_pdf(file)"])),
@@ -180,12 +187,14 @@ def backend_ingestion(p: Project):
         ), gap=60),
     ])
     down(cd, "dc", "ds")
-    around(cd, "ds", "is", "Dependency", "@Async process()")
+    around(cd, "ds", "iq", "Dependency", "submit(task)")
+    around(cd, "iq", "is", "Dependency")          # a worker runs process() / publish()
     down(cd, "is", "pp")
     down(cd, "is", "pc")
     down(cd, "is", "ac")
     down(cd, "pc", "ex", label="POST /api/v1/extract")
     down(cd, "ac", "ig", label="POST /api/v1/ingest")
+    around(cd, "ac", "ep", "Dependency", "document.index-changed")
     return cd
 
 
@@ -194,14 +203,19 @@ def backend_gateway(p: Project):
     cd = ClassDiagram(p, "TK2_4_lop_backend_ai_gateway")
     layout_bands(cd, [
         Band("api", "Tầng API (Controller)", items(
-            ("ag", ctrl("ai/AiGatewayController", ["chat(request)", "search(request)", "health()", "audit"])),
+            ("ag", ctrl("ai/AiGatewayController", ["chat(request)", "search(request)", "scopes()", "health()",
+                                                   "monitoring(days)", "audit(limit)"])),
         )),
         Band("svc", "Tầng nghiệp vụ (Service)", items(
-            ("gs", K(J("ai/AiGatewayService"), ["client", "rateLimiter", "auditRepository", "currentUser"],
+            ("ch", K(J("chat/ChatHistoryService"), ["gateway", "sessions", "messages", "citations"],
+                     ["ask(request)", "feedback(messageId, value, note)"])),
+            ("gs", K(J("ai/AiGatewayService"), ["client", "rateLimiter", "answerCache", "auditRepository", "currentUser"],
                      ["chat(request)", "search(request)", "status()", "recentAudit(limit)"])),
-        )),
+        ), gap=60),
         Band("data", "Tầng truy cập dữ liệu và tích hợp", items(
+            ("cm", K(ClassModel("ChatMessageRepository"), [], [], stereotype="Repository", members=False)),
             ("gc", K(J("ai/AiGatewayClient"), ["client"], ["post(path, body)", "get(path)"])),
+            ("ac", K(J("ai/AiAnswerCache"), [], ["get(role, request)", "put(role, request, response)", "invalidateAll()"])),
             ("rl", K(J("ai/AiRateLimiter"), ["limitPerMinute"], ["allow(userEmail)"])),
             ("cu", K(J("security/CurrentUser"), [], ["email()", "role()"])),
             ("ar", K(J("ai/AiAuditLogRepository"), [], [], members=False)),
@@ -212,14 +226,19 @@ def backend_gateway(p: Project):
             ("redis", K(ClassModel("Redis"), [], [], stereotype="database", members=False)),
             ("sc", K(ClassModel("SecurityContextHolder"), [], [], stereotype="Spring Security", members=False)),
             ("ae", K(J("ai/AiAuditLogEntity"), ["userEmail", "userRole", "action", "queryText", "status", "modelUsed",
-                                              "resultCount", "latencyMs", "createdAt"], [])),
+                                              "resultCount", "latencyMs", "guardrailFlags", "createdAt"], [])),
         ), gap=22, grid=True),
     ])
+    down(cd, "ag", "ch")
     down(cd, "ag", "gs")
-    for target in ("gc", "rl", "cu", "ar"):
+    # ChatHistoryService -> AiGatewayService is its attribute "gateway"; an arrow inside
+    # the band would cross the links below AiGatewayService.
+    down(cd, "ch", "cm")
+    for target in ("gc", "rl", "ac", "cu", "ar"):
         down(cd, "gs", target)
     down(cd, "gc", "ai", label="HTTP + X-Internal-Token")
-    down(cd, "rl", "redis", label="INCR, cửa sổ 1 phút")
+    down(cd, "rl", "redis", label="INCR")
+    down(cd, "ac", "redis", label="GET / SET")
     down(cd, "cu", "sc")
     down(cd, "ar", "ae")
     return cd
@@ -230,15 +249,16 @@ def backend_auth(p: Project):
     cd = ClassDiagram(p, "TK2_5_lop_backend_xac_thuc")
     layout_bands(cd, [
         Band("api", "Tầng API (Controller) và bộ lọc yêu cầu", items(
-            ("jf", K(J("security/JwtAuthenticationFilter"), [], ["doFilterInternal(request, response, filterChain)"])),
+            ("jf", K(J("security/JwtAuthenticationFilter"), [], ["doFilterInternal(request, response, chain)"])),
+            ("ck", ctrl("user/AccountCheckController", ["check(token, path)"])),
             ("au", ctrl("auth/AuthController", ["register(request)", "login(request)"])),
             ("uc", ctrl("user/UserController", ["getAllUsers(pageable)", "createUser(request)", "updateDetails(id, request)",
                                                 "resetPassword(id)", "updateRole(id, request)", "updateStatus(id, request)"])),
             ("me", ctrl("user/MeController", ["me()", "update(request)", "changePassword(request)"])),
         ), gap=26, grid=True),
         Band("svc", "Tầng nghiệp vụ (Service)", items(
-            ("js", K(J("security/JwtService"), ["jwtExpiration"], ["generateToken(email, role)", "extractEmail(token)",
-                                                                  "extractIssuedAt(token)", "isTokenValid(token, email)"])),
+            ("js", K(J("security/JwtService"), ["expirationMs"], ["generateToken(userId, email, fullName, role)",
+                                                                 "verify(token)"])),
             ("as", K(J("auth/AuthService"), ["selfRegistration"], ["register(request)", "login(request)"])),
             ("us", K(J("user/UserService"), [], ["getAllUsers(pageable)", "createUser(request)", "updateDetails(id, request)",
                                                "resetPassword(id)", "updateRole(id, role)", "setActive(id, active)"])),
@@ -246,8 +266,9 @@ def backend_auth(p: Project):
             ("pp", K(J("user/PasswordPolicy"), [], ["check(password)", "temporary()"])),
         ), gap=26, grid=True, bottom=60),
         Band("data", "Tầng truy cập dữ liệu", items(
-            ("ur", K(J("user/UserRepository"), [], ["findByEmail(email)", "existsByEmail(email)"])),
-        )),
+            ("ur", K(J("user/UserRepository"), [], ["findByEmail(email)", "existsByEmail(email)", "save(user)"])),
+            ("ep", K(J("messaging/EventPublisher"), [], ["publish(type, payload)"])),
+        ), gap=60),
         Band("dom", "Tầng miền (Entity) và DTO", items(
             ("lr", K(J("auth/dto/LoginRequest"), None, [], stereotype="DTO")),
             ("u", K(J("user/User"), ["id", "fullName", "email", "password", "role", "active", "position",
@@ -256,6 +277,7 @@ def backend_auth(p: Project):
         ), gap=40),
     ])
     down(cd, "jf", "js")
+    down(cd, "ck", "js")
     down(cd, "au", "as")
     down(cd, "uc", "us")
     down(cd, "me", "ps")
@@ -264,11 +286,14 @@ def backend_auth(p: Project):
     around(cd, "ps", "pp")
     for source in ("as", "us", "ps"):
         down(cd, source, "ur")
-    # The filter also reloads the user: run down the left margin, past JwtService.
-    jf, ur = cd.shapes["jf"], cd.shapes["ur"]
-    lane_x, top_y = jf.x + 10, ur.y - 16
-    cd.link("Dependency", "jf", "ur", points=[(lane_x, jf.y + jf.h), (lane_x, top_y),
-                                              (ur.x + 24, top_y), (ur.x + 24, ur.y)])
+    # The gateway's account check reads the account; the filter itself trusts the token (ADR 0015).
+    # Route it through the gap between JwtService and AuthService, so it crosses no class.
+    ck, ur, js, au = cd.shapes["ck"], cd.shapes["ur"], cd.shapes["js"], cd.shapes["as"]
+    gap_x = (js.x + js.w + au.x) // 2
+    mid_y, top_y = ck.y + ck.h + 20, ur.y - 16
+    cd.link("Dependency", "ck", "ur", points=[(ck.x + 10, ck.y + ck.h), (ck.x + 10, mid_y), (gap_x, mid_y),
+                                              (gap_x, top_y), (ur.x + 24, top_y), (ur.x + 24, ur.y)])
+    around(cd, "ur", "ep", "Dependency", "save() -> user.upserted")
     down(cd, "ur", "u")
     return cd
 
@@ -308,7 +333,7 @@ def ai_question_answering(p: Project):
             ("rr", K(py_class("app/reranker_service.py:RerankerService"), [], ["rerank"])),
             ("ns", K(store, ["driver"], ["graph_candidates", "expand_from_chunks", "attribute_values",
                                          "select_agent_rule"])),
-            ("gem", K(ClassModel("Gemini / OpenAI API"), [], [], stereotype="external", members=False)),
+            ("gem", K(ClassModel("LLM: API ngoài hoặc Ollama"), [], [], stereotype="external", members=False)),
         ), gap=20, grid=True),
     ])
     down(cd, "chat", "ag")
@@ -349,7 +374,7 @@ def ai_knowledge_base(p: Project):
             ("on", K(py_module("app/knowledge_graph/ontology.py"), [], ["get", "from_files"])),
             ("cl", K(py_module("app/knowledge_graph/cypher_loader.py"), [], ["load_queries", "parse"])),
         ), gap=60),
-        Band("kb", "Cơ sở tri thức viết bằng Cypher (ai-service/app/knowledge_graph/cypher)", items(
+        Band("kb", "Cơ sở tri thức viết bằng Cypher", items(
             ("c00", K(cypher_file("00_ontology.cypher"), [], ["ONTOLOGY_CONCEPTS", "ONTOLOGY_ATTRIBUTES",
                                                            "ONTOLOGY_SOURCE_TYPES"])),
             ("c08", K(cypher_file("08_rules.cypher"), [], ["RULES_CONFLICT", "RULES_ENTITY_RESOLUTION", "RULES_AGENT"])),
@@ -370,110 +395,94 @@ def ai_knowledge_base(p: Project):
 
 
 # ======================================================================= PT_*
-# Analysis classes (Boundary - Control - Entity) of the three main use cases.
-# Concepts only, no technology: the matrix in section 2.10 maps each one to the
-# design classes above. Columns: actor | boundary | control | control | entity,
-# rows 110 apart, so every link is horizontal or a shallow diagonal that stays
-# clear of the captions under the icons.
-COL = {"A": 20, "B": 210, "C1": 470, "C2": 740, "E": 1010, "X": 1240}
-ROW = {-1: 0, 0: 110, 1: 220, 2: 330, 3: 440}
+# Analysis classes of the three main functions: interface classes and the entity
+# classes they use, with the methods assigned to the entities.
 
 
-def bce_diagram(p: Project, name: str, nodes, links):
-    """nodes: (key, kind, label, col, row); kind actor|boundary|control|entity."""
+def _model(name, kind, attrs, ops):
+    return ClassModel(name, kind, [Member(a) for a in attrs], [Member(o + "()", "", "public") for o in ops])
+
+
+def view_entity_diagram(p: Project, name: str, rows, links, gap=36, row_gap=90):
+    """Analysis class diagram of one function: interface classes (attributes
+    in..., out..., sub...) on the top row, entity classes with the methods the
+    function needs below them; plain boxes, no stereotype, no package.
+
+    rows: [[(key, label, attributes, operations, x_hint), ...], ...] top to
+    bottom; a box starts at x_hint or right after its left neighbour.
+    links (a, b): a in a higher row than b, or a, b side by side in one row."""
     cd = ClassDiagram(p, name, font=13)
-    for key, kind, label, col, row in nodes:
-        x, y = COL[col], ROW[row]
-        if kind == "actor":
-            cd.actor(key, label, x + 12, y - 4)
-        else:
-            cd.bce(key, kind, label, x, y)
-    centre = {}
-    for key, kind, _label, col, row in nodes:
-        # an actor's stick figure is centred on its body, an icon on its circle
-        centre[key] = (cd.shapes[key].cx(), ROW[row] + 14)
-    lanes: dict[tuple[int, str], int] = {}
+    y = 10
+    for row in rows:
+        x, tallest = 10, 0
+        for key, label, attrs, ops, hint in row:
+            model = _model(label, "", attrs, ops)
+            w, h = classgen.estimate(model, "", True, 13)
+            x = max(x, hint)
+            cd.cls(key, model, x, y, w, h, stereotype="")
+            x += w + gap
+            tallest = max(tallest, h)
+        y += tallest + row_gap
     for a, b in links:
-        (ax, ay), (bx, by) = centre[a], centre[b]
-        if ay == by:
-            points = [(ax, ay), (bx, by)]
-        else:
-            # Captions sit under the icons: run level with the circles and turn
-            # in the free strip between two columns, never through a caption.
-            # Links of one source share a lane (a tree); another source in the
-            # same strip gets its own lane, so no two links merge.
-            gap = (ax + bx) // 2
-            lane = lanes.setdefault((gap, a), sum(1 for g, _ in lanes if g == gap))
-            mid = gap + (0, 22, -22, 44, -44)[lane % 5]
-            points = [(ax, ay), (mid, ay), (mid, by), (bx, by)]
-        cd.link("Association", a, b, points=points)
+        cd.link("Association", a, b)
     return cd
 
 
 def pt_question_answering(p: Project):
-    return bce_diagram(p, "PT_1_bce_hoi_dap", [
-        ("nv", "actor", "Nhân viên", "A", 1),
-        ("ui", "boundary", "Màn hình hỏi đáp", "B", 1),
-        ("acl", "control", "Kiểm soát quyền và tần suất", "C1", 0),
-        ("ag", "control", "Điều phối hỏi đáp", "C1", 2),
-        ("ret", "control", "Truy xuất bằng chứng", "C2", 1),
-        ("att", "control", "Tra giá trị thuộc tính", "C2", 2),
-        ("gen", "control", "Kiểm định và sinh câu trả lời", "C2", 3),
-        ("user", "entity", "Người dùng và vai trò", "B", -1),
-        ("log", "entity", "Nhật ký kiểm toán", "C2", -1),
-        ("chunk", "entity", "Đoạn tài liệu", "E", 1),
-        ("kg", "entity", "Thực thể và quan hệ", "E", 0),
-        ("claim", "entity", "Dữ kiện đã giải quyết mâu thuẫn", "E", 2),
-        ("rule", "entity", "Luật tác tử", "B", 3),
-        ("llm_b", "boundary", "Giao tiếp mô hình ngôn ngữ", "E", 3),
-        ("llm", "actor", "Mô hình ngôn ngữ", "X", 3),
+    return view_entity_diagram(p, "PT_1_bce_hoi_dap", [
+        [("ui", "GDHoiDap", ["inTab", "inCauHoi", "subGui", "outCauTraLoi", "outTrichDan", "outVetXuLy"], [], 260),
+         ("src", "GDXemNguon", ["outTenTaiLieu", "outTrang", "outDoanToSang", "subDong"], [], 900)],
+        [("user", "NguoiDung", ["email", "hoTen", "vaiTro", "trangThai"], ["kiemTraQuyen"], 10),
+         ("ses", "PhienHoiThoai", ["tieuDe", "tab"], ["layLichSu", "luuTinNhan"], 0),
+         ("log", "NhatKyAI", ["cauHoi", "trangThai", "doTre"], ["ghiNhatKy"], 0),
+         ("rule", "LuatTacTu", ["uuTien", "dieuKien", "hanhDong"], ["chonLuat"], 0),
+         ("claim", "DuKien", ["thuocTinh", "giaTri", "ngayHieuLuc", "trangThai"], ["layGiaTriHienHanh"], 0),
+         ("chunk", "DoanTaiLieu", ["maDoan", "noiDung", "trang", "duongDanMuc"], ["timTheoNghia", "timTheoThucThe"], 0)],
+        [("msg", "TinNhan", ["cauHoi", "cauTraLoi", "trangThai", "danhGia"], [], 200),
+         ("cite", "TrichDan", ["soThuTu", "trang", "doanTrich"], [], 0),
+         ("ent", "ThucThe", ["ten", "loai"], [], 760),
+         ("doc", "TaiLieu", ["maTaiLieu", "tieuDe", "vaiTroDuocDoc", "nhan"], [], 0)],
     ], [
-        ("nv", "ui"), ("ui", "acl"), ("ui", "ag"), ("acl", "user"), ("acl", "log"),
-        ("ag", "ret"), ("ag", "att"), ("ag", "gen"), ("ag", "rule"),
-        ("ret", "chunk"), ("ret", "kg"), ("att", "claim"), ("gen", "llm_b"), ("llm_b", "llm"),
+        ("ui", "src"), ("ui", "user"), ("ui", "ses"), ("ui", "log"), ("ui", "rule"), ("ui", "claim"), ("ui", "chunk"),
+        ("src", "chunk"), ("user", "ses"), ("claim", "chunk"), ("ses", "msg"), ("msg", "cite"), ("chunk", "cite"),
+        ("chunk", "ent"), ("chunk", "doc"),
     ])
 
 
 def pt_ingestion(p: Project):
-    return bce_diagram(p, "PT_2_bce_nap_tai_lieu", [
-        ("qt", "actor", "Quản trị viên", "A", 1),
-        ("ui", "boundary", "Màn hình tải tài liệu", "B", 1),
-        ("chk", "control", "Kiểm tra và lưu tệp", "C1", 0),
-        ("job", "control", "Điều phối nạp bất đồng bộ", "C1", 2),
-        ("doc", "entity", "Tài liệu", "C2", -1),
-        ("ver", "entity", "Phiên bản tài liệu", "C2", 0),
-        ("task", "entity", "Nhiệm vụ nạp", "B", 3),
-        ("ext", "control", "Trích xuất và chia đoạn", "C2", 1),
-        ("idx", "control", "Lập chỉ mục vector", "C2", 2),
-        ("kgs", "control", "Đồng bộ đồ thị tri thức", "C2", 3),
-        ("chunk", "entity", "Đoạn tài liệu", "E", 1),
-        ("vec", "entity", "Vector nhúng", "E", 2),
-        ("kg", "entity", "Thực thể và quan hệ", "E", 3),
+    return view_entity_diagram(p, "PT_2_bce_nap_tai_lieu", [
+        [("up", "GDTaiLenTaiLieu", ["inMa", "inTieuDe", "inDanhMuc", "inVaiTroDuocDoc", "inNhan", "inTep",
+                                    "subTaiLen"], [], 10),
+         ("rev", "GDDuyetTaiLieu", ["outDanhSachChoDuyet", "inGhiChu", "subDuyet", "subTuChoi"], [], 0),
+         ("prog", "GDTienTrinhNap", ["outBuoc", "outThongDiep", "outTrangThai", "subThuLai"], [], 0)],
+        [("doc", "TaiLieu", ["maTaiLieu", "tieuDe", "danhMuc", "vaiTroDuocDoc", "nhan"],
+          ["kiemTraMaTonTai", "luuTaiLieu"], 10),
+         ("ver", "PhienBan", ["soPhienBan", "trangThai", "trangThaiDuyet", "maBam"],
+          ["taoPhienBan", "duyet", "tuChoi", "datHienHanh"], 0),
+         ("task", "NhiemVuNap", ["loai", "trangThai", "buoc", "thongDiep"], ["taoNhiemVu", "capNhatTienTrinh"], 0)],
+        [("file", "TepGoc", ["tenTep", "dinhDang", "kichThuoc"], ["kiemTraDinhDang", "luuTep"], 200),
+         ("chunk", "DoanTaiLieu", ["maDoan", "noiDung", "trang", "duongDanMuc"], ["chiaDoan", "nhungVaLuu"], 0)],
     ], [
-        ("qt", "ui"), ("ui", "chk"), ("ui", "job"), ("chk", "doc"), ("chk", "ver"), ("job", "task"),
-        ("job", "ext"), ("job", "idx"), ("job", "kgs"), ("ext", "chunk"), ("idx", "vec"), ("kgs", "kg"),
+        ("up", "doc"), ("up", "ver"), ("prog", "task"), ("rev", "ver"), ("doc", "ver"), ("ver", "task"),
+        ("ver", "file"), ("ver", "chunk"),
     ])
 
 
 def pt_kb_admin(p: Project):
-    return bce_diagram(p, "PT_3_bce_quan_tri_kb", [
-        ("qt", "actor", "Quản trị viên tri thức", "A", 1),
-        ("ui", "boundary", "Giao diện quản trị KB", "B", 1),
-        ("build", "control", "Xây dựng KB từ nguồn", "C1", 0),
-        ("infer", "control", "Suy diễn và bảo trì KB", "C1", 2),
-        ("web_b", "boundary", "Giao tiếp trang web", "C2", -1),
-        ("web", "actor", "Trang web nguồn", "E", -1),
-        ("doc", "entity", "Tài liệu và đoạn", "C2", 0),
-        ("er", "control", "Hợp nhất thực thể", "C2", 1),
-        ("dup", "control", "Phát hiện trùng lặp và phiên bản", "C2", 2),
-        ("conf", "control", "Giải quyết mâu thuẫn", "C2", 3),
-        ("ent", "entity", "Thực thể", "E", 1),
-        ("rule", "entity", "Bản thể và luật", "E", 2),
-        ("claim", "entity", "Dữ kiện", "E", 3),
+    return view_entity_diagram(p, "PT_3_bce_quan_tri_kb", [
+        [("ui", "GDQuanTriKB", ["inThuMucPDF", "inDanhSachLink", "subNapKB1", "subNapKB2", "subGopKB",
+                                "subBaoTri", "outThongKe"], [], 10),
+         ("res", "GDKetQuaBaoTri", ["outBanTrung", "outCapHopNhat", "outMauThuan", "subDuyetHopNhat"], [], 520)],
+        [("kb", "CoSoTriThuc", ["maKB", "ten", "soTaiLieu"], ["napPDF", "napTrangWeb", "gopKB", "thongKe"], 10),
+         ("doc", "TaiLieuKB", ["nguon", "maBam", "hienHanh", "doTinCay"], ["timBanTrung", "noiPhienBan"], 0),
+         ("ent", "ThucThe", ["ten", "loai", "doTinCay"], ["hopNhatMo"], 0),
+         ("claim", "DuKien", ["thuocTinh", "giaTri", "ngayHieuLuc", "trangThai"], ["giaiQuyetMauThuan"], 0),
+         ("rule", "Luat", ["ma", "uuTien", "thuocTinhSoSanh", "nguong"], ["layLuat"], 0)],
+        [("chunk", "DoanTaiLieu", ["noiDung", "trang", "duongDanMuc"], [], 260),
+         ("con", "KhaiNiem", ["ten", "tenGoiKhac", "lop"], [], 0)],
     ], [
-        ("qt", "ui"), ("ui", "build"), ("ui", "infer"), ("build", "web_b"), ("web_b", "web"), ("build", "doc"),
-        ("infer", "er"), ("infer", "dup"), ("infer", "conf"), ("er", "ent"), ("er", "rule"), ("dup", "rule"),
-        ("conf", "rule"), ("conf", "claim"),
+        ("ui", "kb"), ("ui", "doc"), ("res", "doc"), ("res", "ent"), ("res", "claim"),
+        ("kb", "doc"), ("claim", "rule"), ("doc", "chunk"), ("ent", "con"), ("ent", "chunk"),
     ])
 
 

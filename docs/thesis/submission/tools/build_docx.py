@@ -39,7 +39,7 @@ except Exception:  # pragma: no cover
 # ---------------------------------------------------------------------------
 
 FONT_BODY = "Times New Roman"
-FONT_CODE = "Consolas"
+FONT_CODE = "Times New Roman"   # the thesis uses one typeface throughout
 COLOR_TEXT = RGBColor(0x20, 0x21, 0x24)
 COLOR_MUTED = RGBColor(0x5F, 0x63, 0x68)
 COLOR_ACCENT = RGBColor(0x1A, 0x73, 0xE8)
@@ -58,8 +58,9 @@ for candidate in OMML_XSL_CANDIDATES:
             OMML_TRANSFORM = None
 
 TOKEN_RE = re.compile(
-    r"(\*\*.+?\*\*|`[^`]+`|\$[^$]+\$|\[[^\]]+\]\([^)]+\)|\*[^*]+\*)"
+    r"(\*\*.+?\*\*|`[^`]+`|\$[^$]+\$|\[\d{1,3}\](?!\()|\[[^\]]+\]\([^)]+\)|\*[^*]+\*)"
 )
+CITATION_RE = re.compile(r"\[(\d{1,3})\]")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
@@ -374,6 +375,25 @@ def set_omml_size(omml, size: float):
         szcs.set(f"{{{w_ns}}}val", half_points)
         idx = 1 if r.find(f"{{{m_ns}}}rPr") is not None else 0
         r.insert(idx, rpr)
+    set_omml_font(omml)
+
+
+def set_omml_font(omml, name: str = FONT_BODY):
+    """Letters and digits of a formula in the body typeface (Word keeps its math
+    font only for the large operators and the fraction and radical strokes)."""
+    m_ns = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+    w_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    for r in omml.iter(f"{{{m_ns}}}r"):
+        rpr = r.find(f"{{{w_ns}}}rPr")
+        if rpr is None:
+            rpr = etree.Element(f"{{{w_ns}}}rPr")
+            r.insert(1 if r.find(f"{{{m_ns}}}rPr") is not None else 0, rpr)
+        fonts = rpr.find(f"{{{w_ns}}}rFonts")
+        if fonts is None:
+            fonts = etree.Element(f"{{{w_ns}}}rFonts")
+            rpr.insert(0, fonts)
+        for key in ("ascii", "hAnsi", "cs", "eastAsia"):
+            fonts.set(f"{{{w_ns}}}{key}", name)
 
 
 def add_math(paragraph, latex: str, size: Optional[float] = None):
@@ -381,6 +401,8 @@ def add_math(paragraph, latex: str, size: Optional[float] = None):
     if omml is not None:
         if size:
             set_omml_size(omml, size)
+        else:
+            set_omml_font(omml)
         paragraph._p.append(omml)
     else:
         run = paragraph.add_run(latex_to_text(latex))
@@ -390,6 +412,12 @@ def add_math(paragraph, latex: str, size: Optional[float] = None):
 # ---------------------------------------------------------------------------
 # Inline Markdown
 # ---------------------------------------------------------------------------
+
+def add_citation(paragraph, token: str, font=FONT_BODY, size=None, bold=None, italic=None, color=None):
+    """A reference number such as [3]; the print builder turns it into a link."""
+    run = paragraph.add_run(token)
+    set_run_font(run, font, size, bold, italic, color)
+
 
 def add_inline(paragraph, text: str, bold=None, italic=None, size=None, color=None, font=FONT_BODY, math_size=None, code_break=False):
     pos = 0
@@ -406,10 +434,11 @@ def add_inline(paragraph, text: str, bold=None, italic=None, size=None, color=No
                 # Zero-width spaces let Word wrap long test names at underscores/slashes.
                 code_text = re.sub(r"([_/.])", "\\1\u200b", code_text)
             run = paragraph.add_run(code_text)
-            set_run_font(run, FONT_CODE, (size - 1) if size else 10, bold, italic, RGBColor(0x8B, 0x1A, 0x1A))
-            shade_run(run, "F1F3F4")
+            set_run_font(run, FONT_CODE, size, bold, italic, color)
         elif token.startswith("$") and token.endswith("$") and len(token) > 2:
             add_math(paragraph, token[1:-1], math_size)
+        elif CITATION_RE.fullmatch(token):
+            add_citation(paragraph, token, font, size, bold, italic, color)
         elif token.startswith("[") and "](" in token and token.endswith(")"):
             label, url = re.match(r"\[([^\]]+)\]\(([^)]+)\)", token).groups()
             run = paragraph.add_run(label)
@@ -770,10 +799,21 @@ class ThesisDocx:
                     "center": WD_ALIGN_PARAGRAPH.CENTER,
                     "right": WD_ALIGN_PARAGRAPH.RIGHT,
                 }.get(aligns[c_idx] if c_idx < len(aligns) else "left", WD_ALIGN_PARAGRAPH.LEFT)
-                if r_idx == 0:
-                    add_inline(p, cell_text, bold=True, size=font_size, code_break=True)
-                else:
-                    add_inline(p, cell_text, size=font_size, code_break=True)
+                # "<br>" in a cell starts a new line (one paragraph per numbered step).
+                for k, part in enumerate(re.split(r"\s*<br\s*/?>\s*", cell_text)):
+                    q = p
+                    if k:
+                        q = cell.add_paragraph()
+                        q.style = p.style
+                        q.alignment = p.alignment
+                        q.paragraph_format.first_line_indent = Cm(0)
+                        q.paragraph_format.space_before = Pt(0)
+                        q.paragraph_format.space_after = Pt(0)
+                        q.paragraph_format.line_spacing = 1.0
+                    if r_idx == 0:
+                        add_inline(q, part, bold=True, size=font_size, code_break=True)
+                    else:
+                        add_inline(q, part, size=font_size, code_break=True)
                 if r_idx == 0:
                     set_cell_shading(cell, "D9E2F3")
                 elif r_idx % 2 == 0:

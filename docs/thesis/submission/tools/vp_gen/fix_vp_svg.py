@@ -645,6 +645,19 @@ def rebuild_conn(c: Conn, p, q, head=None, head_len=13, head_ang=30):
                                                  x1=fmt(tip[0]), y1=fmt(tip[1]), x2=fmt(e[0]), y2=fmt(e[1])))
 
 
+def hollow_triangle(c: Conn, tip, frm, size=16):
+    """UML generalisation head: a white triangle at `tip`, pointing away from `frm`."""
+    inner = [k for k in c.g if local(k.tag) == "g"][0]
+    stroke = inner.find(N("line")).get("stroke", "#000000")
+    ang = math.atan2(frm[1] - tip[1], frm[0] - tip[0])
+    pts = [tip]
+    for sgn in (-1, 1):
+        a = ang + sgn * math.radians(30)
+        pts.append((tip[0] + size * math.cos(a), tip[1] + size * math.sin(a)))
+    ET.SubElement(inner, N("polygon"), {"points": " ".join(f"{fmt(x)},{fmt(y)}" for x, y in pts),
+                                        "fill": "#FFFFFF", "stroke": stroke, "stroke-width": "1"})
+
+
 def clip_to(shape_geom, frm, to):
     """Point where the ray centre->`to` leaves the shape."""
     kind, (cx, cy, a, b) = shape_geom
@@ -756,6 +769,11 @@ def place_labels(d: Diagram, size: float, area: Box | None = None, skip_kinds=("
         # VP gives some labels a white backing rect: keep it (fitted to the text) only
         # where the label has to sit on a line, so the text stays readable.
         on_line = any(seg_hits_box(a, b2, bx) for cc, a, b2 in all_segs if cc is not c) or any(seg_hits_box(a, b2, bx) for a, b2 in soft_segs)
+        if on_line and not any(local(k.tag) == "rect" for par in [c.label] + list(c.label.iter()) for k in par):
+            # no backing from VP: add one so a crossing line runs behind the text
+            par = t0.getparent() if hasattr(t0, "getparent") else None
+            par = par if par is not None else next(p_ for p_ in [c.label] + list(c.label.iter()) if t0 in list(p_))
+            par.insert(list(par).index(t0), ET.Element(N("rect"), {"fill": "#FFFFFF", "stroke": "none"}))
         for par in [c.label] + list(c.label.iter()):
             for r in [k for k in list(par) if local(k.tag) == "rect"]:
                 if on_line:
@@ -817,49 +835,55 @@ def finalize(d: Diagram, pad=12, wm_h=22):
 LAYOUTS = {
     "H2_3_use_case_tong_quan": dict(
         cols=[[("Đăng nhập", 0), ("Tra cứu tài liệu, xem PDF", 1), ("Hỏi đáp có trích dẫn", 2),
-               ("Tìm kiếm ngữ nghĩa", 3), ("Nạp và xử lý tài liệu", 4.4),
-               ("Quản trị cơ sở tri thức đồ thị", 5.6), ("Quản lý tài liệu và phiên bản", 6.8),
-               ("Quản lý người dùng", 8), ("Giám sát truy vấn AI", 9.2)]],
-        left={"Người dùng": None, "Quản trị viên": None},
-        right={"Mô hình ngôn ngữ (LLM)": 0.3, "Dịch vụ AI": None}, actor_gap=230, font=18, label_font=16),
+               ("Tìm kiếm ngữ nghĩa", 3), ("Duyệt tài liệu, câu hỏi đề xuất", 4.3), ("Nạp và xử lý tài liệu", 5.6),
+               ("Quản trị cơ sở tri thức đồ thị", 6.8), ("Quản lý tài liệu và phiên bản", 8),
+               ("Quản lý người dùng", 9.2), ("Giám sát truy vấn AI", 10.4)]],
+        left={"Người dùng": 1.5, "Quản lý": 4.3, "Quản trị viên": 7.6},
+        right={"Mô hình ngôn ngữ (LLM)": 0.3, "Dịch vụ AI": None}, actor_gap=230, font=18, label_font=16,
+        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")]),
     "H2_4_uc_xac_thuc_nguoi_dung": dict(
-        cols=[[("Đăng nhập", 0), ("Đổi mật khẩu", 1.25), ("Xem, sửa hồ sơ cá nhân", 2.5),
-               ("Xem danh sách người dùng", 4), ("Tạo tài khoản", 5), ("Sửa thông tin, đổi vai trò", 6),
-               ("Đặt lại mật khẩu", 7), ("Khóa / mở khóa tài khoản", 8)],
-              [("Kiểm tra mật khẩu BCrypt", 0), ("Cấp JWT (1 giờ)", 1.25), ("Kiểm tra quyền ADMIN", 6.5)]],
-        left={"Người dùng": None, "Quản trị viên": None}, right={}, font=16, label_font=15),
+        cols=[[("Đăng nhập", 0), ("Đổi mật khẩu", 1.25), ("Xem, sửa hồ sơ cá nhân", 2.5), ("Quản lý tài khoản", 5)],
+              [("Tạo tài khoản", 3.5), ("Sửa thông tin, đổi vai trò", 4.5), ("Đặt lại mật khẩu", 5.5),
+               ("Khóa / mở khóa tài khoản", 6.5)]],
+        left={"Người dùng": 1.25, "Quản trị viên": 5}, right={}, assoc_tip=True,
+        gen=[("Quản trị viên", "Người dùng")], font=17, label_font=15, col_gap=150),
     "H2_5_uc_quan_ly_tai_lieu": dict(
-        cols=[[("Xem danh sách tài liệu", 0), ("Xem chi tiết và phiên bản", 1), ("Xem đoạn trích", 2),
-               ("Xem PDF gốc", 3), ("Tải lên tài liệu mới", 4.5), ("Tải lên phiên bản mới", 6),
-               ("Đặt phiên bản hiện hành", 7), ("Xóa tài liệu", 8)],
-              [("Lọc theo danh mục, trạng thái", 0), ("Kiểm tra tệp PDF (≤ 25 MB)", 4.5),
-               ("Khởi chạy pipeline nạp", 6), ("Xóa vector ở ai-service", 8)]],
-        left={"Người dùng": None, "Quản trị viên": None}, right={"Dịch vụ AI": 7},
-        font=18, label_font=16, col_gap=140),
+        cols=[[("Xem danh sách tài liệu", 0), ("Xem chi tiết và phiên bản", 1.5), ("Quản lý tài liệu", 5)],
+              [("Lọc theo danh mục, trạng thái", 0), ("Xem đoạn trích", 1), ("Xem tệp gốc", 2),
+               ("Tải lên tài liệu mới", 3.5), ("Tải lên phiên bản mới", 4.5), ("Đặt phiên bản hiện hành", 5.5),
+               ("Xóa tài liệu", 6.5)]],
+        left={"Người dùng": 0, "Quản trị viên": 5}, right={"Dịch vụ AI": 4.8}, assoc_tip=True,
+        gen=[("Quản trị viên", "Người dùng")], font=18, label_font=16, col_gap=150),
+    "H2_5b_uc_quan_tri_tai_lieu": dict(
+        cols=[[("Xem phiên bản chờ duyệt", 0), ("Gắn nhãn tài liệu", 1.5), ("Ngừng hiệu lực / khôi phục", 2.75)],
+              [("Duyệt / từ chối phiên bản", 0)]],
+        left={"Quản lý": 0, "Quản trị viên": 2.1}, right={"Dịch vụ AI": 1.4}, assoc_tip=True,
+        gen=[("Quản trị viên", "Quản lý")], font=18, label_font=16, col_gap=160),
     "H2_6_uc_nap_tai_lieu": dict(
         cols=[[("Theo dõi tiến trình nạp", 0), ("Thử lại phiên bản lỗi", 1.25), ("Nạp lại phiên bản hiện hành", 2.25)],
               [("Nạp tài liệu (5 bước)", 1.75)],
-              [("Trích xuất văn bản, OCR", 0.5), ("Phân đoạn theo Chương/Điều", 1.5),
+              [("Trích xuất đa định dạng, OCR", 0.5), ("Phân đoạn theo Chương/Điều", 1.5),
                ("Tạo embedding, ghi Qdrant", 2.5), ("Ghi nút vào đồ thị Neo4j", 3.75)]],
         left={"Quản trị viên": None}, right={"Dịch vụ AI": None}, font=18, label_font=16, col_gap=130),
     "H2_7_uc_hoi_dap_tim_kiem": dict(
-        cols=[[("Xem trích dẫn trên PDF", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
-               ("Tìm kiếm ngữ nghĩa", 5)],
-              [("Sinh câu trả lời bằng LLM", 0), ("Giới hạn 30 yêu cầu/phút", 2.25),
-               ("Lọc theo quyền tài liệu", 3.5), ("Ghi nhật ký truy vấn AI", 4.75)]],
-        left={"Người dùng": None}, right={"Mô hình ngôn ngữ (LLM)": 0, "Dịch vụ AI": 3.5},
-        col_gap=230, font=16, label_font=15),
+        cols=[[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
+               ("Tìm kiếm ngữ nghĩa", 4.5), ("Xem lịch sử hội thoại", 5.75), ("Đánh giá câu trả lời", 7)],
+              [("Sinh câu trả lời bằng LLM", 0), ("Chọn tab chủ đề", 1)]],
+        assoc_tip=True, left={"Người dùng": None}, right={"Mô hình ngôn ngữ (LLM)": 0, "Dịch vụ AI": 3},
+        col_gap=200, font=16, label_font=15),
     "H4_1_use_case_kb": dict(
         cols=[[("Gộp KB1, KB2 thành KB", 0), ("Cập nhật KB theo hash nội dung", 1), ("Nạp PDF vào KB1", 2.2),
                ("Nạp link công khai vào KB2", 3.2), ("Hỏi đáp có trích dẫn", 4.4), ("Xem đoạn nguồn trên PDF", 5.6)]],
         left={"Quản trị KB": None, "Nhân viên hỏi đáp": None}, right={"Dịch vụ AI": None},
         actor_gap=200, font=17, label_font=15),
     "H2_8_uc_giam_sat_tri_thuc": dict(
-        cols=[[("Kiểm tra trạng thái dịch vụ AI", 0), ("Xem nhật ký truy vấn AI", 1.25),
-               ("Quản trị KB đồ thị", 2.75), ("Đánh giá cấu hình truy xuất", 4.25)],
-              [("Nạp PDF vào KB1", 1.25), ("Nạp link vào KB2", 2.25), ("Gộp KB1 + KB2", 3.25),
-               ("Bảo trì: trùng lặp, mâu thuẫn", 4.25)]],
-        left={"Người dùng": 0, "Quản trị viên": None}, right={"Dịch vụ AI": None}, font=16, label_font=15),
+        cols=[[("Kiểm tra trạng thái dịch vụ AI", 0), ("Duyệt đề xuất câu hỏi kiểm thử", 2.25),
+               ("Xem nhật ký truy vấn AI", 3.5), ("Quản trị KB đồ thị", 4.75), ("Đánh giá cấu hình truy xuất", 6),
+               ("Giám sát AI: từ chối, độ trễ, cảnh báo", 7.25)],
+              [("Nạp PDF vào KB1", 3.25), ("Nạp link vào KB2", 4.25), ("Gộp KB1 + KB2", 5.25),
+               ("Bảo trì: trùng lặp, mâu thuẫn", 6.25)]],
+        left={"Người dùng": 0, "Quản lý": 2.25, "Quản trị viên": 5.4}, right={"Dịch vụ AI": None}, assoc_tip=True,
+        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15),
 }
 
 UC_FONT = 15
@@ -979,11 +1003,38 @@ def layout_usecases(d: Diagram, spec):
                     t.set("text-anchor", "middle")
                     t.set("font-size", f"{F}px")
 
-    # connectors
+    # connectors; with assoc_tip an actor's link ends at the near tip of the ellipse, so
+    # a link to a use case low in the column never runs through the ellipses above it
+    parents = dict(spec.get("gen", []))
     for c, a, b, tip in ends:
         ga, gb = centers[a.name], centers[b.name]
-        pa = clip_to(ga, None, gb[1][:2])
-        pb = clip_to(gb, None, ga[1][:2])
+        if a.kind == b.kind == "Actor":
+            # generalisation: vertical line, hollow triangle under the parent's caption
+            child, parent = (a, b) if parents.get(a.name) == b.name else (b, a)
+            cx_, cy_, _, chh = centers[child.name][1]
+            px_, py_, _, phh = centers[parent.name][1]
+            top = (cx_, cy_ - chh - 4)
+            tip_pt = (px_, py_ + phh + 6 + F * 1.35)
+            rebuild_conn(c, top, tip_pt)
+            hollow_triangle(c, tip_pt, top)
+            continue
+        if spec.get("assoc_tip") and {a.kind, b.kind} == {"Actor", "UseCase"} and not tip:
+            uc, act = (gb, ga) if b.kind == "UseCase" else (ga, gb)
+            ucx, ucy, ua, _ = uc[1]
+            tip_pt = (ucx - ua if act[1][0] < ucx else ucx + ua, ucy)
+            p_act = clip_to(act, None, tip_pt)
+            pa, pb = (p_act, tip_pt) if a.kind == "Actor" else (tip_pt, p_act)
+        elif (spec.get("assoc_tip") and a.kind == b.kind == "UseCase"
+              and abs(ga[1][0] - gb[1][0]) > ga[1][2] + gb[1][2]):
+            # «include» / «extend» across the two columns: facing tips, so the line
+            # stays in the gap between the columns
+            def facing(g, other):
+                gx, gy, rx, _ = g[1]
+                return (gx + rx, gy) if other[1][0] > gx else (gx - rx, gy)
+            pa, pb = facing(ga, gb), facing(gb, ga)
+        else:
+            pa = clip_to(ga, None, gb[1][:2])
+            pb = clip_to(gb, None, ga[1][:2])
         rebuild_conn(c, pa, pb, head=tip)
 
     # note under the system box
@@ -1126,9 +1177,9 @@ BOX_LAYOUTS = {
             ("AiAuditLogRepository", 9), ("UserRepository", 10.2), ("JwtService", 11.4)]},
     },
     "H5_1_kien_truc_tac_tu": {
-        "POST /api/v1/chat/ask (chat.py)": (230, 60), "Vòng lặp: agent.py (tối đa 4 bước)": (230, 300),
+        "API hỏi đáp /api/v1/chat/ask": (230, 60), "Vòng lặp tác tử (tối đa 4 bước)": (230, 300),
         **{n: (790, 40 + r * 95) for n, r in [
-            ("Nhận thức: perception.py", 0), ("Chính sách: rules.py (9 luật)", 1), ("Công cụ kb_attribute", 2),
+            ("Nhận thức: dạng câu, số Điều, thực thể", 0), ("Chính sách: 9 luật AgentRule (Neo4j)", 1), ("Công cụ kb_attribute", 2),
             ("Công cụ retrieve:hybrid_rag", 3), ("Công cụ retrieve:flat_rag", 4), ("Công cụ refuse", 5)]},
         **{n: (1290, 40 + r * 95) for n, r in [
             ("Neo4j: nút Claim, đồ thị", 2), ("Qdrant + cross-encoder", 3.6), ("LLM (tùy chọn)", 4.9)]},
@@ -1138,10 +1189,10 @@ BOX_LAYOUTS = {
         "Cross-encoder mMiniLMv2": (910, 50), "Bộ chọn bằng chứng": (1300, 50),
     },
     "H4_2_kien_truc_kb": {
-        "35 tệp PDF nội bộ": (110, 40), "10 link công khai": (110, 210), "7 tài liệu upload": (110, 380),
-        "KB1 (35 tài liệu, 1.313 chunk)": (540, 40), "KB2 (10 tài liệu, 31 chunk)": (540, 210),
-        "Qdrant (321 vector upload)": (540, 380),
-        "KB hợp nhất trên Neo4j (52 tài liệu, 1.665 chunk)": (1010, 210), "RAG Service": (1010, 380),
+        "35 tệp PDF nội bộ": (110, 40), "10 trang web công khai": (110, 210), "15 tài liệu tải lên": (110, 380),
+        "KB1 (35 tài liệu, 1.313 đoạn)": (540, 40), "KB2 (10 tài liệu, 31 đoạn)": (540, 210),
+        "Qdrant (vector tài liệu tải lên)": (540, 380),
+        "KB hợp nhất trên Neo4j (60 tài liệu, 1.995 đoạn)": (1010, 210), "RAG Service": (1010, 380),
     },
     "H4_6_kb_output_mot_trang": {
         "KB : KnowledgeBase": (100, 190), "Điều lệ công ty - 2021 : Document (v6, 38 trang)": (470, 190),
@@ -1149,15 +1200,6 @@ BOX_LAYOUTS = {
         "Hội đồng Quản trị : Entity": (1290, 30), "Điều 11 : Entity": (1290, 130),
         "Điều 13 : Entity": (1290, 230), "Đại hội đồng cổ đông : Entity": (1290, 330),
         "c27 : Chunk (Điều 11)": (740, 380), "c30 : Chunk (Điều 11)": (990, 380),
-    },
-    # 3 x 4 grid: user -> frontend -> backend on the left/middle, stores around their owner
-    "H2_1_kien_truc_microservice": {
-        "Trình duyệt (người dùng)": (210, 40), "PostgreSQL 15 (6 bảng)": (680, 40), "Redis 7 (rate limit)": (1150, 40),
-        "frontend: React SPA + Nginx (:3000)": (210, 210), "backend: Spring Boot API Gateway (:8080)": (680, 210),
-        "Kho tệp PDF (volume uploads)": (1150, 210),
-        "Qdrant (vector 384 chiều)": (210, 380), "ai-service: FastAPI (:8001)": (680, 380),
-        "Neo4j 5 (đồ thị tri thức)": (1150, 380),
-        "LLM: Ollama / Gemini": (210, 550), "Mô hình nhúng + reranker": (680, 550),
     },
 }
 
@@ -1182,6 +1224,7 @@ GENERIC = {
     "H4_": (15, 14, 14, 40),
     "HD_": (14, 13, 13, 0),
     "TT_": (15, 14, 14, 0),
+    "SQ_": (15, 14, 14, 0),
     "TK_": (14, 13, 13, 40),
     "CSDL_": (None, 13, 13, 0),
     "H2_12_": (16, 15, 15, 40),
@@ -1257,6 +1300,73 @@ def check_all(d: Diagram):
     return probs
 
 
+def lift_crossed_titles(d: Diagram):
+    """A package title that a dependency runs through is drawn again on top of
+    everything, on a white backing, so the line passes behind the words."""
+    segs = [seg for c in d.conns for seg in c.segments()]
+    for s in d.shapes:
+        if s.kind != "Package":
+            continue
+        for el, ox, oy, size, weight in s.texts():
+            bx = prim_box(el, ox, oy, size, weight)
+            if bx is None or not el.text or not any(seg_hits_box(p, q, bx) for p, q in segs):
+                continue
+            # VP's root sets fill-opacity 0; every group of its own sets it back
+            g = ET.SubElement(d.main, N("g"), {"fill": "rgb(0,0,0)", "fill-opacity": "1", "stroke-opacity": "1"})
+            b = bx.grow(2)
+            ET.SubElement(g, N("rect"), {"x": fmt(b.x0), "y": fmt(b.y0), "width": fmt(b.w), "height": fmt(b.h),
+                                         "fill": "#FFFFFF", "stroke": "none"})
+            t = ET.SubElement(g, N("text"), {k: v for k, v in el.attrib.items() if k != "transform"})
+            t.text = el.text
+            t.set("transform", f"translate({fmt(ox)},{fmt(oy)})")
+            t.set("font-size", fmt(size))
+            t.set("font-weight", weight)
+
+
+def spread_vertical_links(d: Diagram):
+    """Analysis class diagrams (PT_*): every link joins a class to one in a
+    lower package. VP sends them all to a corner of the fitted box; redraw each
+    from the bottom edge of the upper class to the top edge of the lower one,
+    the ends of one edge evenly spaced in the order of the other ends."""
+    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
+
+    def owner(pt):
+        def dist(s):
+            b = s.box
+            return math.hypot(max(b.x0 - pt[0], 0, pt[0] - b.x1), max(b.y0 - pt[1], 0, pt[1] - b.y1))
+        return min(classes, key=dist)
+
+    pairs = []
+    for c in d.conns:
+        segs = c.segments()
+        a, b = owner(segs[0][0]), owner(segs[-1][1])
+        if a.box.y0 < b.box.y1 and b.box.y0 < a.box.y1:
+            # neighbours in one row: a horizontal line between facing edges
+            if a.box.cx > b.box.cx:
+                a, b = b, a
+            y = (max(a.box.y0, b.box.y0) + min(a.box.y1, b.box.y1)) / 2
+            y = min(y, max(a.box.y0, b.box.y0) + 40)
+            rebuild_conn(c, (a.box.x1, y), (b.box.x0, y))
+            continue
+        if a.box.cy > b.box.cy:
+            a, b = b, a
+        pairs.append((c, a, b))
+    bottoms, tops = {}, {}
+    for c, a, b in pairs:
+        bottoms.setdefault(id(a), []).append(b)
+        tops.setdefault(id(b), []).append(a)
+
+    def spot(s, others, other):
+        order = sorted(others, key=lambda o: o.box.cx)
+        k = order.index(other)
+        return s.box.x0 + s.box.w * (k + 1) / (len(order) + 1)
+
+    for c, a, b in pairs:
+        p = (spot(a, bottoms[id(a)], b), a.box.y1)
+        q = (spot(b, tops[id(b)], a), b.box.y0)
+        rebuild_conn(c, p, q)
+
+
 def process(src: Path, dst: Path):
     d = Diagram(src)
     d.strip_clips()
@@ -1268,6 +1378,9 @@ def process(src: Path, dst: Path):
         # at print size and left-aligns member compartments; re-centring text
         # would break that, so only the clip-paths are removed.
         print(name, "class diagram: clips stripped")
+        if name.startswith("PT_"):
+            spread_vertical_links(d)
+        lift_crossed_titles(d)
         finalize(d)
         d.write(dst / src.name)
         return

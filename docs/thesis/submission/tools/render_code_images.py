@@ -160,6 +160,9 @@ def pick_python_file(code: str):
 
 def render(body: str, outdir: Path, reuse: bool = False) -> str:
     outdir.mkdir(parents=True, exist_ok=True)
+    # the image tags point at the folder the images are written to (assets/code or
+    # assets/code_rut_gon), relative to the submission folder the builder resolves from
+    rel = f"assets/{outdir.name}"
     jobs, counter = [], {"n": 0, "json": 0}
 
     def repl(m):
@@ -178,7 +181,7 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
         for k, piece in enumerate(pieces):
             png = outdir / f"code{n:02d}{'abc'[k] if len(pieces) > 1 else ''}.png"
             jobs.append((lang, piece, png))
-            tags.append(f"![code](assets/code/{png.name})")
+            tags.append(f"![code]({rel}/{png.name})")
         return "\n\n".join(tags)
 
     new_body = FENCE.sub(repl, body)
@@ -187,7 +190,7 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
         for _, _, png in jobs:
             widths[png.name] = image_width(png)
         for name, w in widths.items():
-            new_body = new_body.replace(f"![code](assets/code/{name})", f"![code|{w}](assets/code/{name})")
+            new_body = new_body.replace(f"![code]({rel}/{name})", f"![code|{w}]({rel}/{name})")
         return new_body
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge", headless=True)
@@ -211,6 +214,11 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
                     neo.wait_for_timeout(4000)
                     if neo.locator("text=Dismiss").count():
                         neo.locator("text=Dismiss").first.click()
+                    # the editor's lint markers and bracket matching are not part of the code
+                    neo.add_style_tag(content=".cm-lintPoint:after,.cm-lint-marker{display:none!important}"
+                                      ".cm-lintRange{background:none!important}"
+                                      ".cm-matchingBracket,.cm-nonmatchingBracket{background:none!important;"
+                                      "outline:none!important}")
                 ed = neo.locator(".cm-content").first
                 ed.click(); neo.keyboard.press("Control+A"); neo.keyboard.press("Delete")
                 neo.keyboard.insert_text(code.rstrip("\n")); neo.keyboard.press("Escape")
@@ -224,7 +232,7 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
             widths[png.name] = w
         b.close()
     for name, w in widths.items():
-        new_body = new_body.replace(f"![code](assets/code/{name})", f"![code|{w}](assets/code/{name})")
+        new_body = new_body.replace(f"![code]({rel}/{name})", f"![code|{w}]({rel}/{name})")
     return new_body
 
 

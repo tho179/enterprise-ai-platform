@@ -20,10 +20,10 @@ def comp(key, label, x, y, w=230, h=64):
     C[key] = d.add(Shape(p.el("Component", label), x, y, w, h))
 
 
-comp("api", "POST /api/v1/chat/ask (chat.py)", 10, 260, 230)
-comp("per", "Nhận thức: perception.py", 10, 20, 230)
-comp("rules", "Chính sách: rules.py (9 luật)", 320, 150, 230)
-comp("loop", "Vòng lặp: agent.py (tối đa 4 bước)", 320, 260, 230)
+comp("api", "API hỏi đáp /api/v1/chat/ask", 10, 260, 230)
+comp("per", "Nhận thức: dạng câu, số Điều, thực thể", 10, 20, 230)
+comp("rules", "Chính sách: 9 luật AgentRule (Neo4j)", 320, 150, 230)
+comp("loop", "Vòng lặp tác tử (tối đa 4 bước)", 320, 260, 230)
 comp("kb", "Công cụ kb_attribute", 640, 20, 220)
 comp("flat", "Công cụ retrieve:flat_rag", 640, 110, 220)
 comp("hyb", "Công cụ retrieve:hybrid_rag", 640, 200, 220)
@@ -39,7 +39,7 @@ def dep(a, b, label=""):
 
 dep("api", "loop", "ask(query, user_roles)")
 dep("loop", "per", "")
-dep("loop", "rules", "match(observation, state)")
+dep("loop", "rules", "")
 dep("loop", "kb", "")
 dep("loop", "flat", "")
 dep("loop", "hyb", "")
