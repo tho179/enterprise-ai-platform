@@ -6,7 +6,6 @@ import {
   FileTextOutlined,
   InboxOutlined,
   PaperClipOutlined,
-  PlusOutlined,
   ReloadOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons'
@@ -288,15 +287,6 @@ export function TicketsPage() {
       <PageHeader
         title="Yêu cầu IT"
         description="Gửi yêu cầu hỗ trợ kỹ thuật và theo dõi tiến độ xử lý. Nội dung sẽ được AI phân loại để chuyển đúng nhóm hỗ trợ."
-        actions={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setSearchParams({ tab: 'new' }, { replace: true })}
-          >
-            Tạo yêu cầu
-          </Button>
-        }
       />
 
       <div className="kpi-grid">
@@ -357,16 +347,11 @@ export function TicketsPage() {
                   </div>
                 ) : (
                   <EmptyState
-                    title="Chưa có yêu cầu IT"
-                    description="Khi gặp sự cố kỹ thuật, tạo yêu cầu để bộ phận IT hỗ trợ."
-                    action={
-                      <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => setSearchParams({ tab: 'new' })}
-                      >
-                        Tạo yêu cầu
-                      </Button>
+                    title={tickets.length > 0 ? 'Không có yêu cầu ở trạng thái này' : 'Chưa có yêu cầu IT'}
+                    description={
+                      tickets.length > 0
+                        ? 'Chọn trạng thái khác hoặc "Tất cả" để xem các yêu cầu đã gửi.'
+                        : 'Khi gặp sự cố kỹ thuật, mở tab "Tạo yêu cầu" để gửi cho bộ phận IT.'
                     }
                   />
                 )}

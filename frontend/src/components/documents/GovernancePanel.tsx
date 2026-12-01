@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Alert, App as AntApp, Button, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Tag } from 'antd'
+import { Alert, App as AntApp, Button, Form, Input, Modal, Popconfirm, Select, Space, Tag } from 'antd'
+import { StableDatePicker } from '@/components/ui/StablePicker'
 import { useMutation } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { documentsApi } from '@/api/documents'
@@ -217,7 +218,7 @@ export function GovernancePanel({ document, role, userName, onChanged }: Governa
             <Input placeholder="ten@congty.vn" />
           </Form.Item>
           <Form.Item label="Hạn rà soát" name="nextReviewDate">
-            <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+            <StableDatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
           </Form.Item>
         </Form>
       </Modal>

@@ -4,14 +4,12 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   FileTextOutlined,
-  PlusOutlined,
   StopOutlined,
 } from '@ant-design/icons'
 import {
   Alert,
   App as AntApp,
   Button,
-  DatePicker,
   Form,
   Input,
   Popconfirm,
@@ -35,6 +33,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
+import { StableRangePicker } from '@/components/ui/StablePicker'
 import { STATUS_LABELS } from '@/lib/constants'
 import { countWorkingDays, formatDate, formatDateTime, rangesOverlap } from '@/lib/dates'
 import { normalizeError } from '@/api/errors'
@@ -278,15 +277,6 @@ export function LeavePage() {
       <PageHeader
         title="Nghỉ phép"
         description="Theo dõi số ngày phép, gửi đơn nghỉ và kiểm tra trạng thái phê duyệt."
-        actions={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setSearchParams({ tab: 'new' }, { replace: true })}
-          >
-            Tạo đơn nghỉ
-          </Button>
-        }
       />
 
       <div className="kpi-grid">
@@ -391,16 +381,11 @@ export function LeavePage() {
                   </div>
                 ) : (
                   <EmptyState
-                    title="Chưa có đơn nghỉ phép"
-                    description="Bạn chưa gửi đơn nghỉ nào hoặc không có đơn phù hợp bộ lọc."
-                    action={
-                      <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => setSearchParams({ tab: 'new' })}
-                      >
-                        Tạo đơn nghỉ
-                      </Button>
+                    title={leaves.length > 0 ? 'Không có đơn ở trạng thái này' : 'Chưa có đơn nghỉ phép'}
+                    description={
+                      leaves.length > 0
+                        ? 'Chọn trạng thái khác hoặc "Tất cả" để xem các đơn đã gửi.'
+                        : 'Mở tab "Tạo đơn nghỉ" để gửi đơn đầu tiên.'
                     }
                   />
                 )}
@@ -424,7 +409,7 @@ export function LeavePage() {
                       name="range"
                       rules={[{ required: true, message: 'Chọn thời gian nghỉ.' }]}
                     >
-                      <DatePicker.RangePicker
+                      <StableRangePicker
                         format="DD/MM/YYYY"
                         style={{ width: '100%' }}
                         disabledDate={(current) =>
