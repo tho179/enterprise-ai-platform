@@ -804,14 +804,17 @@ def restore_full_resolution(pdf_path: Path, sources: list[Path]) -> None:
             t = thumb(emb)
             if ImageStat.Stat(t).stddev[0] < 4:
                 continue  # blank picture, nothing to restore
+            # The closest source among all of them, then restore only if that one is larger.
+            # Leaving out the sources that are not larger before matching let another figure
+            # of the same shape and colours win (a use case diagram in place of another).
             best = None
             for src, ratio, width, ct in cands:
-                if abs(ratio - w / h) / ratio > 0.02 or width <= w:
+                if abs(ratio - w / h) / ratio > 0.02:
                     continue
                 diff = ImageStat.Stat(ImageChops.difference(t, ct)).mean[0]
                 if best is None or diff < best[0]:
-                    best = (diff, src)
-            if best and best[0] < 12:
+                    best = (diff, src, width)
+            if best and best[0] < 12 and best[2] > w:
                 page.replace_image(xref, filename=str(best[1]))
                 replaced += 1
     tmp = pdf_path.with_name(pdf_path.stem + "_hires.pdf")

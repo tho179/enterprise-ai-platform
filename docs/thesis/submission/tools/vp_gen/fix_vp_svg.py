@@ -676,6 +676,23 @@ def clip_to(shape_geom, frm, to):
 # ---------------------------------------------------------------------------
 # label placement
 # ---------------------------------------------------------------------------
+def backing_fill(d: Diagram, bx: Box) -> str:
+    """Fill colour of the smallest container (system box, package, lane) holding bx."""
+    best, area = None, None
+    for s in d.shapes:
+        if s.kind not in CONTAINERS or s.box is None or not bx.inside(s.box):
+            continue
+        a = s.box.w * s.box.h
+        if area is None or a < area:
+            best, area = s, a
+    if best is not None:
+        for el, ox, oy, size, weight in walk(best.g):
+            fill = el.get("fill")
+            if fill and fill.startswith("rgb") and fill.replace(" ", "") != "rgb(0,0,0)":
+                return fill
+    return "#FFFFFF"
+
+
 def place_labels(d: Diagram, size: float, area: Box | None = None, skip_kinds=("System", "CombinedFragment", "InteractionOperand"), gap=4, lifeline_ok=True):
     obst_boxes, obst_ell, soft_segs = [], [], []
     for s in d.shapes:
@@ -770,10 +787,10 @@ def place_labels(d: Diagram, size: float, area: Box | None = None, skip_kinds=("
         # where the label has to sit on a line, so the text stays readable.
         on_line = any(seg_hits_box(a, b2, bx) for cc, a, b2 in all_segs if cc is not c) or any(seg_hits_box(a, b2, bx) for a, b2 in soft_segs)
         if on_line and not any(local(k.tag) == "rect" for par in [c.label] + list(c.label.iter()) for k in par):
-            # no backing from VP: add one so a crossing line runs behind the text
-            par = t0.getparent() if hasattr(t0, "getparent") else None
-            par = par if par is not None else next(p_ for p_ in [c.label] + list(c.label.iter()) if t0 in list(p_))
-            par.insert(list(par).index(t0), ET.Element(N("rect"), {"fill": "#FFFFFF", "stroke": "none"}))
+            # no backing from VP: add one so a crossing line runs behind the text, in the
+            # colour of what lies under the label (the blue system box of a use case diagram)
+            par = next(p_ for p_ in [c.label] + list(c.label.iter()) if t0 in list(p_))
+            par.insert(list(par).index(t0), ET.Element(N("rect"), {"fill": backing_fill(d, bx), "stroke": "none"}))
         for par in [c.label] + list(c.label.iter()):
             for r in [k for k in list(par) if local(k.tag) == "rect"]:
                 if on_line:
