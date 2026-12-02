@@ -1,0 +1,48 @@
+group                     pass   rate  floor
+dieu_khoan_kb1         20/20     1.00   0.95
+dieu_khoan_upload      30/30     1.00   0.95
+goc_26_cau             14/18     0.78   0.70
+kb2_web                15/15     1.00   0.90
+out_of_scope           12/15     0.80   0.80
+thuoc_tinh              2/2      1.00   1.00
+overall                93/100    0.93   0.90
+failures: {'answered_out_of_scope': 3, 'wrong_citation': 3, 'refused_gold_in_top10': 1}
+  - q003 [out_of_scope] answered_out_of_scope: Số lượng thành viên Ban Kiểm soát của công ty là bao nhiêu?
+  - q004 [out_of_scope] answered_out_of_scope: Nghị quyết Đại hội đồng cổ đông được thông qua khi đạt tỷ lệ bao nhiêu?
+  - q009 [out_of_scope] answered_out_of_scope: Cổ tức phải được thanh toán đầy đủ trong thời hạn bao lâu kể từ ngày kết thúc họp ĐHĐCĐ?
+  - q013 [goc_26_cau] wrong_citation: Công ty có thể mua lại cổ phần của chính mình không?
+  - q014 [goc_26_cau] wrong_citation: Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không?
+  - q017 [goc_26_cau] refused_gold_in_top10: Quy trình xử lý vụ việc gây rối hoặc vi phạm kỷ luật lao động được thực hiện qua những bướ
+  - q020 [goc_26_cau] wrong_citation: Quy định về bảo mật và quản lý mật khẩu của nhân viên bao gồm những yêu cầu gì?
+
+QUALITY GATE PASSED
+quy_che {"recall_n": 70, "recall_pass": 65, "refusal_n": 15, "refusal_pass": 12, "answers": 85, "citations": 79, "outside": 0, "integrity": 1.0}
+nhan_su {"recall_n": 27, "recall_pass": 27, "refusal_n": 15, "refusal_pass": 15, "answers": 42, "citations": 31, "outside": 0, "integrity": 1.0}
+it {"recall_n": 15, "recall_pass": 13, "refusal_n": 15, "refusal_pass": 15, "answers": 30, "citations": 17, "outside": 0, "integrity": 1.0}
+marketing {"recall_n": 16, "recall_pass": 15, "refusal_n": 15, "refusal_pass": 15, "answers": 31, "citations": 24, "outside": 0, "integrity": 1.0}
+tham_khao {"recall_n": 55, "recall_pass": 53, "refusal_n": 15, "refusal_pass": 11, "answers": 70, "citations": 74, "outside": 0, "integrity": 1.0}
+| Tab | Trích dẫn trong tab | Câu có đáp án trong tab: trích đúng | Câu ngoài phạm vi: từ chối |
+|---|---|---|---|
+| quy_che | 100% (79 trích dẫn) | 65/70 (93%) | 12/15 (80%) |
+| nhan_su | 100% (31 trích dẫn) | 27/27 (100%) | 15/15 (100%) |
+| it | 100% (17 trích dẫn) | 13/15 (87%) | 15/15 (100%) |
+| marketing | 100% (24 trích dẫn) | 15/16 (94%) | 15/15 (100%) |
+| tham_khao | 100% (74 trích dẫn) | 53/55 (96%) | 11/15 (73%) |
+quy_che misses: q013 q014 q017 q020 g067
+it misses: q014 q020
+marketing misses: n004
+tham_khao misses: n004 p006
+INTEGRITY OK
+flat_rag {"n": 100, "R@5": 0.5176, "MRR": 0.456, "pass": 0.56, "refusal": 0.8, "false_refusal": 0.4471, "ms": 1299.9687}
+graph_rag {"n": 100, "R@5": 0.9529, "MRR": 0.8696, "pass": 0.85, "refusal": 0.8667, "false_refusal": 0.0235, "ms": 1005.0323}
+hybrid_rag {"n": 100, "R@5": 0.9412, "MRR": 0.857, "pass": 0.85, "refusal": 0.8, "false_refusal": 0.0118, "ms": 842.8849}
+agent {"n": 100, "R@5": 0.9176, "MRR": 0.8383, "pass": 0.93, "refusal": 0.8, "false_refusal": 0.0118, "ms": 1092.5067}
+| Nhóm câu hỏi | n | flat_rag R@5 / Pass | graph_rag R@5 / Pass | hybrid_rag R@5 / Pass | agent R@5 / Pass |
+|---|---|---|---|---|---|
+| goc_26_cau | 18 | 0.72 / 0.72 | 0.83 / 0.33 | 0.83 / 0.39 | 0.78 / 0.78 |
+| dieu_khoan_upload | 30 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| dieu_khoan_kb1 | 20 | 0.00 / 0.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| kb2_web | 15 | 0.00 / 0.00 | 0.93 / 1.00 | 0.93 / 1.00 | 0.93 / 1.00 |
+| thuoc_tinh | 2 | 0.50 / 0.50 | 1.00 / 0.50 | 0.50 / 0.50 | 0.00 / 1.00 |
+| out_of_scope | 15 | – / 0.80 | – / 0.87 | – / 0.80 | – / 0.80 |
+| overall | 100 | 0.52 / 0.56 | 0.95 / 0.85 | 0.94 / 0.85 | 0.92 / 0.93 |

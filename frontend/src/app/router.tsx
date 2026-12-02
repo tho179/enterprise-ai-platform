@@ -1,0 +1,147 @@
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { AppShell } from '@/components/layout/AppShell'
+import { RequireAuth, RequireRole } from '@/auth/guards'
+import { useAuth } from '@/auth/AuthContext'
+import { defaultRouteForRole } from '@/lib/constants'
+import { LoginPage } from '@/pages/LoginPage'
+import { DashboardPage } from '@/pages/DashboardPage'
+import { ChatPage } from '@/pages/ChatPage'
+import { SearchPage } from '@/pages/SearchPage'
+import { DocumentsPage } from '@/pages/DocumentsPage'
+import { DocumentDetailPage } from '@/pages/DocumentDetailPage'
+import { UploadPage } from '@/pages/UploadPage'
+import { ReviewQueuePage } from '@/pages/ReviewQueuePage'
+import { SuggestionQueuePage } from '@/pages/SuggestionQueuePage'
+import { AiMonitoringPage } from '@/pages/AiMonitoringPage'
+import { UsersPage } from '@/pages/UsersPage'
+import { ReportsPage } from '@/pages/ReportsPage'
+import { LeavePage } from '@/pages/LeavePage'
+import { ApprovalsPage } from '@/pages/ApprovalsPage'
+import { TicketsPage } from '@/pages/TicketsPage'
+import { TicketQueuePage } from '@/pages/TicketQueuePage'
+import { ForbiddenPage } from '@/pages/ForbiddenPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ProfilePage } from '@/pages/ProfilePage'
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
+
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    // .app-content owns the console scroll, so window scroll alone leaves stale offsets.
+    document.querySelector<HTMLElement>('.app-content')?.scrollTo({
+      top: 0,
+      behavior: 'auto',
+    })
+  }, [pathname])
+  return null
+}
+
+function RoleHome() {
+  const { session } = useAuth()
+  return <Navigate to={defaultRouteForRole(session?.role)} replace />
+}
+
+export function AppRoutes() {
+  return (
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        {/* First sign-in with an administrator-set password (ADR 0012): outside the shell. */}
+        <Route
+          path="/change-password"
+          element={
+            <RequireAuth>
+              <ChangePasswordPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          element={
+            <RequireAuth>
+              <AppShell />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<RoleHome />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="search" element={<SearchPage />} />
+          <Route path="documents" element={<DocumentsPage />} />
+          <Route
+            path="documents/upload"
+            element={
+              <RequireRole roles={['ADMIN']}>
+                <UploadPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="documents/reviews"
+            element={
+              <RequireRole roles={['MANAGER', 'ADMIN']}>
+                <ReviewQueuePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="ai/suggestions"
+            element={
+              <RequireRole roles={['MANAGER', 'ADMIN']}>
+                <SuggestionQueuePage />
+              </RequireRole>
+            }
+          />
+          <Route path="documents/:id" element={<DocumentDetailPage />} />
+          <Route
+            path="ai/monitoring"
+            element={
+              <RequireRole roles={['ADMIN']}>
+                <AiMonitoringPage />
+              </RequireRole>
+            }
+          />
+          <Route path="leave" element={<LeavePage />} />
+          <Route
+            path="approvals"
+            element={
+              <RequireRole roles={['MANAGER']}>
+                <ApprovalsPage />
+              </RequireRole>
+            }
+          />
+          <Route path="tickets" element={<TicketsPage />} />
+          <Route
+            path="tickets/queue"
+            element={
+              <RequireRole roles={['IT_SUPPORT']}>
+                <TicketQueuePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <RequireRole roles={['MANAGER', 'ADMIN']}>
+                <ReportsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="users"
+            element={
+              <RequireRole roles={['ADMIN']}>
+                <UsersPage />
+              </RequireRole>
+            }
+          />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="forbidden" element={<ForbiddenPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </>
+  )
+}

@@ -1,0 +1,723 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  CopyOutlined,
+  IdcardOutlined,
+  KeyOutlined,
+  LockOutlined,
+  SearchOutlined,
+  SettingOutlined,
+  TeamOutlined,
+  UnlockOutlined,
+  UserAddOutlined,
+} from '@ant-design/icons'
+import {
+  App as AntApp,
+  Avatar,
+  Badge,
+  Button,
+  Drawer,
+  Form,
+  Input,
+  Modal,
+  Radio,
+  Table,
+  Tag,
+} from 'antd'
+import type { TableProps } from 'antd'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
+import type { Role, User } from '@/api/types'
+import { usersApi } from '@/api/users'
+import type { UpdateUserInput } from '@/api/users'
+import { PASSWORD_RULES } from '@/api/profile'
+import { useAuth } from '@/auth/AuthContext'
+import { KpiCard } from '@/components/ui/KpiCard'
+import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { EmptyState, ErrorState } from '@/components/ui/States'
+import { RoleTag } from '@/components/ui/Tags'
+import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/constants'
+import { formatDate } from '@/lib/dates'
+import { initials } from '@/lib/format'
+import { usePageTitle } from '@/lib/usePageTitle'
+
+interface CreateUserValues {
+  fullName: string
+  email: string
+  password: string
+  role: Role
+  position?: string
+  department?: string
+  phone?: string
+}
+
+const DEPARTMENTS = [
+  'Ban Giám đốc',
+  'Phòng Hành chính - Nhân sự',
+  'Phòng Tài chính - Kế toán',
+  'Phòng Kinh doanh',
+  'Phòng Marketing',
+  'Phòng Công nghệ thông tin',
+]
+
+const ASSIGNABLE_ROLES: Role[] = ['EMPLOYEE', 'MANAGER', 'IT_SUPPORT', 'ADMIN']
+
+export function UsersPage() {
+  usePageTitle('Người dùng')
+  const { session } = useAuth()
+  const { message, modal } = AntApp.useApp()
+  const [editForm] = Form.useForm<UpdateUserInput>()
+  // One drawer per account instead of a dropdown menu: a dropdown closes on any
+  // stray mousedown (some browser extensions send those), a drawer does not.
+  const [manageId, setManageId] = useState<string | null>(null)
+  const [tempPassword, setTempPassword] = useState<{ name: string; email: string; value: string } | null>(null)
+  const queryClient = useQueryClient()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [createForm] = Form.useForm<CreateUserValues>()
+  const selectedRole = Form.useWatch('role', createForm) ?? 'EMPLOYEE'
+  const [createOpen, setCreateOpen] = useState(
+    () => searchParams.get('new') === '1',
+  )
+  const [query, setQuery] = useState('')
+  const roleFilter = searchParams.get('role') ?? ''
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1') setCreateOpen(true)
+  }, [searchParams])
+
+  const usersQuery = useQuery({
+    queryKey: ['users'],
+    queryFn: usersApi.list,
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (values: CreateUserValues) => usersApi.create(values),
+    onSuccess: (user) => {
+      message.success(`Đã tạo tài khoản cho ${user.email}.`)
+      setCreateOpen(false)
+      createForm.resetFields()
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      const next = new URLSearchParams(searchParams)
+      next.delete('new')
+      setSearchParams(next, { replace: true })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const roleMutation = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: Role }) =>
+      usersApi.updateRole(id, role),
+    onSuccess: (user) => {
+      message.success(
+        `Đã đổi vai trò của ${user.fullName} thành ${ROLE_LABELS[user.role]}.`,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const managerMutation = useMutation({
+    mutationFn: ({ id, managerId }: { id: string; managerId: string | null }) =>
+      usersApi.setManager(id, managerId),
+    onSuccess: (user) => {
+      message.success(
+        user.managerName
+          ? `${user.fullName} báo cáo cho ${user.managerName}; đơn nghỉ sẽ chuyển đến người này.`
+          : `Đã bỏ quản lý trực tiếp của ${user.fullName}.`,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      usersApi.setActive(id, active),
+    onSuccess: (user) => {
+      message.success(
+        user.active
+          ? `Đã mở khóa tài khoản ${user.email}.`
+          : `Đã khóa tài khoản ${user.email}.`,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const detailsMutation = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateUserInput }) => usersApi.update(id, input),
+    onSuccess: (user) => {
+      message.success(`Đã lưu thông tin của ${user.fullName}.`)
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const resetMutation = useMutation({
+    mutationFn: (user: User) => usersApi.resetPassword(user.id).then((value) => ({ user, value })),
+    onSuccess: ({ user, value }) => {
+      setTempPassword({ name: user.fullName, email: user.email, value })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  const users = usersQuery.data ?? []
+  const managed = users.find((user) => user.id === manageId) ?? null
+
+  const openManage = (user: User) => {
+    setManageId(user.id)
+    editForm.setFieldsValue({
+      fullName: user.fullName,
+      position: user.position ?? '',
+      department: user.department ?? undefined,
+      phone: user.phone ?? '',
+    })
+  }
+
+  const confirmReset = (user: User) =>
+    modal.confirm({
+      title: `Đặt lại mật khẩu cho ${user.fullName}?`,
+      content:
+        'Hệ thống tạo một mật khẩu tạm và chỉ hiện một lần. Các phiên đang đăng nhập của người này bị đăng xuất, và họ phải đổi mật khẩu ở lần đăng nhập tới.',
+      okText: 'Đặt lại',
+      cancelText: 'Hủy',
+      onOk: () => resetMutation.mutateAsync(user),
+    })
+
+  const confirmStatus = (user: User) =>
+    modal.confirm({
+      title: user.active ? `Khóa tài khoản ${user.email}?` : `Mở khóa tài khoản ${user.email}?`,
+      content: user.active
+        ? 'Người này bị đăng xuất ngay ở lần thao tác tiếp theo và không đăng nhập được nữa.'
+        : 'Người này đăng nhập lại được bằng mật khẩu hiện có.',
+      okText: user.active ? 'Khóa' : 'Mở khóa',
+      okButtonProps: { danger: user.active },
+      cancelText: 'Hủy',
+      onOk: () => statusMutation.mutateAsync({ id: user.id, active: !user.active }),
+    })
+  const filtered = users.filter((user) => {
+    const search = query.trim().toLowerCase()
+    const matchesSearch =
+      !search ||
+      user.fullName.toLowerCase().includes(search) ||
+      user.email.toLowerCase().includes(search) ||
+      (user.position ?? '').toLowerCase().includes(search) ||
+      (user.department ?? '').toLowerCase().includes(search)
+    const matchesRole = !roleFilter || user.role === roleFilter
+    return matchesSearch && matchesRole
+  })
+
+  const counts = useMemo(
+    () => ({
+      total: users.length,
+      active: users.filter((user) => user.active).length,
+      admins: users.filter((user) => user.role === 'ADMIN').length,
+      it: users.filter((user) => user.role === 'IT_SUPPORT').length,
+    }),
+    [users],
+  )
+
+  const updateRoleFilter = (role: string) => {
+    const next = new URLSearchParams(searchParams)
+    if (role) next.set('role', role)
+    else next.delete('role')
+    setSearchParams(next, { replace: true })
+  }
+
+  const openCreate = () => {
+    setCreateOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.set('new', '1')
+    setSearchParams(next, { replace: true })
+  }
+
+  const closeCreate = () => {
+    setCreateOpen(false)
+    createForm.resetFields()
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }
+
+  const columns: TableProps<User>['columns'] = [
+    {
+      title: 'Người dùng',
+      key: 'user',
+      render: (_, user) => (
+        <div className="row" style={{ gap: 10 }}>
+          <Avatar style={{ background: 'var(--brand-50)', color: 'var(--brand-700)', fontWeight: 600 }}>
+            {initials(user.fullName)}
+          </Avatar>
+          <div className="table-title-cell">
+            <span className="table-title">
+              {user.fullName}
+              {user.id === session?.id ? (
+                <Tag color="blue" style={{ marginLeft: 6 }}>
+                  Bạn
+                </Tag>
+              ) : null}
+            </span>
+            <span className="table-sub">{user.email}</span>
+            {user.position || user.department ? (
+              <span className="table-sub">
+                {[user.position, user.department].filter(Boolean).join(' · ')}
+              </span>
+            ) : null}
+            <span className="mobile-only" style={{ marginTop: 2 }}>
+              <RoleTag role={user.role} />
+            </span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: 'Vai trò',
+      dataIndex: 'role',
+      key: 'role',
+      width: 140,
+      responsive: ['md'],
+      render: (role: Role) => <RoleTag role={role} />,
+    },
+    {
+      title: 'Quản lý trực tiếp',
+      key: 'manager',
+      width: 200,
+      responsive: ['lg'],
+      render: (_, user) =>
+        user.role === 'ADMIN' ? (
+          <span className="muted">—</span>
+        ) : user.managerName ? (
+          user.managerName
+        ) : (
+          <span className="muted">Mọi quản lý</span>
+        ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'status',
+      width: 160,
+      responsive: ['lg'],
+      render: (_, user) => (
+        <div className="table-title-cell">
+          <Badge
+            className="nowrap"
+            status={user.active ? 'success' : 'default'}
+            text={user.active ? 'Đang hoạt động' : 'Đã khóa'}
+          />
+          {user.mustChangePassword ? (
+            <Tag color="orange" style={{ marginTop: 4, width: 'fit-content' }}>
+              Chờ đổi mật khẩu
+            </Tag>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      title: 'Ngày tạo',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      width: 130,
+      responsive: ['xl'],
+      render: (value: string) => formatDate(value),
+    },
+    {
+      title: '',
+      key: 'actions',
+      width: 120,
+      align: 'right',
+      render: (_, user) => (
+        <Button
+          size="small"
+          icon={<SettingOutlined />}
+          onClick={() => openManage(user)}
+          aria-label={`Quản lý tài khoản ${user.fullName}`}
+        >
+          Quản lý
+        </Button>
+      ),
+    },
+  ]
+
+  const hasFilters = Boolean(query || roleFilter)
+
+  return (
+    <div>
+      <PageHeader
+        title="Người dùng"
+        description="Quản lý tài khoản nội bộ, vai trò truy cập và trạng thái hoạt động."
+        actions={
+          <Button type="primary" icon={<UserAddOutlined />} onClick={openCreate}>
+            Thêm người dùng
+          </Button>
+        }
+      />
+
+      <div className="kpi-grid">
+        <KpiCard label="Tổng người dùng" value={counts.total} hint="Tất cả tài khoản" />
+        <KpiCard label="Đang hoạt động" value={counts.active} hint="Có thể đăng nhập" />
+        <KpiCard label="Quản trị viên" value={counts.admins} hint="Toàn quyền hệ thống" />
+        <KpiCard label="Hỗ trợ IT" value={counts.it} hint="Xử lý yêu cầu kỹ thuật" />
+      </div>
+
+      <div className="toolbar">
+        <Input
+          prefix={<SearchOutlined />}
+          placeholder="Tìm theo tên, email, chức vụ, phòng ban"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          allowClear
+          style={{ maxWidth: 330 }}
+          aria-label="Tìm người dùng"
+        />
+        <ChoiceButtons
+          ariaLabel="Lọc theo vai trò"
+          allLabel="Mọi vai trò"
+          value={roleFilter}
+          onChange={(value) => updateRoleFilter(value)}
+          options={ASSIGNABLE_ROLES.map((role) => ({
+            value: role,
+            label: ROLE_LABELS[role],
+          }))}
+        />
+        <div className="toolbar__right muted text-sm">
+          {filtered.length} / {users.length} tài khoản
+        </div>
+      </div>
+
+      {usersQuery.isError ? (
+        <ErrorState
+          message="Không tải được danh sách người dùng."
+          onRetry={() => usersQuery.refetch()}
+        />
+      ) : (
+        <div className="table-card">
+          <Table<User>
+            rowKey="id"
+            columns={columns}
+            dataSource={filtered}
+            loading={usersQuery.isLoading}
+            pagination={{ pageSize: 8, showSizeChanger: true }}
+            locale={{
+              emptyText: (
+                <EmptyState
+                  title="Không có người dùng phù hợp"
+                  description="Thử thay đổi từ khóa hoặc bộ lọc vai trò."
+                  action={
+                    hasFilters ? (
+                      <Button
+                        onClick={() => {
+                          setQuery('')
+                          updateRoleFilter('')
+                        }}
+                      >
+                        Xóa bộ lọc
+                      </Button>
+                    ) : null
+                  }
+                />
+              ),
+            }}
+          />
+        </div>
+      )}
+
+      <div className="docs-footnote">
+        <IdcardOutlined /> Tài khoản do quản trị viên cấp (không có tự đăng ký). Mật khẩu ban
+        đầu và mật khẩu đặt lại là mật khẩu tạm: người dùng phải đổi ở lần đăng nhập đầu.
+        Vai trò quyết định quyền truy cập tài liệu, phê duyệt và hàng đợi IT.
+      </div>
+
+      <Modal
+        title="Thêm người dùng"
+        open={createOpen}
+        onCancel={closeCreate}
+        okText="Tạo tài khoản"
+        cancelText="Hủy"
+        confirmLoading={createMutation.isPending}
+        onOk={() => createForm.submit()}
+        destroyOnHidden
+      >
+        <Form
+          form={createForm}
+          layout="vertical"
+          requiredMark={false}
+          initialValues={{ role: 'EMPLOYEE' }}
+          onFinish={(values) => createMutation.mutate(values)}
+        >
+          <Form.Item
+            label="Họ và tên"
+            name="fullName"
+            rules={[
+              { required: true, message: 'Vui lòng nhập họ tên.' },
+              { min: 3, message: 'Họ tên tối thiểu 3 ký tự.' },
+              { max: 100, message: 'Họ tên tối đa 100 ký tự.' },
+            ]}
+          >
+            <Input placeholder="Nguyễn Văn A" />
+          </Form.Item>
+          <Form.Item
+            label="Email"
+            name="email"
+            rules={[
+              { required: true, message: 'Vui lòng nhập email.' },
+              { type: 'email', message: 'Email không hợp lệ.' },
+              {
+                validator: async (_, value: string) => {
+                  if (!value) return
+                  const duplicated = users.some(
+                    (user) => user.email.toLowerCase() === value.toLowerCase(),
+                  )
+                  if (duplicated) throw new Error('Email đã được sử dụng.')
+                },
+              },
+            ]}
+          >
+            <Input placeholder="nhanvien@congty.vn" />
+          </Form.Item>
+          <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
+            <Input placeholder="Ví dụ: Chuyên viên" />
+          </Form.Item>
+          <Form.Item label="Phòng ban" name="department">
+              <Radio.Group
+                className="choice-group"
+                optionType="button"
+                buttonStyle="solid"
+                options={DEPARTMENTS.map((value) => ({ value, label: value }))}
+              />
+          </Form.Item>
+          <Form.Item
+            label="Mật khẩu tạm"
+            name="password"
+            extra={
+              <span className="muted text-sm">
+                {PASSWORD_RULES.hint} Người dùng phải đổi mật khẩu này ở lần đăng nhập đầu.
+              </span>
+            }
+            rules={[
+              { required: true, message: 'Vui lòng nhập mật khẩu.' },
+              { min: PASSWORD_RULES.minLength, message: `Mật khẩu tối thiểu ${PASSWORD_RULES.minLength} ký tự.` },
+              { pattern: PASSWORD_RULES.pattern, message: 'Cần có cả chữ và số.' },
+            ]}
+          >
+            <Input.Password placeholder="Ví dụ: Tam12345" autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item
+            label="Vai trò"
+            name="role"
+            rules={[{ required: true, message: 'Chọn vai trò.' }]}
+            extra={
+              <span className="muted text-sm">
+                {ROLE_DESCRIPTIONS[selectedRole]}
+              </span>
+            }
+          >
+            <Radio.Group
+              className="choice-group"
+              optionType="button"
+              buttonStyle="solid"
+              options={ASSIGNABLE_ROLES.map((role) => ({
+                value: role,
+                label: ROLE_LABELS[role],
+              }))}
+            />
+          </Form.Item>
+          <div className="role-hint">
+            <TeamOutlined />
+            <span>
+              {ROLE_DESCRIPTIONS.EMPLOYEE} · {ROLE_DESCRIPTIONS.MANAGER} ·{' '}
+              {ROLE_DESCRIPTIONS.IT_SUPPORT} · {ROLE_DESCRIPTIONS.ADMIN}
+            </span>
+          </div>
+        </Form>
+      </Modal>
+
+      <Drawer
+        title="Quản lý tài khoản"
+        placement="right"
+        size={440}
+        open={managed !== null}
+        onClose={() => setManageId(null)}
+        destroyOnHidden
+      >
+        {managed ? (
+          <>
+            <div className="user-drawer__head">
+              <Avatar size={48} style={{ background: 'var(--brand-50)', color: 'var(--brand-700)', fontWeight: 600 }}>
+                {initials(managed.fullName)}
+              </Avatar>
+              <div>
+                <div className="user-drawer__name">{managed.fullName}</div>
+                <div className="user-drawer__email">{managed.email}</div>
+                <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                  <RoleTag role={managed.role} />
+                  {managed.active ? <Tag color="green">Đang hoạt động</Tag> : <Tag>Đã khóa</Tag>}
+                  {managed.mustChangePassword ? <Tag color="orange">Chờ đổi mật khẩu</Tag> : null}
+                </div>
+              </div>
+            </div>
+
+            <section className="user-drawer__section">
+              <h4>Thông tin</h4>
+              <Form
+                form={editForm}
+                layout="vertical"
+                requiredMark={false}
+                onFinish={(values) =>
+                  detailsMutation.mutate({
+                    id: managed.id,
+                    input: {
+                      fullName: values.fullName.trim(),
+                      position: values.position?.trim() || null,
+                      department: values.department || null,
+                      phone: values.phone?.trim() || null,
+                    },
+                  })
+                }
+              >
+                <Form.Item
+                  label="Họ và tên"
+                  name="fullName"
+                  rules={[
+                    { required: true, message: 'Vui lòng nhập họ tên.' },
+                    { min: 3, message: 'Họ tên tối thiểu 3 ký tự.' },
+                    { max: 120, message: 'Họ tên tối đa 120 ký tự.' },
+                  ]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
+                  <Input placeholder="Ví dụ: Chuyên viên" />
+                </Form.Item>
+                <Form.Item label="Phòng ban" name="department">
+                  <Radio.Group
+                    className="choice-group"
+                    optionType="button"
+                    buttonStyle="solid"
+                    options={DEPARTMENTS.map((value) => ({ value, label: value }))}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Số điện thoại"
+                  name="phone"
+                  rules={[{ pattern: /^$|^[0-9+ ().-]{6,30}$/, message: 'Số điện thoại không hợp lệ.' }]}
+                >
+                  <Input placeholder="Ví dụ: 0912 345 678" />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" loading={detailsMutation.isPending}>
+                  Lưu thông tin
+                </Button>
+              </Form>
+            </section>
+
+            <section className="user-drawer__section">
+              <h4>Vai trò</h4>
+              <Radio.Group
+                className="choice-group"
+                optionType="button"
+                buttonStyle="solid"
+                value={managed.role}
+                disabled={managed.id === session?.id || roleMutation.isPending}
+                aria-label={`Vai trò của ${managed.fullName}`}
+                options={ASSIGNABLE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+                onChange={(event) => roleMutation.mutate({ id: managed.id, role: event.target.value as Role })}
+              />
+              <div className="muted text-sm" style={{ marginTop: 6 }}>
+                {managed.id === session?.id
+                  ? 'Không thể đổi vai trò của chính bạn.'
+                  : ROLE_DESCRIPTIONS[managed.role]}
+              </div>
+            </section>
+
+            {managed.role !== 'ADMIN' ? (
+              <section className="user-drawer__section">
+                <h4>Quản lý trực tiếp</h4>
+                <Radio.Group
+                  className="choice-group"
+                  optionType="button"
+                  buttonStyle="solid"
+                  value={managed.managerId ?? ''}
+                  disabled={managerMutation.isPending}
+                  aria-label={`Quản lý trực tiếp của ${managed.fullName}`}
+                  options={[
+                    { value: '', label: 'Mọi quản lý' },
+                    ...users
+                      .filter((candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== managed.id)
+                      .map((candidate) => ({ value: candidate.id, label: candidate.fullName })),
+                  ]}
+                  onChange={(event) =>
+                    managerMutation.mutate({ id: managed.id, managerId: (event.target.value as string) || null })
+                  }
+                />
+                <div className="muted text-sm" style={{ marginTop: 6 }}>
+                  Đơn nghỉ phép của người này chuyển đến quản lý được chọn.
+                </div>
+              </section>
+            ) : null}
+
+            <section className="user-drawer__section">
+              <h4>Bảo mật</h4>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <Button
+                  icon={<KeyOutlined />}
+                  loading={resetMutation.isPending}
+                  onClick={() => confirmReset(managed)}
+                >
+                  Đặt lại mật khẩu
+                </Button>
+                <Button
+                  danger={managed.active}
+                  icon={managed.active ? <LockOutlined /> : <UnlockOutlined />}
+                  disabled={managed.id === session?.id}
+                  loading={statusMutation.isPending}
+                  onClick={() => confirmStatus(managed)}
+                >
+                  {managed.active ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+                </Button>
+              </div>
+              {managed.id === session?.id ? (
+                <div className="muted text-sm" style={{ marginTop: 6 }}>
+                  Không thể tự khóa tài khoản đang đăng nhập.
+                </div>
+              ) : null}
+            </section>
+          </>
+        ) : null}
+      </Drawer>
+
+      <Modal
+        title="Mật khẩu tạm"
+        open={tempPassword !== null}
+        onCancel={() => setTempPassword(null)}
+        footer={
+          <Button type="primary" onClick={() => setTempPassword(null)}>
+            Đã ghi lại
+          </Button>
+        }
+      >
+        {tempPassword ? (
+          <>
+            <p style={{ margin: 0 }}>
+              Gửi mật khẩu này cho <strong>{tempPassword.name}</strong> ({tempPassword.email}) qua kênh an toàn.
+              Mật khẩu chỉ hiện <strong>một lần</strong>; người dùng phải đổi khi đăng nhập.
+            </p>
+            <div className="temp-password">
+              <span aria-label="Mật khẩu tạm">{tempPassword.value}</span>
+              <Button
+                icon={<CopyOutlined />}
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(tempPassword.value)
+                    .then(() => message.success('Đã sao chép mật khẩu tạm.'))
+                    .catch(() => message.warning('Không sao chép được, hãy chép tay.'))
+                }}
+              >
+                Sao chép
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </Modal>
+    </div>
+  )
+}

@@ -1,0 +1,299 @@
+"""Sequence diagrams of the thesis (Chapter 2 and Chapter 4), taken from the code.
+
+    python seq_specs.py <out_dir>   -> <out_dir>/<diagram>.xml, one VP project per diagram
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from seqgen import Seq  # noqa: E402
+
+
+def login():
+    # LoginPage -> api-gateway -> AuthController.login -> AuthService.login (identity-service)
+    s = Seq("H2_9_tuan_tu_dang_nhap", [
+        ("Người dùng", "actor"), ("LoginPage", "boundary"), ("api-gateway", "plain"),
+        ("AuthController", "control"), ("AuthService", "control"), ("UserRepository", "entity"),
+        ("JwtService", "control")])
+    s.call(0, 1, "nhập email, mật khẩu")
+    s.call(1, 2, "POST /api/auth/login")
+    s.call(2, 3, "chuyển tới identity-service")
+    s.call(3, 4, "login(request)")
+    s.call(4, 5, "findByEmail(email)")
+    s.ret(5, 4, "Optional<User>")
+    s.self_call(4, "passwordEncoder.matches()")
+    with s.fragment("alt") as f:
+        f.operand("không có email hoặc sai mật khẩu")
+        s.ret(4, 3, "401 UNAUTHORIZED")
+        f.operand("tài khoản bị khóa")
+        s.ret(4, 3, "403 FORBIDDEN")
+        f.operand("hợp lệ")
+        s.call(4, 6, "generateToken(uid, email, name, role)")
+        s.ret(6, 4, "token")
+        s.ret(4, 3, "AuthResponse")
+    s.ret(3, 2, "HTTP 200 / 401 / 403")
+    s.ret(2, 1, "HTTP 200 / 401 / 403")
+    s.ret(1, 0, "vào trang theo vai trò hoặc báo lỗi")
+    return s
+
+
+def upload():
+    # api-gateway -> DocumentController.upload (202) -> DocumentService.upload -> IngestionQueue -> worker.
+    # A new version waits for review (ADR 0003): it reaches Qdrant only once approved (publish).
+    s = Seq("H2_10_tuan_tu_tai_len_nap", [
+        ("Quản trị viên", "actor"), ("UploadPage", "boundary"), ("api-gateway", "plain"),
+        ("DocumentController", "control"), ("DocumentService", "control"), ("IngestionQueue", "control"),
+        ("IngestionService", "control"), ("Repository (document_db)", "entity"), ("ai-service", "plain"),
+        ("RabbitMQ", "plain")])
+    s.call(0, 1, "chọn tệp, nhập mã, tiêu đề, quyền")
+    s.call(1, 2, "POST /api/documents/upload (JWT)")
+    s.self_call(2, "kiểm tra tài khoản (identity)")
+    s.call(2, 3, "chuyển tới document-service")
+    s.call(3, 4, "upload(code, title, category, roles, file)")
+    with s.fragment("alt") as f:
+        f.operand("mã đã tồn tại hoặc tệp sai định dạng")
+        s.ret(4, 3, "409 / 400")
+        f.operand("hợp lệ")
+        s.self_call(4, "store(file): kiểm tra byte đầu, SHA-256")
+        s.call(4, 7, "save(version PROCESSING, PENDING_REVIEW; task)")
+        s.call(4, 5, "submit(task)")
+        s.ret(4, 3, "UploadTicketDto")
+    s.ret(3, 2, "202 ACCEPTED {taskId}")
+    s.ret(2, 1, "202 ACCEPTED {taskId}")
+    s.async_call(5, 6, "process(taskId) trên worker")
+    s.call(6, 8, "POST /api/v1/extract")
+    s.ret(8, 6, "trang, chunk, tọa độ")
+    s.call(6, 7, "saveAll(chunks)")
+    with s.fragment("alt") as f:
+        f.operand("phiên bản chưa duyệt (mặc định)")
+        s.call(6, 7, "save(version INGESTED, chờ duyệt)")
+        s.call(6, 7, "outbox: notification.requested")
+        f.operand("đã duyệt (nạp lại)")
+        s.call(6, 8, "POST /api/v1/ingest (từng lô)")
+        s.call(6, 7, "save(INGESTED, hiện hành); outbox: index-changed")
+    s.call(7, 9, "OutboxRelay gửi sự kiện")
+    s.ret(1, 0, "tiến trình: chờ duyệt")
+    return s
+
+
+def chat():
+    # api-gateway (account check) -> ChatHistoryService.ask (context) -> AiGatewayService.forward
+    # (rate limit, answer cache, roles, audit) -> ai-service; the turn is stored with its citations.
+    s = Seq("H2_11_tuan_tu_hoi_dap", [
+        ("Người dùng", "actor"), ("ChatPage", "boundary"), ("api-gateway", "plain"),
+        ("identity-service", "plain"), ("ChatHistoryService", "control"), ("AiGatewayService", "control"),
+        ("Redis", "plain"), ("ai-service", "plain"), ("Repository (assistant_db)", "entity")])
+    s.call(0, 1, "nhập câu hỏi, chọn tab")
+    s.call(1, 2, "POST /api/ai/chat (JWT, session_id)")
+    s.call(2, 3, "GET /internal/auth/check")
+    s.ret(3, 2, "204 (401 / 403 thì dừng)")
+    s.call(2, 4, "ask(request) + X-Request-Id")
+    s.call(4, 8, "đọc 2 lượt gần nhất của phiên")
+    s.ret(8, 4, "ngữ cảnh")
+    s.call(4, 5, "chat(câu hỏi, ngữ cảnh, tab)")
+    s.call(5, 6, "INCR ai:rate:{email}:{phút}")
+    s.ret(6, 5, "số lần (quá 30 thì 429)")
+    s.call(5, 6, "GET bộ đệm câu trả lời")
+    s.ret(6, 5, "trúng / trượt")
+    with s.fragment("opt") as f:
+        f.operand("trượt bộ đệm")
+        s.self_call(5, "gắn user_roles từ claim role")
+        s.call(5, 7, "POST /api/v1/chat/ask")
+        s.ret(7, 5, "answer, citations, agent_trace")
+        s.call(5, 6, "SET bộ đệm (nếu có trích dẫn)")
+    s.call(5, 8, "save(ai_audit_logs)")
+    s.ret(5, 4, "câu trả lời")
+    s.call(4, 8, "lưu tin nhắn và trích dẫn")
+    s.ret(4, 2, "HTTP 200")
+    s.ret(2, 1, "HTTP 200")
+    s.ret(1, 0, "câu trả lời và trích dẫn")
+    return s
+
+
+def rag_kb():
+    # ai-service RAGService.ask: retrieve_hits (Qdrant + graph_search + rerank) -> select_evidence -> LLM
+    s = Seq("H4_7_bce", [
+        ("Người dùng", "actor"), ("ChatPage", "boundary"), ("AiGatewayService", "control"),
+        ("RAGService", "control"), ("Qdrant", "plain"), ("Neo4j (KB)", "plain"),
+        ("Cross-encoder", "control"), ("LLM", "plain")])
+    s.call(0, 1, "câu hỏi")
+    s.call(1, 2, "POST /api/ai/chat (JWT)")
+    s.call(2, 3, "POST /api/v1/chat/ask + user_roles")
+    s.self_call(3, "embed_query(query): E5-Small")
+    s.call(3, 4, "search(60 ứng viên, lọc allowed_roles)")
+    s.ret(4, 3, "ứng viên, payload")
+    s.call(3, 5, "graph_search(query, 5 chunk mồi)")
+    s.ret(5, 3, "chunk liên quan")
+    s.self_call(3, "_fuse_hits(): RRF, trọng số đồ thị 0,2")
+    s.call(3, 6, "rerank(query, 10 ứng viên)")
+    s.ret(6, 3, "rerank_score")
+    s.self_call(3, "select_evidence()")
+    with s.fragment("alt") as f:
+        f.operand("có bằng chứng qua cổng")
+        s.call(3, 7, "ngữ cảnh [n], câu hỏi")
+        s.ret(7, 3, "câu trả lời có [n]")
+        f.operand("không đủ bằng chứng")
+        s.self_call(3, "từ chối, citations rỗng")
+    s.ret(3, 2, "AskResponse")
+    s.ret(2, 1, "200 OK")
+    s.ret(1, 0, "câu trả lời, trích dẫn")
+    return s
+
+
+def users():
+    # UserController / UserService (POST, PATCH need ADMIN in SecurityConfig)
+    s = Seq("SQ_quan_ly_nguoi_dung", [
+        ("Quản trị viên", "actor"), ("UsersPage", "boundary"), ("UserController", "control"),
+        ("UserService", "control"), ("UserRepository", "entity")])
+    s.call(0, 1, "nhập email, họ tên, vai trò")
+    s.call(1, 2, "POST /api/users")
+    s.call(2, 3, "createUser(request)")
+    s.call(3, 4, "existsByEmail(email)")
+    s.ret(4, 3, "true / false")
+    with s.fragment("alt") as f:
+        f.operand("email đã tồn tại")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("email mới")
+        s.call(3, 4, "save(user, BCrypt) + outbox user.upserted")
+        s.ret(4, 3, "User")
+        s.ret(3, 2, "UserResponse")
+    s.ret(2, 1, "201 CREATED / 409")
+    s.call(0, 1, "khóa tài khoản")
+    s.call(1, 2, "PATCH /api/users/{id}/status")
+    s.call(2, 3, "setActive(id, false)")
+    s.call(3, 4, "findById(id)")
+    s.ret(4, 3, "User")
+    s.call(3, 4, "save(user) + outbox user.upserted")
+    s.ret(3, 2, "UserResponse")
+    s.ret(2, 1, "200 OK")
+    return s
+
+
+def new_version():
+    # DocumentService.uploadVersion / setCurrent (only an approved version of an active document)
+    s = Seq("SQ_phien_ban_moi", [
+        ("Quản trị viên", "actor"), ("DocumentDetailPage", "boundary"), ("DocumentController", "control"),
+        ("DocumentService", "control"), ("DocumentVersionRepository", "entity"), ("IngestionQueue", "control"),
+        ("DocumentChunkRepository", "entity"), ("ai-service", "plain")])
+    s.call(0, 1, "chọn tệp phiên bản mới")
+    s.call(1, 2, "POST /api/documents/{id}/versions")
+    s.call(2, 3, "uploadVersion(id, file)")
+    s.call(3, 4, "findByDocumentId(id)")
+    s.ret(4, 3, "các phiên bản")
+    with s.fragment("alt") as f:
+        f.operand("có phiên bản PROCESSING")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("không")
+        s.call(3, 4, "save(phiên bản N + 1, PROCESSING, chờ duyệt)")
+        s.call(3, 5, "submit(task PROCESS)")
+        s.ret(3, 2, "UploadTicketDto")
+    s.ret(2, 1, "202 ACCEPTED / 409")
+    s.call(0, 1, "đặt phiên bản làm hiện hành")
+    s.call(1, 2, "PATCH /api/documents/versions/{vid}/current")
+    s.call(2, 3, "setCurrent(vid)")
+    s.call(3, 4, "findById(vid)")
+    s.ret(4, 3, "phiên bản")
+    with s.fragment("alt") as f:
+        f.operand("chưa INGESTED, chưa duyệt hoặc tài liệu ngừng hiệu lực")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("INGESTED, đã duyệt")
+        s.call(3, 6, "findByVersionIdOrderByChunkIndexAsc(vid)")
+        s.ret(6, 3, "chunks")
+        s.call(3, 7, "POST /api/v1/ingest (chunk của vid)")
+        s.call(3, 4, "save(is_current) cho mọi phiên bản")
+        s.call(3, 7, "DELETE vector các phiên bản khác")
+        s.ret(3, 2, "DocumentVersionDto")
+    s.ret(2, 1, "200 OK / 409 / 502")
+    return s
+
+
+def retry():
+    # DocumentService.retry (FAILED): the task goes to IngestionQueue (ADR 0014)
+    s = Seq("SQ_thu_lai_nap_lai", [
+        ("Quản trị viên", "actor"), ("DocumentDetailPage", "boundary"), ("DocumentController", "control"),
+        ("DocumentService", "control"), ("DocumentVersionRepository", "entity"), ("IngestionQueue", "control"),
+        ("DocumentChunkRepository", "entity")])
+    s.call(0, 1, "bấm Thử lại")
+    s.call(1, 2, "POST /api/documents/versions/{vid}/retry")
+    s.call(2, 3, "retry(vid)")
+    s.call(3, 4, "findById(vid)")
+    s.ret(4, 3, "phiên bản")
+    with s.fragment("alt") as f:
+        f.operand("không phải FAILED")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("tệp gốc không còn")
+        s.ret(3, 2, "400 BAD_REQUEST")
+        f.operand("hợp lệ")
+        s.call(3, 6, "deleteByVersionId(vid)")
+        s.call(3, 4, "save(status = PROCESSING)")
+        s.call(3, 5, "submit(task PROCESS)")
+        s.ret(3, 2, "UploadTicketDto")
+    s.ret(2, 1, "202 ACCEPTED / 409 / 400")
+    return s
+
+
+def search():
+    # AiGatewayService.search -> ai-service /api/v1/search (VectorRetriever.search, reranker on)
+    s = Seq("SQ_tim_kiem", [
+        ("Người dùng", "actor"), ("SearchPage", "boundary"), ("AiGatewayController", "control"),
+        ("AiGatewayService", "control"), ("AiRateLimiter", "control"), ("ai-service", "plain"),
+        ("AiAuditLogRepository", "entity")])
+    s.call(0, 1, "nhập từ khóa")
+    s.call(1, 2, "POST /api/ai/search")
+    s.call(2, 3, "search(request)")
+    s.call(3, 4, "allow(email)")
+    s.ret(4, 3, "true / false")
+    with s.fragment("alt") as f:
+        f.operand("vượt 30 yêu cầu/phút")
+        s.call(3, 6, "save(RATE_LIMITED)")
+        s.ret(3, 2, "429 TOO_MANY_REQUESTS")
+        f.operand("trong giới hạn")
+        s.call(3, 5, "POST /api/v1/search + user_roles")
+        s.ret(5, 3, "data: đoạn, điểm, trang")
+        s.call(3, 6, "save(OK, số kết quả)")
+        s.ret(3, 2, "response")
+    s.ret(2, 1, "HTTP 200 / 429")
+    s.ret(1, 0, "danh sách đoạn")
+    return s
+
+
+def delete():
+    # DocumentService.delete (@Transactional)
+    s = Seq("SQ_xoa_tai_lieu", [
+        ("Quản trị viên", "actor"), ("DocumentsPage", "boundary"), ("DocumentController", "control"),
+        ("DocumentService", "control"), ("ai-service", "plain"), ("IngestionTaskRepository", "entity"),
+        ("DocumentChunkRepository", "entity"), ("DocumentVersionRepository", "entity"), ("DocumentRepository", "entity")])
+    s.call(0, 1, "chọn tài liệu, xác nhận Xóa")
+    s.call(1, 2, "DELETE /api/documents [ids]")
+    s.call(2, 3, "delete(ids)")
+    with s.fragment("loop") as f:
+        f.operand("mỗi tài liệu: kiểm tra đang nạp")
+        s.call(3, 5, "existsByDocumentIdAndStatus(PROCESSING)")
+        s.ret(5, 3, "true / false")
+    with s.fragment("loop") as f:
+        f.operand("mỗi tài liệu: xóa vector trước")
+        s.call(3, 4, "DELETE /api/v1/ingest/documents/{id}")
+        s.ret(4, 3, "kết quả")
+        s.self_call(3, "outbox: document.index-changed")
+    with s.fragment("loop") as f:
+        f.operand("mỗi tài liệu: xóa tệp và bản ghi")
+        s.self_call(3, "xóa tệp gốc các phiên bản")
+        s.call(3, 5, "deleteByDocumentId(id)")
+        s.call(3, 6, "deleteByDocumentId(id)")
+        s.call(3, 7, "deleteByDocumentId(id)")
+        s.call(3, 8, "delete(document)")
+    s.ret(3, 2, "số tài liệu đã xóa")
+    s.ret(2, 1, "200 {deleted} / 409 / 502")
+    s.ret(1, 0, "làm mới danh sách")
+    return s
+
+
+ALL = [login, upload, chat, rag_kb, users, new_version, retry, search, delete]
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    for make in ALL:
+        s = make()
+        (out / f"{s.name}.xml").write_text(s.xml(), encoding="utf-8")
+        print("wrote", s.name)

@@ -1,0 +1,65 @@
+# api-gateway: the only service the browser reaches (through the frontend's nginx).
+# Routes are tried top to bottom; the first match wins (ADR 0015).
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 5000
+            # A question to the assistant may take up to AI_CHAT_TIMEOUT_MS (180 s).
+            response-timeout: 200s
+          # Behind nginx the handshake's Origin (http://localhost:3000) is not the gateway's own
+          # host, so it must be listed, or the gateway answers 403 (WebsocketRoutingFilter).
+          websocket:
+            allowed-origins: ${GATEWAY_WS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+          routes:
+            # Ingestion progress lives in document-service, under the assistant's /api/ai prefix.
+            - id: document-ingestion-status
+              uri: ${DOCUMENT_SERVICE_URL:http://127.0.0.1:8082}
+              predicates:
+                - Path=/api/ai/status/**
+            - id: identity
+              uri: ${IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
+              predicates:
+                - Path=/api/auth/**,/api/users/**,/api/me/**
+            - id: document
+              uri: ${DOCUMENT_SERVICE_URL:http://127.0.0.1:8082}
+              predicates:
+                - Path=/api/documents/**
+            - id: assistant
+              uri: ${ASSISTANT_SERVICE_URL:http://127.0.0.1:8083}
+              predicates:
+                - Path=/api/ai/**,/api/chat/**,/api/knowledge/**
+            - id: workplace
+              uri: ${WORKPLACE_SERVICE_URL:http://127.0.0.1:8084}
+              predicates:
+                - Path=/api/leave-requests/**,/api/it-requests/**,/api/notifications/**,/api/reports/**
+            - id: workplace-notifications-socket
+              uri: ${WORKPLACE_SERVICE_WS_URL:ws://127.0.0.1:8084}
+              predicates:
+                - Path=/ws/notifications
+          # /internal/** has no route: service-to-service endpoints are not reachable from outside.
+
+gateway:
+  identity-service-url: ${IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
+  internal-token: ${INTERNAL_API_TOKEN:}
+  account-check-timeout: 3s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  pattern:
+    level: "%5p [api-gateway]"

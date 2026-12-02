@@ -1,48 +1,48 @@
-HELP.md
+# Python & AI Service
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+ai-service/debug/
+ai-service/data/qdrant_storage/
 
-### Maven ###
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea/
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-
-### Environment / Secrets ###
+# Environment Variables
 .env
-.env.*
-!.env.example
 
-### Logs ###
-*.log
-logs/
+# Backend & Maven
+target/
+**/target/
+.mvn/
+*.class
+backend/data/
 
-### OS ###
+# IDE & Editor
+.idea/
+.vscode/
+*.iml
+
+# OS
 .DS_Store
 Thumbs.db
+.playwright-mcp/
+# Word lock files
+~$*
+
+# Local database backups
+backups/
+
+# Local extra root certificates (see certs/README.md)
+certs/*.pem
+!certs/none.pem
+
+# Docker secrets (docker-compose.secrets.yml)
+secrets/
+.env.bak-*
+
+# Tool and editor logs
+.copilot-cockpit-logs/
+desktop.ini
+
+# Files the tests write on every run
+ai-service/data/test_outputs/

@@ -1,0 +1,3371 @@
+[
+ {
+  "question": "Vốn điều lệ của công ty là bao nhiêu?",
+  "roles": [
+   "EMPLOYEE"
+  ],
+  "response": {
+   "success": true,
+   "query": "Vốn điều lệ của công ty là bao nhiêu?",
+   "answer": "Vốn điều lệ hiện hành là **13.074.049.490.000 đồng**, theo Dieu le cong ty 2026 (năm 2026) [1]. Các văn bản cũ hơn ghi giá trị khác: 10.623.648.220.000 đồng (Dieu le cong ty 2025, năm 2025) [2]; 7.355.531.790.000 đồng (Phu luc sua doi dieu le lan 5 1, ngày 05/09/2024) [3]. Những giá trị này đã được thay thế vì có văn bản hiệu lực mới hơn.",
+   "citations": [
+    {
+     "index": 1,
+     "chunk_id": "chk-bbbad0fb8b7f7715",
+     "score": 0.9,
+     "document_id": "doc-7cc6deabfd149db7",
+     "section_path": [
+      "CHƯƠNG IV VỐN ĐIÊU LỆ, CỎ PHẢN",
+      "Điều 5. Vẫn điều lệ, cổ phần, các loại chứng khoán khác"
+     ],
+     "pages": "Trang 8 → 9",
+     "snippet": "Vốn Điều Lệ của Công Ty là 13.074.049.490.000 VNĐ (Bằng chữ: Mười ba nghìn không trăm bảy mươi bốn t} không trăm bỗn mươi chín triệu bốn trăm chín mươi nghìn động). \"Vốn Diễu Lệ của Công Ty được chia thành 1.307.404.949 cỗ phần với mệnh giá là 10.000 đồng (mười nghìn đồng)/cỗ phần.",
+     "title": "Dieu le cong ty 2026",
+     "source_type": "pdf",
+     "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf"
+    },
+    {
+     "index": 2,
+     "chunk_id": "chk-03666f7e5d7577fd",
+     "score": 0.9,
+     "document_id": "doc-2cedcbe49dc5a8ea",
+     "section_path": [
+      "CHƯƠNG IV VÓN ĐIÊU LỆ, CÓ PHẢN",
+      "Điều 5. Vốn điều lệ, cỗ phần, các loại chứng khoán khác"
+     ],
+     "pages": "Trang 7 → 8",
+     "snippet": "Vốn Điều Lệ của Công Ty là 10.623.648.220.000 đồng (Bằng chữ: Mười nghìn sáu trăm hai mươi ba tỷ sáu trăm bốn mươi tám triệu hai trăm hai mươi nghìn đồng).",
+     "title": "Dieu le cong ty 2025",
+     "source_type": "pdf",
+     "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2025.pdf"
+    },
+    {
+     "index": 3,
+     "chunk_id": "chk-d6757f5bda8e76a3",
+     "score": 0.45,
+     "document_id": "doc-88fe478abbead1c3",
+     "section_path": [],
+     "pages": "Trang 1",
+     "snippet": "_ Vốn Điều Lệ của Công Ty là 7.355.531.790.000 đồng (Bằng chữ: Bảy nghìn ba trăm năm mươi lăm tỷ năm trăm ba mươi mốt triệu bảy trăm chín mươi nghìn đồng).",
+     "title": "Phu luc sua doi dieu le lan 5 1",
+     "source_type": "pdf",
+     "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_5_1.pdf"
+    }
+   ],
+   "execution_time_ms": 58454.67,
+   "model_used": "kb-attribute",
+   "graph_candidates": 0,
+   "verified": null,
+   "timings_ms": {},
+   "retrieved_chunk_ids": [],
+   "retrieved_contents": [],
+   "agent_trace": [
+    {
+     "step": 0,
+     "perception": {
+      "shape": "count",
+      "article": null,
+      "attribute": "Vốn điều lệ",
+      "entities": [
+       "Vốn điều lệ"
+      ],
+      "content_words": 9
+     }
+    },
+    {
+     "step": 1,
+     "rule": "R3_thuoc_tinh_mot_gia_tri",
+     "action": "kb_attribute",
+     "result": "found",
+     "ms": 1374.8
+    },
+    {
+     "step": 2,
+     "rule": "R4_thuoc_tinh_da_co",
+     "action": "respond"
+    }
+   ]
+  },
+  "cypher": [
+   {
+    "query": "ONTOLOGY_READ",
+    "params": {},
+    "rows": 1,
+    "sample": [
+     {
+      "aliases": [
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Chủ tịch Hội đồng Quản trị",
+        "canonical": "Chủ tịch Hội đồng Quản trị",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Chủ tịch HĐQT",
+        "canonical": "Chủ tịch Hội đồng Quản trị",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Hội đồng Quản trị",
+        "canonical": "Hội đồng Quản trị",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "abbrev",
+        "excluded_after": [],
+        "alias": "HĐQT",
+        "canonical": "Hội đồng Quản trị",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Tổng Giám đốc",
+        "canonical": "Tổng Giám đốc",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Tổng giám đốc",
+        "canonical": "Tổng Giám đốc",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "abbrev",
+        "excluded_after": [],
+        "alias": "TGĐ",
+        "canonical": "Tổng Giám đốc",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Ban Kiểm soát",
+        "canonical": "Ban Kiểm soát",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Ban kiểm soát",
+        "canonical": "Ban Kiểm soát",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "abbrev",
+        "excluded_after": [],
+        "alias": "BKS",
+        "canonical": "Ban Kiểm soát",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "full",
+        "excluded_after": [],
+        "alias": "Đại hội đồng cổ đông",
+        "canonical": "Đại hội đồng cổ đông",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       {
+        "kind": "abbrev",
+        "excluded_after": [],
+        "alias": "ĐHĐCĐ",
+        "canonical": "Đại hội đồng cổ đông",
+        "lang": "vi",
+        "type": "chuc_danh"
+       },
+       "…"
+      ],
+      "gazetteer": [
+       "Bộ luật Dân sự",
+       "Bộ luật Lao động",
+       "Luật An ninh mạng",
+       "Luật An toàn thông tin mạng",
+       "Luật Bảo hiểm xã hội",
+       "Luật Bảo vệ dữ liệu cá nhân",
+       "Luật Chứng khoán",
+       "Luật Doanh nghiệp",
+       "Luật Quản lý, sử dụng vốn nhà nước đầu tư vào sản xuất, kinh doanh tại doanh nghiệp"
+      ],
+      "methods": [
+       [
+        "regex_article",
+        0.95
+       ],
+       [
+        "regex_date",
+        0.95
+       ],
+       [
+        "regex_decree",
+        0.95
+       ],
+       [
+        "alias_full",
+        0.9
+       ],
+       [
+        "gazetteer_law",
+        0.9
+       ],
+       [
+        "alias_en",
+        0.85
+       ],
+       [
+        "alias_abbrev",
+        0.75
+       ],
+       [
+        "regex_law",
+        0.7
+       ],
+       [
+        "alias_folded",
+        0.6
+       ],
+       [
+        "heading",
+        0.6
+       ],
+       [
+        "claim_exact",
+        0.9
+       ],
+       [
+        "claim_folded",
+        0.6
+       ]
+      ],
+      "source_trust": [
+       [
+        "pdf",
+        1.0
+       ],
+       [
+        "upload",
+        1.0
+       ],
+       [
+        "web",
+        0.6
+       ],
+       [
+        "unknown",
+        0.5
+       ]
+      ],
+      "attributes": [
+       {
+        "phrase": "vốn điều lệ",
+        "keywords": [
+         "vốn điều lệ",
+         "điều lệ",
+         "dieu le"
+        ],
+        "kind": "money",
+        "name": "Vốn điều lệ",
+        "check": "so_co_phan_x_menh_gia"
+       },
+       {
+        "phrase": "mệnh giá",
+        "keywords": [
+         "mệnh giá",
+         "menh gia"
+        ],
+        "kind": "money_small",
+        "name": "Mệnh giá cổ phần",
+        "check": null
+       }
+      ],
+      "lexicons": [
+       [
+        "resolution_stopwords",
+        [
+         "va",
+         "cua",
+         "cac",
+         "ve",
+         "doi",
+         "voi",
+         "trong",
+         "the",
+         "and",
+         "of"
+        ]
+       ],
+       [
+        "polarity",
+        [
+         "chua",
+         "khong",
+         "da",
+         "not",
+         "non",
+         "no",
+         "un"
+        ]
+       ],
+       [
+        "law_stopwords",
+        [
+         "và",
+         "số",
+         "này",
+         "của",
+         "có",
+         "về",
+         "hoặc",
+         "theo",
+         "định",
+         "pháp"
+        ]
+       ]
+      ],
+      "local_types": [
+       "dieu_khoan",
+       "moc_thoi_gian"
+      ]
+     }
+    ]
+   },
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 9,
+      "attribute": "Vốn điều lệ",
+      "article": null,
+      "entities": [
+       "Vốn điều lệ"
+      ]
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": null,
+      "last_answered": null,
+      "attribute_found": "unknown",
+      "tried": []
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R3_thuoc_tinh_mot_gia_tri",
+      "priority": 3,
+      "action": "kb_attribute",
+      "description": "Hỏi giá trị của thuộc tính chỉ có một giá trị (vốn điều lệ, mệnh giá): đọc giá trị đã giải quyết mâu thuẫn trong KB"
+     }
+    ]
+   },
+   {
+    "query": "ATTRIBUTE_VALUES",
+    "params": {
+     "attribute": "Vốn điều lệ",
+     "roles": [
+      "EMPLOYEE"
+     ]
+    },
+    "rows": 14,
+    "sample": [
+     {
+      "value": 13074049490000,
+      "unit": "VND",
+      "status": "accepted",
+      "confidence": 0.9,
+      "flags": [],
+      "text": "Vốn Điều Lệ của Công Ty là 13.074.049.490.000 VNĐ (Bằng chữ: Mười ba nghìn không trăm bảy mươi bốn t} không trăm bỗn mươi chín triệu bốn trăm chín mươi nghìn…",
+      "chunk_id": "chk-bbbad0fb8b7f7715",
+      "page": 8,
+      "page_end": 9,
+      "section_path": [
+       "CHƯƠNG IV VỐN ĐIÊU LỆ, CỎ PHẢN",
+       "Điều 5. Vẫn điều lệ, cổ phần, các loại chứng khoán khác"
+      ],
+      "document_id": "doc-7cc6deabfd149db7",
+      "title": "Dieu le cong ty 2026",
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+      "effective_date": "2026-01-01",
+      "date_source": "title",
+      "reason": null
+     },
+     {
+      "value": 10623648220000,
+      "unit": "VND",
+      "status": "superseded",
+      "confidence": 0.9,
+      "flags": [],
+      "text": "Vốn Điều Lệ của Công Ty là 10.623.648.220.000 đồng (Bằng chữ: Mười nghìn sáu trăm hai mươi ba tỷ sáu trăm bốn mươi tám triệu hai trăm hai mươi nghìn đồng).",
+      "chunk_id": "chk-03666f7e5d7577fd",
+      "page": 7,
+      "page_end": 8,
+      "section_path": [
+       "CHƯƠNG IV VÓN ĐIÊU LỆ, CÓ PHẢN",
+       "Điều 5. Vốn điều lệ, cỗ phần, các loại chứng khoán khác"
+      ],
+      "document_id": "doc-2cedcbe49dc5a8ea",
+      "title": "Dieu le cong ty 2025",
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2025.pdf",
+      "effective_date": "2025-01-01",
+      "date_source": "title",
+      "reason": "R1_ban_hien_hanh"
+     },
+     {
+      "value": 7355531790000,
+      "unit": "VND",
+      "status": "superseded",
+      "confidence": 0.45,
+      "flags": [
+       "lech_so_co_phan_x_menh_gia"
+      ],
+      "text": "_ Vốn Điều Lệ của Công Ty là 7.355.531.790.000 đồng (Bằng chữ: Bảy nghìn ba trăm năm mươi lăm tỷ năm trăm ba mươi mốt triệu bảy trăm chín mươi nghìn đồng).",
+      "chunk_id": "chk-d6757f5bda8e76a3",
+      "page": 1,
+      "page_end": 1,
+      "section_path": [],
+      "document_id": "doc-88fe478abbead1c3",
+      "title": "Phu luc sua doi dieu le lan 5 1",
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_5_1.pdf",
+      "effective_date": "2024-09-05",
+      "date_source": "text",
+      "reason": "R2_hieu_luc_moi_hon"
+     },
+     {
+      "value": 7355531790000,
+      "unit": "VND",
+      "status": "superseded",
+      "confidence": 0.9,
+      "flags": [],
+      "text": "_ Vốn Điều Lệ của Công Ty là 7.355.531.790.000 đồng (Bằng chữ: Bảy nghìn ba trăm năm mươi lăm tỷ năm trăm ba mươi mốt triệu bảy trăm chín mươi nghìn đồng).",
+      "chunk_id": "chk-217c9e4f688adef4",
+      "page": 1,
+      "page_end": 1,
+      "section_path": [],
+      "document_id": "doc-88fe478abbead1c3",
+      "title": "Phu luc sua doi dieu le lan 5 1",
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_5_1.pdf",
+      "effective_date": "2024-09-05",
+      "date_source": "text",
+      "reason": "R2_hieu_luc_moi_hon"
+     },
+     {
+      "value": 7274618790000,
+      "unit": "VND",
+      "status": "superseded",
+      "confidence": 0.9,
+      "flags": [],
+      "text": "_ Vốn Điều Lệ của Công Ty là 7.274.618.790.000 đồng (Bảy nghìn hai trăm bảy mươi bốn tỳ sáu trăm ba mười tám triệu bảy trăm chín mươi nghìn đông).",
+      "chunk_id": "chk-b4085bd50637ef0c",
+      "page": 1,
+      "page_end": 1,
+      "section_path": [],
+      "document_id": "doc-541f951b3682ffde",
+      "title": "Phu luc sua doi dieu le lan 2",
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_2.pdf",
+      "effective_date": "2022-08-15",
+      "date_source": "text",
+      "reason": "R2_hieu_luc_moi_hon"
+     }
+    ]
+   },
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 9,
+      "attribute": "Vốn điều lệ",
+      "article": null,
+      "entities": [
+       "Vốn điều lệ"
+      ]
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": "kb_attribute",
+      "last_answered": null,
+      "attribute_found": "true",
+      "tried": []
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R4_thuoc_tinh_da_co",
+      "priority": 4,
+      "action": "respond",
+      "description": "KB đã có giá trị được chấp nhận cho thuộc tính"
+     }
+    ]
+   }
+  ],
+  "contexts": [],
+  "retrievals": []
+ },
+ {
+  "question": "Ngày 10/6/2015 công ty đổi tên thành gì?",
+  "roles": [
+   "EMPLOYEE"
+  ],
+  "response": {
+   "success": true,
+   "query": "Ngày 10/6/2015 công ty đổi tên thành gì?",
+   "answer": "Ngày 10/6/2015, công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” [1].",
+   "citations": [
+    {
+     "index": 1,
+     "chunk_id": "chk-461f2a2b4bc70ecd",
+     "score": 0.63,
+     "document_id": "doc-5c3871d97c6b83e5",
+     "section_path": [],
+     "pages": "Trang 1",
+     "snippet": "2015 2015 Ngày 10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” 12/2015:",
+     "title": "Giới thiệu chung - Masan Consumer",
+     "source_type": "web",
+     "source_uri": "https://masanconsumer.com/ve-masan-consumer/gioi-thieu-chung/"
+    }
+   ],
+   "execution_time_ms": 61275.18,
+   "model_used": "gemini-3.5-flash",
+   "graph_candidates": 14,
+   "verified": true,
+   "timings_ms": {
+    "embed": 973.05,
+    "vector_search": 219.11,
+    "graph": 8699.42,
+    "rerank": 2931.29,
+    "answer_policy": 10929.8,
+    "llm_generate": 11129.77,
+    "llm_verify": 9057.39
+   },
+   "retrieved_chunk_ids": [],
+   "retrieved_contents": [],
+   "agent_trace": [
+    {
+     "step": 0,
+     "perception": {
+      "shape": "open",
+      "article": null,
+      "attribute": null,
+      "entities": [],
+      "content_words": 9
+     }
+    },
+    {
+     "step": 1,
+     "rule": "R7_mac_dinh_vector",
+     "action": "retrieve:flat_rag",
+     "result": "gate_refused",
+     "citations": 0,
+     "ms": 17256.2
+    },
+    {
+     "step": 2,
+     "rule": "R8_thu_lai_mo_rong",
+     "action": "retrieve:hybrid_rag",
+     "result": "answered",
+     "citations": 1,
+     "ms": 43937.3
+    },
+    {
+     "step": 3,
+     "rule": "R2_tra_loi_xong",
+     "action": "respond"
+    }
+   ]
+  },
+  "cypher": [
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 9,
+      "attribute": null,
+      "article": null,
+      "entities": []
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": null,
+      "last_answered": null,
+      "attribute_found": "unknown",
+      "tried": []
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R7_mac_dinh_vector",
+      "priority": 7,
+      "action": "retrieve:flat_rag",
+      "description": "Không có thực thể nào: vector search là đủ, bỏ chi phí truy vấn đồ thị"
+     }
+    ]
+   },
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 9,
+      "attribute": null,
+      "article": null,
+      "entities": []
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": "retrieve:flat_rag",
+      "last_answered": false,
+      "attribute_found": "unknown",
+      "tried": [
+       "flat_rag"
+      ]
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R8_thu_lai_mo_rong",
+      "priority": 8,
+      "action": "retrieve:hybrid_rag",
+      "description": "Vector search bị cổng bằng chứng từ chối: thử lại với truy xuất lai"
+     }
+    ]
+   },
+   {
+    "query": "ENTITY_NAMES",
+    "params": {
+     "kb_id": "KB",
+     "limit": 5000
+    },
+    "rows": 291,
+    "sample": [
+     {
+      "name": ", Hiệu lực nghị quyết của Đại Hội đồng Cổ đông"
+     },
+     {
+      "name": "1/2/2021"
+     },
+     {
+      "name": "1/4/2021"
+     },
+     {
+      "name": "1/7/2015"
+     },
+     {
+      "name": "10/2/2026"
+     }
+    ]
+   },
+   {
+    "query": "SIMILAR_ENTITIES",
+    "params": {
+     "vector": "<vector 384 chiều>",
+     "min_score": 0.9,
+     "k": 5
+    },
+    "rows": 5,
+    "sample": [
+     {
+      "name": "_ tên, hình thức, trụ sở, đại diện theo pháp luật, chi",
+      "score": 0.9201520681381226
+     },
+     {
+      "name": "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi nhánh,",
+      "score": 0.9188686609268188
+     },
+     {
+      "name": "Cuộc họp của Hội đồng Quản trị",
+      "score": 0.9173674583435059
+     },
+     {
+      "name": "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi",
+      "score": 0.9167450666427612
+     },
+     {
+      "name": "Người đại diện theo ủy quyền š84690393).HDA2E4:44G148S29150198E045004G3148431810IANG82001444400108400/80005//84 15",
+      "score": 0.9162079095840454
+     }
+    ]
+   },
+   {
+    "query": "ALIASES_OF",
+    "params": {
+     "names": [
+      "10/6/2015",
+      "Cuộc họp của Hội đồng Quản trị",
+      "Người đại diện theo ủy quyền š84690393).HDA2E4:44G148S29150198E045004G3148431810IANG82001444400108400/80005//84 15",
+      "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi",
+      "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi nhánh,",
+      "_ tên, hình thức, trụ sở, đại diện theo pháp luật, chi"
+     ]
+    },
+    "rows": 3,
+    "sample": [
+     {
+      "name": "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi nhánh,"
+     },
+     {
+      "name": "_ tên, hình thức, trụ sở, đại diện theo pháp luật, chi"
+     },
+     {
+      "name": "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi"
+     }
+    ]
+   },
+   {
+    "query": "GRAPH_CANDIDATES",
+    "params": {
+     "names": [
+      "10/6/2015",
+      "Cuộc họp của Hội đồng Quản trị",
+      "Người đại diện theo ủy quyền š84690393).HDA2E4:44G148S29150198E045004G3148431810IANG82001444400108400/80005//84 15",
+      "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi",
+      "Tên, hình thức, trụ sở, đại diện theo pháp luật, chi nhánh,",
+      "_ tên, hình thức, trụ sở, đại diện theo pháp luật, chi"
+     ],
+     "kb_ids": [
+      "KB"
+     ],
+     "limit": 12,
+     "source_type": null,
+     "document_id": null,
+     "roles": [
+      "EMPLOYEE"
+     ],
+     "min_confidence": 0.7
+    },
+    "rows": 12,
+    "sample": [
+     {
+      "chunk_id": "chk-461f2a2b4bc70ecd",
+      "content": "2015\n\n2015\n\nNgày 10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN”\n\n12/2015: Công ty TNHH Một thành viên Masan Beverage – công ty …",
+      "document_id": "doc-5c3871d97c6b83e5",
+      "title": "Giới thiệu chung - Masan Consumer",
+      "document_type": null,
+      "source_type": "web",
+      "source_uri": "https://masanconsumer.com/ve-masan-consumer/gioi-thieu-chung/",
+      "page_start": 1,
+      "page_end": 1,
+      "section_path": [],
+      "matched": 1,
+      "related": 0,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "chk-74765981d38754a5",
+      "content": "thành viên tham dự tối thiêu: các cuộc họp của Hội đồng Quản trị được coi là hợp lệ và được tiến hành khi có ít nhất ba phần tư (3⁄4) tông. số thành viên Hội…",
+      "document_id": "doc-48c57ae09937ff38",
+      "title": "Quy che quan tri cong ty",
+      "document_type": null,
+      "source_type": "pdf",
+      "source_uri": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_cong_ty.pdf",
+      "page_start": 17,
+      "page_end": 18,
+      "section_path": [
+       "CHƯƠNG II. HỘI ĐÔNG QUẢN TRỊ",
+       "Điều 13. Quyền và nghĩa vụ của Hội đồng Quản trị",
+       "Điều 22. Cuộc họp của Hội đồng Quản trị"
+      ],
+      "matched": 1,
+      "related": 1,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+      "content": "Điều 29. Cuộc họp của Hội đồng Quản trị 1. Họp bầu Chủ tịch: trường hợp Hội đồng Quản trị bầu. Chủ tịch thì cuộc họp đầu tiên của nhiệm kỳ Hội đồng Quản trị …",
+      "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+      "title": "Điều lệ công ty - 2021",
+      "document_type": "Nội quy",
+      "source_type": "upload",
+      "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+      "page_start": 25,
+      "page_end": 25,
+      "section_path": [
+       "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+       "Điều 29. Cuộc họp của Hội đồng Quản trị"
+      ],
+      "matched": 1,
+      "related": 2,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c59",
+      "content": "nhiệm vê những thiệt hại xảy ra đối với Công {y; và trong trường hợp đó, những người đề nghị tô chức cuộc họp theo quy định tại khoản 3 Điều 29 trên đây có t…",
+      "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+      "title": "Điều lệ công ty - 2021",
+      "document_type": "Nội quy",
+      "source_type": "upload",
+      "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+      "page_start": 25,
+      "page_end": 25,
+      "section_path": [
+       "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+       "Điều 29. Cuộc họp của Hội đồng Quản trị"
+      ],
+      "matched": 1,
+      "related": 2,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c60",
+      "content": "10. bao gồm cả uý quyền. Trường hợp không đủ số thành viên dự họp theo quy định tại Điều này, cuộc họp phải được triệu tập lại trong thời hạn bảy ngày kê từ …",
+      "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+      "title": "Điều lệ công ty - 2021",
+      "document_type": "Nội quy",
+      "source_type": "upload",
+      "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+      "page_start": 26,
+      "page_end": 26,
+      "section_path": [
+       "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+       "Điều 29. Cuộc họp của Hội đồng Quản trị"
+      ],
+      "matched": 1,
+      "related": 2,
+      "via": "entity"
+     }
+    ]
+   },
+   {
+    "query": "EXPAND_REFERENCES",
+    "params": {
+     "seed_ids": [
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c80",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28"
+     ],
+     "limit": 12,
+     "source_type": null,
+     "document_id": null,
+     "roles": [
+      "EMPLOYEE"
+     ]
+    },
+    "rows": 2,
+    "sample": [
+     {
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23",
+      "content": "Quyết định các hợp đồng mua, bán, vay, cho vay và hợp đồng khác có giá trị bằng hoặc lớn hơn 35% tổng giá trị tài sản của Công ty được ghi trong báo cáo tài …",
+      "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+      "title": "Quy chế hoạt động Hội đồng Quản trị",
+      "document_type": "Quy chế",
+      "source_type": "upload",
+      "source_uri": "upload:1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+      "page_start": 7,
+      "page_end": 8,
+      "section_path": [
+       "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+       "Điều 13. Quyên và nghĩa vụ của Hội đồng Quản trị"
+      ],
+      "matched": 1,
+      "related": 1,
+      "via": "references"
+     },
+     {
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c27",
+      "content": "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết 1. hợp đồng giao dịch giữa Công ty với người có liên quan Hội đồng Quản trị…",
+      "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+      "title": "Quy chế hoạt động Hội đồng Quản trị",
+      "document_type": "Quy chế",
+      "source_type": "upload",
+      "source_uri": "upload:1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+      "page_start": 9,
+      "page_end": 9,
+      "section_path": [
+       "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+       "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+      ],
+      "matched": 1,
+      "related": 1,
+      "via": "references"
+     }
+    ]
+   },
+   {
+    "query": "EXPAND_SHARED_ENTITIES",
+    "params": {
+     "max_df": 25,
+     "seed_ids": [
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c80",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28"
+     ],
+     "limit": 12,
+     "source_type": null,
+     "document_id": null,
+     "roles": [
+      "EMPLOYEE"
+     ],
+     "min_confidence": 0.7
+    },
+    "rows": 0,
+    "sample": []
+   },
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 9,
+      "attribute": null,
+      "article": null,
+      "entities": []
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": "retrieve:hybrid_rag",
+      "last_answered": true,
+      "attribute_found": "unknown",
+      "tried": [
+       "flat_rag",
+       "hybrid_rag"
+      ]
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R2_tra_loi_xong",
+      "priority": 2,
+      "action": "respond",
+      "description": "Lần truy xuất trước đã có câu trả lời qua cổng bằng chứng"
+     }
+    ]
+   }
+  ],
+  "contexts": [
+   {
+    "context": "[1] Tài liệu: Giới thiệu chung - Masan Consumer | Vị trí: Trang 1 | Phả hệ: Văn bản chung\nNội dung: 2015 2015 Ngày 10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN” 12/2015:",
+    "chunk_ids": [
+     "chk-461f2a2b4bc70ecd"
+    ]
+   }
+  ],
+  "retrievals": [
+   {
+    "mode": "flat_rag",
+    "vector": [
+     {
+      "score": 1.5225,
+      "vector_score": 0.8225,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c80",
+      "content": "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi\n\nL. Thành viên Hội đồng Quản trị, Tông Giám đốc không được phép sử dụng những cơ hội kinh …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 31,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.5494
+     },
+     {
+      "score": 1.5103,
+      "vector_score": 0.8103,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45",
+      "content": "Điều 20. Công khai các lợi ích liên quan 1. Thành viên Hội đồng Quản trị phải kê khai cho Công ty về các lợi ích liên quan của mình, bao gồm: a. Tên, mã số d…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "CHƯƠNG V. BÁO CÁO, CÔNG KHAI CÁC LỢI ÍCH",
+        "Điều 20. Công khai các lợi ích liên quan"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.5527
+     },
+     {
+      "score": 1.4444,
+      "vector_score": 0.8444,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "content": "tại cuộc họp Đại Hội đồng Cô đông theo các hình thức được quy định tại Điều lệ và Luật doanh nghiệp. 1. “Người quản lý” là Chủ tịch Hội đồng Quản trị, thành …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.4076
+     },
+     {
+      "score": 1.4364,
+      "vector_score": 0.8364,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+      "content": "uật doanh nghiệp và khoản 46, Điều 4 của Luật chứng khoán. “Người đại diện theo uỷ quyền” là người được Cô đông là tổ chức ủy quyền đê thực hiện các quyền Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.0523
+     },
+     {
+      "score": 1.421,
+      "vector_score": 0.821,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28",
+      "content": "đồng, giao dịch theo quy định tại khoản 1 Điều 14 này và có giá trị nhỏ hơn 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài chính hợp nhất đã…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 9,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.9794
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c24",
+      "content": "n khoản 2 Điều này; Quyết định đầu tư hoặc bán tài sản của Công ty có giá trị từ 1% đến dưới 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 7,
+       "page_end": 8,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 13. Quyên và nghĩa vụ của Hội đồng Quản trị"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.1856
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c83",
+      "content": "hành viên Hội đồng. Quản trị, Tông Giám đốc làm chủ, cùng sở hữu hoặc sở hữu riêng cổ phần hoặc phần vốn góp trên 10% vốn điều lệ. 2. _ Hội đồng Quản trị chấ…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 32,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 39. Chấp thuận hợp đồng, giao dịch giữa Công ty với người có liên quan"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.2002
+     },
+     {
+      "score": 1.4035,
+      "vector_score": 0.8035,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+      "content": "31 tháng 12 hàng năm, không bao gồm các trường hợp nghỉ không lương, thỏa thuận tạm hoãn thực hiện Hợp đồng lao động hoặc trong thời gian tạm đình chỉ Hợp đồ…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.692
+     },
+     {
+      "score": 1.3348,
+      "vector_score": 0.8348,
+      "article_match": false,
+      "chunk_id": "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c11",
+      "content": "Masa QUY TRÌNH ĐÁNH GIÁ CONSUMER HOLDINGS x VÀ LỰA CHỌN NHÀ CUNG CÁP Mã số: MCH/MPO-QT-005 Lân ban hành: 03 4.3 Trường hợp ngoai lệ: Trong trường hợp chỉ có …",
+      "metadata": {
+       "document_id": "3cd566e6-35fe-40c0-9020-eda364e05af8",
+       "page_start": 6,
+       "page_end": 6,
+       "section_path": [
+        "Trang 6"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy trình đánh giá nhà cung cấp",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.271
+     },
+     {
+      "score": 1.3322,
+      "vector_score": 0.8322,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c4",
+      "content": "Điều 1. Định nghĩa 1. Trong Điều lệ này, những thuật ngữ dưới đây sẽ được hiều như sau: a. b. “Cô đông” là cá nhân, tô chức sở hữu ít nhất một cổ phần của Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.0916
+     },
+     {
+      "score": 1.3265,
+      "vector_score": 0.8265,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c36",
+      "content": "Mã số: MSC/NS-TULĐTT-001 Lần ban hành: 05 Ngày hiệu lực: ‡‡ /08/2024 Số trang: 14/15 Ma cn THỎA ƯỚC CONSUMER ˆ LAO ĐỘNG TẬP THÊ 2. Thướng hoàn thành chỉ tiêu…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.3252,
+      "vector_score": 0.8252,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107",
+      "content": "Điều 55. Ngày hiệu lực\n\n1. Bản Điều lệ này có hiệu lực từ ngày ký. 2. — Điều lệ có thê lập thành nhiều bản, có giá trị như nhau, trong đó ít nhất một bản lưu…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 37,
+       "page_end": 38,
+       "section_path": [
+        "CHƯƠNG XXI NGÀY HIỆU LỰC",
+        "Điều 55. Ngày hiệu lực"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     "…"
+    ],
+    "graph": [],
+    "fused": [
+     {
+      "score": 1.3322,
+      "vector_score": 0.8322,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c4",
+      "content": "Điều 1. Định nghĩa 1. Trong Điều lệ này, những thuật ngữ dưới đây sẽ được hiều như sau: a. b. “Cô đông” là cá nhân, tô chức sở hữu ít nhất một cổ phần của Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.0916
+     },
+     {
+      "score": 1.4444,
+      "vector_score": 0.8444,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "content": "tại cuộc họp Đại Hội đồng Cô đông theo các hình thức được quy định tại Điều lệ và Luật doanh nghiệp. 1. “Người quản lý” là Chủ tịch Hội đồng Quản trị, thành …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.4076
+     },
+     {
+      "score": 1.5103,
+      "vector_score": 0.8103,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45",
+      "content": "Điều 20. Công khai các lợi ích liên quan 1. Thành viên Hội đồng Quản trị phải kê khai cho Công ty về các lợi ích liên quan của mình, bao gồm: a. Tên, mã số d…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "CHƯƠNG V. BÁO CÁO, CÔNG KHAI CÁC LỢI ÍCH",
+        "Điều 20. Công khai các lợi ích liên quan"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.5527
+     },
+     {
+      "score": 1.4035,
+      "vector_score": 0.8035,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+      "content": "31 tháng 12 hàng năm, không bao gồm các trường hợp nghỉ không lương, thỏa thuận tạm hoãn thực hiện Hợp đồng lao động hoặc trong thời gian tạm đình chỉ Hợp đồ…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      },
+      "rerank_score": -5.692
+     },
+     {
+      "score": 1.4364,
+      "vector_score": 0.8364,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+      "content": "uật doanh nghiệp và khoản 46, Điều 4 của Luật chứng khoán. “Người đại diện theo uỷ quyền” là người được Cô đông là tổ chức ủy quyền đê thực hiện các quyền Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.0523
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c24",
+      "content": "n khoản 2 Điều này; Quyết định đầu tư hoặc bán tài sản của Công ty có giá trị từ 1% đến dưới 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 7,
+       "page_end": 8,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 13. Quyên và nghĩa vụ của Hội đồng Quản trị"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.1856
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c83",
+      "content": "hành viên Hội đồng. Quản trị, Tông Giám đốc làm chủ, cùng sở hữu hoặc sở hữu riêng cổ phần hoặc phần vốn góp trên 10% vốn điều lệ. 2. _ Hội đồng Quản trị chấ…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 32,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 39. Chấp thuận hợp đồng, giao dịch giữa Công ty với người có liên quan"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.2002
+     },
+     {
+      "score": 1.3348,
+      "vector_score": 0.8348,
+      "article_match": false,
+      "chunk_id": "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c11",
+      "content": "Masa QUY TRÌNH ĐÁNH GIÁ CONSUMER HOLDINGS x VÀ LỰA CHỌN NHÀ CUNG CÁP Mã số: MCH/MPO-QT-005 Lân ban hành: 03 4.3 Trường hợp ngoai lệ: Trong trường hợp chỉ có …",
+      "metadata": {
+       "document_id": "3cd566e6-35fe-40c0-9020-eda364e05af8",
+       "page_start": 6,
+       "page_end": 6,
+       "section_path": [
+        "Trang 6"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy trình đánh giá nhà cung cấp",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.271
+     },
+     {
+      "score": 1.5225,
+      "vector_score": 0.8225,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c80",
+      "content": "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi\n\nL. Thành viên Hội đồng Quản trị, Tông Giám đốc không được phép sử dụng những cơ hội kinh …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 31,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.5494
+     },
+     {
+      "score": 1.421,
+      "vector_score": 0.821,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28",
+      "content": "đồng, giao dịch theo quy định tại khoản 1 Điều 14 này và có giá trị nhỏ hơn 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài chính hợp nhất đã…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 9,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rerank_score": -6.9794
+     },
+     {
+      "score": 1.3265,
+      "vector_score": 0.8265,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c36",
+      "content": "Mã số: MSC/NS-TULĐTT-001 Lần ban hành: 05 Ngày hiệu lực: ‡‡ /08/2024 Số trang: 14/15 Ma cn THỎA ƯỚC CONSUMER ˆ LAO ĐỘNG TẬP THÊ 2. Thướng hoàn thành chỉ tiêu…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.3252,
+      "vector_score": 0.8252,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107",
+      "content": "Điều 55. Ngày hiệu lực\n\n1. Bản Điều lệ này có hiệu lực từ ngày ký. 2. — Điều lệ có thê lập thành nhiều bản, có giá trị như nhau, trong đó ít nhất một bản lưu…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 37,
+       "page_end": 38,
+       "section_path": [
+        "CHƯƠNG XXI NGÀY HIỆU LỰC",
+        "Điều 55. Ngày hiệu lực"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     "…"
+    ]
+   },
+   {
+    "mode": "hybrid_rag",
+    "vector": [
+     {
+      "score": 1.5225,
+      "vector_score": 0.8225,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c80",
+      "content": "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi\n\nL. Thành viên Hội đồng Quản trị, Tông Giám đốc không được phép sử dụng những cơ hội kinh …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 31,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.5103,
+      "vector_score": 0.8103,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45",
+      "content": "Điều 20. Công khai các lợi ích liên quan 1. Thành viên Hội đồng Quản trị phải kê khai cho Công ty về các lợi ích liên quan của mình, bao gồm: a. Tên, mã số d…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "CHƯƠNG V. BÁO CÁO, CÔNG KHAI CÁC LỢI ÍCH",
+        "Điều 20. Công khai các lợi ích liên quan"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4444,
+      "vector_score": 0.8444,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "content": "tại cuộc họp Đại Hội đồng Cô đông theo các hình thức được quy định tại Điều lệ và Luật doanh nghiệp. 1. “Người quản lý” là Chủ tịch Hội đồng Quản trị, thành …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4364,
+      "vector_score": 0.8364,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+      "content": "uật doanh nghiệp và khoản 46, Điều 4 của Luật chứng khoán. “Người đại diện theo uỷ quyền” là người được Cô đông là tổ chức ủy quyền đê thực hiện các quyền Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.421,
+      "vector_score": 0.821,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28",
+      "content": "đồng, giao dịch theo quy định tại khoản 1 Điều 14 này và có giá trị nhỏ hơn 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài chính hợp nhất đã…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 9,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c24",
+      "content": "n khoản 2 Điều này; Quyết định đầu tư hoặc bán tài sản của Công ty có giá trị từ 1% đến dưới 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 7,
+       "page_end": 8,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 13. Quyên và nghĩa vụ của Hội đồng Quản trị"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c83",
+      "content": "hành viên Hội đồng. Quản trị, Tông Giám đốc làm chủ, cùng sở hữu hoặc sở hữu riêng cổ phần hoặc phần vốn góp trên 10% vốn điều lệ. 2. _ Hội đồng Quản trị chấ…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 32,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 39. Chấp thuận hợp đồng, giao dịch giữa Công ty với người có liên quan"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4035,
+      "vector_score": 0.8035,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+      "content": "31 tháng 12 hàng năm, không bao gồm các trường hợp nghỉ không lương, thỏa thuận tạm hoãn thực hiện Hợp đồng lao động hoặc trong thời gian tạm đình chỉ Hợp đồ…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.3348,
+      "vector_score": 0.8348,
+      "article_match": false,
+      "chunk_id": "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c11",
+      "content": "Masa QUY TRÌNH ĐÁNH GIÁ CONSUMER HOLDINGS x VÀ LỰA CHỌN NHÀ CUNG CÁP Mã số: MCH/MPO-QT-005 Lân ban hành: 03 4.3 Trường hợp ngoai lệ: Trong trường hợp chỉ có …",
+      "metadata": {
+       "document_id": "3cd566e6-35fe-40c0-9020-eda364e05af8",
+       "page_start": 6,
+       "page_end": 6,
+       "section_path": [
+        "Trang 6"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy trình đánh giá nhà cung cấp",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.3322,
+      "vector_score": 0.8322,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c4",
+      "content": "Điều 1. Định nghĩa 1. Trong Điều lệ này, những thuật ngữ dưới đây sẽ được hiều như sau: a. b. “Cô đông” là cá nhân, tô chức sở hữu ít nhất một cổ phần của Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.3265,
+      "vector_score": 0.8265,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c36",
+      "content": "Mã số: MSC/NS-TULĐTT-001 Lần ban hành: 05 Ngày hiệu lực: ‡‡ /08/2024 Số trang: 14/15 Ma cn THỎA ƯỚC CONSUMER ˆ LAO ĐỘNG TẬP THÊ 2. Thướng hoàn thành chỉ tiêu…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.3252,
+      "vector_score": 0.8252,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107",
+      "content": "Điều 55. Ngày hiệu lực\n\n1. Bản Điều lệ này có hiệu lực từ ngày ký. 2. — Điều lệ có thê lập thành nhiều bản, có giá trị như nhau, trong đó ít nhất một bản lưu…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 37,
+       "page_end": 38,
+       "section_path": [
+        "CHƯƠNG XXI NGÀY HIỆU LỰC",
+        "Điều 55. Ngày hiệu lực"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     "…"
+    ],
+    "graph": [
+     {
+      "chunk_id": "chk-461f2a2b4bc70ecd",
+      "content": "2015\n\n2015\n\nNgày 10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN”\n\n12/2015: Công ty TNHH Một thành viên Masan Beverage – công ty …",
+      "score": 0.63,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-5c3871d97c6b83e5",
+       "title": "Giới thiệu chung - Masan Consumer",
+       "document_type": null,
+       "source_type": "web",
+       "source_uri": "https://masanconsumer.com/ve-masan-consumer/gioi-thieu-chung/",
+       "page_start": 1,
+       "page_end": 1,
+       "section_path": []
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 0
+     },
+     {
+      "chunk_id": "chk-74765981d38754a5",
+      "content": "thành viên tham dự tối thiêu: các cuộc họp của Hội đồng Quản trị được coi là hợp lệ và được tiến hành khi có ít nhất ba phần tư (3⁄4) tông. số thành viên Hội…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-48c57ae09937ff38",
+       "title": "Quy che quan tri cong ty",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_cong_ty.pdf",
+       "page_start": 17,
+       "page_end": 18,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐÔNG QUẢN TRỊ",
+        "Điều 13. Quyền và nghĩa vụ của Hội đồng Quản trị",
+        "Điều 22. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 1
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+      "content": "Điều 29. Cuộc họp của Hội đồng Quản trị 1. Họp bầu Chủ tịch: trường hợp Hội đồng Quản trị bầu. Chủ tịch thì cuộc họp đầu tiên của nhiệm kỳ Hội đồng Quản trị …",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 25,
+       "page_end": 25,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c59",
+      "content": "nhiệm vê những thiệt hại xảy ra đối với Công {y; và trong trường hợp đó, những người đề nghị tô chức cuộc họp theo quy định tại khoản 3 Điều 29 trên đây có t…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 25,
+       "page_end": 25,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c60",
+      "content": "10. bao gồm cả uý quyền. Trường hợp không đủ số thành viên dự họp theo quy định tại Điều này, cuộc họp phải được triệu tập lại trong thời hạn bảy ngày kê từ …",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 26,
+       "page_end": 26,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c61",
+      "content": "ị chậm nhất một giờ trước khi khai mạc. Phiếu biểu quyết chỉ được mở trước sự chứng kiến của tất cả những người dự họp. Thành viên Hội đồng Quản trị phải tha…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 26,
+       "page_end": 26,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c62",
+      "content": "Quản trị có quyền biêu quyết dự họp tán thành theo nguyên tắc đa số quá bán (trên 50%). Trường hợp sô phiếu ngang nhau thì quyết định cuối cùng thuộc về phía…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 26,
+       "page_end": 26,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c63",
+      "content": "hạn phải gửi về Công ty phiếu lấy ý kiến đã được trả lời và (1v) họ tên, chữ ký của Chủ tịch Hội đồng Quản trị và họ tên, chữ ký của thành viên Hội đồng Quản…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 27,
+       "page_end": 27,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c64",
+      "content": "ông số thành viên Hội đồng Quản trị có quyền biêu quyết đối với vấn đề được lấy. ý kiến. Trường hợp số phiếu ngang nhau thì quyết định cuối cùng thuộc về phí…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 27,
+       "page_end": 27,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "chk-07acc3d1fbb234fe",
+      "content": "Điều 22. Cuộc họp của Hội đồng Quản trị\n\nL `) Họp bầu Chủ tịch: trường hợp Hội đồng Quản trị bầu Chủ tịch thì cuộc họp đầu tiên của nhiệm kỳ Hội đồng Quản tr…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-48c57ae09937ff38",
+       "title": "Quy che quan tri cong ty",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_cong_ty.pdf",
+       "page_start": 17,
+       "page_end": 18,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐÔNG QUẢN TRỊ",
+        "Điều 13. Quyền và nghĩa vụ của Hội đồng Quản trị",
+        "Điều 22. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "chk-69fd45dd0c84a57d",
+      "content": "s. Các cuộc họp bất thường: Chủ tịch Hội đồng Quản trị triệu tập các cuộc họp bất thường khi thấy cần thiết vì lợi ích của Công ty. Ngoài ra, Chủ tịch Hội đồ…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-48c57ae09937ff38",
+       "title": "Quy che quan tri cong ty",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_cong_ty.pdf",
+       "page_start": 17,
+       "page_end": 18,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐÔNG QUẢN TRỊ",
+        "Điều 13. Quyền và nghĩa vụ của Hội đồng Quản trị",
+        "Điều 22. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "chk-4d3ae9bef036aa51",
+      "content": "u trách nhiệm về những thiệt hại xảy ra đối với Công ty: và trong trường hợp đó, những người đề nghị tô chức cuộc họp theo quy định tại khoản 3 Điều này có t…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-48c57ae09937ff38",
+       "title": "Quy che quan tri cong ty",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_cong_ty.pdf",
+       "page_start": 17,
+       "page_end": 18,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐÔNG QUẢN TRỊ",
+        "Điều 13. Quyền và nghĩa vụ của Hội đồng Quản trị",
+        "Điều 22. Cuộc họp của Hội đồng Quản trị"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     "…"
+    ],
+    "fused": [
+     {
+      "score": 1.4444,
+      "vector_score": 0.8444,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "content": "tại cuộc họp Đại Hội đồng Cô đông theo các hình thức được quy định tại Điều lệ và Luật doanh nghiệp. 1. “Người quản lý” là Chủ tịch Hội đồng Quản trị, thành …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015873,
+      "rerank_score": -5.4076
+     },
+     {
+      "score": 1.5103,
+      "vector_score": 0.8103,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45",
+      "content": "Điều 20. Công khai các lợi ích liên quan 1. Thành viên Hội đồng Quản trị phải kê khai cho Công ty về các lợi ích liên quan của mình, bao gồm: a. Tên, mã số d…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 14,
+       "page_end": 14,
+       "section_path": [
+        "CHƯƠNG V. BÁO CÁO, CÔNG KHAI CÁC LỢI ÍCH",
+        "Điều 20. Công khai các lợi ích liên quan"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.016129,
+      "rerank_score": -5.5527
+     },
+     {
+      "score": 1.309,
+      "vector_score": 0.809,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c63",
+      "content": "hạn phải gửi về Công ty phiếu lấy ý kiến đã được trả lời và (1v) họ tên, chữ ký của Chủ tịch Hội đồng Quản trị và họ tên, chữ ký của thành viên Hội đồng Quản…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 27,
+       "page_end": 27,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68"
+      },
+      "graph_via": "entity",
+      "from_graph": true,
+      "graph_related": 2,
+      "rrf_score": 0.014989,
+      "rerank_score": -5.5909
+     },
+     {
+      "score": 1.4035,
+      "vector_score": 0.8035,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c35",
+      "content": "31 tháng 12 hàng năm, không bao gồm các trường hợp nghỉ không lương, thỏa thuận tạm hoãn thực hiện Hợp đồng lao động hoặc trong thời gian tạm đình chỉ Hợp đồ…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "Điều 12: Thưởng"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014706,
+      "rerank_score": -5.692
+     },
+     {
+      "score": 1.4364,
+      "vector_score": 0.8364,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c5",
+      "content": "uật doanh nghiệp và khoản 46, Điều 4 của Luật chứng khoán. “Người đại diện theo uỷ quyền” là người được Cô đông là tổ chức ủy quyền đê thực hiện các quyền Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015625,
+      "rerank_score": -6.0523
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c24",
+      "content": "n khoản 2 Điều này; Quyết định đầu tư hoặc bán tài sản của Công ty có giá trị từ 1% đến dưới 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 7,
+       "page_end": 8,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 13. Quyên và nghĩa vụ của Hội đồng Quản trị"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015152,
+      "rerank_score": -6.1856
+     },
+     {
+      "score": 1.4112,
+      "vector_score": 0.8112,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c83",
+      "content": "hành viên Hội đồng. Quản trị, Tông Giám đốc làm chủ, cùng sở hữu hoặc sở hữu riêng cổ phần hoặc phần vốn góp trên 10% vốn điều lệ. 2. _ Hội đồng Quản trị chấ…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 32,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 39. Chấp thuận hợp đồng, giao dịch giữa Công ty với người có liên quan"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014925,
+      "rerank_score": -6.2003
+     },
+     {
+      "score": 1.3081,
+      "vector_score": 0.8081,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c59",
+      "content": "nhiệm vê những thiệt hại xảy ra đối với Công {y; và trong trường hợp đó, những người đề nghị tô chức cuộc họp theo quy định tại khoản 3 Điều 29 trên đây có t…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 25,
+       "page_end": 25,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐÒNG QUẢN TRỊ VÀ THÀNH VIÊN HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 29. Cuộc họp của Hội đồng Quản trị"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68"
+      },
+      "graph_via": "entity",
+      "from_graph": true,
+      "graph_related": 2,
+      "rrf_score": 0.01503,
+      "rerank_score": -6.3752
+     },
+     {
+      "score": 1.5225,
+      "vector_score": 0.8225,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c80",
+      "content": "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi\n\nL. Thành viên Hội đồng Quản trị, Tông Giám đốc không được phép sử dụng những cơ hội kinh …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 31,
+       "page_end": 32,
+       "section_path": [
+        "CHƯƠNG X NGĂN NGỪA XUNG ĐỘT LỢI ÍCH",
+        "Điều 38. Trách nhiệm trung thực và tránh các xung đột về quyền lợi"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.016393,
+      "rerank_score": -6.5494
+     },
+     {
+      "score": 1.421,
+      "vector_score": 0.821,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c28",
+      "content": "đồng, giao dịch theo quy định tại khoản 1 Điều 14 này và có giá trị nhỏ hơn 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài chính hợp nhất đã…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 9,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015385,
+      "rerank_score": -6.9794
+     },
+     {
+      "score": 1.3348,
+      "vector_score": 0.8348,
+      "article_match": false,
+      "chunk_id": "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c11",
+      "content": "Masa QUY TRÌNH ĐÁNH GIÁ CONSUMER HOLDINGS x VÀ LỰA CHỌN NHÀ CUNG CÁP Mã số: MCH/MPO-QT-005 Lân ban hành: 03 4.3 Trường hợp ngoai lệ: Trong trường hợp chỉ có …",
+      "metadata": {
+       "document_id": "3cd566e6-35fe-40c0-9020-eda364e05af8",
+       "page_start": 6,
+       "page_end": 6,
+       "section_path": [
+        "Trang 6"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy trình đánh giá nhà cung cấp",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014493
+     },
+     {
+      "score": 1.3322,
+      "vector_score": 0.8322,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c4",
+      "content": "Điều 1. Định nghĩa 1. Trong Điều lệ này, những thuật ngữ dưới đây sẽ được hiều như sau: a. b. “Cô đông” là cá nhân, tô chức sở hữu ít nhất một cổ phần của Cô…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 4,
+       "page_end": 4,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014286
+     },
+     "…"
+    ]
+   }
+  ]
+ },
+ {
+  "question": "Điều 15 của Điều lệ quy định gì?",
+  "roles": [
+   "EMPLOYEE"
+  ],
+  "response": {
+   "success": true,
+   "query": "Điều 15 của Điều lệ quy định gì?",
+   "answer": "Điều 15 của Điều lệ quy định về Người đại diện theo ủy quyền [1]. \n\nCụ thể, Người đại diện theo ủy quyền của Cổ đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyền và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp [1]. Việc cử Người đại diện theo ủy quyền được thực hiện theo quy định của Điều lệ [1].",
+   "citations": [
+    {
+     "index": 1,
+     "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+     "score": 2.0786,
+     "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+     "section_path": [
+      "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG",
+      "Điều 15. Người đại diện theo ủy quyền"
+     ],
+     "pages": "Trang 13",
+     "snippet": "Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyên và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp. Việc cử Người đại diện theo ủy quyền thực hiện theo quy định sau đây:",
+     "title": "Điều lệ công ty - 2021",
+     "source_type": "upload",
+     "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68"
+    }
+   ],
+   "execution_time_ms": 20420.72,
+   "model_used": "gemini-3.5-flash",
+   "graph_candidates": 12,
+   "verified": true,
+   "timings_ms": {
+    "embed": 651.15,
+    "vector_search": 496.13,
+    "graph": 270.41,
+    "rerank": 2552.08,
+    "answer_policy": 1602.29,
+    "llm_generate": 7546.97,
+    "llm_verify": 7254.88
+   },
+   "retrieved_chunk_ids": [],
+   "retrieved_contents": [],
+   "agent_trace": [
+    {
+     "step": 0,
+     "perception": {
+      "shape": "article",
+      "article": "15",
+      "attribute": null,
+      "entities": [],
+      "content_words": 8
+     }
+    },
+    {
+     "step": 1,
+     "rule": "R5_dan_chieu_dieu_khoan",
+     "action": "retrieve:hybrid_rag",
+     "result": "answered",
+     "citations": 1,
+     "ms": 20382.9
+    },
+    {
+     "step": 2,
+     "rule": "R2_tra_loi_xong",
+     "action": "respond"
+    }
+   ]
+  },
+  "cypher": [
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 8,
+      "attribute": null,
+      "article": "15",
+      "entities": []
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": null,
+      "last_answered": null,
+      "attribute_found": "unknown",
+      "tried": []
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R5_dan_chieu_dieu_khoan",
+      "priority": 5,
+      "action": "retrieve:hybrid_rag",
+      "description": "Câu hỏi nêu số điều (Điều N): cần đồ thị để theo cạnh REFERENCES"
+     }
+    ]
+   },
+   {
+    "query": "ENTITY_NAMES",
+    "params": {
+     "kb_id": "KB",
+     "limit": 5000
+    },
+    "rows": 291,
+    "sample": [
+     {
+      "name": ", Hiệu lực nghị quyết của Đại Hội đồng Cổ đông"
+     },
+     {
+      "name": "1/2/2021"
+     },
+     {
+      "name": "1/4/2021"
+     },
+     {
+      "name": "1/7/2015"
+     },
+     {
+      "name": "10/2/2026"
+     }
+    ]
+   },
+   {
+    "query": "SIMILAR_ENTITIES",
+    "params": {
+     "vector": "<vector 384 chiều>",
+     "min_score": 0.9,
+     "k": 5
+    },
+    "rows": 5,
+    "sample": [
+     {
+      "name": "Người đại diện theo ủy quyền š84690393).HDA2E4:44G148S29150198E045004G3148431810IANG82001444400108400/80005//84 15",
+      "score": 0.9282965660095215
+     },
+     {
+      "name": "Ngày hiệu lực",
+      "score": 0.9275399446487427
+     },
+     {
+      "name": "Nghị định 155/2020/NĐ-CP",
+      "score": 0.9263324737548828
+     },
+     {
+      "name": "Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25",
+      "score": 0.9211677312850952
+     },
+     {
+      "name": "Hiệu lực thi hành",
+      "score": 0.9190093278884888
+     }
+    ]
+   },
+   {
+    "query": "ALIASES_OF",
+    "params": {
+     "names": [
+      "Hiệu lực thi hành",
+      "Nghị định 155/2020/NĐ-CP",
+      "Ngày hiệu lực",
+      "Người đại diện theo ủy quyền š84690393).HDA2E4:44G148S29150198E045004G3148431810IANG82001444400108400/80005//84 15",
+      "Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25",
+      "Điều 15"
+     ]
+    },
+    "rows": 0,
+    "sample": []
+   },
+   {
+    "query": "GRAPH_CANDIDATES",
+    "params": {
+     "names": [
+      "Hiệu lực thi hành",
+      "Nghị định 155/2020/NĐ-CP",
+      "Ngày hiệu lực",
+      "Người đại diện theo ủy quyền š84690393).HDA2E4:44G148S29150198E045004G3148431810IANG82001444400108400/80005//84 15",
+      "Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25",
+      "Điều 15"
+     ],
+     "kb_ids": [
+      "KB"
+     ],
+     "limit": 12,
+     "source_type": null,
+     "document_id": null,
+     "roles": [
+      "EMPLOYEE"
+     ],
+     "min_confidence": 0.7
+    },
+    "rows": 12,
+    "sample": [
+     {
+      "chunk_id": "chk-3a39332c12179658",
+      "content": "Điều 15. Người đại diện theo ủy quyên kiqgftidtitiEldoorbxgivsdrsbswgiclssdtbbgssgrzeecstizyotoeagitsyggzbttaqapsstdgsositriglgsErgoi 1ã",
+      "document_id": "doc-7cc6deabfd149db7",
+      "title": "Dieu le cong ty 2026",
+      "document_type": null,
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+      "page_start": 3,
+      "page_end": 3,
+      "section_path": [
+       "CHƯƠNG VI CÔ ĐÔNG VÀ ĐẠI HỘI ĐỒNG CỎ ĐÔNG........................ ri I0",
+       "Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ hi 0 —............... I3",
+       "Điều 15. Người đại diện theo ủy quyên kiqgftidtitiEldoorbxgivsdrsbswgiclssdtbbgssgrzeecstizyotoeagitsyggzbttaqapsstdgsositriglgsErgoi 1ã"
+      ],
+      "matched": 1,
+      "related": 0,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "chk-25f13af77dd76878",
+      "content": "Điều 15: Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ\n\n1. Thời gian làm việc khi mang thai, sau khi sinh _\\",
+      "document_id": "doc-05799a901abb9399",
+      "title": "Noi quy lao dong",
+      "document_type": null,
+      "source_type": "pdf",
+      "source_uri": "data/documents/nhan_su_va_lao_dong/Noi_quy_lao_dong.pdf",
+      "page_start": 12,
+      "page_end": 13,
+      "section_path": [
+       "Chương VIII ĐIỀU KHOẢN THỊ HÀNH.............................-2222222titt*c22SEE.222EE2212212222171222322277.22222222...ee 32",
+       "Điều 1: Phạm Vi Điều Chỉnh",
+       "Điều 15: Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ"
+      ],
+      "matched": 1,
+      "related": 0,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "chk-983961f074e9ea50",
+      "content": "Điều 15. Người đại điện theo ủy quyền\n\nl. Người đại diện theo ủy quyền của Cổ đũng lả tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân …",
+      "document_id": "doc-7cc6deabfd149db7",
+      "title": "Dieu le cong ty 2026",
+      "document_type": null,
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+      "page_start": 16,
+      "page_end": 16,
+      "section_path": [
+       "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÔNG CÔ ĐÔNG",
+       "Điều 11. Quyên của Cô đông",
+       "Điều 15. Người đại điện theo ủy quyền"
+      ],
+      "matched": 1,
+      "related": 0,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "chk-98eb541eee92f6b8",
+      "content": "Điều 15. Người đại diện theo ủy quyền\n\n1. Người đại diện theo ủy quyền của Cổ đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân …",
+      "document_id": "doc-0392ec6a2b06d91e",
+      "title": "Phu luc sua doi dieu le lan khac",
+      "document_type": null,
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_khac.pdf",
+      "page_start": 13,
+      "page_end": 13,
+      "section_path": [
+       "CHƯƠNG VI",
+       "Điều 11. Quyền của Cổ đông",
+       "Điều 15. Người đại diện theo ủy quyền"
+      ],
+      "matched": 1,
+      "related": 0,
+      "via": "entity"
+     },
+     {
+      "chunk_id": "chk-e42957abdec1822d",
+      "content": "Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25",
+      "document_id": "doc-7cc6deabfd149db7",
+      "title": "Dieu le cong ty 2026",
+      "document_type": null,
+      "source_type": "pdf",
+      "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+      "page_start": 3,
+      "page_end": 3,
+      "section_path": [
+       "CHƯƠNG VII HỘI ĐỒNG QUẢN TRỊ VÀ THANH VIÊN HỘI ĐÔNG QUAN TRỊ... .. 2)",
+       "Điều 26. Thành phân, nhiệm = của thành viên Hội Đông Quản trị và Ứng cử, đề cử thành v viên",
+       "Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25"
+      ],
+      "matched": 1,
+      "related": 1,
+      "via": "entity"
+     }
+    ]
+   },
+   {
+    "query": "EXPAND_REFERENCES",
+    "params": {
+     "seed_ids": [
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c29",
+      "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+      "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4"
+     ],
+     "limit": 12,
+     "source_type": null,
+     "document_id": null,
+     "roles": [
+      "EMPLOYEE"
+     ]
+    },
+    "rows": 0,
+    "sample": []
+   },
+   {
+    "query": "EXPAND_SHARED_ENTITIES",
+    "params": {
+     "max_df": 25,
+     "seed_ids": [
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c29",
+      "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+      "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+      "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4"
+     ],
+     "limit": 12,
+     "source_type": null,
+     "document_id": null,
+     "roles": [
+      "EMPLOYEE"
+     ],
+     "min_confidence": 0.7
+    },
+    "rows": 0,
+    "sample": []
+   },
+   {
+    "query": "SELECT_AGENT_RULE",
+    "params": {
+     "obs": {
+      "content_words": 8,
+      "attribute": null,
+      "article": "15",
+      "entities": []
+     },
+     "state": {
+      "graph_available": true,
+      "last_action": "retrieve:hybrid_rag",
+      "last_answered": true,
+      "attribute_found": "unknown",
+      "tried": [
+       "hybrid_rag"
+      ]
+     },
+     "flags": [
+      "AGENT_ENABLED",
+      "GRAPH_ENABLED",
+      "LLM_VERIFY_ANSWERS"
+     ]
+    },
+    "rows": 1,
+    "sample": [
+     {
+      "id": "R2_tra_loi_xong",
+      "priority": 2,
+      "action": "respond",
+      "description": "Lần truy xuất trước đã có câu trả lời qua cổng bằng chứng"
+     }
+    ]
+   }
+  ],
+  "contexts": [
+   {
+    "context": "[1] Tài liệu: Điều lệ công ty - 2021 | Vị trí: Trang 13 | Phả hệ: CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG > Điều 15. Người đại diện theo ủy quyền\nNội dung: Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân danh Cổ đông đó thực hiện quyên và nghĩa vụ theo quy định của Điều lệ này và Luật doanh nghiệp. Việc cử Người đại diện theo ủy quyền thực hiện theo quy định sau đây:",
+    "chunk_ids": [
+     "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38"
+    ]
+   }
+  ],
+  "retrievals": [
+   {
+    "mode": "hybrid_rag",
+    "vector": [
+     {
+      "score": 2.0786,
+      "vector_score": 0.8572,
+      "article_match": true,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+      "content": "Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân d…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG",
+        "Điều 15. Người đại diện theo ủy quyền"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.9274,
+      "vector_score": 0.8346,
+      "article_match": true,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c29",
+      "content": "Điều 15. Trách nhiệm của Hội đồng Quản trị trong việc triệu tập họp Đại Hội đồng Cô\n\nL. đông bất thường Hội đồng Quản trị phải triệu tập Đại Hội đồng Cô đông…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 10,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 15. Trách nhiệm của Hội đồng Quản trị trong việc triệu tập họp Đại Hội đồng Cô"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.6025,
+      "vector_score": 0.8311,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+      "content": "Điều 109 Bộ Luật Lao Động 2019.\n\n. Trường hợp giải quyết đơn hàng theo mùa vụ, ... Người sử dụng lao động có thể sắp xếp nghỉ bù cho thời gian đã làm việc tă…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 7,
+       "page_end": 8,
+       "section_path": [
+        "Điều 109 Bộ Luật Lao Động 2019."
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.5966,
+      "vector_score": 0.8252,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+      "content": "Điều 8: Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm\n\n, Người lao động làm thêm giờ được trả lương tính theo tiền lương theo công việc đang làm như sau: 1.1…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 8,
+       "page_end": 9,
+       "section_path": [
+        "Điều 8: Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.5058,
+      "vector_score": 0.863,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "content": "tại cuộc họp Đại Hội đồng Cô đông theo các hình thức được quy định tại Điều lệ và Luật doanh nghiệp. 1. “Người quản lý” là Chủ tịch Hội đồng Quản trị, thành …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4995,
+      "vector_score": 0.8567,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c7",
+      "content": "n. “Việt Nam” là nước Cộng hoà Xã hội Chủ nghĩa Việt Nam. o. _ “Vốn điều lệ” là tổng mệnh giá cô phần các loại đã bán của Công ty. 2. Trong Điều lệ này, các …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 5,
+       "page_end": 5,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4976,
+      "vector_score": 0.8547,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c27",
+      "content": "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết 1. hợp đồng giao dịch giữa Công ty với người có liên quan Hội đồng Quản trị…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 9,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4974,
+      "vector_score": 0.8545,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c77",
+      "content": "C. Quyết. định các hợp đồng mua, bán, vay, cho vay và hợp đồng khác có giá trị nhỏ hơn 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài chính …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 30,
+       "page_end": 31,
+       "section_path": [
+        "CHƯƠNG IX TÓNG GIÁM ĐÓC",
+        "Điều 36. Tông Giám đốc"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4928,
+      "vector_score": 0.8499,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c37",
+      "content": "q. Phê duyệt quy chế quản trị nội bộ; quy chế hoạt động Hội đồng Quản trị; và F. Quyết định các vấn đẻ khác theo quy định của Pháp luật và của Điều lệ này. C…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG",
+        "Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ đông"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4919,
+      "vector_score": 0.849,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c5",
+      "content": "Lộ: 1.4. 15, 2,1, 00% 5i x4 THỎA ƯỚC Lần ban hành: 05 Mlasan ]— CONSUMER LAO ĐỌNG TẠP THE_ | Ngày hiệu lực: 24 /08/2024 Mã số: MSC/NS-TULĐTT-001 Số trang: 5/…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 4,
+       "page_end": 5,
+       "section_path": [
+        "Điều 3: Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4916,
+      "vector_score": 0.8487,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c2",
+      "content": "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng 1. Phạm vi điều chỉnh: Quy chế hoạt động của Hội đồng Quản trị này của Công ty Cô phần Hàng tiêu dùng Masan q…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     {
+      "score": 1.4903,
+      "vector_score": 0.8474,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c42",
+      "content": "không có ý kiến; Vấn đẻ đã được thông qua và tỷ lệ biêu quyết thông qua tương ứng; và Họ, tên, chữ ký chủ tọa và người ghi biên bản (thư ký cuộc họp), trừ tr…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG IV. CUỘC HỌP CỦA HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 17. Biên bản họp Hội đồng Quản trị"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      }
+     },
+     "…"
+    ],
+    "graph": [
+     {
+      "chunk_id": "chk-3a39332c12179658",
+      "content": "Điều 15. Người đại diện theo ủy quyên kiqgftidtitiEldoorbxgivsdrsbswgiclssdtbbgssgrzeecstizyotoeagitsyggzbttaqapsstdgsositriglgsErgoi 1ã",
+      "score": 0.63,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-7cc6deabfd149db7",
+       "title": "Dieu le cong ty 2026",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG VI CÔ ĐÔNG VÀ ĐẠI HỘI ĐỒNG CỎ ĐÔNG........................ ri I0",
+        "Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ hi 0 —............... I3",
+        "Điều 15. Người đại diện theo ủy quyên kiqgftidtitiEldoorbxgivsdrsbswgiclssdtbbgssgrzeecstizyotoeagitsyggzbttaqapsstdgsositriglgsErgoi 1ã"
+       ]
+      },
+      "from_graph": true,
+      "article_match": true,
+      "graph_related": 0
+     },
+     {
+      "chunk_id": "chk-25f13af77dd76878",
+      "content": "Điều 15: Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ\n\n1. Thời gian làm việc khi mang thai, sau khi sinh _\\",
+      "score": 0.63,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-05799a901abb9399",
+       "title": "Noi quy lao dong",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/nhan_su_va_lao_dong/Noi_quy_lao_dong.pdf",
+       "page_start": 12,
+       "page_end": 13,
+       "section_path": [
+        "Chương VIII ĐIỀU KHOẢN THỊ HÀNH.............................-2222222titt*c22SEE.222EE2212212222171222322277.22222222...ee 32",
+        "Điều 1: Phạm Vi Điều Chỉnh",
+        "Điều 15: Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ"
+       ]
+      },
+      "from_graph": true,
+      "article_match": true,
+      "graph_related": 0
+     },
+     {
+      "chunk_id": "chk-983961f074e9ea50",
+      "content": "Điều 15. Người đại điện theo ủy quyền\n\nl. Người đại diện theo ủy quyền của Cổ đũng lả tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân …",
+      "score": 0.63,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-7cc6deabfd149db7",
+       "title": "Dieu le cong ty 2026",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+       "page_start": 16,
+       "page_end": 16,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÔNG CÔ ĐÔNG",
+        "Điều 11. Quyên của Cô đông",
+        "Điều 15. Người đại điện theo ủy quyền"
+       ]
+      },
+      "from_graph": true,
+      "article_match": true,
+      "graph_related": 0
+     },
+     {
+      "chunk_id": "chk-98eb541eee92f6b8",
+      "content": "Điều 15. Người đại diện theo ủy quyền\n\n1. Người đại diện theo ủy quyền của Cổ đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân …",
+      "score": 0.63,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-0392ec6a2b06d91e",
+       "title": "Phu luc sua doi dieu le lan khac",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_khac.pdf",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG VI",
+        "Điều 11. Quyền của Cổ đông",
+        "Điều 15. Người đại diện theo ủy quyền"
+       ]
+      },
+      "from_graph": true,
+      "article_match": true,
+      "graph_related": 0
+     },
+     {
+      "chunk_id": "chk-e42957abdec1822d",
+      "content": "Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-7cc6deabfd149db7",
+       "title": "Dieu le cong ty 2026",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG VII HỘI ĐỒNG QUẢN TRỊ VÀ THANH VIÊN HỘI ĐÔNG QUAN TRỊ... .. 2)",
+        "Điều 26. Thành phân, nhiệm = của thành viên Hội Đông Quản trị và Ứng cử, đề cử thành v viên",
+        "Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị.. Huererrrsersree.25"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 1
+     },
+     {
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c29",
+      "content": "Điều 15. Trách nhiệm của Hội đồng Quản trị trong việc triệu tập họp Đại Hội đồng Cô\n\nL. đông bất thường Hội đồng Quản trị phải triệu tập Đại Hội đồng Cô đông…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "document_type": "Quy chế",
+       "source_type": "upload",
+       "source_uri": "upload:1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 10,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 15. Trách nhiệm của Hội đồng Quản trị trong việc triệu tập họp Đại Hội đồng Cô"
+       ]
+      },
+      "from_graph": true,
+      "article_match": true,
+      "graph_related": 1
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+      "content": "Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân d…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG",
+        "Điều 15. Người đại diện theo ủy quyền"
+       ]
+      },
+      "from_graph": true,
+      "article_match": true,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "chk-ff071839d7bbed8c",
+      "content": "tr. Ñ, Công ty ký kết hợp đồng, giao dịch với những đỗi tượng được quy định tại khoản 1 Điêu 167 Luật Doanh nghiệp với giá trị băng hoặc lớn hơn 35% tông giá…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-7cc6deabfd149db7",
+       "title": "Dieu le cong ty 2026",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf",
+       "page_start": 16,
+       "page_end": 16,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÔNG CÔ ĐÔNG",
+        "Điều 11. Quyên của Cô đông",
+        "Điều 39 của Điểu lệ nảy;"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 2
+     },
+     {
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107",
+      "content": "Điều 55. Ngày hiệu lực\n\n1. Bản Điều lệ này có hiệu lực từ ngày ký. 2. — Điều lệ có thê lập thành nhiều bản, có giá trị như nhau, trong đó ít nhất một bản lưu…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "title": "Điều lệ công ty - 2021",
+       "document_type": "Nội quy",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 37,
+       "page_end": 38,
+       "section_path": [
+        "CHƯƠNG XXI NGÀY HIỆU LỰC",
+        "Điều 55. Ngày hiệu lực"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 3
+     },
+     {
+      "chunk_id": "chk-6babf54a8e2dc736",
+      "content": "Điều 167 Luật Doanh nghiệp với giá trị bằng hoặc lớn hơn 35% tổng giá trị tài sản\n\ncủa Công ty được phi trong báo cáo tài chính gần nhất; Chấp thuận các giao…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-48c57ae09937ff38",
+       "title": "Quy che quan tri cong ty",
+       "document_type": null,
+       "source_type": "pdf",
+       "source_uri": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_cong_ty.pdf",
+       "page_start": 6,
+       "page_end": 7,
+       "section_path": [
+        "CHƯƠNG II. ĐẠI HỘI ĐỎNG CÓ ĐÔNG",
+        "Điều 3. Quyền và nghĩa vụ của Đại Hội đồng Cô đông",
+        "Điều 167 Luật Doanh nghiệp với giá trị bằng hoặc lớn hơn 35% tổng giá trị tài sản"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 4
+     },
+     {
+      "chunk_id": "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c0",
+      "content": "___ CC: Nhà cưng cấp (nhà cung cấp hàng hóa, dịch vụ) ` £ + 11DPA VY TRIN Sô tài liệu: MCH/QOT-AN/02 QU H Lần ban hành: 01 M: asa n n 2 XỬ LÝ VỤ VIỆC Nay hiệ…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "37baddf7-cc32-4495-8ac9-3dff060114a1",
+       "title": "Quy trình xử lý vụ việc",
+       "document_type": "Quy chế",
+       "source_type": "upload",
+       "source_uri": "upload:37baddf7-cc32-4495-8ac9-3dff060114a1",
+       "page_start": 1,
+       "page_end": 1,
+       "section_path": [
+        "Trang 1"
+       ]
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 1
+     },
+     {
+      "chunk_id": "chk-dcbfb4874d300722",
+      "content": "Phát triển bền vững\n\nMasan Consumer cam kết tuân thủ luật môi trường của Việt Nam\n\nvà thúc đẩy các sáng kiến bảo vệ môi trường\n\nTài liệu\n\nMôi trường Tất cả\n\n…",
+      "score": 0.61,
+      "graph_via": "entity",
+      "metadata": {
+       "document_id": "doc-6ec5db9f0a8e5b8a",
+       "title": "Tài liệu Archives - Masan Consumer",
+       "document_type": null,
+       "source_type": "web",
+       "source_uri": "https://masanconsumer.com/tai-lieu/",
+       "page_start": 1,
+       "page_end": 1,
+       "section_path": []
+      },
+      "from_graph": true,
+      "article_match": false,
+      "graph_related": 1
+     }
+    ],
+    "fused": [
+     {
+      "score": 2.0786,
+      "vector_score": 0.8572,
+      "article_match": true,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+      "content": "Điều 15. Người đại diện theo ủy quyền 1. Người đại diện theo ủy quyền của Cô đông là tổ chức được ủy quyền bằng văn bản theo quy định của Pháp luật và nhân d…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG",
+        "Điều 15. Người đại diện theo ủy quyền"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload",
+       "source_uri": "upload:84202bc4-4a22-46fa-8e7c-2ba11e857b68"
+      },
+      "graph_via": "entity",
+      "from_graph": true,
+      "graph_related": 2,
+      "rrf_score": 0.019379,
+      "rerank_score": 1.7787
+     },
+     {
+      "score": 1.9274,
+      "vector_score": 0.8346,
+      "article_match": true,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c29",
+      "content": "Điều 15. Trách nhiệm của Hội đồng Quản trị trong việc triệu tập họp Đại Hội đồng Cô\n\nL. đông bất thường Hội đồng Quản trị phải triệu tập Đại Hội đồng Cô đông…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 10,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 15. Trách nhiệm của Hội đồng Quản trị trong việc triệu tập họp Đại Hội đồng Cô"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload",
+       "source_uri": "upload:1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7"
+      },
+      "graph_via": "entity",
+      "from_graph": true,
+      "graph_related": 1,
+      "rrf_score": 0.019159,
+      "rerank_score": -0.9725
+     },
+     {
+      "score": 1.4995,
+      "vector_score": 0.8567,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c7",
+      "content": "n. “Việt Nam” là nước Cộng hoà Xã hội Chủ nghĩa Việt Nam. o. _ “Vốn điều lệ” là tổng mệnh giá cô phần các loại đã bán của Công ty. 2. Trong Điều lệ này, các …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 5,
+       "page_end": 5,
+       "section_path": [
+        "CHƯƠNG I ĐỊNH NGHĨA CÁC THUẬT NGỮ TRONG ĐIÊU LỆ",
+        "Điều 1. Định nghĩa"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015152,
+      "rerank_score": -2.5301
+     },
+     {
+      "score": 1.4976,
+      "vector_score": 0.8547,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c27",
+      "content": "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết 1. hợp đồng giao dịch giữa Công ty với người có liên quan Hội đồng Quản trị…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 9,
+       "page_end": 9,
+       "section_path": [
+        "CHƯƠNG II. HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 14. Nhiệm vụ và quyền hạn của Hội đồng Quản trị trong việc phê duyệt, ký kết"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014925,
+      "rerank_score": -2.7241
+     },
+     {
+      "score": 1.4919,
+      "vector_score": 0.849,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c5",
+      "content": "Lộ: 1.4. 15, 2,1, 00% 5i x4 THỎA ƯỚC Lần ban hành: 05 Mlasan ]— CONSUMER LAO ĐỌNG TẠP THE_ | Ngày hiệu lực: 24 /08/2024 Mã số: MSC/NS-TULĐTT-001 Số trang: 5/…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 4,
+       "page_end": 5,
+       "section_path": [
+        "Điều 3: Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014286,
+      "rerank_score": -3.1737
+     },
+     {
+      "score": 1.6025,
+      "vector_score": 0.8311,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c15",
+      "content": "Điều 109 Bộ Luật Lao Động 2019.\n\n. Trường hợp giải quyết đơn hàng theo mùa vụ, ... Người sử dụng lao động có thể sắp xếp nghỉ bù cho thời gian đã làm việc tă…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 7,
+       "page_end": 8,
+       "section_path": [
+        "Điều 109 Bộ Luật Lao Động 2019."
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015873,
+      "rerank_score": -3.4116
+     },
+     {
+      "score": 1.4974,
+      "vector_score": 0.8545,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c77",
+      "content": "C. Quyết. định các hợp đồng mua, bán, vay, cho vay và hợp đồng khác có giá trị nhỏ hơn 35% tông giá trị tài sản của Công ty được ghi trong báo cáo tài chính …",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 30,
+       "page_end": 31,
+       "section_path": [
+        "CHƯƠNG IX TÓNG GIÁM ĐÓC",
+        "Điều 36. Tông Giám đốc"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014706,
+      "rerank_score": -3.7643
+     },
+     {
+      "score": 1.5966,
+      "vector_score": 0.8252,
+      "article_match": false,
+      "chunk_id": "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+      "content": "Điều 8: Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm\n\n, Người lao động làm thêm giờ được trả lương tính theo tiền lương theo công việc đang làm như sau: 1.1…",
+      "metadata": {
+       "document_id": "e5b75091-0c6c-48d5-bc95-e1a3cfa6681a",
+       "page_start": 8,
+       "page_end": 9,
+       "section_path": [
+        "Điều 8: Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm"
+       ],
+       "document_type": "Nội quy",
+       "title": "Thỏa ước lao động tập thể",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015625,
+      "rerank_score": -3.945
+     },
+     {
+      "score": 1.5058,
+      "vector_score": 0.863,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c4",
+      "content": "tại cuộc họp Đại Hội đồng Cô đông theo các hình thức được quy định tại Điều lệ và Luật doanh nghiệp. 1. “Người quản lý” là Chủ tịch Hội đồng Quản trị, thành …",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.015385,
+      "rerank_score": -4.0777
+     },
+     {
+      "score": 1.4928,
+      "vector_score": 0.8499,
+      "article_match": false,
+      "chunk_id": "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c37",
+      "content": "q. Phê duyệt quy chế quản trị nội bộ; quy chế hoạt động Hội đồng Quản trị; và F. Quyết định các vấn đẻ khác theo quy định của Pháp luật và của Điều lệ này. C…",
+      "metadata": {
+       "document_id": "84202bc4-4a22-46fa-8e7c-2ba11e857b68",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG VI CỎ ĐÔNG VÀ ĐẠI HỘI ĐÒNG CỎ ĐÔNG",
+        "Điều 14. Quyền và nghĩa vụ của Đại Hội đồng Cổ đông"
+       ],
+       "document_type": "Nội quy",
+       "title": "Điều lệ công ty - 2021",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014493,
+      "rerank_score": -4.1339
+     },
+     {
+      "score": 1.4916,
+      "vector_score": 0.8487,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c2",
+      "content": "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng 1. Phạm vi điều chỉnh: Quy chế hoạt động của Hội đồng Quản trị này của Công ty Cô phần Hàng tiêu dùng Masan q…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 3,
+       "page_end": 3,
+       "section_path": [
+        "CHƯƠNG I. QUY ĐỊNH CHUNG",
+        "Điều l. Phạm vi điều chỉnh và đối tượng áp dụng"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.014085
+     },
+     {
+      "score": 1.4903,
+      "vector_score": 0.8474,
+      "article_match": false,
+      "chunk_id": "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c42",
+      "content": "không có ý kiến; Vấn đẻ đã được thông qua và tỷ lệ biêu quyết thông qua tương ứng; và Họ, tên, chữ ký chủ tọa và người ghi biên bản (thư ký cuộc họp), trừ tr…",
+      "metadata": {
+       "document_id": "1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7",
+       "page_start": 13,
+       "page_end": 13,
+       "section_path": [
+        "CHƯƠNG IV. CUỘC HỌP CỦA HỘI ĐỎNG QUẢN TRỊ",
+        "Điều 17. Biên bản họp Hội đồng Quản trị"
+       ],
+       "document_type": "Quy chế",
+       "title": "Quy chế hoạt động Hội đồng Quản trị",
+       "source_type": "upload"
+      },
+      "rrf_score": 0.013889
+     },
+     "…"
+    ]
+   }
+  ]
+ }
+]

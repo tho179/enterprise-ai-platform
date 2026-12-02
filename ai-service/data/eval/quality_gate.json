@@ -1,0 +1,12 @@
+{
+  "_note": "Floors for scripts/26_quality_gate.py (agent, no LLM). Set from the run of 2026-11-27 (92/100) minus a small margin; raise them when a change improves the benchmark, never lower them to let a change through.",
+  "min_overall": 0.90,
+  "min_group": {
+    "dieu_khoan_upload": 0.95,
+    "dieu_khoan_kb1": 0.95,
+    "kb2_web": 0.90,
+    "goc_26_cau": 0.70,
+    "thuoc_tinh": 1.0,
+    "out_of_scope": 0.80
+  }
+}

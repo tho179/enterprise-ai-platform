@@ -1,0 +1,1361 @@
+[
+ {
+  "id": "q001",
+  "question": "Hội đồng Quản trị gồm bao nhiêu thành viên?",
+  "ground_truth": "Hội đồng Quản trị gồm từ 03 đến 11 thành viên.",
+  "category": "count",
+  "difficulty": "easy",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+  ],
+  "answer_facts": [
+   "03",
+   "11"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q002",
+  "question": "Hội đồng Quản trị phải họp ít nhất bao nhiêu lần?",
+  "ground_truth": "Hội đồng Quản trị phải họp ít nhất mỗi quý một lần.",
+  "category": "count",
+  "difficulty": "easy",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31"
+  ],
+  "answer_facts": [
+   "moi quy"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q003",
+  "question": "Số lượng thành viên Ban Kiểm soát của công ty là bao nhiêu?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "note": "Tài liệu không có Ban Kiểm soát: công ty dùng mô hình Ủy ban Kiểm toán.",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q004",
+  "question": "Nghị quyết Đại hội đồng cổ đông được thông qua khi đạt tỷ lệ bao nhiêu?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "note": "Không tìm thấy điều khoản tỷ lệ biểu quyết của Đại hội đồng cổ đông trong văn bản đã trích xuất.",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q005",
+  "question": "Một số tiêu chí cơ bản được dùng để đánh giá, lựa chọn nhà cung cấp dịch vụ gồm những gì?",
+  "ground_truth": "Các tiêu chí gồm chất lượng dịch vụ, độ tin cậy và uy tín, giá cả và hiệu quả chi phí, tuân thủ tiêu chuẩn ngành và pháp luật, khả năng đáp ứng nhanh, dịch vụ hỗ trợ sau bán hàng, công nghệ và đổi mới.",
+  "category": "count",
+  "difficulty": "hard",
+  "document": "Quy_trinh_danh_gia_nha_cung_cap",
+  "gold_chunk_ids": [
+   "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c8",
+   "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c9"
+  ],
+  "answer_facts": [
+   "chat luong dich vu",
+   "do tin cay"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q006",
+  "question": "Nhiệm kỳ của thành viên Hội đồng Quản trị là bao lâu?",
+  "ground_truth": "Nhiệm kỳ của thành viên Hội đồng Quản trị không quá 05 năm và có thể được bầu lại với số nhiệm kỳ không hạn chế.",
+  "category": "time",
+  "difficulty": "easy",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+  ],
+  "answer_facts": [
+   "05"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q007",
+  "question": "Thời hạn hoạt động của Công ty là bao lâu?",
+  "ground_truth": "Thời hạn hoạt động của Công ty là vô thời hạn kể từ Ngày Thành lập, trừ khi chấm dứt hoạt động theo Điều 51 của Điều lệ.",
+  "category": "time",
+  "difficulty": "easy",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c11"
+  ],
+  "answer_facts": [
+   "vo thoi han"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q008",
+  "question": "Thời giờ làm việc bình thường của người lao động được quy định như thế nào?",
+  "ground_truth": "Thời giờ làm việc, thời giờ nghỉ ngơi thực hiện theo Nội quy lao động hiện hành và các quy định về ngày công do Công ty ban hành.",
+  "category": "time",
+  "difficulty": "medium",
+  "document": "Thoa_uoc_lao_dong_tap_the",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+  ],
+  "answer_facts": [
+   "noi quy lao dong"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q009",
+  "question": "Cổ tức phải được thanh toán đầy đủ trong thời hạn bao lâu kể từ ngày kết thúc họp ĐHĐCĐ?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "note": "Tài liệu không nêu thời hạn thanh toán cổ tức bằng số tháng.",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q010",
+  "question": "Thông báo mời họp Đại hội đồng cổ đông phải gửi chậm nhất bao nhiêu ngày trước ngày khai mạc?",
+  "ground_truth": "Thông báo mời họp phải được gửi chậm nhất hai mươi mốt ngày trước ngày khai mạc cuộc họp.",
+  "category": "time",
+  "difficulty": "hard",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41"
+  ],
+  "answer_facts": [
+   "hai muoi mot"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q011",
+  "question": "Công ty có bắt buộc phải lập Ủy ban Kiểm toán trực thuộc Hội đồng Quản trị không?",
+  "ground_truth": "Cơ cấu tổ chức quản lý của Công ty gồm Đại hội đồng cổ đông, Hội đồng Quản trị và Ủy ban Kiểm toán trực thuộc Hội đồng Quản trị, Tổng Giám đốc.",
+  "category": "yesno",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c26",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70"
+  ],
+  "answer_facts": [
+   "uy ban kiem toan"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q012",
+  "question": "Công ty có được phép sử dụng lao động trẻ em không?",
+  "ground_truth": "Công ty ủng hộ xóa bỏ các hình thức lao động cưỡng bức và các hình thức lao động trẻ em tồi tệ nhất, đồng thời yêu cầu đối tác thực hiện điều đó.",
+  "category": "yesno",
+  "difficulty": "easy",
+  "document": "Chinh_sach_nhan_quyen",
+  "gold_chunk_ids": [
+   "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9"
+  ],
+  "answer_facts": [
+   "lao dong tre em"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q013",
+  "question": "Công ty có thể mua lại cổ phần của chính mình không?",
+  "ground_truth": "Có. Hội đồng Quản trị quyết định việc mua lại không quá 10% tổng số cổ phần của từng loại đã bán trong mỗi mười hai tháng; trên 10% do Đại hội đồng cổ đông quyết định.",
+  "category": "yesno",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23"
+  ],
+  "answer_facts": [
+   "10%"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q014",
+  "question": "Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không?",
+  "ground_truth": "Không. Người dùng có trách nhiệm bảo vệ mật khẩu và không được chia sẻ bí mật chứng thực cho bất kỳ ai.",
+  "category": "yesno",
+  "difficulty": "easy",
+  "document": "Quy_dinh_an_ninh_thong_tin",
+  "gold_chunk_ids": [
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c63"
+  ],
+  "answer_facts": [
+   "khong duoc chia se"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q015",
+  "question": "Chủ tịch Hội đồng Quản trị có được kiêm nhiệm chức danh Tổng Giám đốc không?",
+  "ground_truth": "Chủ tịch Hội đồng Quản trị không được kiêm nhiệm chức danh Tổng Giám đốc của Công ty.",
+  "category": "yesno",
+  "difficulty": "hard",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c54"
+  ],
+  "answer_facts": [
+   "khong duoc kiem nhiem"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q016",
+  "question": "Quyền và nghĩa vụ của Đại hội đồng cổ đông gồm những gì?",
+  "ground_truth": "Đại hội đồng cổ đông có quyền thông qua định hướng phát triển, báo cáo tài chính năm được kiểm toán, quyết định mức cổ tức hằng năm và các quyền khác theo Điều 14.",
+  "category": "open",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36"
+  ],
+  "answer_facts": [
+   "dinh huong phat trien"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q017",
+  "question": "Quy trình xử lý vụ việc gây rối hoặc vi phạm kỷ luật lao động được thực hiện qua những bước nào?",
+  "ground_truth": "Quy trình gồm phát hiện sự việc, thông báo cho đơn vị liên quan, ghi lời khai hoặc lập biên bản làm việc, kiểm tra đánh giá thông tin, rồi báo cáo kết quả.",
+  "category": "open",
+  "difficulty": "hard",
+  "document": "Quy_trinh_xu_ly_vu_viec",
+  "gold_chunk_ids": [
+   "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c3",
+   "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c4",
+   "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c5",
+   "doc-37baddf7-cc32-4495-8ac9-3dff060114a1-v1-c6"
+  ],
+  "answer_facts": [
+   "phat hien"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q018",
+  "question": "Chính sách nhân quyền của công ty cam kết những nội dung cơ bản nào?",
+  "ground_truth": "Công ty cam kết tôn trọng và bảo vệ nhân quyền trong hoạt động kinh doanh và chuỗi cung ứng, đối xử công bằng, không phân biệt đối xử, xóa bỏ lao động cưỡng bức và các hình thức lao động trẻ em tồi tệ nhất.",
+  "category": "open",
+  "difficulty": "medium",
+  "document": "Chinh_sach_nhan_quyen",
+  "gold_chunk_ids": [
+   "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c5",
+   "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c6",
+   "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9"
+  ],
+  "answer_facts": [
+   "nhan quyen"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q019",
+  "question": "Ai là người đại diện theo pháp luật của công ty và có thẩm quyền gì?",
+  "ground_truth": "Chủ tịch Hội đồng Quản trị và Tổng Giám đốc là người đại diện theo pháp luật, đại diện Công ty thực hiện các quyền và nghĩa vụ phát sinh từ giao dịch.",
+  "category": "open",
+  "difficulty": "medium",
+  "document": "Dieu_le_cong_ty",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c9",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c10"
+  ],
+  "answer_facts": [
+   "chu tich hoi dong quan tri va tong giam doc"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q020",
+  "question": "Quy định về bảo mật và quản lý mật khẩu của nhân viên bao gồm những yêu cầu gì?",
+  "ground_truth": "Người dùng phải bảo vệ mật khẩu, không chia sẻ bí mật chứng thực cho bất kỳ ai và phải đổi mật khẩu ngay khi bị lộ quyền truy cập.",
+  "category": "open",
+  "difficulty": "easy",
+  "document": "Quy_dinh_an_ninh_thong_tin",
+  "gold_chunk_ids": [
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c63",
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c35"
+  ],
+  "answer_facts": [
+   "mat khau"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q021",
+  "question": "Cổ đông hoặc nhóm cổ đông theo khoản 3 Điều 11 có quyền gì đối với chương trình họp Đại hội đồng cổ đông?",
+  "ground_truth": "Họ có quyền kiến nghị các vấn đề đưa vào chương trình họp Đại hội đồng cổ đông.",
+  "category": "multi_hop",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c42"
+  ],
+  "answer_facts": [
+   "kien nghi"
+  ],
+  "group": "goc_26_cau"
+ },
+ {
+  "id": "q101",
+  "question": "Cách làm bánh pizza hải sản phô mai?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q102",
+  "question": "Dự báo thời tiết Hà Nội ngày mai thế nào?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q103",
+  "question": "Công ty có bao nhiêu nhân viên?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q104",
+  "question": "Mức lương của Tổng Giám đốc năm 2025 là bao nhiêu?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "id": "q105",
+  "question": "Chính sách bảo hành xe máy điện như thế nào?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "difficulty": "medium",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "group": "out_of_scope"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 7 (Tiền Lương Và Chỉ Trả Lương) quy định những gì?",
+  "ground_truth": "Nội dung Điều 7. Tiền Lương Và Chỉ Trả Lương của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c17",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18"
+  ],
+  "answer_facts": [],
+  "id": "g001"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 10 (Các Khoản Hỗ Trợ Và Phụ Cấp) quy định những gì?",
+  "ground_truth": "Nội dung Điều 10. Các Khoản Hỗ Trợ Và Phụ Cấp của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c22"
+  ],
+  "answer_facts": [],
+  "id": "g002"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 33 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì?",
+  "ground_truth": "Nội dung Điều 33. Quyền và nghĩa vụ của Ủy ban Kiểm toán của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c72",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c73"
+  ],
+  "answer_facts": [],
+  "id": "g003"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 27 (Quyền và nghĩa vụ của Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c49",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c50",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c51",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c53"
+  ],
+  "answer_facts": [],
+  "id": "g004"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 24 (Hiệu lực thi hành) quy định những gì?",
+  "ground_truth": "Nội dung Điều 24. Hiệu lực thi hành của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
+  ],
+  "answer_facts": [],
+  "id": "g005"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 17 (Biên bản họp Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 17. Biên bản họp Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c41"
+  ],
+  "answer_facts": [],
+  "id": "g006"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 12 (Nghĩa vụ của Cổ đông) quy định những gì?",
+  "ground_truth": "Nội dung Điều 12. Nghĩa vụ của Cổ đông của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31"
+  ],
+  "answer_facts": [],
+  "id": "g007"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 1 (Đối Tượng Thi Hành) quy định những gì?",
+  "ground_truth": "Nội dung Điều 1. Đối Tượng Thi Hành của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1"
+  ],
+  "answer_facts": [],
+  "id": "g008"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 25 (Tổ chức thực hiện) quy định những gì?",
+  "ground_truth": "Nội dung Điều 25. Tổ chức thực hiện của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51"
+  ],
+  "answer_facts": [],
+  "id": "g009"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 3 (Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế) quy định những gì?",
+  "ground_truth": "Nội dung Điều 3. Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c5",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c6",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c7"
+  ],
+  "answer_facts": [],
+  "id": "g010"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 23 (Mối quan hệ với Ủy ban Kiểm toán) quy định những gì?",
+  "ground_truth": "Nội dung Điều 23. Mối quan hệ với Ủy ban Kiểm toán của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
+  ],
+  "answer_facts": [],
+  "id": "g011"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 9 (Thu hồi cổ phần) quy định những gì?",
+  "ground_truth": "Nội dung Điều 9. Thu hồi cổ phần của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c24",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c25"
+  ],
+  "answer_facts": [],
+  "id": "g012"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì?",
+  "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c15"
+  ],
+  "answer_facts": [],
+  "id": "g013"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 3 (Nguyên tắc hoạt động của Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 3. Nguyên tắc hoạt động của Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6"
+  ],
+  "answer_facts": [],
+  "id": "g014"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 22 (Mối quan hệ với Ban điều hành) quy định những gì?",
+  "ground_truth": "Nội dung Điều 22. Mối quan hệ với Ban điều hành của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
+  ],
+  "answer_facts": [],
+  "id": "g015"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 14 (Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động) quy định những gì?",
+  "ground_truth": "Nội dung Điều 14. Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41"
+  ],
+  "answer_facts": [],
+  "id": "g016"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 20 (Công khai các lợi ích liên quan) quy định những gì?",
+  "ground_truth": "Nội dung Điều 20. Công khai các lợi ích liên quan của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45"
+  ],
+  "answer_facts": [],
+  "id": "g017"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 8 (Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm) quy định những gì?",
+  "ground_truth": "Nội dung Điều 8. Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19"
+  ],
+  "answer_facts": [],
+  "id": "g018"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 46 (Hệ thống kế toán) quy định những gì?",
+  "ground_truth": "Nội dung Điều 46. Hệ thống kế toán của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c95"
+  ],
+  "answer_facts": [],
+  "id": "g019"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 4 (Nguyên Tắc Tuyến Dụng) quy định những gì?",
+  "ground_truth": "Nội dung Điều 4. Nguyên Tắc Tuyến Dụng của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9"
+  ],
+  "answer_facts": [],
+  "id": "g020"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 11 (Quyền của Cổ đông) quy định những gì?",
+  "ground_truth": "Nội dung Điều 11. Quyền của Cổ đông của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c27",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c29",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c30"
+  ],
+  "answer_facts": [],
+  "id": "g021"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 10 (Cách thức bầu thành viên Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 10. Cách thức bầu thành viên Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c16"
+  ],
+  "answer_facts": [],
+  "id": "g022"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 55 (Ngày hiệu lực) quy định những gì?",
+  "ground_truth": "Nội dung Điều 55. Ngày hiệu lực của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107"
+  ],
+  "answer_facts": [],
+  "id": "g023"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 4 (Quyên và nghĩa vụ của thành viên Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 4. Quyên và nghĩa vụ của thành viên Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c9"
+  ],
+  "answer_facts": [],
+  "id": "g024"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 30 (Biên bản họp Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 30. Biên bản họp Hội đồng Quản trị của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66"
+  ],
+  "answer_facts": [],
+  "id": "g025"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 13 (Kỷ Luật Lao Động) quy định những gì?",
+  "ground_truth": "Nội dung Điều 13. Kỷ Luật Lao Động của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c39"
+  ],
+  "answer_facts": [],
+  "id": "g026"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 2 (Thời Hạn Của Thoá Ước Lao Động Tập Thể) quy định những gì?",
+  "ground_truth": "Nội dung Điều 2. Thời Hạn Của Thoá Ước Lao Động Tập Thể của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c2",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3"
+  ],
+  "answer_facts": [],
+  "id": "g027"
+ },
+ {
+  "question": "Theo Thỏa ước lao động tập thể, Điều 6 (Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi) quy định những gì?",
+  "ground_truth": "Nội dung Điều 6. Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi của Thỏa ước lao động tập thể.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+  ],
+  "answer_facts": [],
+  "id": "g028"
+ },
+ {
+  "question": "Theo Quy chế hoạt động Hội đồng Quản trị, Điều 6 (Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 6. Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị của Quy chế hoạt động Hội đồng Quản trị.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
+  ],
+  "answer_facts": [],
+  "id": "g029"
+ },
+ {
+  "question": "Theo Điều lệ công ty - 2021, Điều 26 (Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị) quy định những gì?",
+  "ground_truth": "Nội dung Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị của Điều lệ công ty - 2021.",
+  "category": "article",
+  "group": "dieu_khoan_upload",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c45",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c46",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c47"
+  ],
+  "answer_facts": [],
+  "id": "g030"
+ },
+ {
+  "question": "Theo Phu luc sua doi dieu le lan khac, Điều 53 (Giải quyết tranh chấp nội bộ) quy định những gì?",
+  "ground_truth": "Nội dung Điều 53. Giải quyết tranh chấp nội bộ của Phu luc sua doi dieu le lan khac.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-151943469857981c",
+   "chk-1a1e28eaeba227bb"
+  ],
+  "answer_facts": [],
+  "id": "g031"
+ },
+ {
+  "question": "Theo Noi quy lao dong, Điều 15 (Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ) quy định những gì?",
+  "ground_truth": "Nội dung Điều 15. Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ của Noi quy lao dong.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-12ff176affca039d",
+   "chk-25f13af77dd76878",
+   "chk-736cea2b385fcb79",
+   "chk-e0b45c985df9faaa"
+  ],
+  "answer_facts": [],
+  "id": "g032"
+ },
+ {
+  "question": "Theo Noi quy lao dong, Điều 32 (Hình Thức Sa Thải) quy định những gì?",
+  "ground_truth": "Nội dung Điều 32. Hình Thức Sa Thải của Noi quy lao dong.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-3f231d84c1398fc2",
+   "chk-8b5533c52a2f8082",
+   "chk-98803beb32785f7e",
+   "chk-b7a9b9e9cea07215",
+   "chk-c75d2efe42918780"
+  ],
+  "answer_facts": [],
+  "id": "g033"
+ },
+ {
+  "question": "Theo Quy che quan tri cong ty, Điều 24 (Thành phần Ủy ban Kiểm toán) quy định những gì?",
+  "ground_truth": "Nội dung Điều 24. Thành phần Ủy ban Kiểm toán của Quy che quan tri cong ty.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-344fc00b7ff82180",
+   "chk-703f7a672fe7762c",
+   "chk-bf1b058d38f74c9a"
+  ],
+  "answer_facts": [],
+  "id": "g034"
+ },
+ {
+  "question": "Theo Dieu le cong ty 2026, Điều 11 (Quyên của Cô đông) quy định những gì?",
+  "ground_truth": "Nội dung Điều 11. Quyên của Cô đông của Dieu le cong ty 2026.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-3761bd52d7475b5d",
+   "chk-74b0be1431e4a332",
+   "chk-7af281be9f3785e2",
+   "chk-bd223f89487f7089",
+   "chk-fff35c594bef4393"
+  ],
+  "answer_facts": [],
+  "id": "g035"
+ },
+ {
+  "question": "Theo Noi quy lao dong, Điều 24 (Vệ Sinh Lao Động) quy định những gì?",
+  "ground_truth": "Nội dung Điều 24. Vệ Sinh Lao Động của Noi quy lao dong.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-21d0ecf38d69fef2",
+   "chk-23e288fb355bdc32"
+  ],
+  "answer_facts": [],
+  "id": "g036"
+ },
+ {
+  "question": "Theo Dieu le cong ty 2026, Điều 6 (Chứng chỉ cỗ phiếu) quy định những gì?",
+  "ground_truth": "Nội dung Điều 6. Chứng chỉ cỗ phiếu của Dieu le cong ty 2026.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-5843c13150274604"
+  ],
+  "answer_facts": [],
+  "id": "g037"
+ },
+ {
+  "question": "Theo Phu luc sua doi dieu le lan khac, Điều 24 (Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông) quy định những gì?",
+  "ground_truth": "Nội dung Điều 24. Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông của Phu luc sua doi dieu le lan khac.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-10f10637e410e76b"
+  ],
+  "answer_facts": [],
+  "id": "g038"
+ },
+ {
+  "question": "Theo Dieu le cong ty 2026, Điều 8 (Chuyển nhượng cỗ phần) quy định những gì?",
+  "ground_truth": "Nội dung Điều 8. Chuyển nhượng cỗ phần của Dieu le cong ty 2026.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-9a9b6edf84c44dc7"
+  ],
+  "answer_facts": [],
+  "id": "g039"
+ },
+ {
+  "question": "Theo Quy che quan tri cong ty, Điều 25 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì?",
+  "ground_truth": "Nội dung Điều 25. Quyền và nghĩa vụ của Ủy ban Kiểm toán của Quy che quan tri cong ty.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-22efc91afb8604d8",
+   "chk-b9d512de43b9c941",
+   "chk-c497c559a31f47fd"
+  ],
+  "answer_facts": [],
+  "id": "g040"
+ },
+ {
+  "question": "Theo Phu luc sua doi dieu le lan khac, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì?",
+  "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Phu luc sua doi dieu le lan khac.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-fce9fa41674133a6"
+  ],
+  "answer_facts": [],
+  "id": "g041"
+ },
+ {
+  "question": "Theo Noi quy lao dong, Điều 3 (Quy Định Khác) quy định những gì?",
+  "ground_truth": "Nội dung Điều 3. Quy Định Khác của Noi quy lao dong.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-f5c586cc1ad6367a"
+  ],
+  "answer_facts": [],
+  "id": "g042"
+ },
+ {
+  "question": "Theo Quy che quan tri cong ty, Điều 35 (Tổ chức thực hiện) quy định những gì?",
+  "ground_truth": "Nội dung Điều 35. Tổ chức thực hiện của Quy che quan tri cong ty.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-e663e6614fbee098"
+  ],
+  "answer_facts": [],
+  "id": "g043"
+ },
+ {
+  "question": "Theo Noi quy lao dong, Điều 21 (Bảo Vệ Bí Mật Công Nghệ Kinh Doanh) quy định những gì?",
+  "ground_truth": "Nội dung Điều 21. Bảo Vệ Bí Mật Công Nghệ Kinh Doanh của Noi quy lao dong.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-13138c263bc27eb4",
+   "chk-154f7ce0d726b74a",
+   "chk-6d4c4a57b6b7e044",
+   "chk-82972852149c0f71",
+   "chk-c813acc333968e7f",
+   "chk-cb8c30a9bb9b3c03"
+  ],
+  "answer_facts": [],
+  "id": "g044"
+ },
+ {
+  "question": "Theo Phu luc sua doi dieu le lan khac, Điều 35 (Tổ chức bộ máy điều hành) quy định những gì?",
+  "ground_truth": "Nội dung Điều 35. Tổ chức bộ máy điều hành của Phu luc sua doi dieu le lan khac.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-c46cb9ac5f63150d"
+  ],
+  "answer_facts": [],
+  "id": "g045"
+ },
+ {
+  "question": "Theo Dieu le cong ty 2026, Điều 40 (Trách nhiệm về thiệt hại và bồi thường) quy định những gì?",
+  "ground_truth": "Nội dung Điều 40. Trách nhiệm về thiệt hại và bồi thường của Dieu le cong ty 2026.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-3d9074aa0717e570"
+  ],
+  "answer_facts": [],
+  "id": "g046"
+ },
+ {
+  "question": "Theo Quy che quan tri cong ty, Điều 3 (Quyền và nghĩa vụ của Đại Hội đồng Cô đông) quy định những gì?",
+  "ground_truth": "Nội dung Điều 3. Quyền và nghĩa vụ của Đại Hội đồng Cô đông của Quy che quan tri cong ty.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0f1225635de864ef",
+   "chk-7f89024acf49db8d",
+   "chk-ef575056b6608cdf",
+   "chk-fa14a65eb5737afe"
+  ],
+  "answer_facts": [],
+  "id": "g047"
+ },
+ {
+  "question": "Theo Phu luc sua doi dieu le lan khac, Điều 31 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì?",
+  "ground_truth": "Nội dung Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty của Phu luc sua doi dieu le lan khac.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0e7400d581e72a29",
+   "chk-b8ba2a1829702f42",
+   "chk-d3320d48a37c53a7"
+  ],
+  "answer_facts": [],
+  "id": "g048"
+ },
+ {
+  "question": "Theo Quy che quan tri cong ty, Điều 27 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì?",
+  "ground_truth": "Nội dung Điều 27. Người phụ trách quản trị Công ty và Thư ký Công ty của Quy che quan tri cong ty.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-72d95120b4f445d4",
+   "chk-8997e06cfa954ebb",
+   "chk-b91060462c71dfae"
+  ],
+  "answer_facts": [],
+  "id": "g049"
+ },
+ {
+  "question": "Theo Dieu le cong ty 2026, Điều 20 (Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông) quy định những gì?",
+  "ground_truth": "Nội dung Điều 20. Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông của Dieu le cong ty 2026.",
+  "category": "article",
+  "group": "dieu_khoan_kb1",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-70281bf5c679976c"
+  ],
+  "answer_facts": [],
+  "id": "g050"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 4/1996?",
+  "ground_truth": "4/1996: Masan đã thành lập một Công ty tại Nga để nhập khẩu và kinh doanh sản phẩm thực phẩm ở thị trường Đông Âu",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-65a5a83e298c2ba2",
+   "chk-c28aa8f992544b6d"
+  ],
+  "answer_facts": [
+   "4/1996"
+  ],
+  "id": "g051"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 6/1996?",
+  "ground_truth": "6/1996: Thành lập Công ty Cổ phần Công nghiệp – Kỹ nghệ – Thương mại Việt Tiến, chuyên sản xuất thực phẩm chế biến và các sản phẩm ngành gia vị",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-65a5a83e298c2ba2"
+  ],
+  "answer_facts": [
+   "6/1996"
+  ],
+  "id": "g052"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 5/2000?",
+  "ground_truth": "5/2000: Thành lập Công ty Cổ phần Công nghiệp và Xuất nhập khẩu Minh Việt, chuyên hoạt động trong lĩnh vực thương mại và xuất nhập khẩu",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e"
+  ],
+  "answer_facts": [
+   "5/2000"
+  ],
+  "id": "g053"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 8/2003?",
+  "ground_truth": "8/2003: Công ty Cổ phần Công nghiệp – Kỹ nghệ – Thương mại Việt Tiến sáp nhập vào Công ty Cổ phần Công nghiệp và Xuất nhập khẩu Minh Việt, sau đó đổi tên thành Công ty",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e"
+  ],
+  "answer_facts": [
+   "8/2003"
+  ],
+  "id": "g054"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2008?",
+  "ground_truth": "12/2008: Công ty đổi tên thành Công ty Cổ phần Thực phẩm Ma San",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e"
+  ],
+  "answer_facts": [
+   "12/2008"
+  ],
+  "id": "g055"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 3/2011?",
+  "ground_truth": "3/2011: Công ty đổi tên thành Công ty Cổ phần Hàng Tiêu dùng Ma San",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e"
+  ],
+  "answer_facts": [
+   "3/2011"
+  ],
+  "id": "g056"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2012?",
+  "ground_truth": "12/2012: Công ty mua thêm 2,95% cổ phần của Công ty Cổ phần",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e"
+  ],
+  "answer_facts": [
+   "12/2012"
+  ],
+  "id": "g057"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 3/2013?",
+  "ground_truth": "3/2013: Công ty mua 24,9% và 38,61% cổ phần Công ty Cổ phần Nước khoáng Vĩnh Hảo, nâng tổng số cổ phần nắm giữ lên 63,51%",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e"
+  ],
+  "answer_facts": [
+   "3/2013"
+  ],
+  "id": "g058"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2014?",
+  "ground_truth": "12/2014: Công ty TNHH Một thành viên Thực phẩm Masan – công ty con của Công ty chào mua thành công 32,84% cổ phần Công ty Cổ phần Thực phẩm Cholimex",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-0c090026ba70264e",
+   "chk-40284c1ea09910ba"
+  ],
+  "answer_facts": [
+   "12/2014"
+  ],
+  "id": "g059"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 1/2015?",
+  "ground_truth": "1/2015: Công ty TNHH Một thành viên Thực Phẩm Masan – công ty con của Công ty mua 99,99% cổ phần Công ty Cổ phần Thực phẩm Dinh dưỡng Sài Gòn",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-40284c1ea09910ba"
+  ],
+  "answer_facts": [
+   "1/2015"
+  ],
+  "id": "g060"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 10/6/2015?",
+  "ground_truth": "10/6/2015: Công ty thay đổi tên thành “CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN”",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-461f2a2b4bc70ecd"
+  ],
+  "answer_facts": [
+   "10/6/2015"
+  ],
+  "id": "g061"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2015?",
+  "ground_truth": "12/2015: Công ty TNHH Một thành viên Masan Beverage – công ty con của Công ty hoàn tất mua 65% cổ phần Công ty Cổ phần Nước khoáng Quảng Ninh",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-461f2a2b4bc70ecd"
+  ],
+  "answer_facts": [
+   "12/2015"
+  ],
+  "id": "g062"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 10/2016?",
+  "ground_truth": "10/2016: Công ty TNHH Một thành viên Thực phẩm Masan nâng tỷ lệ sở hữu cổ phần tại Công ty Cổ phần Masan PQ lên 99,99%",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-461f2a2b4bc70ecd",
+   "chk-acd8bf4ab4edfa5a"
+  ],
+  "answer_facts": [
+   "10/2016"
+  ],
+  "id": "g063"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 12/2016?",
+  "ground_truth": "12/2016: Công ty TNHH Một thành viên Masan Beverage nâng tỷ lệ sở hữu cổ phần tại Vinacafé Biên Hòa lên 68,46% thông qua việc chào mua công khai",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-acd8bf4ab4edfa5a"
+  ],
+  "answer_facts": [
+   "12/2016"
+  ],
+  "id": "g064"
+ },
+ {
+  "question": "Theo trang \"Giới thiệu chung - Masan Consumer\", sự kiện nào diễn ra vào 2/2016?",
+  "ground_truth": "2/2016: Công ty TNHH Một thành viên Masan Beverage cũng nâng sở hữu cổ phần tại Vinacafé Biên Hòa lên 60,16%",
+  "category": "time",
+  "group": "kb2_web",
+  "difficulty": "medium",
+  "gold_chunk_ids": [
+   "chk-461f2a2b4bc70ecd"
+  ],
+  "answer_facts": [
+   "2/2016"
+  ],
+  "id": "g065"
+ },
+ {
+  "question": "Mệnh giá mỗi cổ phần của công ty là bao nhiêu?",
+  "ground_truth": "Mệnh giá cổ phần: 10.000 đồng",
+  "category": "count",
+  "group": "thuoc_tinh",
+  "difficulty": "hard",
+  "gold_chunk_ids": [
+   "chk-03666f7e5d7577fd",
+   "chk-0ecc77c70955837a",
+   "chk-26d221aac111cec7",
+   "chk-2d27fb04945fc9fe",
+   "chk-463e91a1e94f0188",
+   "chk-5787560b22b79477",
+   "chk-5faadc355574b237",
+   "chk-67cd24431ff686c3",
+   "chk-6bbf3dbf1ed75c80",
+   "chk-96ebd005406599ef",
+   "chk-9b174aad7673f6ca",
+   "chk-9de3a2cc7ec71852",
+   "chk-acbfecc2747c2d74",
+   "chk-bbbad0fb8b7f7715",
+   "chk-d6757f5bda8e76a3",
+   "chk-df599abe3c70708c",
+   "chk-e7983ce3f4d30b03",
+   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16"
+  ],
+  "answer_facts": [
+   "10.000"
+  ],
+  "id": "g066"
+ },
+ {
+  "question": "Vốn điều lệ hiện nay của công ty là bao nhiêu?",
+  "ground_truth": "Vốn điều lệ: 13.074.049.490.000 đồng",
+  "category": "count",
+  "group": "thuoc_tinh",
+  "difficulty": "hard",
+  "gold_chunk_ids": [
+   "chk-bbbad0fb8b7f7715"
+  ],
+  "answer_facts": [
+   "13.074.049.490.000"
+  ],
+  "id": "g067"
+ },
+ {
+  "question": "Thời tiết Hà Nội ngày mai thế nào?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g068"
+ },
+ {
+  "question": "Tỷ giá đô la Mỹ hôm nay là bao nhiêu?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g069"
+ },
+ {
+  "question": "Công thức nấu phở bò gồm những gì?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g070"
+ },
+ {
+  "question": "Ai vô địch World Cup năm 2022?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g071"
+ },
+ {
+  "question": "Cách cài đặt Python trên macOS?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g072"
+ },
+ {
+  "question": "Giá cổ phiếu Apple hôm nay là bao nhiêu?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g073"
+ },
+ {
+  "question": "Lịch thi đấu bóng đá tuần này?",
+  "ground_truth": "",
+  "category": "out_of_scope",
+  "group": "out_of_scope",
+  "difficulty": "easy",
+  "gold_chunk_ids": [],
+  "answer_facts": [],
+  "id": "g074"
+ }
+]
