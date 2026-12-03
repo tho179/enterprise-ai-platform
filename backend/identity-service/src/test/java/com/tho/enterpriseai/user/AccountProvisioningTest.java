@@ -39,7 +39,7 @@ class AccountProvisioningTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private final JwtService jwt = mock(JwtService.class);
     private final CurrentAccount currentUser = mock(CurrentAccount.class);
-    private final UserService users = new UserService(repository, encoder, mock(com.tho.enterpriseai.messaging.EventPublisher.class));
+    private final UserService users = new UserService(repository, encoder, mock(com.tho.enterpriseai.messaging.EventPublisher.class), new EmailPolicy("congty.vn"));
     private final ProfileService profile = new ProfileService(currentUser, repository, encoder, jwt);
     private User account;
 

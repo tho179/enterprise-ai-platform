@@ -28,11 +28,14 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EventPublisher events;
+    private final EmailPolicy emailPolicy;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, EventPublisher events) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, EventPublisher events,
+                       EmailPolicy emailPolicy) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
+        this.emailPolicy = emailPolicy;
     }
 
     public Page<UserResponse> getAllUsers(Pageable pageable) {
@@ -40,7 +43,7 @@ public class UserService {
     }
 
     public UserResponse createUser(CreateUserRequest request) {
-        String email = request.getEmail().trim().toLowerCase();
+        String email = emailPolicy.check(request.getEmail());
         if (userRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã tồn tại.");
         }
@@ -61,6 +64,35 @@ public class UserService {
                 .createdAt(LocalDateTime.now())
                 .build();
         return toResponse(userRepository.save(user));
+    }
+
+    /**
+     * A new sign-in e-mail, e.g. one created with a typo. It must be a company address
+     * nobody else uses. Tokens carry the e-mail, so sessions opened before end
+     * (password_changed_at is what the account check compares); the other services move
+     * their rows keyed by e-mail on user.email-changed.
+     */
+    @Transactional
+    public UserResponse updateEmail(UUID id, String newEmail) {
+        User user = findUser(id);
+        String email = emailPolicy.check(newEmail);
+        String previous = user.getEmail();
+        if (email.equalsIgnoreCase(previous)) {
+            return toResponse(user);
+        }
+        userRepository.findByEmailIgnoreCase(email).filter(other -> !other.getId().equals(id)).ifPresent(other -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã tồn tại.");
+        });
+        LocalDateTime now = LocalDateTime.now();
+        user.setEmail(email);
+        user.setPasswordChangedAt(now);
+        user.setUpdatedAt(now);
+        UserResponse response = toResponse(userRepository.save(user));
+        events.publish(Events.USER_EMAIL_CHANGED, new Events.UserEmailChanged(id, previous, email));
+        notify(id, "Email đăng nhập đã đổi",
+                "Quản trị viên đã đổi email đăng nhập của bạn thành " + email + ". Hãy đăng nhập lại bằng email mới.",
+                "/profile");
+        return response;
     }
 
     /** Name and HR details, edited by an administrator. */

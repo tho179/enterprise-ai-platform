@@ -19,6 +19,7 @@ public final class Events {
     public static final String USER_UPSERTED = "user.upserted";
     public static final String DOCUMENT_INDEX_CHANGED = "document.index-changed";
     public static final String NOTIFICATION_REQUESTED = "notification.requested";
+    public static final String USER_EMAIL_CHANGED = "user.email-changed";
 
     private Events() {
     }
@@ -50,5 +51,13 @@ public final class Events {
      * otherwise every active account with one of {@code roles} is told.
      */
     public record NotificationRequested(UUID userId, List<String> roles, String title, String body, String href) {
+    }
+
+    /**
+     * identity-service: an administrator changed someone's sign-in e-mail. Services
+     * that key their own rows by e-mail (chat history, document owners) move them to
+     * the new address; audit logs keep the address used at the time.
+     */
+    public record UserEmailChanged(UUID userId, String oldEmail, String newEmail) {
     }
 }

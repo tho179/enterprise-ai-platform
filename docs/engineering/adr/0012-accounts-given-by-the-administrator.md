@@ -90,3 +90,16 @@ mailbox does not hand over the account.
   rejects it. The temporary password must be changed at the next sign-in, and
   sessions opened with the old password end (as above).
 - Self-service reset by e-mail link and single sign-on stay future work.
+
+## Amendment (2026-12-03): company e-mails, and changing one
+
+An account was created as `duchl224@congty.com` by mistake and could not be
+corrected. Now:
+
+- A sign-in e-mail must belong to `app.allowed-email-domains` (comma separated,
+  default `congty.vn`); `EmailPolicy` refuses any other domain on creation.
+- `PATCH /api/users/{id}/email` (ADMIN) changes it: company domain only, not used
+  by another account. The person's sessions end (`password_changed_at`), and
+  `user.email-changed` lets assistant-service move the conversations and
+  document-service the documents they own; `ai_audit_logs` keep the address used
+  at the time.

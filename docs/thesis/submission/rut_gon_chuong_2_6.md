@@ -121,6 +121,7 @@ Ngoài các lời gọi đồng bộ, ba loại sự kiện đi qua topic exchan
 | `user.upserted` | identity-service, khi tạo, sửa, đổi vai trò, khóa tài khoản | workplace-service | Cập nhật bản sao chỉ đọc `user_directory` |
 | `document.index-changed` | document-service, sau khi ghi hoặc xóa vector | assistant-service | Tăng `ai:answers:version`, mọi câu trả lời trong bộ đệm hết hiệu lực |
 | `notification.requested` | document-service (chờ duyệt, kết quả duyệt); identity-service (đổi quản lý) | workplace-service | Tạo thông báo, đẩy qua WebSocket |
+| `user.email-changed` | identity-service, khi quản trị viên đổi email đăng nhập | assistant-service, document-service | Chuyển lịch sử hội thoại và tài liệu phụ trách sang email mới |
 
 *Bảng 2.5. Các sự kiện giữa những dịch vụ.*
 
@@ -181,7 +182,7 @@ Sự kiện được gửi theo mẫu transactional outbox [2]: sự kiện đư
 | Quên mật khẩu (gửi yêu cầu) | Mở rộng Đăng nhập: nhập email và lời nhắn; trang luôn trả cùng một câu nên không lộ email nào có tài khoản. Yêu cầu của tài khoản đang hoạt động được lưu (tối đa 3 lần/giờ) và báo cho quản trị viên; quản trị viên xác minh người yêu cầu qua số điện thoại trong hồ sơ hoặc gặp trực tiếp, rồi Đặt lại mật khẩu (yêu cầu tự đóng) hoặc Từ chối |
 | Đổi mật khẩu | Mở rộng Đăng nhập: tài khoản còn mật khẩu tạm chỉ được gọi `/api/me` cho đến khi đổi; mật khẩu mới tối thiểu 8 ký tự, có chữ và số; trả JWT mới, các JWT cấp trước đó hết hiệu lực |
 | Xem, sửa hồ sơ cá nhân | Xem họ tên, email, chức vụ, phòng ban, quản lý trực tiếp; người dùng chỉ tự sửa số điện thoại, các trường còn lại là dữ liệu nhân sự do quản trị viên giữ |
-| Quản lý tài khoản | Xem danh sách (20 dòng/trang), tạo tài khoản với mật khẩu tạm, sửa thông tin, đổi vai trò, khóa/mở khóa, đặt lại mật khẩu (mật khẩu tạm 10 ký tự, hiện một lần) |
+| Quản lý tài khoản | Xem danh sách (20 dòng/trang), tạo tài khoản với mật khẩu tạm, sửa thông tin, đổi vai trò, khóa/mở khóa, đặt lại mật khẩu (mật khẩu tạm 10 ký tự, hiện một lần). Email phải thuộc tên miền công ty (cấu hình, mặc định `@congty.vn`); email tạo nhầm được đổi, người dùng bị đăng xuất và đăng nhập lại bằng email mới |
 | Gán quản lý trực tiếp | Chọn một quản lý đang hoạt động (cùng phòng được xếp trước) hoặc "Chưa có"; xác nhận trước khi lưu, cảnh báo khi khác phòng; không tự quản lý mình, không tạo vòng lặp. Nhân viên, quản lý cũ và quản lý mới nhận thông báo |
 
 *Bảng 2.7. Use case module M1.*
@@ -633,7 +634,7 @@ Trong `workplace_db`, đơn nghỉ, yêu cầu IT, nhật ký quyết định v�
 | Bảng | Cột chính | Ràng buộc | Ý nghĩa |
 | :--- | :--- | :--- | :--- |
 | `password_reset_requests` | `id`, `user_id`, `note`, `status`, `requested_at`, `handled_by`, `handled_at`, `resolution_note` | PK; FK → `users` CASCADE; `CHECK` trạng thái | Yêu cầu "Quên mật khẩu"; `status` thuộc {PENDING, DONE, REJECTED}; Đặt lại mật khẩu chuyển sang DONE |
-| `users` | `id`, `email`, `full_name`, `password`, `role`, `active`, `manager_id`, `position`, `department`, `phone`, `must_change_password`, `password_changed_at` | PK; `email` UNIQUE | `password` là băm BCrypt; `role` thuộc {EMPLOYEE, MANAGER, IT_SUPPORT, ADMIN}; `active = false` là bị khóa; token cấp trước `password_changed_at` bị từ chối |
+| `users` | `id`, `email`, `full_name`, `password`, `role`, `active`, `manager_id`, `position`, `department`, `phone`, `must_change_password`, `password_changed_at` | PK; `email` UNIQUE, thuộc tên miền công ty | `password` là băm BCrypt; `role` thuộc {EMPLOYEE, MANAGER, IT_SUPPORT, ADMIN}; `active = false` là bị khóa; token cấp trước `password_changed_at` bị từ chối |
 | `documents` | `id`, `document_code`, `title`, `category`, `allowed_roles`, `authority`, `domain`, `sensitivity`, `owner_email`, `lifecycle_status`, `next_review_date` | PK; `document_code` UNIQUE; `CHECK` trên ba nhãn và vòng đời | `id` cũng là `document_id` ở Qdrant và Neo4j; `lifecycle_status` thuộc {ACTIVE, RETIRED} |
 | `document_versions` | `id`, `document_id`, `version_number`, `status`, `is_current`, `review_status`, `reviewed_by`, `reviewed_at`, `review_note`, `page_count`, `chunk_count`, `file_hash`, `storage_path`, `error_message`, `created_by`, `created_by_id` | PK; FK → `documents` | `status` thuộc {PROCESSING, INGESTED, FAILED}; `review_status` thuộc {PENDING_REVIEW, APPROVED, REJECTED}; `file_hash` là SHA-256; `created_by_id` là tài khoản tải lên, dùng nhận diện tự duyệt và gửi kết quả duyệt |
 
@@ -705,7 +706,7 @@ Hệ thống không dùng giao dịch phân tán. Trong mỗi cơ sở dữ li�
 | :--- | :--- | :--- | :--- | :--- |
 | Xác thực | `POST /api/auth/login`; `POST /api/auth/forgot-password` | identity | Công khai (quên mật khẩu: luôn `202`, 3 lần/giờ) | CN1.1, CN1.3 |
 | Tài khoản của tôi | `GET`, `PATCH /api/me`; `PATCH /api/me/password` | identity | Đăng nhập (cả khi còn mật khẩu tạm) | CN1.2 |
-| Người dùng | `GET`, `POST /api/users`; `PATCH /api/users/{id}`, `/{id}/role`, `/{id}/manager`, `/{id}/status`; `POST /{id}/reset-password`; `GET /api/users/password-reset-requests`, `POST .../{id}/reject` | identity | ADMIN | CN1.4–1.8 |
+| Người dùng | `GET`, `POST /api/users`; `PATCH /api/users/{id}`, `/{id}/role`, `/{id}/manager`, `/{id}/status`, `/{id}/email`; `POST /{id}/reset-password`; `GET /api/users/password-reset-requests`, `POST .../{id}/reject` | identity | ADMIN | CN1.4–1.8 |
 | Tài liệu | `GET /api/documents`, `/{id}`, `/{id}/versions`, `/{id}/chunks`, `/{id}/file`, `.../highlighted` | document | Đăng nhập, lọc `allowed_roles` | CN2.1–2.4, CN4.3 |
 | | `POST /api/documents/upload`, `/{id}/versions` | document | MANAGER (phiên bản mới: tài liệu mình phụ trách), ADMIN | CN2.5–2.6 |
 | | `POST /versions/{id}/retry`, `/reindex`; `PATCH /versions/{id}/current`; `DELETE /api/documents` | document | ADMIN | CN2.7–2.8, CN3.5–3.6 |
