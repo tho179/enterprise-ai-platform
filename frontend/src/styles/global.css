@@ -1986,14 +1986,17 @@ select {
   }
 }
 
+/* Reduced motion: our own animations stop here; antd's are turned off through its
+   theme (app/providers.tsx, token.motion). Forcing every animation to 0.01 ms broke
+   antd popups: they wait for their opening animation to end before taking their
+   place, so date pickers, selects and confirmations stayed off screen. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  .chat-empty {
+    animation: none;
   }
 }
 

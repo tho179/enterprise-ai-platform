@@ -40,6 +40,9 @@ export const antdTheme: ThemeConfig = {
       headerColor: '#475569',
       headerSplitColor: '#E2E8F0',
       rowHoverBg: '#F8FAFC',
+      // Left to antd, a ticked row came out dark grey and looked disabled.
+      rowSelectedBg: '#EAF3FB',
+      rowSelectedHoverBg: '#DCEBF8',
       cellPaddingBlock: 12,
       cellPaddingInline: 14,
       borderColor: '#EEF2F6',
