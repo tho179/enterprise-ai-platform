@@ -79,9 +79,9 @@ public class ChatHistoryService {
         body.remove("session_id");
         // ADR 0009: a conversation stays in its tab; a follow-up is searched in
         // the same scope whatever the client sends.
-        String scope = session == null
-                ? com.tho.enterpriseai.ai.ChatScope.of(request.get("scope")).key()
-                : session.getScope();
+        // A conversation saved in a former topic tab continues in "Chung" (ChatScope.of).
+        String scope = com.tho.enterpriseai.ai.ChatScope.of(
+                session == null ? request.get("scope") : session.getScope()).key();
         body.put("scope", scope);
         body.put("history", session == null ? List.of() : contextOf(session.getId()));
 

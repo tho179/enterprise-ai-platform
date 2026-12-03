@@ -6,7 +6,6 @@ import com.tho.enterpriseai.leave.LeaveRequestRepository;
 import com.tho.enterpriseai.user.CurrentAccount;
 import com.tho.enterpriseai.ticket.TicketEntity;
 import com.tho.enterpriseai.ticket.TicketRepository;
-import com.tho.enterpriseai.user.ManagerRules;
 import com.tho.enterpriseai.user.User;
 import com.tho.enterpriseai.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -87,16 +86,12 @@ public class ReportService {
         }
         int year = requestedYear == null ? LocalDate.now(clock).getYear() : requestedYear;
 
-        // A manager reports on the people they approve for: their direct reports,
-        // and those without a manager who can still decide (none set, or locked or
-        // demoted), whose requests any manager may decide. Same rule as LeaveService.
+        // A manager reports on the people they approve for: their direct reports.
+        // Those without a working manager go to the administrators (LeaveService).
         List<User> everyone = users.findAll();
-        Map<UUID, User> byId = everyone.stream().collect(Collectors.toMap(User::getId, user -> user));
         List<User> team = everyone.stream()
                 .filter(user -> !user.getId().equals(viewer.getId()))
-                .filter(user -> admin || viewer.getId().equals(user.getManagerId())
-                        || (!ManagerRules.hasEffectiveManager(user, byId)
-                            && Set.of("EMPLOYEE", "IT_SUPPORT", "MANAGER").contains(user.getRole())))
+                .filter(user -> admin || viewer.getId().equals(user.getManagerId()))
                 .toList();
         Set<UUID> teamIds = team.stream().map(User::getId).collect(Collectors.toSet());
 

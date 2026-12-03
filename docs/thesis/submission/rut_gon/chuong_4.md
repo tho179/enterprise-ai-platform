@@ -80,7 +80,7 @@ Cắt cố định cho ít đoạn hơn nhưng khoảng một phần ba số đo
 
 Luồng truy xuất gồm năm bước.
 
-1. Lấy ứng viên vector từ Qdrant, lọc quyền, nhãn và tab ngay trong truy vấn; chỉ dùng đoạn của tài liệu đã được duyệt.
+1. Lấy ứng viên vector từ Qdrant, lọc quyền và nhãn ngay trong truy vấn; chỉ dùng đoạn của tài liệu đã được duyệt.
 2. Lấy ứng viên đồ thị: từ thực thể trong câu hỏi, tìm toàn văn có gấp dấu, tìm vector trên các nút `Chunk`, và mở rộng từ các đoạn vector tốt nhất theo cạnh dẫn chiếu và thực thể chung. PDF của KB1 và trang web của KB2 chỉ có trong Neo4j.
 3. Trộn hai danh sách bằng Reciprocal Rank Fusion (RRF); sau đó chấm lại 10 ứng viên đầu bằng cross-encoder.
 4. Chọn bằng chứng: mỗi đoạn được cắt thành các cửa sổ 1–4 câu; mỗi cửa sổ phải đúng dạng thông tin câu hỏi cần (Bảng 4.5) và qua cổng điểm (Bảng 4.6).
@@ -186,7 +186,7 @@ Tri thức miền, luật và phép suy diễn được viết bằng ngôn ng�
 | `01_schema` | Ràng buộc duy nhất; chỉ mục toàn văn có gấp dấu; chỉ mục vector 384 chiều |
 | `02_ingest` | Ghi Document, Chunk, Entity và các cạnh; lan truyền sang KB đã gộp |
 | `03_merge_and_resolve`, `04_update` | Gộp KB, tên đồng nghĩa; bản hiện hành, thay thế, nối phiên bản, xóa |
-| `05_retrieval` | Truy xuất cho RAG, tra dữ kiện, đếm tài liệu theo tab |
+| `05_retrieval` | Truy xuất cho RAG, tra dữ kiện, đếm tài liệu được đọc |
 | `06_quality`, `07_explore` | Chỉ số đánh giá KB; truy vấn minh họa |
 | `08_rules` | 5 luật mâu thuẫn, luật hợp nhất mờ, trùng lặp, chuỗi phiên bản; 9 luật tác tử |
 | `09_inference` | Suy diễn: độ tin cậy nguồn, trùng lặp, phiên bản, hợp nhất thực thể, mâu thuẫn, chọn luật tác tử |
@@ -348,7 +348,7 @@ Giá trị được chọn kiểm tra chéo được: Điều lệ 2026 (trang 8
 
 *Hình 4.15. Biểu đồ tuần tự RAG nối KB: truy xuất vector và đồ thị, trộn RRF, chấm lại, cổng bằng chứng.*
 
-Khi nhận câu hỏi, RAG gọi song song Qdrant và đồ thị, trộn hai danh sách bằng RRF rồi chấm lại. Phía đồ thị gom tên thực thể từ bản thể, từ các thực thể có trong KB, từ thực thể gần nghĩa theo vector và từ tên đồng nghĩa `SAME_AS`, rồi gọi truy vấn `GRAPH_CANDIDATES`. Truy vấn này áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc: độ tin cậy, bản hiện hành, bản trùng, quyền đọc, tab và mức ràng buộc.
+Khi nhận câu hỏi, RAG gọi song song Qdrant và đồ thị, trộn hai danh sách bằng RRF rồi chấm lại. Phía đồ thị gom tên thực thể từ bản thể, từ các thực thể có trong KB, từ thực thể gần nghĩa theo vector và từ tên đồng nghĩa `SAME_AS`, rồi gọi truy vấn `GRAPH_CANDIDATES`. Truy vấn này áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc: độ tin cậy, bản hiện hành, bản trùng, quyền đọc và mức ràng buộc.
 
 ```cypher
 // GRAPH_CANDIDATES (rút gọn)
@@ -359,7 +359,7 @@ WHERE kb.kb_id IN $kb_ids
   AND coalesce(m.confidence, 1.0) >= $min_confidence             // không chắc chắn
   AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL     // phiên bản, trùng lặp
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
-  AND ($domains IS NULL OR coalesce(d.domain, 'chung') IN $domains)            // tab hỏi đáp
+  AND ($domains IS NULL OR coalesce(d.domain, 'chung') IN $domains)            // lọc lĩnh vực (tùy chọn)
   AND ($authorities IS NULL OR coalesce(d.authority, 'noi_bo_bat_buoc') IN $authorities)
 ```
 
@@ -418,6 +418,6 @@ Không có KB, cả 35 câu về PDF của KB1 và web của KB2 đều trượt
 
 ## 4.11. KẾT LUẬN
 
-Chương đã trả lời bảy câu hỏi ở Bảng 4.1. Pipeline sáu tầng biến PDF quét và văn bản pháp quy thành các đoạn có đường dẫn mục và số trang; phân đoạn theo cấu trúc không trộn điều khoản (T1). KB là một cơ sở dữ liệu Neo4j ba tầng gồm dữ liệu, bản thể và luật, viết bằng Cypher và dựng lại được từ tệp xuất (T2). KB được khai thác từ 35 PDF, 10 trang web và tài liệu tải lên; trùng lặp, phiên bản, song ngữ, nhiễu OCR, không chắc chắn, mờ và mâu thuẫn đều được xử lý bằng luật trong KB (T3, T4). Truy xuất lai cùng cổng bằng chứng đưa tỷ lệ đạt từ 57% khi không có KB lên 93% với tác tử trên 100 câu (T5). KB được cập nhật theo hash nội dung (T6); mọi chỉ số toàn vẹn bằng 0 và precision trích xuất đạt 0,976 (T7).
+Về bảy câu hỏi ở Bảng 4.1: pipeline sáu tầng biến PDF quét và văn bản pháp quy thành đoạn có đường dẫn mục, số trang, không trộn điều khoản (T1). KB là một cơ sở dữ liệu Neo4j ba tầng (dữ liệu, bản thể, luật) viết bằng Cypher (T2), khai thác từ 35 PDF, 10 trang web và tài liệu tải lên; bảy vấn đề tích hợp được xử lý bằng luật trong KB (T3, T4). Truy xuất lai cùng cổng bằng chứng đưa tỷ lệ đạt từ 57% khi không có KB lên 93% với tác tử trên 100 câu (T5). KB cập nhật theo hash nội dung (T6); chỉ số toàn vẹn bằng 0, precision trích xuất 0,976 (T7).
 
 <!-- PAGEBREAK -->

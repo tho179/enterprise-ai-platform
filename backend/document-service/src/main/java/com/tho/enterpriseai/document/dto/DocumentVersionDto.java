@@ -16,6 +16,8 @@ public record DocumentVersionDto(
         String fileHash,
         LocalDateTime createdAt,
         String createdBy,
+        /** Account id of the uploader; null for versions uploaded before it was kept. */
+        UUID createdById,
         String errorMessage,
         String reviewStatus,
         String reviewedBy,

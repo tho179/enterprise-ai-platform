@@ -23,9 +23,14 @@ import java.util.UUID;
 public class UserController {
 
     private final UserService userService;
+    private final com.tho.enterpriseai.reset.PasswordResetService passwordResets;
+    private final CurrentAccount currentAccount;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, com.tho.enterpriseai.reset.PasswordResetService passwordResets,
+                          CurrentAccount currentAccount) {
         this.userService = userService;
+        this.passwordResets = passwordResets;
+        this.currentAccount = currentAccount;
     }
 
     @GetMapping
@@ -50,7 +55,10 @@ public class UserController {
 
     @PostMapping("/{id}/reset-password")
     public ResponseEntity<ResetPasswordResponse> resetPassword(@PathVariable UUID id) {
-        return ResponseEntity.ok(userService.resetPassword(id));
+        ResetPasswordResponse response = userService.resetPassword(id);
+        // a "Quên mật khẩu" request of this person is answered by this reset
+        passwordResets.closeFor(id, currentAccount.user().getFullName());
+        return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/{id}/role")

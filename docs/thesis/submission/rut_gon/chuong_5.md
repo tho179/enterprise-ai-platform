@@ -8,7 +8,7 @@ Chương này trình bày việc tích hợp mô hình và cơ sở tri thức v
 | :--- | :--- | :--- |
 | K1 | Một câu hỏi đi qua các thành phần của hệ thống như thế nào? | 5.2 |
 | K2 | Ai được hỏi, được xem tài liệu nào; dịch vụ nội bộ được bảo vệ ra sao; hệ thống mở rộng ngang thế nào? | 5.3 |
-| K3 | Tài liệu nào được phép làm căn cứ trả lời; tài liệu không phải PDF và PDF quét lỗi dấu xử lý thế nào; người dùng hỏi theo lĩnh vực ra sao; hệ thống học từ phản hồi thế nào? | 5.4 |
+| K3 | Tài liệu nào được phép làm căn cứ trả lời; tài liệu không phải PDF và PDF quét lỗi dấu xử lý thế nào; vì sao chỉ có một phạm vi hỏi đáp; hệ thống học từ phản hồi thế nào? | 5.4 |
 | K4 | Mỗi câu hỏi nên dùng vector, đồ thị, đọc thẳng dữ kiện trong KB hay từ chối? | 5.5 |
 | K5 | Chính sách chọn chiến lược nên viết bằng luật hay học từ dữ liệu? | 5.6 |
 | K6 | Chạy nhiều mô hình cùng lúc và thay mô hình như thế nào? | 5.7 |
@@ -17,13 +17,13 @@ Chương này trình bày việc tích hợp mô hình và cơ sở tri thức v
 
 ## 5.2. Luồng hỏi đáp đầu–cuối
 
-Giao diện gửi câu hỏi, mã phiên hội thoại và khóa tab tới `/api/ai/chat`; giao diện không gửi quyền của người dùng. api-gateway kiểm tra tài khoản (mục 2.3.3) rồi chuyển yêu cầu tới assistant-service. Tại đây, lịch sử hội thoại được đọc từ cơ sở dữ liệu, tab được đổi thành bộ lọc tài liệu, và vai trò của người hỏi được lấy từ claim của JWT trước khi gọi ai-service. Mọi lời gọi, kể cả bị chặn hay lỗi, đều được ghi vào nhật ký AI; email, số điện thoại và số căn cước trong câu hỏi được che trước khi lưu (Bảng 5.2).
+Giao diện gửi câu hỏi và mã phiên hội thoại tới `/api/ai/chat`; giao diện không gửi quyền của người dùng. api-gateway kiểm tra tài khoản (mục 2.3.3) rồi chuyển yêu cầu tới assistant-service. Tại đây, lịch sử hội thoại được đọc từ cơ sở dữ liệu và vai trò của người hỏi được lấy từ claim của JWT trước khi gọi ai-service. Mọi lời gọi, kể cả bị chặn hay lỗi, đều được ghi vào nhật ký AI; email, số điện thoại và số căn cước trong câu hỏi được che trước khi lưu (Bảng 5.2).
 
 | Bước | Thành phần | Việc làm |
 | ---: | :--- | :--- |
-| 1 | Frontend | Gửi câu hỏi, phiên, tab |
+| 1 | Frontend | Gửi câu hỏi, phiên |
 | 2 | api-gateway | Kiểm tra tài khoản với identity-service; gắn mã yêu cầu; chuyển tới assistant-service |
-| 3 | assistant-service | Dựng ngữ cảnh từ phiên; đổi tab thành bộ lọc; giới hạn tần suất; tra bộ đệm; gắn quyền |
+| 3 | assistant-service | Dựng ngữ cảnh từ phiên; giới hạn tần suất; tra bộ đệm; gắn quyền |
 | 4 | ai-service: kiểm soát đầu vào | Kiểm tra độ dài, mẫu chèn lệnh |
 | 5 | ai-service: tác tử | Nhận diện câu hỏi; chọn luật trong KB |
 | 6 | ai-service: công cụ KB | Với câu hỏi thuộc tính: đọc dữ kiện đã được chấp nhận |
@@ -71,13 +71,24 @@ Mỗi tài liệu mang ba nhãn, được ràng buộc bằng `CHECK` trong cơ 
 
 | Nhãn | Giá trị | Dùng để |
 | :--- | :--- | :--- |
-| `authority` (mức ràng buộc) | `noi_bo_bat_buoc` (quy chế, chính sách), `noi_bo_huong_dan` (hướng dẫn), `tham_khao_ngoai` (chuẩn, sổ tay, luật, trang công khai) | Ưu tiên tài liệu nội bộ (mục 4.4); tab Quy chế, Tham khảo; cảnh báo "không phải quy định công ty" |
-| `domain` (lĩnh vực) | `nhan_su`, `quan_tri`, `cong_nghe_thong_tin`, `kinh_doanh_marketing`, `tai_chinh_ke_toan`, `van_hanh`, `phap_che`, `chung` | Tab Nhân sự, IT, Marketing |
+| `authority` (mức ràng buộc) | `noi_bo_bat_buoc` (quy chế, chính sách), `noi_bo_huong_dan` (hướng dẫn), `tham_khao_ngoai` (chuẩn, sổ tay, luật, trang công khai) | Ưu tiên tài liệu nội bộ (mục 4.4); cảnh báo "không phải quy định công ty" |
+| `domain` (lĩnh vực) | `nhan_su`, `quan_tri`, `cong_nghe_thong_tin`, `kinh_doanh_marketing`, `tai_chinh_ke_toan`, `van_hanh`, `phap_che`, `chung` | Phân loại, lọc trong kho tài liệu; định tuyến lĩnh vực khi trả lời |
 | `sensitivity` (độ mật) | `mat`, `noi_bo`, `cong_khai` | Nhà cung cấp LLM nào được đọc đoạn |
 
 *Bảng 5.4. Ba nhãn quản trị tài liệu.*
 
-Phiên bản mới được trích xuất và chia đoạn nhưng ở trạng thái chờ duyệt và chưa vào Qdrant, Neo4j. Khi quản lý hoặc quản trị viên duyệt, phiên bản được đưa vào chỉ mục; khi từ chối thì phải ghi lý do. Người tải lên được tự duyệt sau khi xác nhận và lịch sử phiên bản ghi rõ "Tự duyệt"; cấu hình có thể bắt buộc phải có người duyệt thứ hai. Về vòng đời, mỗi tài liệu có người phụ trách và ngày rà soát (mặc định sau 12 tháng). Cho hết hiệu lực xóa đoạn khỏi hai chỉ mục nhưng giữ bản ghi và lịch sử; khôi phục thì nạp lại phiên bản đã duyệt.
+Phiên bản mới được trích xuất và chia đoạn nhưng ở trạng thái chờ duyệt và chưa vào Qdrant, Neo4j. Quản lý và quản trị viên được tải lên; chỉ quản trị viên duyệt. Bản do quản lý tải lên luôn chờ quản trị viên, và quản lý nhận thông báo khi bản đó được duyệt hoặc bị từ chối (kèm lý do). Quản trị viên được tự duyệt bản mình tải lên sau khi xác nhận, lịch sử phiên bản ghi rõ "Tự duyệt"; người tải lên được nhận diện theo mã tài khoản. Cấu hình có thể bắt buộc phải có người duyệt thứ hai. Về vòng đời, mỗi tài liệu có người phụ trách và ngày rà soát (mặc định sau 12 tháng); quản lý tải lên thì là người phụ trách và chỉ tải phiên bản mới cho tài liệu mình phụ trách.
+
+Sửa nhãn và cho hết hiệu lực tác động lên cả ba kho (Bảng 5.5). Sửa nhãn không đổi nội dung đoạn: nhãn mới được ghi vào PostgreSQL rồi phiên bản hiện hành được nạp lại để nhãn đi kèm từng vector và từng nút đồ thị; trợ lý dùng nhãn mới sau vài giây.
+
+| Thao tác | PostgreSQL (`document_db`) | Qdrant | Neo4j |
+| :--- | :--- | :--- | :--- |
+| Sửa nhãn | Cập nhật `documents` | Ghi lại payload của mọi điểm của bản hiện hành | Đồng bộ lại nút tài liệu và đoạn |
+| Cho hết hiệu lực | `lifecycle_status = RETIRED`; giữ phiên bản, đoạn, tệp gốc | Xóa mọi điểm của tài liệu | Xóa đồ thị của tài liệu |
+| Khôi phục | `lifecycle_status = ACTIVE` | Nạp lại bản đã duyệt | Nạp lại |
+| Xóa tài liệu | Xóa mọi bản ghi và tệp gốc | Xóa mọi điểm | Xóa đồ thị |
+
+*Bảng 5.5. Tác động của các thao tác quản trị tài liệu lên ba kho.*
 
 Trước khi gửi đoạn cho LLM, hệ thống lấy nhãn độ mật nghiêm nhất trong các đoạn được chọn và chỉ giữ các nhà cung cấp mà nhãn đó cho phép. Tài liệu mật chỉ được mô hình cục bộ (Ollama) đọc; không có mô hình cục bộ thì hệ thống trả trích đoạn nguyên văn. Các gói miễn phí và các nhà cung cấp chưa được đánh giá về việc chuyển dữ liệu ra nước ngoài chỉ được đọc tài liệu công khai.
 
@@ -87,7 +98,7 @@ Trước khi gửi đoạn cho LLM, hệ thống lấy nhãn độ mật nghiêm
 
 ### 5.4.2. Nhiều định dạng tệp và sửa lỗi dấu sau OCR
 
-Ngoài PDF, hệ thống nhận DOCX, XLSX, Markdown, HTML và TXT; phần mở rộng và chữ ký đầu tệp đều được kiểm tra. Các định dạng này được đọc theo cấu trúc sẵn có thay vì OCR (Bảng 5.5).
+Ngoài PDF, hệ thống nhận DOCX, XLSX, Markdown, HTML và TXT; phần mở rộng và chữ ký đầu tệp đều được kiểm tra. Các định dạng này được đọc theo cấu trúc sẵn có thay vì OCR (Bảng 5.6).
 
 | Định dạng | Cách đọc | Vị trí ghi trong trích dẫn |
 | :--- | :--- | :--- |
@@ -96,23 +107,21 @@ Ngoài PDF, hệ thống nhận DOCX, XLSX, Markdown, HTML và TXT; phần mở 
 | Markdown, HTML | Tiêu đề `#`, `<h1>`–`<h6>` thành mục; bỏ script, style | "Tệp MD/HTML" và đường dẫn mục |
 | TXT | Nhận UTF-8 và cp1258, chuẩn hóa NFC; từ chối tệp chứa byte nhị phân | "Tệp TXT" |
 
-*Bảng 5.5. Đọc tài liệu không phải PDF.*
+*Bảng 5.6. Đọc tài liệu không phải PDF.*
 
 Tệp không phải PDF không có trình xem tô sáng: trích dẫn hiện đoạn văn và nút tải tệp gốc. Tệp tải về được gửi dạng `attachment` kèm `Content-Security-Policy: sandbox`.
 
 Tesseract với dữ liệu tiếng Việt hay làm mất hoặc đổi dấu chồng; trong KB, dạng sai "cô đông" xuất hiện nhiều hơn dạng đúng "cổ đông". Bộ sửa dấu làm việc theo cụm từ với 33 luật như "cô đông" → "cổ đông", "ủy quyên" → "ủy quyền", "tông giám đốc" → "tổng giám đốc", và chỉ đổi dấu. Mỗi phép thay giữ nguyên số âm tiết và độ dài từng âm tiết để hộp tọa độ từ của OCR và vùng tô sáng vẫn khớp. Áp dụng cho dữ liệu đã có, 3.284 từ được sửa trong 705 đoạn; bản gốc được giữ lại và các đoạn thay đổi được nhúng lại.
 
-### 5.4.3. Sáu tab hỏi đáp
+### 5.4.3. Một phạm vi hỏi đáp
 
-Người dùng hỏi theo sáu tab: Chung, Quy chế – Quy định, Nhân sự, IT, Marketing – Kinh doanh và Tham khảo bên ngoài. Tab Quy chế và Tham khảo chọn tài liệu theo mức ràng buộc (`noi_bo_bat_buoc`, `tham_khao_ngoai`), ba tab chuyên môn chọn theo lĩnh vực; một chính sách an ninh thông tin bắt buộc thấy được ở cả tab Quy chế lẫn tab IT. Trình duyệt chỉ gửi khóa tab; assistant-service đổi khóa thành bộ lọc, và ai-service đưa bộ lọc vào truy vấn Qdrant và Neo4j. Khóa tab còn quyết định cách viết câu trả lời: tab IT trình bày các bước đánh số đúng thứ tự trong tài liệu; tab Tham khảo bắt buộc mở đầu bằng "Theo tài liệu tham khảo bên ngoài (không phải quy định của công ty)". Tab không có tài liệu nào người dùng được đọc thì bị ẩn. Một cuộc hội thoại giữ nguyên tab của nó; đổi tab sẽ mở cuộc hội thoại mới.
+Người dùng hỏi ở một chỗ, không phải chọn tab. Mọi câu hỏi tìm trong toàn bộ tài liệu người hỏi được đọc, và thứ tự ưu tiên do nhãn mức ràng buộc quyết định (mục 4.4): một lượt tìm riêng trong tài liệu nội bộ giữ chúng trong tập ứng viên; quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối. Câu trả lời chỉ dựa trên luật, chuẩn hay tài liệu công khai được đánh dấu "Trả lời từ tài liệu tham khảo bên ngoài — không phải quy định của công ty" ở đầu câu trả lời và ở khung nguồn (Hình 5.2).
 
-![Tab IT](assets/ui/13_tab_it.png)
+Các phiên bản trước có tab theo chủ đề (Quy chế, Nhân sự, IT, Marketing) rồi tab theo mức ràng buộc (Tham khảo bên ngoài). Cả hai cách đều bị bỏ, vì hai lý do. Một, nhân viên không biết đáp án nằm trong loại tài liệu nào: câu "nghỉ phép năm mấy ngày" có đáp án trong nội quy, hỏi nhầm tab thì bị từ chối hoặc nhận câu trả lời kém hơn. Hai, tab chỉ lọc theo chủ đề chứ không giới hạn quyền đọc, nên không tạo ra sự tách biệt nào giữa các phòng ban; việc đó thuộc nhãn quyền của tài liệu (`allowed_roles`). Hội thoại cũ thuộc các tab đã bỏ tiếp tục ở phạm vi chung.
 
-*Hình 5.2. Tab IT: câu trả lời dạng các bước đánh số, trích từ hướng dẫn plugin ký số; nguồn là tài liệu tham khảo nên có cảnh báo.*
+![Câu trả lời từ tài liệu tham khảo bên ngoài](assets/ui/14_tab_tham_khao.png)
 
-![Tab Tham khảo bên ngoài](assets/ui/14_tab_tham_khao.png)
-
-*Hình 5.3. Tab Tham khảo bên ngoài với tài khoản nhân viên: câu trả lời từ Luật Bảo vệ quyền lợi người tiêu dùng 2023, cảnh báo ở đầu câu trả lời và ở khung nguồn; lịch sử hội thoại gắn nhãn tab.*
+*Hình 5.2. Câu hỏi về luật của một nhân viên: câu trả lời trích Luật Bảo vệ quyền lợi người tiêu dùng 2023, có cảnh báo "không phải quy định của công ty" ở đầu câu trả lời và ở khung nguồn; nhân viên không thấy vết xử lý của tác tử.*
 
 ### 5.4.4. Lịch sử hội thoại, bộ đệm, giám sát và vòng phản hồi
 
@@ -126,11 +135,11 @@ Câu trả lời được người dùng đánh giá tốt trở thành một đ
 
 ![Hàng đợi đề xuất từ người dùng](assets/ui/16_hang_doi_goi_y.png)
 
-*Hình 5.4. Đề xuất từ người dùng: câu trả lời được nhân viên đánh giá tốt chờ người duyệt nhận làm câu hỏi kiểm thử.*
+*Hình 5.3. Đề xuất từ người dùng: câu trả lời được nhân viên đánh giá tốt chờ người duyệt nhận làm câu hỏi kiểm thử.*
 
 ![Giám sát AI](assets/ui/17_giam_sat_ai.png)
 
-*Hình 5.5. Trang giám sát AI trong 7 ngày.*
+*Hình 5.4. Trang giám sát AI trong 7 ngày.*
 
 ## 5.5. Tác tử hỏi đáp dựa trên luật
 
@@ -147,11 +156,11 @@ Tác tử chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ
 | Công cụ | Đọc dữ kiện trong KB, truy xuất vector, truy xuất lai, từ chối |
 | Vòng lặp | Nhận thức → chọn luật → hành động → quan sát, tối đa 4 bước, ghi vết từng bước |
 
-*Bảng 5.6. Thành phần của tác tử.*
+*Bảng 5.7. Thành phần của tác tử.*
 
 ![Kiến trúc tác tử hỏi đáp](assets/vp/H5_1_kien_truc_tac_tu.png)
 
-*Hình 5.6. Kiến trúc tác tử: nhận thức, chính sách, vòng lặp và bốn công cụ.*
+*Hình 5.5. Kiến trúc tác tử: nhận thức, chính sách, vòng lặp và bốn công cụ.*
 
 Bước nhận thức dùng bộ trích thực thể và bản thể của KB.
 
@@ -185,11 +194,11 @@ ORDER BY r.priority LIMIT 1;
 | 8 | R8_thu_lai_mo_rong | Lần trước bị cổng từ chối, chưa thử truy xuất lai | truy xuất lai |
 | 9 | R9_tu_choi | Mọi trường hợp còn lại | từ chối |
 
-*Bảng 5.7. Chính sách của tác tử.*
+*Bảng 5.8. Chính sách của tác tử.*
 
 ![Luật của tác tử trong Neo4j Browser](assets/neo4j/neo4j_luat_tac_tu.png)
 
-*Hình 5.7. Chín nút `AgentRule` trong Neo4j Browser: ưu tiên, điều kiện NẾU và hành động THÌ.*
+*Hình 5.6. Chín nút `AgentRule` trong Neo4j Browser: ưu tiên, điều kiện NẾU và hành động THÌ.*
 
 Luật R9 áp dụng cho mọi trường hợp còn lại; khi Neo4j không khả dụng, tác tử không chọn công cụ cần đồ thị.
 
@@ -197,9 +206,9 @@ Luật R9 áp dụng cho mọi trường hợp còn lại; khi Neo4j không kh�
 
 ![Vòng lặp của tác tử](assets/vp/H5_2_vong_lap_tac_tu.png)
 
-*Hình 5.8. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
+*Hình 5.7. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
 
-Mỗi bước được ghi vào vết xử lý và hiện dưới câu trả lời trong mục "Cách hệ thống xử lý". Bảng 5.8 nêu ba vết điển hình.
+Mỗi bước được ghi vào vết xử lý. Vết được lưu cùng câu trả lời và hiện dưới câu trả lời trong mục "Cách hệ thống xử lý" cho quản trị viên; nhân viên không thấy mục này vì mã luật và thời gian từng bước chỉ có ý nghĩa khi vận hành, kiểm tra tác tử. Bảng 5.9 nêu ba vết điển hình.
 
 | Câu hỏi | Chuỗi luật | Diễn giải |
 | :--- | :--- | :--- |
@@ -207,9 +216,9 @@ Mỗi bước được ghi vào vết xử lý và hiện dưới câu trả l�
 | "Ngày 10/6/2015 công ty đổi tên thành gì?" | R7 → R8 → R2 | Qdrant không có đoạn qua cổng; truy xuất lai tìm trang web của KB2 qua thực thể ngày (mục 4.8) |
 | "Giá vàng hôm nay là bao nhiêu?" | R7 → R8 → R9 | Cả hai lần đều bị cổng từ chối; tác tử từ chối thay vì đoán |
 
-*Bảng 5.8. Vết xử lý của ba câu hỏi.*
+*Bảng 5.9. Vết xử lý của ba câu hỏi.*
 
-Trên bộ 100 câu của Chương 6 (chạy không LLM), tác tử đi theo các chuỗi luật ở Bảng 5.9.
+Trên bộ 100 câu của Chương 6 (chạy không LLM), tác tử đi theo các chuỗi luật ở Bảng 5.10.
 
 | Chuỗi luật | Số câu | Nhóm câu hỏi chủ yếu |
 | :--- | ---: | :--- |
@@ -219,7 +228,7 @@ Trên bộ 100 câu của Chương 6 (chạy không LLM), tác tử đi theo cá
 | R7 → R8 → R9 | 13 | 12 câu ngoài phạm vi; 1 câu gốc |
 | R3 → R4 | 2 | 2 câu thuộc tính một giá trị |
 
-*Bảng 5.9. Chuỗi luật của tác tử trên 100 câu (trung vị 1,1 giây mỗi câu khi không gọi LLM).*
+*Bảng 5.10. Chuỗi luật của tác tử trên 100 câu (trung vị 1,1 giây mỗi câu khi không gọi LLM).*
 
 Cả 15 câu có đáp án chỉ nằm trên web KB2 được trả lời nhờ lần thử lại theo luật R8; đồng thời luật này cũng làm 1 câu ngoài phạm vi tìm được đoạn vượt cổng.
 
@@ -244,7 +253,7 @@ Công thức 5.1 là quy tắc UCB1 [@ucb], trong đó $\bar{r}_{x,a}$ là phầ
 | Bandit UCB1, leave-one-out | 0,432 |
 | Cận trên: biết trước nhánh tốt nhất | 0,749 |
 
-*Bảng 5.10. Phần thưởng của các chính sách (26 câu, 200 lượt học).*
+*Bảng 5.11. Phần thưởng của các chính sách (26 câu, 200 lượt học).*
 
 Tác tử luật đạt phần thưởng cao nhất trong các chính sách áp dụng được thực tế. Bandit đạt 0,432 do 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu. Câu có thực thể không được lợi rõ từ truy xuất lai (bật R6 cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%); R6 được giữ trong bảng nhưng tắt mặc định.
 
@@ -256,7 +265,7 @@ Tác tử luật đạt phần thưởng cao nhất trong các chính sách áp 
 | Chấm lại | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Tắt chấm lại (Chương 3) |
 | Sinh | Chuỗi dự phòng Groq → Gemini → OpenRouter → DeepSeek → Claude | Ollama cục bộ cho tài liệu mật; trích đoạn không LLM |
 
-*Bảng 5.11. Các mô hình được triển khai.*
+*Bảng 5.12. Các mô hình được triển khai.*
 
 Mô hình ở cả ba tầng được chọn bằng cấu hình. Tầng sinh dùng một chuỗi mô hình: mô hình đang lỗi hoặc hết hạn mức bị tạm bỏ qua và yêu cầu chuyển sang mô hình kế tiếp trong chuỗi. Khi không còn mô hình nào dùng được, hoặc bộ kiểm định không xác nhận câu trả lời, hệ thống trả trích đoạn nguyên văn có trích dẫn. Đo trên hệ thống thật, mỗi câu hỏi trung bình dùng 2 lần gọi, khoảng 790 token vào và 70 token ra; việc nạp tài liệu không gọi LLM.
 
@@ -269,6 +278,6 @@ Mô hình ở cả ba tầng được chọn bằng cấu hình. Tầng sinh dù
 
 ## 5.9. KẾT LUẬN
 
-Chương đã trình bày luồng hỏi đáp qua các thành phần của hệ thống, trong đó một `chunk_id` xuyên qua PostgreSQL, Qdrant và Neo4j (K1). Quyền được kiểm tra ở cửa vào, tài liệu được lọc ngay trong truy vấn, và phần lớn dịch vụ chạy được nhiều bản sao (K2). Chỉ tài liệu đã được duyệt mới làm căn cứ trả lời; nhãn quản trị quyết định tab, thứ tự ưu tiên và nhà cung cấp LLM; hệ thống nhận sáu định dạng tệp và sửa 3.284 lỗi dấu OCR (K3). Tác tử dùng 9 luật lưu trong KB và ghi vết từng quyết định (K4). Bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu (K5). Tầng sinh dùng chuỗi mô hình lọc theo độ mật và luôn có đường trả trích đoạn (K6).
+Chương đã trình bày luồng hỏi đáp qua các thành phần của hệ thống, trong đó một `chunk_id` xuyên qua PostgreSQL, Qdrant và Neo4j (K1). Quyền được kiểm tra ở cửa vào, tài liệu được lọc ngay trong truy vấn, và phần lớn dịch vụ chạy được nhiều bản sao (K2). Chỉ tài liệu đã được duyệt mới làm căn cứ trả lời; nhãn quản trị quyết định thứ tự ưu tiên, cảnh báo nguồn bên ngoài và nhà cung cấp LLM; hệ thống nhận sáu định dạng tệp và sửa 3.284 lỗi dấu OCR (K3). Tác tử dùng 9 luật lưu trong KB và ghi vết từng quyết định (K4). Bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu (K5). Tầng sinh dùng chuỗi mô hình lọc theo độ mật và luôn có đường trả trích đoạn (K6).
 
 <!-- PAGEBREAK -->

@@ -8,8 +8,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   if (!session) {
-    const from = `${location.pathname}${location.search}`
-    return <Navigate to="/login" state={{ from }} replace />
+    // No "from": a sign-in always lands on the overview (defaultRouteForRole).
+    return <Navigate to="/login" replace />
   }
 
   // A password the administrator set is replaced before anything else (ADR 0012).
@@ -20,7 +20,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return children
 }
 
-export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
+export function RequireRole({ roles, children }: { roles: readonly Role[]; children: ReactNode }) {
   const { session } = useAuth()
 
   if (!session) {

@@ -133,11 +133,11 @@ Bỏ dấu làm MRR giảm từ 0,806 xuống 0,169: "Hội đồng" và "hội 
 
 ## 3.6. Tích hợp vào hệ thống
 
-Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW [@hnsw]; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.27). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
+Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW [@hnsw]; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.31). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
 
 ## 3.7. Hạn chế và hướng phát triển
 
-- Bộ 18 câu còn nhỏ; bộ đánh giá toàn hệ thống ở Chương 6 có 100 câu và 28 câu theo tab.
+- Bộ 18 câu còn nhỏ; bộ đánh giá toàn hệ thống ở Chương 6 có 100 câu.
 - Mô hình dùng nguyên trọng số có sẵn, chưa tinh chỉnh. Hướng tinh chỉnh: lấy các câu trả lời được người dùng đánh giá tốt và được người duyệt chấp nhận (mục 5.4.4) làm cặp dương, đoạn bị chấm nhầm làm mẫu âm khó, huấn luyện bằng InfoNCE với tốc độ học 2e-5 trong 3–5 epoch.
 - E5-Small chưa nối được một số cặp đồng nghĩa chuyên ngành, ví dụ "mật khẩu" và "bí mật chứng thực"; hướng xử lý là mô hình nhúng lớn hơn hoặc mở rộng truy vấn bằng tên gọi khác trong bản thể (Chương 4).
 

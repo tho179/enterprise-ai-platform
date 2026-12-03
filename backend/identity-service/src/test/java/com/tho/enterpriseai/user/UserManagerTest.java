@@ -1,5 +1,7 @@
 package com.tho.enterpriseai.user;
 
+import com.tho.enterpriseai.messaging.EventPublisher;
+import com.tho.enterpriseai.messaging.Events;
 import com.tho.enterpriseai.user.dto.UserResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,13 +17,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class UserManagerTest {
 
     private final UserRepository repository = mock(UserRepository.class);
-    private final UserService service = new UserService(repository, mock(PasswordEncoder.class));
+    private final EventPublisher events = mock(EventPublisher.class);
+    private final UserService service = new UserService(repository, mock(PasswordEncoder.class), events);
     private final Map<UUID, User> users = new HashMap<>();
 
     private User add(String name, String role) {
@@ -63,5 +71,47 @@ class UserManagerTest {
         User head = add("head", "MANAGER");
         service.setManager(head.getId(), director.getId());   // director manages head
         assertThrows(ResponseStatusException.class, () -> service.setManager(director.getId(), head.getId()));
+    }
+
+    @Test
+    void theEmployeeAndBothManagersHearOfAChange() {
+        User employee = add("nva", "EMPLOYEE");
+        User before = add("ha", "MANAGER");
+        User after = add("thu", "MANAGER");
+        employee.setManagerId(before.getId());
+
+        service.setManager(employee.getId(), after.getId());
+
+        for (User told : new User[] {employee, before, after}) {
+            verify(events).publish(eq(Events.NOTIFICATION_REQUESTED),
+                    argThat(payload -> payload instanceof Events.NotificationRequested request
+                            && told.getId().equals(request.userId())));
+        }
+    }
+
+    @Test
+    void choosingTheSameManagerAgainSendsNothing() {
+        User employee = add("nva", "EMPLOYEE");
+        User manager = add("ha", "MANAGER");
+        employee.setManagerId(manager.getId());
+
+        service.setManager(employee.getId(), manager.getId());
+
+        verify(events, never()).publish(any(), any());
+    }
+
+    @Test
+    void withoutAManagerTheEmployeeIsToldTheAdministratorsDecide() {
+        User employee = add("nva", "EMPLOYEE");
+        User manager = add("ha", "MANAGER");
+        employee.setManagerId(manager.getId());
+
+        service.setManager(employee.getId(), null);
+
+        verify(events, times(2)).publish(eq(Events.NOTIFICATION_REQUESTED), any());
+        verify(events).publish(eq(Events.NOTIFICATION_REQUESTED),
+                argThat(payload -> payload instanceof Events.NotificationRequested request
+                        && employee.getId().equals(request.userId())
+                        && request.body().contains("quản trị viên")));
     }
 }

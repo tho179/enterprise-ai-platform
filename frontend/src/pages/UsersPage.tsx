@@ -11,6 +11,7 @@ import {
   UserAddOutlined,
 } from '@ant-design/icons'
 import {
+  Alert,
   App as AntApp,
   Avatar,
   Badge,
@@ -19,7 +20,9 @@ import {
   Form,
   Input,
   Modal,
+  Popconfirm,
   Radio,
+  Select,
   Table,
   Tag,
 } from 'antd'
@@ -37,7 +40,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { RoleTag } from '@/components/ui/Tags'
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/constants'
-import { formatDate } from '@/lib/dates'
+import { formatDate, formatDateTime } from '@/lib/dates'
 import { initials } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
@@ -117,18 +120,55 @@ export function UsersPage() {
   })
 
   const managerMutation = useMutation({
-    mutationFn: ({ id, managerId }: { id: string; managerId: string | null }) =>
+    mutationFn: ({ id, managerId }: { id: string; managerId: string | null; previousName: string | null }) =>
       usersApi.setManager(id, managerId),
-    onSuccess: (user) => {
-      message.success(
-        user.managerName
-          ? `${user.fullName} báo cáo cho ${user.managerName}; đơn nghỉ sẽ chuyển đến người này.`
-          : `Đã bỏ quản lý trực tiếp của ${user.fullName}.`,
-      )
+    onSuccess: (user, { previousName }) => {
+      const before = previousName ?? 'chưa có'
+      const after = user.managerName ?? 'chưa có (quản trị viên duyệt đơn)'
+      message.success(`Đã đổi quản lý trực tiếp của ${user.fullName}: ${before} → ${after}.`)
       void queryClient.invalidateQueries({ queryKey: ['users'] })
     },
     onError: (error) => message.error(error.message),
   })
+
+  /**
+   * The direct manager decides the employee's leave, pending requests included,
+   * so a change is confirmed first; a manager from another department is flagged.
+   */
+  const confirmManager = (employee: User, managerId: string | null) => {
+    if ((employee.managerId ?? null) === managerId) return
+    const next = managerId ? users.find((candidate) => candidate.id === managerId) ?? null : null
+    const otherDepartment =
+      next?.department && employee.department && next.department !== employee.department
+    modal.confirm({
+      title: `Đổi quản lý trực tiếp của ${employee.fullName}?`,
+      width: 520,
+      content: (
+        <div className="stack" style={{ gap: 8 }}>
+          <div>
+            <strong>{employee.managerName ?? 'Chưa có'}</strong> → <strong>{next?.fullName ?? 'Chưa có'}</strong>
+          </div>
+          <div>
+            {next
+              ? `Từ nay đơn nghỉ phép của ${employee.fullName}, kể cả đơn đang chờ, do ${next.fullName} duyệt.`
+              : `Không có quản lý trực tiếp: đơn nghỉ phép của ${employee.fullName}, kể cả đơn đang chờ, do quản trị viên duyệt.`}{' '}
+            Nhân viên và các quản lý liên quan nhận thông báo.
+          </div>
+          {otherDepartment ? (
+            <Alert
+              type="warning"
+              showIcon
+              title={`${next?.fullName} thuộc ${next?.department}, khác phòng của ${employee.fullName} (${employee.department}).`}
+            />
+          ) : null}
+        </div>
+      ),
+      okText: 'Đổi quản lý',
+      cancelText: 'Hủy',
+      onOk: () =>
+        managerMutation.mutateAsync({ id: employee.id, managerId, previousName: employee.managerName ?? null }),
+    })
+  }
 
   const statusMutation = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
@@ -158,6 +198,26 @@ export function UsersPage() {
     onSuccess: ({ user, value }) => {
       setTempPassword({ name: user.fullName, email: user.email, value })
       void queryClient.invalidateQueries({ queryKey: ['users'] })
+      // the reset answers the person's "Quên mật khẩu" request, if any
+      void queryClient.invalidateQueries({ queryKey: ['password-reset-requests'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  // "Quên mật khẩu" requests from the sign-in page (ADR 0012).
+  const resetRequestsQuery = useQuery({
+    queryKey: ['password-reset-requests'],
+    queryFn: usersApi.resetRequests,
+    refetchInterval: 60_000,
+  })
+  const resetRequests = resetRequestsQuery.data ?? []
+  const waitingReset = new Set(resetRequests.map((request) => request.userId))
+
+  const rejectResetMutation = useMutation({
+    mutationFn: (id: string) => usersApi.rejectResetRequest(id, 'Không xác minh được người yêu cầu.'),
+    onSuccess: () => {
+      message.success('Đã từ chối yêu cầu đặt lại mật khẩu.')
+      void queryClient.invalidateQueries({ queryKey: ['password-reset-requests'] })
     },
     onError: (error) => message.error(error.message),
   })
@@ -257,6 +317,11 @@ export function UsersPage() {
                   Bạn
                 </Tag>
               ) : null}
+              {waitingReset.has(user.id) ? (
+                <Tag color="gold" style={{ marginLeft: 6 }}>
+                  Chờ đặt lại mật khẩu
+                </Tag>
+              ) : null}
             </span>
             <span className="table-sub">{user.email}</span>
             {user.position || user.department ? (
@@ -290,7 +355,7 @@ export function UsersPage() {
         ) : user.managerName ? (
           user.managerName
         ) : (
-          <span className="muted">Mọi quản lý</span>
+          <span className="muted">Chưa có · QTV duyệt</span>
         ),
     },
     {
@@ -352,6 +417,58 @@ export function UsersPage() {
           </Button>
         }
       />
+
+      {resetRequests.length > 0 ? (
+        <Alert
+          type="warning"
+          showIcon
+          icon={<KeyOutlined />}
+          style={{ marginBottom: 16 }}
+          title={`${resetRequests.length} yêu cầu đặt lại mật khẩu đang chờ`}
+          description={
+            <div className="stack" style={{ gap: 8, marginTop: 6 }}>
+              <span className="muted text-sm">
+                Xác minh người yêu cầu ngoài hệ thống (gọi số điện thoại trong hồ sơ hoặc gặp trực tiếp) trước khi
+                cấp mật khẩu tạm. Không xác minh được thì từ chối.
+              </span>
+              {resetRequests.map((request) => {
+                const target = users.find((user) => user.id === request.userId)
+                return (
+                  <div key={request.id} className="row row--wrap" style={{ gap: 8 }}>
+                    <strong>{request.fullName}</strong>
+                    <span className="muted">
+                      {request.email}
+                      {request.department ? ` · ${request.department}` : ''}
+                      {request.phone ? ` · ${request.phone}` : ''} · {formatDateTime(request.requestedAt)}
+                    </span>
+                    {request.note ? <span>“{request.note}”</span> : null}
+                    <span style={{ marginLeft: 'auto' }} className="row" >
+                      <Button
+                        size="small"
+                        type="primary"
+                        icon={<KeyOutlined />}
+                        disabled={!target}
+                        onClick={() => target && confirmReset(target)}
+                      >
+                        Đặt lại mật khẩu
+                      </Button>
+                      <Popconfirm
+                        title="Từ chối yêu cầu này?"
+                        description="Người yêu cầu không nhận được mật khẩu tạm."
+                        okText="Từ chối"
+                        cancelText="Hủy"
+                        onConfirm={() => rejectResetMutation.mutate(request.id)}
+                      >
+                        <Button size="small">Từ chối</Button>
+                      </Popconfirm>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          }
+        />
+      ) : null}
 
       <div className="kpi-grid">
         <KpiCard label="Tổng người dùng" value={counts.total} hint="Tất cả tài khoản" />
@@ -632,25 +749,19 @@ export function UsersPage() {
             {managed.role !== 'ADMIN' ? (
               <section className="user-drawer__section">
                 <h4>Quản lý trực tiếp</h4>
-                <Radio.Group
-                  className="choice-group"
-                  optionType="button"
-                  buttonStyle="solid"
+                <Select
+                  style={{ width: '100%' }}
                   value={managed.managerId ?? ''}
                   disabled={managerMutation.isPending}
+                  loading={managerMutation.isPending}
                   aria-label={`Quản lý trực tiếp của ${managed.fullName}`}
-                  options={[
-                    { value: '', label: 'Mọi quản lý' },
-                    ...users
-                      .filter((candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== managed.id)
-                      .map((candidate) => ({ value: candidate.id, label: candidate.fullName })),
-                  ]}
-                  onChange={(event) =>
-                    managerMutation.mutate({ id: managed.id, managerId: (event.target.value as string) || null })
-                  }
+                  showSearch={{ optionFilterProp: 'search' }}
+                  onChange={(value: string) => confirmManager(managed, value || null)}
+                  options={managerOptions(managed, users)}
                 />
                 <div className="muted text-sm" style={{ marginTop: 6 }}>
-                  Đơn nghỉ phép của người này chuyển đến quản lý được chọn.
+                  Người duyệt đơn nghỉ phép của {managed.fullName}. Quản lý cùng phòng được xếp trước;
+                  không chọn ai thì quản trị viên duyệt.
                 </div>
               </section>
             ) : null}
@@ -720,4 +831,28 @@ export function UsersPage() {
       </Modal>
     </div>
   )
+}
+
+/**
+ * Managers who can be chosen, those of the employee's department first, each
+ * shown with their department; "Chưa có" sends the employee's leave to the administrators.
+ */
+function managerOptions(employee: User, users: User[]) {
+  const candidates = users.filter(
+    (candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== employee.id,
+  )
+  const toOption = (candidate: User) => ({
+    value: candidate.id,
+    label: candidate.department ? `${candidate.fullName} · ${candidate.department}` : candidate.fullName,
+    search: `${candidate.fullName} ${candidate.department ?? ''}`,
+  })
+  const same = candidates.filter((candidate) => employee.department && candidate.department === employee.department)
+  const others = candidates.filter((candidate) => !same.includes(candidate))
+  const none = { value: '', label: 'Chưa có — quản trị viên duyệt đơn nghỉ', search: 'chua co quan tri' }
+  if (same.length === 0) return [none, ...others.map(toOption)]
+  return [
+    none,
+    { label: `Cùng phòng (${employee.department})`, title: 'same', options: same.map(toOption) },
+    { label: 'Phòng khác', title: 'others', options: others.map(toOption) },
+  ].filter((group) => !('options' in group) || group.options.length > 0)
 }

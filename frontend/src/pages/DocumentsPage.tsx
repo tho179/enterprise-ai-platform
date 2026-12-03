@@ -25,6 +25,7 @@ import { DOCUMENT_STATE_LABELS, DOCUMENT_STATES, documentState } from '@/lib/doc
 import { formatNumber } from '@/lib/format'
 import { formatDateTime, formatRelative } from '@/lib/dates'
 import { usePageTitle } from '@/lib/usePageTitle'
+import { canUploadDocuments } from '@/lib/permissions'
 
 
 export function DocumentsPage() {
@@ -241,7 +242,7 @@ export function DocumentsPage() {
         title="Kho tài liệu"
         description="Quản lý tài liệu nội bộ, theo dõi phiên bản và trạng thái nạp vào kho vector."
         actions={
-          session?.role === 'ADMIN' ? (
+          canUploadDocuments(session?.role) ? (
             <Button
               type="primary"
               icon={<UploadOutlined />}
@@ -360,7 +361,7 @@ export function DocumentsPage() {
           title="Kho tài liệu đang trống"
           description="Tải tài liệu đầu tiên (PDF, Word, Excel, Markdown, HTML, TXT) để bắt đầu xây dựng kho tri thức."
           action={
-            session?.role === 'ADMIN' ? (
+            canUploadDocuments(session?.role) ? (
               <Button type="primary" icon={<UploadOutlined />} onClick={() => navigate('/documents/upload')}>
                 Tải tài liệu
               </Button>

@@ -24,6 +24,7 @@ import type { LeaveRequest } from '@/api/types'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { useAuth } from '@/auth/AuthContext'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
 import { formatDate, formatDateTime } from '@/lib/dates'
@@ -37,6 +38,7 @@ interface DecisionFormValues {
 }
 
 export function ApprovalsPage() {
+  const { session } = useAuth()
   usePageTitle('Phê duyệt')
   const { message } = AntApp.useApp()
   const queryClient = useQueryClient()
@@ -229,8 +231,12 @@ export function ApprovalsPage() {
   return (
     <div>
       <PageHeader
-        title="Phê duyệt"
-        description="Xử lý đơn nghỉ phép của đội ngũ. Đơn đã xử lý sẽ được lưu trong lịch sử."
+        title="Phê duyệt nghỉ phép"
+        description={
+          session?.role === 'ADMIN'
+            ? 'Mọi đơn nghỉ phép; bạn là người duyệt của nhân viên chưa có quản lý trực tiếp (hoặc quản lý đã bị khóa). Đơn đã xử lý được lưu trong lịch sử.'
+            : 'Đơn nghỉ phép của nhân viên do bạn quản lý trực tiếp. Đơn đã xử lý được lưu trong lịch sử.'
+        }
         actions={
           <Tag icon={<InboxOutlined />} color={pending.length > 0 ? 'gold' : 'default'}>
             {pending.length} đơn đang chờ

@@ -25,9 +25,10 @@ import java.util.UUID;
  * AI stores, labels, and retirement.
  *
  * <ul>
- *   <li>A MANAGER or ADMIN approves. The uploader may approve their own version
- *       (ADR 0013, {@code app.documents.allow-self-review}, default true); the
- *       note then says "Tự duyệt". Set it to false for four eyes.</li>
+ *   <li>Managers and administrators upload; only an ADMIN approves or rejects,
+ *       so a manager's upload always waits for an administrator. An administrator
+ *       may approve their own upload (ADR 0013, {@code app.documents.allow-self-review},
+ *       default true); the note then says "Tự duyệt". Set it to false for four eyes.</li>
  *   <li>Approving publishes the stored chunks; rejecting keeps the previous
  *       approved version answering.</li>
  *   <li>Retiring removes the document from the AI stores; the record and its
@@ -38,7 +39,7 @@ import java.util.UUID;
 public class DocumentReviewService {
 
     private static final Logger logger = LoggerFactory.getLogger(DocumentReviewService.class);
-    private static final Set<String> REVIEWER_ROLES = Set.of("MANAGER", "ADMIN");
+    private static final Set<String> REVIEWER_ROLES = Set.of("ADMIN");
     private static final int MAX_NOTE_CHARS = 1000;
 
     private final DocumentRepository documentRepository;
@@ -84,7 +85,7 @@ public class DocumentReviewService {
                         .map(document -> new PendingReviewDto(
                                 document.getId(), document.getDocumentCode(), document.getTitle(),
                                 version.getId(), version.getVersionNumber(), version.getChunkCount(),
-                                version.getPageCount(), version.getCreatedBy(), version.getCreatedAt(),
+                                version.getPageCount(), version.getCreatedBy(), version.getCreatedById(), version.getCreatedAt(),
                                 governance(document))))
                 .toList();
     }
@@ -93,7 +94,7 @@ public class DocumentReviewService {
         requireReviewer();
         DocumentVersionEntity version = pendingVersion(versionId);
         DocumentEntity document = activeDocument(version.getDocumentId());
-        boolean selfReview = currentUser.fullName().equals(version.getCreatedBy());
+        boolean selfReview = uploadedByCurrentUser(version);
         if (!allowSelfReview && selfReview) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Người tải lên không tự duyệt được phiên bản của mình; cần một người duyệt khác.");
@@ -111,6 +112,11 @@ public class DocumentReviewService {
         IngestionTaskEntity task = createTask(document.getId(), version.getId(), "Đã duyệt, chờ đưa vào trợ lý AI.");
         ingestionQueue.submit(task);
         logger.info("Version {} of document {} approved by {}", version.getId(), document.getId(), currentUser.email());
+        if (!selfReview) {
+            tellUploader(version, document, "Phiên bản tài liệu đã được duyệt",
+                    "\"" + document.getTitle() + "\" v" + version.getVersionNumber()
+                            + " đã được " + currentUser.fullName() + " duyệt và đang được đưa vào trợ lý AI.");
+        }
         return new UploadTicketDto(task.getId(), version.getId(), document.getId());
     }
 
@@ -125,6 +131,10 @@ public class DocumentReviewService {
         version.setReviewNote(reason);
         versionRepository.save(version);
         logger.info("Version {} rejected by {}", version.getId(), currentUser.email());
+        documentRepository.findById(version.getDocumentId()).ifPresent(document ->
+                tellUploader(version, document, "Phiên bản tài liệu bị từ chối",
+                        "\"" + document.getTitle() + "\" v" + version.getVersionNumber()
+                                + " bị " + currentUser.fullName() + " từ chối: " + reason));
     }
 
     /** Reviewers hear of a version once it is processed (IngestionService); workplace-service tells them. */
@@ -137,6 +147,23 @@ public class DocumentReviewService {
                         "Tài liệu chờ duyệt",
                         "\"" + document.getTitle() + "\" có phiên bản mới chờ duyệt trước khi đưa vào trợ lý AI.",
                         "/documents/" + document.getId())));
+    }
+
+    /** By account id; a version from before uploader ids were kept falls back to the name. */
+    private boolean uploadedByCurrentUser(DocumentVersionEntity version) {
+        if (version.getCreatedById() != null) {
+            return version.getCreatedById().equals(currentUser.id());
+        }
+        return currentUser.fullName().equals(version.getCreatedBy());
+    }
+
+    /** The uploader (usually a manager) hears the outcome; old versions without an id are skipped. */
+    private void tellUploader(DocumentVersionEntity version, DocumentEntity document, String title, String body) {
+        if (version.getCreatedById() == null || version.getCreatedById().equals(currentUser.id())) {
+            return;
+        }
+        events.publish(Events.NOTIFICATION_REQUESTED, new Events.NotificationRequested(
+                version.getCreatedById(), List.of(), title, body, "/documents/" + document.getId()));
     }
 
     // ------------------------------------------------------------ labels, life
@@ -248,7 +275,7 @@ public class DocumentReviewService {
 
     private void requireReviewer() {
         if (!REVIEWER_ROLES.contains(currentUser.role())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ quản lý hoặc quản trị viên được duyệt tài liệu.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ quản trị viên được duyệt tài liệu.");
         }
     }
 

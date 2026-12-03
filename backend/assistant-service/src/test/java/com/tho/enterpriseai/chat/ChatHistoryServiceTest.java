@@ -91,23 +91,22 @@ class ChatHistoryServiceTest {
     }
 
     @Test
-    void aConversationKeepsTheTabItStartedIn() {
-        service.ask(new HashMap<>(Map.of("query", "Cách kết nối VPN?", "scope", "it")));
+    void aNewConversationIsInTheGeneralScope() {
+        service.ask(new HashMap<>(Map.of("query", "Luật An ninh mạng quy định gì?")));
         ArgumentCaptor<ChatSessionEntity> created = ArgumentCaptor.forClass(ChatSessionEntity.class);
         verify(sessions).save(created.capture());
-        assertEquals("it", created.getValue().getScope());
-        assertEquals("it", sentToAi().get("scope"));
+        assertEquals("chung", created.getValue().getScope());
+        assertEquals("chung", sentToAi().get("scope"));
     }
 
     @Test
-    void aFollowUpIsAskedInTheTabOfItsConversation() {
+    void aConversationFromAFormerTopicTabContinuesInTheGeneralTab() {
         session.setScope("nhan_su");
         when(sessions.findByIdAndUserEmail(session.getId(), "nva@congty.vn")).thenReturn(Optional.of(session));
 
-        service.ask(new HashMap<>(Map.of("query", "Còn nghỉ ốm?", "session_id", session.getId().toString(),
-                "scope", "tham_khao")));
+        service.ask(new HashMap<>(Map.of("query", "Còn nghỉ ốm?", "session_id", session.getId().toString())));
 
-        assertEquals("nhan_su", sentToAi().get("scope"));
+        assertEquals("chung", sentToAi().get("scope"));
     }
 
     @Test

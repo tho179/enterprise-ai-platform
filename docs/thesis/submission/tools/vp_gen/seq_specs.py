@@ -33,7 +33,7 @@ def login():
         s.ret(4, 3, "AuthResponse")
     s.ret(3, 2, "HTTP 200 / 401 / 403")
     s.ret(2, 1, "HTTP 200 / 401 / 403")
-    s.ret(1, 0, "vào trang theo vai trò hoặc báo lỗi")
+    s.ret(1, 0, "vào trang Tổng quan hoặc báo lỗi")
     return s
 
 
@@ -41,7 +41,7 @@ def upload():
     # api-gateway -> DocumentController.upload (202) -> DocumentService.upload -> IngestionQueue -> worker.
     # A new version waits for review (ADR 0003): it reaches Qdrant only once approved (publish).
     s = Seq("H2_10_tuan_tu_tai_len_nap", [
-        ("Quản trị viên", "actor"), ("UploadPage", "boundary"), ("api-gateway", "plain"),
+        ("Quản lý / Quản trị viên", "actor"), ("UploadPage", "boundary"), ("api-gateway", "plain"),
         ("DocumentController", "control"), ("DocumentService", "control"), ("IngestionQueue", "control"),
         ("IngestionService", "control"), ("Repository (document_db)", "entity"), ("ai-service", "plain"),
         ("RabbitMQ", "plain")])
@@ -67,7 +67,7 @@ def upload():
     with s.fragment("alt") as f:
         f.operand("phiên bản chưa duyệt (mặc định)")
         s.call(6, 7, "save(version INGESTED, chờ duyệt)")
-        s.call(6, 7, "outbox: notification.requested")
+        s.call(6, 7, "outbox: notification.requested (ADMIN)")
         f.operand("đã duyệt (nạp lại)")
         s.call(6, 8, "POST /api/v1/ingest (từng lô)")
         s.call(6, 7, "save(INGESTED, hiện hành); outbox: index-changed")
@@ -83,14 +83,14 @@ def chat():
         ("Người dùng", "actor"), ("ChatPage", "boundary"), ("api-gateway", "plain"),
         ("identity-service", "plain"), ("ChatHistoryService", "control"), ("AiGatewayService", "control"),
         ("Redis", "plain"), ("ai-service", "plain"), ("Repository (assistant_db)", "entity")])
-    s.call(0, 1, "nhập câu hỏi, chọn tab")
+    s.call(0, 1, "nhập câu hỏi")
     s.call(1, 2, "POST /api/ai/chat (JWT, session_id)")
     s.call(2, 3, "GET /internal/auth/check")
     s.ret(3, 2, "204 (401 / 403 thì dừng)")
     s.call(2, 4, "ask(request) + X-Request-Id")
     s.call(4, 8, "đọc 2 lượt gần nhất của phiên")
     s.ret(8, 4, "ngữ cảnh")
-    s.call(4, 5, "chat(câu hỏi, ngữ cảnh, tab)")
+    s.call(4, 5, "chat(câu hỏi, ngữ cảnh)")
     s.call(5, 6, "INCR ai:rate:{email}:{phút}")
     s.ret(6, 5, "số lần (quá 30 thì 429)")
     s.call(5, 6, "GET bộ đệm câu trả lời")
@@ -172,7 +172,7 @@ def users():
 def new_version():
     # DocumentService.uploadVersion / setCurrent (only an approved version of an active document)
     s = Seq("SQ_phien_ban_moi", [
-        ("Quản trị viên", "actor"), ("DocumentDetailPage", "boundary"), ("DocumentController", "control"),
+        ("Người phụ trách / QTV", "actor"), ("DocumentDetailPage", "boundary"), ("DocumentController", "control"),
         ("DocumentService", "control"), ("DocumentVersionRepository", "entity"), ("IngestionQueue", "control"),
         ("DocumentChunkRepository", "entity"), ("ai-service", "plain")])
     s.call(0, 1, "chọn tệp phiên bản mới")
@@ -288,7 +288,93 @@ def delete():
     return s
 
 
-ALL = [login, upload, chat, rag_kb, users, new_version, retry, search, delete]
+def leave():
+    # LeavePage -> LeaveController.create -> LeaveService.create; ApprovalsPage -> approve.
+    # approversOf: the active direct manager, otherwise the administrators.
+    s = Seq("SQ_nghi_phep", [
+        ("Nhân viên", "actor"), ("LeavePage / ApprovalsPage", "boundary"), ("api-gateway", "plain"),
+        ("LeaveController", "control"), ("LeaveService", "control"), ("LeaveRequestRepository", "entity"),
+        ("NotificationService", "control"), ("Người duyệt", "actor")])
+    s.call(0, 1, "chọn khoảng ngày, nhập lý do")
+    s.call(1, 2, "POST /api/leave-requests")
+    s.call(2, 3, "chuyển tới workplace-service")
+    s.call(3, 4, "create(request)")
+    s.self_call(4, "countWorkingDays(); số dư năm")
+    with s.fragment("alt") as f:
+        f.operand("ngày đã qua, trùng đơn, qua năm, chỉ T7–CN")
+        s.ret(4, 3, "400 / 409")
+        f.operand("vượt phép, chưa xác nhận không lương")
+        s.ret(4, 3, "400 LEAVE_EXCEEDS_BALANCE")
+        f.operand("hợp lệ")
+        s.call(4, 5, "save(PENDING, unpaidDays)")
+        s.call(4, 6, "approversOf(nhân viên)")
+        s.async_call(6, 7, "thông báo qua WebSocket")
+        s.ret(4, 3, "LeaveResponse")
+    s.ret(3, 1, "201 / 400 / 409")
+    s.ret(1, 0, "đơn chờ duyệt hoặc báo lỗi")
+    s.call(7, 1, "Duyệt (kèm ghi chú)")
+    s.call(1, 2, "PATCH /api/leave-requests/{id}/approve")
+    s.call(2, 3, "chuyển tới workplace-service")
+    s.call(3, 4, "approve(id, comment)")
+    with s.fragment("alt") as f:
+        f.operand("không phải quản lý trực tiếp hoặc QTV; tự duyệt đơn mình")
+        s.ret(4, 3, "403 FORBIDDEN")
+        f.operand("đơn không còn PENDING")
+        s.ret(4, 3, "409 CONFLICT")
+        f.operand("hợp lệ")
+        s.call(4, 5, "save(APPROVED, approver, decidedAt)")
+        s.self_call(4, "approvals.record(LEAVE)")
+        s.call(4, 6, "notifyUser(nhân viên)")
+        s.ret(4, 3, "LeaveResponse")
+    s.ret(3, 1, "200 / 403 / 409")
+    s.ret(1, 7, "cập nhật danh sách chờ duyệt")
+    return s
+
+
+def it_request():
+    # TicketsPage -> TicketController.classify / create; TicketQueuePage -> assign, suggestions, resolve.
+    s = Seq("SQ_yeu_cau_it", [
+        ("Nhân viên", "actor"), ("TicketsPage / TicketQueuePage", "boundary"), ("TicketController", "control"),
+        ("TicketService", "control"), ("ai-service", "plain"), ("TicketRepository", "entity"),
+        ("NotificationService", "control"), ("Hỗ trợ IT", "actor")])
+    s.call(0, 1, "nhập tiêu đề, mô tả; Phân tích bằng AI")
+    s.call(1, 2, "POST /api/it-requests/classify-preview")
+    s.call(2, 3, "classify(title, description)")
+    s.call(3, 4, "POST /api/v1/tickets/classify")
+    s.self_call(4, "luật từ khóa; LLM nếu tin cậy < 0,6")
+    s.ret(4, 3, "category, priority, confidence")
+    s.ret(3, 1, "đề xuất (lỗi AI: UNCLASSIFIED)")
+    s.call(0, 1, "chỉnh nếu cần, Gửi yêu cầu")
+    s.call(1, 2, "POST /api/it-requests")
+    s.call(2, 3, "create(request)")
+    s.call(3, 5, "nextNumber(); save(OPEN, IT-năm-số)")
+    s.call(3, 6, "notifyRole(IT_SUPPORT)")
+    s.ret(3, 1, "201 CREATED")
+    s.call(7, 1, "Tiếp nhận")
+    s.call(1, 2, "PATCH /{id}/assign")
+    s.call(2, 3, "assign(id)")
+    with s.fragment("alt") as f:
+        f.operand("đã có người khác nhận / đã đóng")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("hợp lệ")
+        s.call(3, 5, "save(IN_PROGRESS, assignee)")
+        s.call(3, 6, "notifyUser(người gửi)")
+    s.call(7, 1, "Gợi ý xử lý")
+    s.call(1, 2, "GET /{id}/suggestions")
+    s.call(2, 3, "suggestions(id)")
+    s.call(3, 4, "POST /api/v1/tickets/suggest")
+    s.ret(4, 3, "các bước + trích dẫn (hoặc checklist)")
+    s.ret(3, 1, "Suggestion")
+    s.call(7, 1, "Xử lý xong, ghi chú")
+    s.call(1, 2, "PATCH /{id}/resolve")
+    s.call(2, 3, "resolve(id, note)")
+    s.call(3, 5, "save(RESOLVED); approvals.record(IT)")
+    s.call(3, 6, "notifyUser(người gửi)")
+    s.ret(3, 1, "200 OK")
+    return s
+
+
+ALL = [login, upload, chat, rag_kb, users, new_version, retry, search, delete, leave, it_request]
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])

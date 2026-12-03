@@ -92,3 +92,33 @@ re-embedded and the whole benchmark re-run, so it is a separate change.
   test question: add documents and questions before relying on that tab.
 - `30_eval_scopes.py` mirrors the tab filters of `ChatScope.java`; change both
   together.
+
+## Amendment (2026-12-03): two tabs
+
+The topic tabs (Quy chế – Quy định, Nhân sự, IT, Marketing – Kinh doanh) are
+removed; only "Chung" and "Tham khảo bên ngoài" remain. A topic tab filtered by
+subject but did not limit who may read: everyone could read the same documents
+through "Chung", so the tabs suggested a separation by department that did not
+exist. "Chung" already puts internal documents first (separate internal
+candidates in `rag_service`, refusal of company questions backed only by
+outside sources), and "Tham khảo bên ngoài" is the one split that changes how an
+answer is written. Restricting documents to a department belongs to the access
+labels of a document, not to a tab.
+
+Conversations saved in a former topic tab continue in "Chung": `ChatScope.of`
+maps their keys to `CHUNG`, and the client's `chatScope()` does the same.
+The topic-tab figures of 2026-11-29 stay in `data/eval/results/scopes_20261129.md`.
+
+## Amendment (2026-12-03, later): one scope, no tabs
+
+The external tab is removed as well; questions are asked in one scope, "Chung".
+A tab was a bet on where the answer lives, which employees cannot make: a leave
+question answered by the internal rules was refused, or answered worse, when asked
+in the wrong tab. "Chung" already orders the evidence by authority (binding rules,
+then guidance, then outside references), refuses company questions backed only by
+outside sources, and marks an answer that cites only outside references
+("không phải quy định của công ty") in the answer and the source panel.
+
+`ChatScope` keeps the single value `CHUNG` (every former key maps to it), so a
+scope could come back without changing the clients; the chat page no longer shows
+a scope selector. `scripts/30_eval_scopes.py` is removed with the tabs it measured.

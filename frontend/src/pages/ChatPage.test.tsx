@@ -14,24 +14,17 @@ vi.mock('@/api/chatHistory', () => ({
     session: vi.fn(),
     feedback: vi.fn(),
     delete: vi.fn(),
-    // No marketing document readable: that tab is hidden (ADR 0009).
-    scopes: vi.fn().mockResolvedValue([
-      { key: 'chung', label: 'Chung', documents: 20 },
-      { key: 'quy_che', label: 'Quy chế – Quy định', documents: 12 },
-      { key: 'nhan_su', label: 'Nhân sự', documents: 4 },
-      { key: 'it', label: 'IT', documents: 5 },
-      { key: 'marketing', label: 'Marketing – Kinh doanh', documents: 0 },
-      { key: 'tham_khao', label: 'Tham khảo bên ngoài', documents: 6 },
-    ]),
+    scopes: vi.fn().mockResolvedValue([{ key: 'chung', label: 'Chung', documents: 20 }]),
   },
 }))
+const signedIn = vi.hoisted(() => ({ role: 'EMPLOYEE' }))
 vi.mock('@/auth/AuthContext', () => ({
   useAuth: () => ({
     session: {
       id: 'u1',
       fullName: 'Nguyễn Văn A',
       email: 'nva@congty.vn',
-      role: 'EMPLOYEE',
+      role: signedIn.role,
       accessToken: 'token',
     },
   }),
@@ -59,6 +52,7 @@ function submit(question: string) {
 }
 
 beforeEach(() => {
+  signedIn.role = 'EMPLOYEE'
   ask.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal(
@@ -128,35 +122,43 @@ describe('ChatPage', () => {
     expect(screen.queryByText(/Nguồn \(/)).not.toBeInTheDocument()
   })
 
-  it('asks in the chosen tab and hides tabs without documents', async () => {
+  it('asks every question in the one general scope, with no tab to choose', async () => {
     ask.mockResolvedValue({
       success: true, query: 'q', answer: 'a', citations: [], execution_time_ms: 1, model_used: 'm',
     })
 
     renderChat()
-    fireEvent.click(await screen.findByText('IT'))
-    submit('Cách kết nối VPN?')
+    submit('Luật An ninh mạng quy định gì về dữ liệu?')
 
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(1))
-    expect(ask.mock.calls[0][0].scope).toBe('it')
-    expect(screen.queryByText('Marketing – Kinh doanh')).not.toBeInTheDocument()
+    expect(ask.mock.calls[0][0].scope).toBe('chung')
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByText('Phạm vi hỏi đáp')).not.toBeInTheDocument()
   })
 
-  it('asks before leaving a conversation for another tab, and stays on "Ở lại"', async () => {
-    ask.mockResolvedValue({
-      success: true, query: 'q', answer: 'Trả lời về VPN', citations: [], execution_time_ms: 1, model_used: 'm',
-    })
+  const traced = {
+    success: true, query: 'q', answer: 'Trả lời có vết', citations: [], execution_time_ms: 1, model_used: 'm',
+    agent_trace: [
+      { step: 0, perception: { shape: 'list' } },
+      { step: 1, rule: 'R7_mac_dinh_vector', action: 'retrieve:flat_rag', result: 'answered' },
+      { step: 2, rule: 'R2_tra_loi_xong', action: 'respond' },
+    ],
+  }
 
+  it('hides how the agent worked from an employee', async () => {
+    ask.mockResolvedValue(traced)
     renderChat()
-    submit('Cách kết nối VPN?')
-    expect(await screen.findByText('Trả lời về VPN')).toBeInTheDocument()
+    submit('Liệt kê các bước?')
+    expect(await screen.findByText('Trả lời có vết')).toBeInTheDocument()
+    expect(screen.queryByText(/Cách hệ thống xử lý/)).not.toBeInTheDocument()
+  })
 
-    fireEvent.click(await screen.findByRole('radio', { name: /Quy chế – Quy định/ }))
-    expect((await screen.findAllByText(/Chuyển sang tab "Quy chế – Quy định"\?/)).length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByRole('button', { name: 'Ở lại' }))
-
-    expect(screen.getByText('Trả lời về VPN')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /Chung/ })).toHaveAttribute('aria-checked', 'true')
+  it('shows how the agent worked to an administrator', async () => {
+    signedIn.role = 'ADMIN'
+    ask.mockResolvedValue(traced)
+    renderChat()
+    submit('Liệt kê các bước?')
+    expect(await screen.findByText(/Cách hệ thống xử lý \(2 bước\)/)).toBeInTheDocument()
   })
 
   it('warns when every source is an external reference', async () => {

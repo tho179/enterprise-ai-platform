@@ -852,30 +852,36 @@ def finalize(d: Diagram, pad=12, wm_h=22):
 LAYOUTS = {
     "H2_3_use_case_tong_quan": dict(
         cols=[[("Đăng nhập", 0), ("Tra cứu tài liệu, xem PDF", 1), ("Hỏi đáp có trích dẫn", 2),
-               ("Tìm kiếm ngữ nghĩa", 3), ("Duyệt tài liệu, câu hỏi đề xuất", 4.3), ("Nạp và xử lý tài liệu", 5.6),
-               ("Quản trị cơ sở tri thức đồ thị", 6.8), ("Quản lý tài liệu và phiên bản", 8),
-               ("Quản lý người dùng", 9.2), ("Giám sát truy vấn AI", 10.4)]],
-        left={"Người dùng": 1.5, "Quản lý": 4.3, "Quản trị viên": 7.6},
-        right={"Mô hình ngôn ngữ (LLM)": 0.3, "Dịch vụ AI": None}, actor_gap=230, font=18, label_font=16,
-        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")]),
+               ("Tìm kiếm ngữ nghĩa", 3), ("Gửi đơn nghỉ phép, yêu cầu IT", 4),
+               ("Xử lý yêu cầu IT", 5.3),
+               ("Duyệt đơn nghỉ của đội ngũ", 6.6), ("Tải lên tài liệu", 7.6), ("Duyệt câu hỏi đề xuất", 8.6),
+               ("Duyệt tài liệu, gắn nhãn, hiệu lực", 9.9), ("Quản lý người dùng, gán quản lý", 10.9),
+               ("Quản lý tài liệu và phiên bản", 11.9), ("Nạp và xử lý tài liệu", 12.9),
+               ("Giám sát truy vấn AI", 13.9), ("Quản trị cơ sở tri thức đồ thị", 14.9)]],
+        left={"Người dùng": 2, "Quản lý": 7.6, "Quản trị viên": 12.4},
+        right={"Mô hình ngôn ngữ (LLM)": 0.6, "Hỗ trợ IT": 5.3, "Dịch vụ AI": 9}, actor_gap=230, font=18,
+        label_font=16, assoc_tip=True, gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")]),
     "H2_4_uc_xac_thuc_nguoi_dung": dict(
-        cols=[[("Đăng nhập", 0), ("Đổi mật khẩu", 1.25), ("Xem, sửa hồ sơ cá nhân", 2.5), ("Quản lý tài khoản", 5)],
-              [("Tạo tài khoản", 3.5), ("Sửa thông tin, đổi vai trò", 4.5), ("Đặt lại mật khẩu", 5.5),
-               ("Khóa / mở khóa tài khoản", 6.5)]],
-        left={"Người dùng": 1.25, "Quản trị viên": 5}, right={}, assoc_tip=True,
+        # Đăng nhập between its two extensions, so neither «extend» crosses the other
+        cols=[[("Đổi mật khẩu", 0), ("Đăng nhập", 1.1), ("Quên mật khẩu (gửi yêu cầu)", 2.2), ("Xem, sửa hồ sơ cá nhân", 3.4),
+               ("Quản lý tài khoản", 5)],
+              [("Tạo tài khoản", 3), ("Sửa thông tin, đổi vai trò", 4), ("Gán quản lý trực tiếp", 5),
+               ("Đặt lại mật khẩu", 6), ("Khóa / mở khóa tài khoản", 7)]],
+        left={"Người dùng": 1.6, "Quản trị viên": 5}, right={}, assoc_tip=True,
         gen=[("Quản trị viên", "Người dùng")], font=17, label_font=15, col_gap=150),
     "H2_5_uc_quan_ly_tai_lieu": dict(
         cols=[[("Xem danh sách tài liệu", 0), ("Xem chi tiết và phiên bản", 1.5), ("Quản lý tài liệu", 5)],
               [("Lọc theo danh mục, trạng thái", 0), ("Xem đoạn trích", 1), ("Xem tệp gốc", 2),
                ("Tải lên tài liệu mới", 3.5), ("Tải lên phiên bản mới", 4.5), ("Đặt phiên bản hiện hành", 5.5),
                ("Xóa tài liệu", 6.5)]],
-        left={"Người dùng": 0, "Quản trị viên": 5}, right={"Dịch vụ AI": 4.8}, assoc_tip=True,
-        gen=[("Quản trị viên", "Người dùng")], font=18, label_font=16, col_gap=150),
+        left={"Người dùng": 0, "Quản lý": 2.6, "Quản trị viên": 5.6}, right={"Dịch vụ AI": 4.8}, assoc_tip=True,
+        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=18, label_font=16, col_gap=150),
     "H2_5b_uc_quan_tri_tai_lieu": dict(
-        cols=[[("Xem phiên bản chờ duyệt", 0), ("Gắn nhãn tài liệu", 1.5), ("Ngừng hiệu lực / khôi phục", 2.75)],
-              [("Duyệt / từ chối phiên bản", 0)]],
-        left={"Quản lý": 0, "Quản trị viên": 2.1}, right={"Dịch vụ AI": 1.4}, assoc_tip=True,
-        gen=[("Quản trị viên", "Quản lý")], font=18, label_font=16, col_gap=160),
+        cols=[[("Nhận kết quả duyệt bản mình tải lên", 0), ("Xem phiên bản chờ duyệt", 1.5)],
+              [("Duyệt / từ chối phiên bản", 1.5), ("Tự duyệt bản mình tải lên", 2.6),
+               ("Gắn nhãn tài liệu", 3.9), ("Ngừng hiệu lực / khôi phục", 5)]],
+        left={"Quản lý": 0, "Quản trị viên": 3.6}, right={"Dịch vụ AI": 3.2}, assoc_tip=True,
+        font=18, label_font=16, col_gap=160, actor_gap=200),
     "H2_6_uc_nap_tai_lieu": dict(
         cols=[[("Theo dõi tiến trình nạp", 0), ("Thử lại phiên bản lỗi", 1.25), ("Nạp lại phiên bản hiện hành", 2.25)],
               [("Nạp tài liệu (5 bước)", 1.75)],
@@ -885,9 +891,10 @@ LAYOUTS = {
     "H2_7_uc_hoi_dap_tim_kiem": dict(
         cols=[[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
                ("Tìm kiếm ngữ nghĩa", 4.5), ("Xem lịch sử hội thoại", 5.75), ("Đánh giá câu trả lời", 7)],
-              [("Sinh câu trả lời bằng LLM", 0), ("Chọn tab chủ đề", 1)]],
-        assoc_tip=True, left={"Người dùng": None}, right={"Mô hình ngôn ngữ (LLM)": 0, "Dịch vụ AI": 3},
-        col_gap=200, font=16, label_font=15),
+              [("Sinh câu trả lời bằng LLM", 0)]],
+        assoc_tip=True, left={"Người dùng": 1.5, "Quản trị viên": 4.5},
+        right={"Mô hình ngôn ngữ (LLM)": 0, "Dịch vụ AI": 3},
+        gen=[("Quản trị viên", "Người dùng")], col_gap=200, font=16, label_font=15),
     "H4_1_use_case_kb": dict(
         cols=[[("Gộp KB1, KB2 thành KB", 0), ("Cập nhật KB theo hash nội dung", 1), ("Nạp PDF vào KB1", 2.2),
                ("Nạp link công khai vào KB2", 3.2), ("Hỏi đáp có trích dẫn", 4.4), ("Xem đoạn nguồn trên PDF", 5.6)]],
@@ -901,6 +908,15 @@ LAYOUTS = {
                ("Bảo trì: trùng lặp, mâu thuẫn", 6.25)]],
         left={"Người dùng": 0, "Quản lý": 2.25, "Quản trị viên": 5.4}, right={"Dịch vụ AI": None}, assoc_tip=True,
         gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15),
+    "H2_8b_uc_van_phong": dict(
+        cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Gửi yêu cầu IT", 2),
+               ("Đóng / mở lại yêu cầu", 3), ("Nhận thông báo", 4),
+               ("Duyệt / từ chối đơn nghỉ", 5.5), ("Xem thống kê đội ngũ", 6.5)],
+              [("AI đề xuất nhóm, mức ưu tiên", 2), ("Tiếp nhận, phân loại lại", 4.25),
+               ("Gợi ý xử lý từ kho tri thức", 5.5), ("Xử lý xong yêu cầu", 6.75)]],
+        left={"Người dùng": 2, "Quản lý": 6, "Quản trị viên": 8.4},
+        right={"Dịch vụ AI": 2.6, "Hỗ trợ IT": 6.2}, assoc_tip=True, actor_gap=200,
+        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15, col_gap=170),
 }
 
 UC_FONT = 15
@@ -1247,6 +1263,7 @@ GENERIC = {
     "H2_12_": (16, 15, 15, 40),
     "H2_13_": (16, 14, 15, 60),
     "H2_14_": (None, 13, 13, 0),
+    "H2_14b_": (None, 13, 13, 0),
     "H5_1_": (15, 14, 14, 40),
     "H5_2_": (16, 15, 15, 0),
 }

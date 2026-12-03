@@ -185,15 +185,38 @@ class AiGatewayServiceTest {
     }
 
     @Test
-    void theTabSetsTheFiltersAndReplacesWhatTheClientSent() {
+    void theScopeReplacesTheFiltersTheClientSent() {
         when(client.post(anyString(), any())).thenReturn(Map.of());
 
-        service.chat(new HashMap<>(Map.of("query", "q", "scope", "it",
+        service.chat(new HashMap<>(Map.of("query", "q", "scope", "chung",
                 "domains", List.of("quan_tri"), "authorities", List.of("noi_bo_bat_buoc"))));
 
         Map<String, Object> body = forwardedBody();
-        assertEquals("it", body.get("scope"));
-        assertEquals(List.of("cong_nghe_thong_tin"), body.get("domains"));
+        assertEquals("chung", body.get("scope"));
+        assertFalse(body.containsKey("authorities"));
+        assertFalse(body.containsKey("domains"));
+    }
+
+    @Test
+    void theFormerExternalTabIsAskedInTheGeneralScope() {
+        when(client.post(anyString(), any())).thenReturn(Map.of());
+
+        service.chat(new HashMap<>(Map.of("query", "q", "scope", "tham_khao")));
+
+        Map<String, Object> body = forwardedBody();
+        assertEquals("chung", body.get("scope"));
+        assertFalse(body.containsKey("authorities"));
+    }
+
+    @Test
+    void aFormerTopicTabIsAskedInTheGeneralTab() {
+        when(client.post(anyString(), any())).thenReturn(Map.of());
+
+        service.chat(new HashMap<>(Map.of("query", "q", "scope", "nhan_su")));
+
+        Map<String, Object> body = forwardedBody();
+        assertEquals("chung", body.get("scope"));
+        assertFalse(body.containsKey("domains"));
         assertFalse(body.containsKey("authorities"));
     }
 
@@ -218,7 +241,7 @@ class AiGatewayServiceTest {
         Map<String, Object> counts = new HashMap<>();
         service.scopes().forEach(scope -> counts.put((String) scope.get("key"), scope.get("documents")));
 
-        assertEquals(Map.of("chung", 12, "quy_che", 7, "nhan_su", 4, "it", 5, "marketing", 0, "tham_khao", 5), counts);
+        assertEquals(Map.of("chung", 12), counts);
     }
 
     @Test

@@ -63,29 +63,33 @@ class NotificationServiceTest {
         User employee = user("Nguyễn Văn A", "EMPLOYEE", manager.getId());
         when(users.findById(manager.getId())).thenReturn(Optional.of(manager));
 
-        assertEquals(List.of(manager), service.managersOf(employee));
+        assertEquals(List.of(manager), service.approversOf(employee));
     }
 
     @Test
-    void aLockedDirectManagerFallsBackToEveryManager() {
+    void aLockedDirectManagerFallsBackToTheAdministrators() {
         User locked = user("Bùi Văn D", "MANAGER", null);
         locked.setActive(false);
+        User admin = user("Quản trị", "ADMIN", null);
+        User lockedAdmin = user("Quản trị cũ", "ADMIN", null);
+        lockedAdmin.setActive(false);
         User employee = user("Nguyễn Văn A", "EMPLOYEE", locked.getId());
         when(users.findById(locked.getId())).thenReturn(Optional.of(locked));
-        when(users.findByRole("MANAGER")).thenReturn(List.of(manager, otherManager, locked));
+        when(users.findByRole("ADMIN")).thenReturn(List.of(admin, lockedAdmin));
 
-        assertEquals(List.of(manager, otherManager), service.managersOf(employee));
+        assertEquals(List.of(admin), service.approversOf(employee));
     }
 
     @Test
-    void aDemotedDirectManagerFallsBackToEveryManager() {
+    void aDemotedDirectManagerFallsBackToTheAdministrators() {
         // Their role was changed to EMPLOYEE; managerId on the report still points at them.
         User demoted = user("Bùi Văn D", "EMPLOYEE", null);
+        User admin = user("Quản trị", "ADMIN", null);
         User employee = user("Nguyễn Văn A", "EMPLOYEE", demoted.getId());
         when(users.findById(demoted.getId())).thenReturn(Optional.of(demoted));
-        when(users.findByRole("MANAGER")).thenReturn(List.of(manager, otherManager));
+        when(users.findByRole("ADMIN")).thenReturn(List.of(admin));
 
-        assertEquals(List.of(manager, otherManager), service.managersOf(employee));
+        assertEquals(List.of(admin), service.approversOf(employee));
     }
 
     @Test

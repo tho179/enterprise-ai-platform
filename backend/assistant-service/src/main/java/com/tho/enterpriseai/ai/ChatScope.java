@@ -5,24 +5,22 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
- * The chat tabs (ADR 0009), the one place that says which documents each covers.
- *
- * <p>Two kinds of label meet here: "Quy chế – Quy định" and "Tham khảo bên ngoài"
- * select by authority (how binding a document is), the others by domain. A
- * binding IT security policy is therefore found under both "Quy chế" and "IT".
- * The client sends the key only; the filters are set here, so the tabs cannot
- * drift from what is searched.
+ * The scope of a question (ADR 0009). Since 2026-12-03 there is one: "Chung", every
+ * document the user may read, internal rules first (rag_service: internal
+ * candidates, answer_policy) and outside references labelled as such. Tabs by topic
+ * or by authority were dropped: employees cannot know which kind of document holds
+ * an answer, and who may read what is the job of the access labels. The enum stays
+ * so a scope could be added back without touching the clients.
  */
 public enum ChatScope {
 
-    CHUNG("chung", "Chung", List.of(), List.of()),
-    QUY_CHE("quy_che", "Quy chế – Quy định", List.of(), List.of("noi_bo_bat_buoc")),
-    NHAN_SU("nhan_su", "Nhân sự", List.of("nhan_su"), List.of()),
-    IT("it", "IT", List.of("cong_nghe_thong_tin"), List.of()),
-    MARKETING("marketing", "Marketing – Kinh doanh", List.of("kinh_doanh_marketing"), List.of()),
-    THAM_KHAO("tham_khao", "Tham khảo bên ngoài", List.of(), List.of("tham_khao_ngoai"));
+    CHUNG("chung", "Chung", List.of(), List.of());
+
+    /** Keys of the former tabs; conversations saved in them continue in "Chung". */
+    private static final Set<String> RETIRED_KEYS = Set.of("quy_che", "nhan_su", "it", "marketing", "tham_khao");
 
     private final String key;
     private final String label;
@@ -52,9 +50,9 @@ public enum ChatScope {
         return authorities;
     }
 
-    /** The scope of a key; a missing key is CHUNG, an unknown one is a 400. */
+    /** The scope of a key; a missing key or a former tab is CHUNG, an unknown one is a 400. */
     public static ChatScope of(Object key) {
-        if (key == null || (key instanceof String text && text.isBlank())) {
+        if (key == null || (key instanceof String text && (text.isBlank() || RETIRED_KEYS.contains(text)))) {
             return CHUNG;
         }
         return Arrays.stream(values())

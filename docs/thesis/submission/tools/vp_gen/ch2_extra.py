@@ -98,7 +98,7 @@ swimlane_activity("HD_dang_nhap", [("Người dùng", 230), ("Frontend", 290), (
     "e401": ("action", "Trả 401 UNAUTHORIZED", 2, .2, 3, 160),
     "e403": ("action", "Trả 403 FORBIDDEN", 2, .2, 5, 160),
     "f1": ("action", "Hiển thị thông báo lỗi", 1, .5, 4),
-    "f2": ("action", "Lưu phiên, chuyển trang theo vai trò", 1, .5, 6, 250),
+    "f2": ("action", "Lưu phiên, mở trang Tổng quan", 1, .5, 6, 250),
     "x1": ("final", "", 1, .5, 5),
     "x2": ("final", "", 1, .5, 7),
 }, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "a3", ""), ("a3", "d1", ""),
@@ -131,7 +131,7 @@ swimlane_activity("HD_quan_ly_nguoi_dung", [("Quản trị viên", 240), ("Front
 
 # Tải lên và nạp tài liệu (UploadPage -> DocumentService.upload -> IngestionQueue -> IngestionService.process).
 # Formats of ADR 0006; the new version waits for review (ADR 0003) and reaches Qdrant only when approved.
-swimlane_activity("HD_tai_len_nap", [("Quản trị viên", 220), ("Frontend", 400), ("Backend", 480), ("ai-service", 250)], {
+swimlane_activity("HD_tai_len_nap", [("Quản lý / Quản trị viên", 220), ("Frontend", 400), ("Backend", 480), ("ai-service", 250)], {
     "s": ("initial", "", 0, .5, 0),
     "a1": ("action", "Chọn tệp, nhập mã, tiêu đề, danh mục, quyền", 0, .5, 1, 200),
     "d0": ("decision", "", 1, .3, 1),
@@ -145,7 +145,7 @@ swimlane_activity("HD_tai_len_nap", [("Quản trị viên", 220), ("Frontend", 4
     "d2": ("decision", "", 3, .5, 6),
     "b2": ("action", "Tệp PDF: trích xuất bằng PDFBox", 2, .7, 6, 240),
     "a7": ("action", "Lưu document_chunks", 2, .7, 7, 220),
-    "a8": ("action", "INGESTED, chờ duyệt; báo người duyệt (sự kiện)", 2, .7, 8, 270),
+    "a8": ("action", "INGESTED, chờ duyệt; báo quản trị viên (sự kiện)", 2, .7, 8, 270),
     "a9": ("action", "Đặt FAILED, lưu lý do lỗi", 2, .3, 9, 220),
     "e1": ("action", "Báo lỗi tệp hoặc 409 mã trùng", 1, .8, 1, 150),
     "a10": ("action", "Hiển thị: chờ duyệt hoặc lỗi", 1, .5, 9, 210),
@@ -163,7 +163,7 @@ swimlane_activity("HD_tai_len_nap", [("Quản trị viên", 220), ("Frontend", 4
 # (rate limit, answer cache, roles, audit) -> ai-service agent; the turn is stored with its citations.
 swimlane_activity("HD_hoi_dap", [("Người dùng", 200), ("Frontend", 240), ("Backend", 540), ("ai-service", 420)], {
     "s": ("initial", "", 0, .5, 0),
-    "a1": ("action", "Nhập câu hỏi, chọn tab", 0, .5, 1, 170),
+    "a1": ("action", "Nhập câu hỏi", 0, .5, 1, 170),
     "a2": ("action", "POST /api/ai/chat", 1, .5, 1, 190),
     "g1": ("action", "Gateway kiểm tra tài khoản (identity)", 2, .3, 1, 250),
     "dg": ("decision", "", 2, .3, 2),
@@ -240,6 +240,31 @@ swimlane_activity("HD_xoa_tai_lieu", [("Quản trị viên", 220), ("Frontend", 
     ("a4", "a6", ""), ("a6", "x2", "")])
 
 
+# Nghỉ phép (LeavePage -> LeaveService.create; ApprovalsPage -> LeaveService.approve / reject).
+# The direct manager decides; without a working one the administrators do (approversOf).
+swimlane_activity("HD_nghi_phep", [("Nhân viên", 220), ("Frontend", 300), ("workplace-service", 600), ("Người duyệt", 230)], {
+    "s": ("initial", "", 0, .5, 0),
+    "a1": ("action", "Chọn khoảng ngày, nhập lý do", 0, .5, 1, 200),
+    "a2": ("action", "Đếm ngày làm việc, POST /api/leave-requests", 1, .5, 1, 260),
+    "d1": ("decision", "", 2, .72, 1),
+    "e1": ("action", "400 / 409: ngày đã qua, trùng đơn, qua năm, chỉ T7–CN", 2, .22, 0, 240),
+    "d2": ("decision", "", 2, .72, 2),
+    "e2": ("action", "Hỏi xác nhận nghỉ không lương phần vượt phép", 1, .5, 3, 260),
+    "a3": ("action", "Lưu đơn PENDING, ngày không lương", 2, .72, 3, 260),
+    "a4": ("action", "Báo quản lý trực tiếp, hoặc quản trị viên nếu không có", 2, .72, 4, 300),
+    "b1": ("action", "Xem đơn, duyệt hoặc từ chối", 3, .5, 4, 200),
+    "d3": ("decision", "", 2, .72, 5),
+    "e3": ("action", "403: không phải người duyệt của nhân viên", 2, .22, 6, 230),
+    "a5": ("action", "Lưu APPROVED / REJECTED, ghi approvals, báo nhân viên", 2, .72, 6, 280),
+    "a6": ("action", "Hiển thị kết quả, số dư phép", 1, .5, 7, 230),
+    "x1": ("final", "", 1, .85, 0),
+    "x2": ("final", "", 1, .5, 8),
+}, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "d1", ""), ("d1", "e1", "[không hợp lệ]"), ("d1", "d2", "[hợp lệ]"),
+    ("e1", "x1", ""), ("d2", "e2", "[vượt phép, chưa xác nhận]"), ("e2", "a2", "[đồng ý]"),
+    ("d2", "a3", "[đủ phép hoặc đã xác nhận]"), ("a3", "a4", ""), ("a4", "b1", ""), ("b1", "d3", ""),
+    ("d3", "e3", "[không có quyền]"), ("d3", "a5", "[quản lý trực tiếp hoặc QTV]"), ("a5", "a6", ""),
+    ("e3", "a6", ""), ("a6", "x2", "")])
+
 # ---------------------------------------------------------------------------
 # state machines
 # ---------------------------------------------------------------------------
@@ -312,6 +337,38 @@ state_diagram("TT_nhiem_vu_nap", {
     ("s4", "ko", "lỗi", [(1920, 70), (2040, 70), (2040, 400), (840, 400)]),
     ("pend", "f1", ""), ("cur", "f2", ""), ("ko", "f3", "")])
 
+
+# leave_requests.status (LeaveService): only a PENDING request is decided or cancelled.
+state_diagram("TT_don_nghi", {
+    "i": ("initial", "", 20, 120, 0, 0),
+    "pend": ("state", "PENDING (chờ duyệt)", 200, 100, 210, 60),
+    "ok": ("state", "APPROVED", 650, 20, 180, 60),
+    "ko": ("state", "REJECTED", 650, 120, 180, 60),
+    "cx": ("state", "CANCELLED", 650, 220, 180, 60),
+    "f": ("final", "", 980, 138, 0, 0),
+}, [("i", "pend", "gửi đơn (đủ phép hoặc đã xác nhận không lương)"),
+    ("pend", "ok", "người duyệt chấp thuận", [(380, 100), (380, 50), (650, 50)]),
+    ("pend", "ko", "người duyệt từ chối (có thể ghi chú)"),
+    ("pend", "cx", "nhân viên hủy", [(380, 160), (380, 250), (650, 250)]),
+    ("ok", "f", ""), ("ko", "f", ""), ("cx", "f", "")])
+
+# it_tickets.status (TicketService): taken, resolved, closed; the requester may reopen.
+state_diagram("TT_yeu_cau_it", {
+    "i": ("initial", "", 20, 70, 0, 0),
+    "open": ("state", "OPEN (mới)", 140, 50, 170, 60),
+    "prog": ("state", "IN_PROGRESS", 520, 50, 180, 60),
+    "res": ("state", "RESOLVED", 900, 50, 170, 60),
+    "cls": ("state", "CLOSED", 1260, 50, 160, 60),
+    "reo": ("state", "REOPENED", 700, 260, 170, 60),
+    "f": ("final", "", 1500, 68, 0, 0),
+}, [("i", "open", "gửi yêu cầu (mã IT-năm-số)"),
+    ("open", "prog", "IT tiếp nhận (assign)"),
+    ("prog", "res", "xử lý xong + ghi chú"),
+    ("res", "cls", "người gửi xác nhận / IT đóng"),
+    ("res", "reo", "người gửi mở lại", [(985, 110), (985, 290), (870, 290)]),
+    ("cls", "reo", "người gửi mở lại", [(1340, 110), (1340, 310), (870, 310)]),
+    ("reo", "prog", "IT tiếp nhận lại", [(760, 260), (610, 110)]),
+    ("cls", "f", "")])
 
 # ---------------------------------------------------------------------------
 # deployment (docker-compose.yml)

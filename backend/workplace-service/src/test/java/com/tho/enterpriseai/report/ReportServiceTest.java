@@ -89,9 +89,9 @@ class ReportServiceTest {
     }
 
     @Test
-    void reportsOfALockedManagerCountForEveryManager() {
-        // Their manager was locked, so any manager may decide their leave
-        // (LeaveService.mayDecide); the figures must follow the same rule.
+    void reportsOfALockedManagerGoToTheAdministratorsNotOtherManagers() {
+        // Their manager was locked, so the administrators decide their leave
+        // (LeaveService.mayDecide); another team's manager does not see them.
         User locked = user("D", "MANAGER", null);
         locked.setActive(false);
         User stranded = user("E", "EMPLOYEE", locked.getId());
@@ -102,7 +102,7 @@ class ReportServiceTest {
 
         ReportService.Summary summary = service.summary(null);
 
-        assertEquals(1L, summary.leave().byStatus().get("PENDING"));
+        assertEquals(0L, summary.leave().byStatus().getOrDefault("PENDING", 0L));
     }
 
     @Test

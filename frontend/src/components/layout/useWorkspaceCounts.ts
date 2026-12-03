@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { canApproveLeave, canHandleTickets, canReviewDocuments } from '@/lib/permissions'
 import { documentsApi } from '@/api/documents'
 import { leaveApi } from '@/api/leave'
 import { ticketsApi } from '@/api/tickets'
@@ -34,20 +35,20 @@ export function useWorkspaceCounts(): WorkspaceCounts {
   const pendingQuery = useQuery({
     queryKey: ['leave', 'pending'],
     queryFn: () => leaveApi.list({ status: 'PENDING' }),
-    enabled: session?.role === 'MANAGER',
+    enabled: canApproveLeave(session?.role),
   })
 
   const reviewsQuery = useQuery({
     queryKey: ['document-reviews'],
     queryFn: () => documentsApi.pendingReviews(),
-    enabled: session?.role === 'MANAGER' || session?.role === 'ADMIN',
+    enabled: canReviewDocuments(session?.role),
     refetchInterval: 60_000,
   })
 
   const queueQuery = useQuery({
     queryKey: ['tickets', 'queue'],
     queryFn: () => ticketsApi.list(),
-    enabled: session?.role === 'IT_SUPPORT',
+    enabled: canHandleTickets(session?.role),
   })
 
   const documents = documentsQuery.data?.items ?? []

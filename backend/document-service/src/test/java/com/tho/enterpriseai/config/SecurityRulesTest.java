@@ -94,13 +94,19 @@ class SecurityRulesTest {
     }
 
     @Test
-    void onlyAdminMayChangeDocuments() throws Exception {
+    void managersUploadButOnlyAdminChangesOrDeletesDocuments() throws Exception {
         String id = UUID.randomUUID().toString();
-        for (String role : List.of("EMPLOYEE", "MANAGER")) {
+        for (String role : List.of("EMPLOYEE", "IT_SUPPORT")) {
             mvc.perform(multipart("/api/documents/upload").with(as(role))).andExpect(status().isForbidden());
             mvc.perform(multipart("/api/documents/" + id + "/versions").with(as(role))).andExpect(status().isForbidden());
+        }
+        // A manager gets past the HTTP rule (the service then checks ownership of a document).
+        mvc.perform(multipart("/api/documents/upload").with(as("MANAGER"))).andExpect(status().is(not403()));
+        mvc.perform(multipart("/api/documents/" + id + "/versions").with(as("MANAGER"))).andExpect(status().is(not403()));
+        for (String role : List.of("EMPLOYEE", "MANAGER")) {
             mvc.perform(patch("/api/documents/versions/" + id + "/current").with(as(role))).andExpect(status().isForbidden());
             mvc.perform(post("/api/documents/versions/" + id + "/retry").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/documents/" + id + "/retire").with(as(role))).andExpect(status().isForbidden());
             mvc.perform(delete("/api/documents").contentType(MediaType.APPLICATION_JSON)
                     .content("[\"" + id + "\"]").with(as(role))).andExpect(status().isForbidden());
         }
@@ -109,9 +115,18 @@ class SecurityRulesTest {
     }
 
     @Test
-    void managersAndAdminsReviewButEmployeesDoNot() throws Exception {
-        mvc.perform(get("/api/documents/reviews/pending").with(as("EMPLOYEE"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/documents/reviews/pending").with(as("MANAGER"))).andExpect(status().isOk());
+    void onlyAdministratorsReview() throws Exception {
+        String id = UUID.randomUUID().toString();
+        for (String role : List.of("EMPLOYEE", "MANAGER")) {
+            mvc.perform(get("/api/documents/reviews/pending").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/documents/versions/" + id + "/approve").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/documents/versions/" + id + "/reject").with(as(role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/documents/reviews/pending").with(as("ADMIN"))).andExpect(status().isOk());
+    }
+
+    private static org.hamcrest.Matcher<Integer> not403() {
+        return org.hamcrest.Matchers.not(403);
     }
 
     @Test

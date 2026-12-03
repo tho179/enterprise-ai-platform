@@ -16,13 +16,14 @@ import {
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import type { Role } from '@/api/types'
+import { ROLE_RULES } from '@/lib/permissions'
 
 export interface RailItem {
   key: string
   label: string
   to: string
   icon: ReactNode
-  roles?: Role[]
+  roles?: readonly Role[]
 }
 
 export const RAIL_ITEMS: RailItem[] = [
@@ -35,35 +36,35 @@ export const RAIL_ITEMS: RailItem[] = [
     label: 'Tải tài liệu lên',
     to: '/documents/upload',
     icon: <CloudUploadOutlined />,
-    roles: ['ADMIN'],
+    roles: ROLE_RULES.uploadDocuments,
   },
   {
     key: 'reviews',
     label: 'Duyệt tài liệu',
     to: '/documents/reviews',
     icon: <AuditOutlined />,
-    roles: ['MANAGER', 'ADMIN'],
+    roles: ROLE_RULES.reviewDocuments,
   },
   {
     key: 'suggestions',
     label: 'Đề xuất từ người dùng',
     to: '/ai/suggestions',
     icon: <LikeOutlined />,
-    roles: ['MANAGER', 'ADMIN'],
+    roles: ROLE_RULES.suggestions,
   },
   {
     key: 'leave',
     label: 'Nghỉ phép',
     to: '/leave',
     icon: <CalendarOutlined />,
-    roles: ['EMPLOYEE', 'MANAGER'],
+    roles: ROLE_RULES.requestLeave,
   },
   {
     key: 'approvals',
-    label: 'Phê duyệt',
+    label: 'Phê duyệt nghỉ phép',
     to: '/approvals',
     icon: <CheckSquareOutlined />,
-    roles: ['MANAGER'],
+    roles: ROLE_RULES.decideLeave,
   },
   {
     key: 'tickets',
@@ -76,28 +77,28 @@ export const RAIL_ITEMS: RailItem[] = [
     label: 'Hàng đợi IT',
     to: '/tickets/queue',
     icon: <ToolOutlined />,
-    roles: ['IT_SUPPORT'],
+    roles: ROLE_RULES.handleTickets,
   },
   {
     key: 'reports',
     label: 'Thống kê',
     to: '/reports',
     icon: <BarChartOutlined />,
-    roles: ['MANAGER', 'ADMIN'],
+    roles: ROLE_RULES.reports,
   },
   {
     key: 'ai-monitoring',
     label: 'Giám sát AI',
     to: '/ai/monitoring',
     icon: <RadarChartOutlined />,
-    roles: ['ADMIN'],
+    roles: ROLE_RULES.aiMonitoring,
   },
   {
     key: 'users',
     label: 'Người dùng',
     to: '/users',
     icon: <TeamOutlined />,
-    roles: ['ADMIN'],
+    roles: ROLE_RULES.manageUsers,
   },
 ]
 
@@ -225,8 +226,8 @@ export function getShellMeta(pathname: string): { title: string; subtitle: strin
   }
   if (pathname === '/approvals') {
     return {
-      title: 'Phê duyệt',
-      subtitle: 'Xử lý đơn nghỉ phép đang chờ quản lý',
+      title: 'Phê duyệt nghỉ phép',
+      subtitle: 'Đơn nghỉ của nhân viên do bạn quản lý trực tiếp',
     }
   }
   if (pathname === '/tickets/queue') {

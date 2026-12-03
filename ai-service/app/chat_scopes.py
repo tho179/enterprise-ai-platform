@@ -8,28 +8,11 @@ from __future__ import annotations
 
 from typing import Dict, Literal, Optional
 
-Scope = Literal["chung", "quy_che", "nhan_su", "it", "marketing", "tham_khao"]
+Scope = Literal["chung"]
 
-STYLES: Dict[str, str] = {
-    "quy_che": (
-        "Phạm vi: QUY CHẾ – QUY ĐỊNH. Nêu rõ Điều/Khoản/mục trong tài liệu khi có. "
-        "Nếu tài liệu không quy định điều được hỏi, nói rõ là không có quy định, không suy luận."
-    ),
-    "nhan_su": (
-        "Phạm vi: NHÂN SỰ. Nêu rõ điều kiện, số ngày, mức hưởng đúng như tài liệu và ai áp dụng."
-    ),
-    "it": (
-        "Phạm vi: CÔNG NGHỆ THÔNG TIN. Nếu câu hỏi hỏi cách làm, trình bày thành các bước "
-        "đánh số theo đúng thứ tự trong tài liệu; giữ nguyên tên phần mềm, menu, lệnh."
-    ),
-    "marketing": (
-        "Phạm vi: KINH DOANH – MARKETING. Có thể tổng hợp nhiều đoạn, mỗi ý vẫn ghi nguồn."
-    ),
-    "tham_khao": (
-        "Phạm vi: THAM KHẢO BÊN NGOÀI. Mở đầu câu trả lời bằng: "
-        "\"Theo tài liệu tham khảo bên ngoài (không phải quy định của công ty):\"."
-    ),
-}
+# One scope since 2026-12-03 (ADR 0009): "Chung" keeps the default style. Answers
+# citing only outside references are flagged by answer_policy and the client.
+STYLES: Dict[str, str] = {}
 
 
 def style(scope: Optional[str]) -> str:

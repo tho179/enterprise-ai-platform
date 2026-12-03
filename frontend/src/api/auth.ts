@@ -39,6 +39,9 @@ export function toSession(raw: RawAuthResponse): AuthSession {
   }
 }
 
+export const FORGOT_PASSWORD_SENT =
+  'Nếu email thuộc một tài khoản đang hoạt động, quản trị viên sẽ liên hệ để xác minh và cấp mật khẩu tạm.'
+
 function demoLogin(input: LoginInput): AuthSession {
   const account = demoAccounts.find(
     (item) => item.email.toLowerCase() === input.email.trim().toLowerCase(),
@@ -60,6 +63,18 @@ function demoLogin(input: LoginInput): AuthSession {
 }
 
 export const authApi = {
+  /**
+   * "Quên mật khẩu": the answer is the same whether or not the address has an account,
+   * so the page shows one text in every case (ADR 0012).
+   */
+  async forgotPassword(email: string, note?: string): Promise<string> {
+    const { data } = await api.post<{ message?: string }>('/api/auth/forgot-password', {
+      email: email.trim(),
+      note: note?.trim() || null,
+    })
+    return data?.message ?? FORGOT_PASSWORD_SENT
+  },
+
   async login(input: LoginInput): Promise<AuthSession> {
     try {
       const { data } = await api.post<RawAuthResponse>('/api/auth/login', {

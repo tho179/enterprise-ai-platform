@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  AppstoreOutlined,
-  BookOutlined,
   CloseOutlined,
-  CustomerServiceOutlined,
-  GlobalOutlined,
-  RiseOutlined,
-  TeamOutlined,
   DeleteOutlined,
   DislikeOutlined,
   LikeOutlined,
@@ -20,7 +14,7 @@ import {
   SafetyCertificateOutlined,
   SendOutlined,
 } from '@ant-design/icons'
-import { Alert, App as AntApp, Button, Drawer, Empty, Grid, Input, Popconfirm, Select, Spin, Tag, Tooltip } from 'antd'
+import { Alert, Button, Drawer, Empty, Grid, Input, Popconfirm, Spin, Tag, Tooltip } from 'antd'
 import { useSearchParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -35,9 +29,8 @@ import { useAuth } from '@/auth/AuthContext'
 import { CitationCard, CitationModal } from '@/components/citations/CitationList'
 import { CHAT_SUGGESTIONS } from '@/components/layout/navConfig'
 import { linkCitationMarkers } from '@/lib/citations'
-import { CHAT_SCOPES, type ChatScopeKey, DOMAIN_LABELS, chatScope } from '@/lib/constants'
-import type { Domain } from '@/api/types'
-import { useQuery } from '@tanstack/react-query'
+import { CHAT_SCOPE, type ChatScopeKey } from '@/lib/constants'
+import { may } from '@/lib/permissions'
 import { formatRelative } from '@/lib/dates'
 import { initials, truncate } from '@/lib/format'
 import { readChatStorage, writeChatStorage } from '@/lib/storage'
@@ -99,16 +92,6 @@ function citationKey(citation: Citation): string {
   return citation.chunk_id ?? `${citation.document_id ?? 'doc'}-${citation.index}`
 }
 
-// One icon per chat tab (ADR 0009), shown in the tab list beside the conversation.
-const SCOPE_ICONS: Record<ChatScopeKey, ReactNode> = {
-  chung: <AppstoreOutlined />,
-  quy_che: <BookOutlined />,
-  nhan_su: <TeamOutlined />,
-  it: <CustomerServiceOutlined />,
-  marketing: <RiseOutlined />,
-  tham_khao: <GlobalOutlined />,
-}
-
 function loadSessions(userId: string | undefined): ChatSession[] {
   if (!userId) return []
   return readChatStorage<ChatSession[]>(userId) ?? []
@@ -167,17 +150,7 @@ export function ChatPage() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   // Chat tab (ADR 0009) for a new conversation, and the domain the AI suggests.
-  const { modal } = AntApp.useApp()
-  const [newScope, setNewScope] = useState<ChatScopeKey>('chung')
-  const [suggestedDomain, setSuggestedDomain] = useState<Domain | null>(null)
   // Tabs with no document the user may read are hidden ("Chung" always shows).
-  const scopesQuery = useQuery({
-    queryKey: ['chat-scopes'],
-    queryFn: () => chatHistoryApi.scopes(),
-    staleTime: 5 * 60 * 1000,
-  })
-  const documentsIn = (key: string) => scopesQuery.data?.find((item) => item.key === key)?.documents ?? null
-  const visibleScopes = CHAT_SCOPES.filter((item) => item.key === 'chung' || documentsIn(item.key) !== 0)
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null)
   const [sendError, setSendError] = useState<string | null>(null)
   const [retryState, setRetryState] = useState<{
@@ -200,12 +173,10 @@ export function ChatPage() {
     [sessions],
   )
   const activeSession = sessions.find((item) => item.id === activeId) ?? null
-  // A conversation stays in the tab it started in; the selector shows that tab.
-  const activeStarted = Boolean(activeSession && (activeSession.messages.length > 0 || activeSession.serverId))
-  const scope: ChatScopeKey = activeStarted ? (activeSession?.scope ?? 'chung') : newScope
-  const suggestedScope = suggestedDomain
-    ? visibleScopes.find((item) => item.domain === suggestedDomain && item.key !== scope)
-    : undefined
+  // One scope (ADR 0009): every question is asked in "Chung"; conversations saved in
+  // a former tab continue there too.
+  const scope: ChatScopeKey = CHAT_SCOPE.key
+  const showTrace = may(session?.role, 'agentTrace')
   const messages = activeSession?.messages ?? []
   const latestAnswer = [...messages]
     .reverse()
@@ -248,7 +219,7 @@ export function ChatPage() {
               messages: [],
               loaded: false,
               questionCount: item.messageCount,
-              scope: chatScope(item.scope).key,
+              scope: CHAT_SCOPE.key,
             }))
           return fresh.length > 0 ? [...previous, ...fresh] : previous
         })
@@ -337,7 +308,7 @@ export function ChatPage() {
         createdAt: now,
         updatedAt: now,
         messages: appendUser ? [userMessage] : [],
-        scope: newScope,
+        scope: scope,
       }
       setSessions((previous) => [newSession, ...previous])
       setActiveId(targetId)
@@ -369,15 +340,13 @@ export function ChatPage() {
     setActiveCitationKey(null)
 
     try {
-      const askedScope = target?.scope ?? newScope
       const response = await chatApi.ask({
         question: trimmed,
         history,
         sessionId: target?.serverId,
-        scope: askedScope,
+        scope,
       })
       // A suggestion only (ADR 0003): narrowing is the user's choice.
-      setSuggestedDomain(askedScope === 'chung' ? (response.detected_domain ?? null) : null)
       const answer: ChatMessage = {
         id: createId('msg'),
         role: 'assistant',
@@ -450,62 +419,6 @@ export function ChatPage() {
   const startNewChat = () => {
     resetChatState()
   }
-
-  // ADR 0009: a conversation belongs to one tab, so another tab means a new
-  // conversation; `reask` puts the last question back in the composer.
-  const switchScope = (key: ChatScopeKey, reask = false) => {
-    const lastQuestion = [...(activeSession?.messages ?? [])].reverse().find((item) => item.role === 'user')?.content
-    if (activeStarted) resetChatState()
-    setNewScope(key)
-    setSuggestedDomain(null)
-    if (reask && lastQuestion) setInput(lastQuestion)
-  }
-
-  // Another tab means another conversation: confirm when this one has content,
-  // so a click on the tab list never wipes the screen by surprise.
-  const requestScope = (key: ChatScopeKey) => {
-    if (key === scope) return
-    if (!activeStarted) {
-      switchScope(key)
-      return
-    }
-    modal.confirm({
-      title: `Chuyển sang tab "${chatScope(key).label}"?`,
-      content:
-        'Cuộc trò chuyện hiện tại vẫn được lưu trong Lịch sử. Tab mới mở một cuộc trò chuyện mới và chỉ tìm trong tài liệu của tab đó.',
-      okText: 'Chuyển tab',
-      cancelText: 'Ở lại',
-      onOk: () => switchScope(key),
-    })
-  }
-
-  const scopeList = (
-    <nav className="chat-scopes" aria-label="Phạm vi hỏi đáp">
-      <div className="chat-scopes__head">Phạm vi hỏi đáp</div>
-      <div role="radiogroup" aria-label="Phạm vi tài liệu" className="chat-scopes__list">
-        {visibleScopes.map((item) => {
-          const documents = documentsIn(item.key)
-          const active = item.key === scope
-          return (
-            <button
-              key={item.key}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              className={`chat-scope-item chat-scope-item--${item.key}${active ? ' chat-scope-item--active' : ''}`}
-              onClick={() => requestScope(item.key)}
-            >
-              <span className="chat-scope-item__icon" aria-hidden>
-                {SCOPE_ICONS[item.key]}
-              </span>
-              <span className="chat-scope-item__label">{item.label}</span>
-              {documents !== null ? <span className="chat-scope-item__count">{documents}</span> : null}
-            </button>
-          )
-        })}
-      </div>
-    </nav>
-  )
 
   if (!session) return null
 
@@ -613,9 +526,6 @@ export function ChatPage() {
           >
             <span className="chat-session__body">
               <span className="chat-session__title">
-                {item.scope && item.scope !== 'chung' ? (
-                  <Tag style={{ marginInlineEnd: 4, fontSize: 10, lineHeight: '16px' }}>{chatScope(item.scope).label}</Tag>
-                ) : null}
                 {item.title}
               </span>
               <span className="chat-session__meta">
@@ -654,7 +564,6 @@ export function ChatPage() {
     <div className="chat-page">
       <div className={`chat-workspace${showInspector ? ' chat-workspace--inspector' : ''}`}>
         <aside className="chat-sessions">
-          {scopeList}
           <Button
             type="primary"
             className="chat-sessions__new"
@@ -679,23 +588,9 @@ export function ChatPage() {
                 {activeSession?.title ?? 'Cuộc trò chuyện mới'}
               </h2>
               <div className="chat-thread__meta">
-                <span className={`chat-scope-badge chat-scope-badge--${scope}`}>
-                  {SCOPE_ICONS[scope]} {chatScope(scope).label}
-                </span>
-                {activeStarted && scope !== 'chung'
-                  ? ' · Cuộc trò chuyện chỉ tìm trong tab này'
-                  : ' · Trích dẫn từ kho tri thức nội bộ'}
+                Trợ lý AI · Trích dẫn từ kho tri thức, ưu tiên quy định nội bộ
               </div>
             </div>
-            <Select
-              className="chat-scope-compact"
-              size="small"
-              value={scope}
-              onChange={(value: ChatScopeKey) => requestScope(value)}
-              aria-label="Phạm vi tài liệu (màn hình hẹp)"
-              options={visibleScopes.map((item) => ({ value: item.key, label: item.label }))}
-              popupMatchSelectWidth={false}
-            />
             <Tooltip title="Lịch sử trò chuyện">
               <Button
                 className="chat-history-trigger"
@@ -841,7 +736,7 @@ export function ChatPage() {
                           ) : null}
                         </div>
                       ) : null}
-                      {message.role === 'assistant' ? (
+                      {message.role === 'assistant' && showTrace ? (
                         <AgentTrace trace={message.agentTrace} />
                       ) : null}
                     </div>
@@ -889,13 +784,6 @@ export function ChatPage() {
                 }}
               />
             ) : null}
-            {suggestedScope ? (
-              <div className="chat-scope-suggestion">
-                <Button size="small" type="link" onClick={() => switchScope(suggestedScope.key, true)}>
-                  Câu hỏi về {DOMAIN_LABELS[suggestedDomain as Domain]}? Hỏi lại trong tab {suggestedScope.label}
-                </Button>
-              </div>
-            ) : null}
             <div className="chat-composer__inner">
               <Input.TextArea
                 ref={(instance) => {
@@ -909,7 +797,7 @@ export function ChatPage() {
                     handleSend()
                   }
                 }}
-                placeholder={chatScope(scope).placeholder}
+                placeholder={CHAT_SCOPE.placeholder}
                 autoSize={{ minRows: 1, maxRows: 6 }}
                 maxLength={2000}
                 aria-label="Câu hỏi cho trợ lý AI"

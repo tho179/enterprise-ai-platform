@@ -35,6 +35,9 @@ class AdaptiveChunker:
         current_pages = []
         current_section_path = None
         self._section_type = None
+        # chunk_index of short chunks that are a whole leaf section ("Điều 2.
+        # Hiệu lực. Có hiệu lực từ ngày ký."): kept despite min_chunk_size.
+        self._keep_short = set()
 
         for node in nodes:
             # LỌC RÁC & MỤC LỤC: Không đưa vào RAG
@@ -55,7 +58,8 @@ class AdaptiveChunker:
             # NGUYÊN TẮC 1: STRUCTURE-AWARE (Gom theo section_path)
             # Nếu node này thuộc về một mục khác (khác section_path) -> Đóng gói khối hiện tại
             if current_group_text and section_path != current_section_path:
-                self._flush_group(current_group_text, current_section_path, current_pages, all_chunks)
+                self._flush_group(current_group_text, current_section_path, current_pages, all_chunks,
+                                  next_path=section_path)
                 current_group_text = []
                 current_pages = []
 
@@ -70,7 +74,8 @@ class AdaptiveChunker:
             # Nếu dồn lại đã bắt đầu vượt chunk_size -> Đóng gói khối hiện tại sớm để tránh bị đầy quá
             temp_len = sum(len(t) for t in current_group_text) + (len(current_group_text) - 1) * 2
             if temp_len >= self.chunk_size:
-                self._flush_group(current_group_text, current_section_path, current_pages, all_chunks)
+                self._flush_group(current_group_text, current_section_path, current_pages, all_chunks,
+                                  next_path=section_path)
                 current_group_text = []
                 current_pages = []
 
@@ -78,14 +83,43 @@ class AdaptiveChunker:
         if current_group_text:
             self._flush_group(current_group_text, current_section_path, current_pages, all_chunks)
 
-        # Lọc bỏ các chunk quá ngắn không mang lại ngữ nghĩa
-        return [c for c in all_chunks if len(c.content.strip()) >= self.min_chunk_size]
+        # Lọc bỏ các chunk quá ngắn không mang lại ngữ nghĩa, trừ mục lá ngắn.
+        return [
+            c for c in all_chunks
+            if len(c.content.strip()) >= self.min_chunk_size or c.chunk_index in self._keep_short
+        ]
 
-    def _flush_group(self, group_text_list: List[str], section_path: Any, pages: List[int], all_chunks: List[TextChunk]):
-        """ Đóng gói một nhóm văn bản cùng section_path. Nếu quá dài, tự động kích hoạt Fallback. """
+    # A lone heading line with no body ("Điều 2. Hiệu lực") says nothing; one
+    # that carries its rule ("Điều 2. Hiệu lực: Có hiệu lực từ ngày ký.") does.
+    MIN_LONE_HEADING_WORDS = 6
+
+    def _is_short_leaf(self, group_text_list: List[str], sub_chunks: List[str],
+                       section_path: Any, next_path: Any) -> bool:
+        """A short section that is the whole of a leaf section is content, not noise.
+
+        A container heading alone ("Chương I. QUY ĐỊNH CHUNG" followed by its
+        Điều 1) and the preamble (cover lines, page headers) are still dropped,
+        as are short pieces cut off a long section.
+        """
+        if len(sub_chunks) != 1 or not section_path or self._section_type == "PREAMBLE":
+            return False
+        if len(group_text_list) == 1 and len(group_text_list[0].split()) < self.MIN_LONE_HEADING_WORDS:
+            return False
+        path = list(section_path)
+        contains_next = next_path is not None and list(next_path)[: len(path)] == path
+        return not contains_next
+
+    def _flush_group(self, group_text_list: List[str], section_path: Any, pages: List[int],
+                     all_chunks: List[TextChunk], next_path: Any = None):
+        """ Đóng gói một nhóm văn bản cùng section_path. Nếu quá dài, tự động kích hoạt Fallback.
+
+        next_path: section_path của node kế tiếp (None ở cuối tài liệu).
+        """
         merged_text = "\n\n".join(group_text_list)
         sub_chunks = self._fallback_split(merged_text)
-        
+        if self._is_short_leaf(group_text_list, sub_chunks, section_path, next_path):
+            self._keep_short.add(len(all_chunks) + 1)
+
         page_start = min(pages) if pages else 1
         page_end = max(pages) if pages else page_start
         metadata = {

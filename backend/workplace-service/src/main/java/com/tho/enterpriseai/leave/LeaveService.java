@@ -85,22 +85,18 @@ public class LeaveService {
         if (!"MANAGER".equals(decider.getRole())) {
             return false;
         }
-        return employee.getManagerId() == null || employee.getManagerId().equals(decider.getId());
+        // Only the direct manager. Without one the administrators decide (approversOf),
+        // never a manager of some other team.
+        return employee.getManagerId() != null && employee.getManagerId().equals(decider.getId());
     }
 
     /**
-     * canDecide, plus the fallback when the direct manager was locked or lost the
-     * MANAGER role: then every manager may decide, the same people
-     * NotificationService.managersOf told about the request. Without it they are
-     * notified, get 403 on approve, and the request waits forever.
+     * canDecide; kept as the one entry point so the list, the decision and the
+     * history all ask the same question. A request whose manager was locked or
+     * demoted goes to the administrators, who canDecide everything.
      */
     boolean mayDecide(User decider, User employee) {
-        if (canDecide(decider, employee)) {
-            return true;
-        }
-        return "MANAGER".equals(decider.getRole())
-                && !decider.getId().equals(employee.getId())
-                && notifications.managersOf(employee).stream().anyMatch(m -> m.getId().equals(decider.getId()));
+        return canDecide(decider, employee);
     }
 
     /**
@@ -189,8 +185,8 @@ public class LeaveService {
         String body = String.format("%s gửi đơn nghỉ %s – %s (%s ngày làm việc%s).", user.getFullName(),
                 start.format(DAY), end.format(DAY), format(days),
                 unpaid > 0 ? ", trong đó " + format(unpaid) + " ngày không lương" : "");
-        for (User manager : notifications.managersOf(user)) {
-            notifications.notifyUser(manager.getId(), "Đơn nghỉ phép mới chờ duyệt", body, "/approvals");
+        for (User approver : notifications.approversOf(user)) {
+            notifications.notifyUser(approver.getId(), "Đơn nghỉ phép mới chờ duyệt", body, "/approvals");
         }
         return LeaveResponse.from(leave);
     }

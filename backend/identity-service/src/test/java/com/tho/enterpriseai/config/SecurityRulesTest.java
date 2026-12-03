@@ -33,7 +33,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** identity-service's role rules and the internal token on /internal/**. */
-@WebMvcTest(controllers = {UserController.class, MeController.class, AuthController.class, UserDirectoryController.class})
+@WebMvcTest(controllers = {UserController.class, MeController.class, AuthController.class, UserDirectoryController.class,
+        com.tho.enterpriseai.reset.PasswordResetController.class})
 @Import({SecurityConfig.class, JwtService.class, SecurityRulesTest.WebSecurity.class})
 @TestPropertySource(properties = {"jwt.secret=" + SecurityRulesTest.SECRET, "app.internal-token=test-internal"})
 class SecurityRulesTest {
@@ -56,6 +57,10 @@ class SecurityRulesTest {
     private AuthService authService;
     @MockitoBean
     private UserRepository userRepository;
+    @MockitoBean
+    private com.tho.enterpriseai.reset.PasswordResetService passwordResets;
+    @MockitoBean
+    private com.tho.enterpriseai.user.CurrentAccount currentAccount;
 
     private MockMvc mvc;
 
@@ -64,6 +69,8 @@ class SecurityRulesTest {
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean("springSecurityFilterChain", Filter.class))
                 .build();
+        org.mockito.Mockito.when(currentAccount.user()).thenReturn(
+                com.tho.enterpriseai.user.User.builder().fullName("Quản trị").build());
     }
 
     private RequestPostProcessor as(String role) {
@@ -84,6 +91,19 @@ class SecurityRulesTest {
             mvc.perform(post("/api/users/" + id + "/reset-password").with(as(role))).andExpect(status().isForbidden());
         }
         mvc.perform(post("/api/users/" + id + "/reset-password").with(as("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void anyoneMayAskForAPasswordResetButOnlyAdminsSeeTheRequests() throws Exception {
+        mvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"nva@congty.vn\"}")).andExpect(status().isAccepted());
+        mvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"khong-phai-email\"}")).andExpect(status().isBadRequest());
+        for (String role : List.of("EMPLOYEE", "MANAGER", "IT_SUPPORT")) {
+            mvc.perform(get("/api/users/password-reset-requests").with(as(role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/users/password-reset-requests")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users/password-reset-requests").with(as("ADMIN"))).andExpect(status().isOk());
     }
 
     @Test

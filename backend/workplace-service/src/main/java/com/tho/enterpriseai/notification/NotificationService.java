@@ -80,10 +80,12 @@ public class NotificationService {
 
     /**
      * The people who decide on this employee's requests: the direct manager when
-     * one is set, active and still a MANAGER, otherwise every manager. LeaveService
-     * and ReportService apply the same rule, so whoever is notified may also decide.
+     * one is set, active and still a MANAGER, otherwise the administrators. A
+     * manager of another department never decides for someone outside their team.
+     * LeaveService and ReportService apply the same rule, so whoever is notified
+     * may also decide.
      */
-    public List<User> managersOf(User employee) {
+    public List<User> approversOf(User employee) {
         if (employee.getManagerId() != null) {
             List<User> direct = userRepository.findById(employee.getManagerId())
                     .filter(ManagerRules::isEffectiveManager)
@@ -93,7 +95,7 @@ public class NotificationService {
                 return direct;
             }
         }
-        return userRepository.findByRole("MANAGER").stream()
+        return userRepository.findByRole("ADMIN").stream()
                 .filter(user -> user.isActive() && !user.getId().equals(employee.getId()))
                 .toList();
     }
