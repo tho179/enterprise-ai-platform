@@ -41,6 +41,8 @@ export interface DocumentVersion {
   fileHash: string
   createdAt: string
   createdBy: string
+  /** Account of the uploader; null for versions uploaded before it was kept. */
+  createdById?: string | null
   errorMessage?: string
   /** ADR 0003: only APPROVED versions reach the AI assistant. */
   reviewStatus?: ReviewStatus
@@ -83,6 +85,7 @@ export interface PendingReview {
   chunkCount: number
   pageCount: number
   uploadedBy: string
+  uploadedById?: string | null
   uploadedAt: string
   governance: DocumentGovernance
 }

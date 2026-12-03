@@ -21,8 +21,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   EMPLOYEE: 'Tra cứu tri thức, tạo đơn nghỉ phép và yêu cầu IT',
-  MANAGER: 'Duyệt đơn nghỉ phép và theo dõi đội ngũ',
-  ADMIN: 'Quản lý tài liệu, người dùng và cấu hình hệ thống',
+  MANAGER: 'Duyệt đơn nghỉ của đội ngũ, tải tài liệu lên (chờ quản trị viên duyệt) và xem thống kê',
+  ADMIN: 'Duyệt và quản lý tài liệu, người dùng; duyệt đơn nghỉ của người chưa có quản lý',
   IT_SUPPORT: 'Tiếp nhận và xử lý yêu cầu hỗ trợ IT',
 }
 
@@ -106,25 +106,16 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
   REJECTED: 'Bị từ chối',
 }
 
-/** Chat scope selector: what each choice sends to the AI. */
-export type ChatScopeKey = 'chung' | 'quy_che' | 'nhan_su' | 'it' | 'marketing' | 'tham_khao'
-
 /**
- * Chat tabs (ADR 0009). Which documents each covers is decided by the backend
- * (ChatScope.java) from the key; `domain` only maps the AI's domain suggestion
- * to a tab.
+ * The scope of a question (ADR 0009): one, "Chung". Every document the user may read,
+ * internal rules first, outside references labelled; ChatScope.java decides the filters.
  */
-export const CHAT_SCOPES: { key: ChatScopeKey; label: string; placeholder: string; domain?: Domain }[] = [
-  { key: 'chung', label: 'Chung', placeholder: 'Đặt câu hỏi về tài liệu nội bộ…' },
-  { key: 'quy_che', label: 'Quy chế – Quy định', placeholder: 'Hỏi về quy chế, quy định, điều lệ (trích Điều/Khoản)…' },
-  { key: 'nhan_su', label: 'Nhân sự', placeholder: 'Hỏi về nghỉ phép, lương, bảo hiểm, chế độ…', domain: 'nhan_su' },
-  { key: 'it', label: 'IT', placeholder: 'Hỏi về tài khoản, VPN, email, an toàn thông tin…', domain: 'cong_nghe_thong_tin' },
-  { key: 'marketing', label: 'Marketing – Kinh doanh', placeholder: 'Hỏi về bán hàng, thương hiệu, thương mại điện tử…', domain: 'kinh_doanh_marketing' },
-  { key: 'tham_khao', label: 'Tham khảo bên ngoài', placeholder: 'Hỏi trong luật, chuẩn, tài liệu tham khảo (không phải quy định công ty)…' },
-]
+export type ChatScopeKey = 'chung'
 
-export function chatScope(key?: string | null) {
-  return CHAT_SCOPES.find((item) => item.key === key) ?? CHAT_SCOPES[0]
+export const CHAT_SCOPE: { key: ChatScopeKey; label: string; placeholder: string } = {
+  key: 'chung',
+  label: 'Chung',
+  placeholder: 'Đặt câu hỏi về quy định, quy trình, hướng dẫn của công ty…',
 }
 
 export const TICKET_CATEGORIES: TicketCategory[] = [
@@ -138,15 +129,12 @@ export const TICKET_CATEGORIES: TicketCategory[] = [
 
 export const TICKET_PRIORITIES: TicketPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
 
-export function defaultRouteForRole(role: Role | undefined): string {
-  switch (role) {
-    case 'MANAGER':
-      return '/approvals'
-    case 'ADMIN':
-      return '/documents'
-    case 'IT_SUPPORT':
-      return '/tickets/queue'
-    default:
-      return '/chat'
-  }
+/**
+ * Where a sign-in lands: the overview, whatever the role. Each role's overview
+ * lists its own work (approvals, IT queue, documents to review), and every role
+ * may open it, so a sign-in never lands on a page the role is refused.
+ * A reload keeps the current page (the session is kept in localStorage).
+ */
+export function defaultRouteForRole(_role?: Role): string {
+  return '/dashboard'
 }

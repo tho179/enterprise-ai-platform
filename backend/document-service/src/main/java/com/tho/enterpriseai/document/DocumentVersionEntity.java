@@ -52,6 +52,10 @@ public class DocumentVersionEntity {
     @Column(name = "created_by", nullable = false)
     private String createdBy;
 
+    /** Account that uploaded this version (V3); empty for versions uploaded before it. */
+    @Column(name = "created_by_id")
+    private UUID createdById;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

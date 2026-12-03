@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { RequireAuth, RequireRole } from '@/auth/guards'
 import { useAuth } from '@/auth/AuthContext'
 import { defaultRouteForRole } from '@/lib/constants'
+import { ROLE_RULES } from '@/lib/permissions'
 import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { ChatPage } from '@/pages/ChatPage'
@@ -73,7 +74,7 @@ export function AppRoutes() {
           <Route
             path="documents/upload"
             element={
-              <RequireRole roles={['ADMIN']}>
+              <RequireRole roles={ROLE_RULES.uploadDocuments}>
                 <UploadPage />
               </RequireRole>
             }
@@ -81,7 +82,7 @@ export function AppRoutes() {
           <Route
             path="documents/reviews"
             element={
-              <RequireRole roles={['MANAGER', 'ADMIN']}>
+              <RequireRole roles={ROLE_RULES.reviewDocuments}>
                 <ReviewQueuePage />
               </RequireRole>
             }
@@ -89,7 +90,7 @@ export function AppRoutes() {
           <Route
             path="ai/suggestions"
             element={
-              <RequireRole roles={['MANAGER', 'ADMIN']}>
+              <RequireRole roles={ROLE_RULES.suggestions}>
                 <SuggestionQueuePage />
               </RequireRole>
             }
@@ -98,7 +99,7 @@ export function AppRoutes() {
           <Route
             path="ai/monitoring"
             element={
-              <RequireRole roles={['ADMIN']}>
+              <RequireRole roles={ROLE_RULES.aiMonitoring}>
                 <AiMonitoringPage />
               </RequireRole>
             }
@@ -107,7 +108,7 @@ export function AppRoutes() {
           <Route
             path="approvals"
             element={
-              <RequireRole roles={['MANAGER']}>
+              <RequireRole roles={ROLE_RULES.decideLeave}>
                 <ApprovalsPage />
               </RequireRole>
             }
@@ -116,7 +117,7 @@ export function AppRoutes() {
           <Route
             path="tickets/queue"
             element={
-              <RequireRole roles={['IT_SUPPORT']}>
+              <RequireRole roles={ROLE_RULES.handleTickets}>
                 <TicketQueuePage />
               </RequireRole>
             }
@@ -124,7 +125,7 @@ export function AppRoutes() {
           <Route
             path="reports"
             element={
-              <RequireRole roles={['MANAGER', 'ADMIN']}>
+              <RequireRole roles={ROLE_RULES.reports}>
                 <ReportsPage />
               </RequireRole>
             }
@@ -132,7 +133,7 @@ export function AppRoutes() {
           <Route
             path="users"
             element={
-              <RequireRole roles={['ADMIN']}>
+              <RequireRole roles={ROLE_RULES.manageUsers}>
                 <UsersPage />
               </RequireRole>
             }

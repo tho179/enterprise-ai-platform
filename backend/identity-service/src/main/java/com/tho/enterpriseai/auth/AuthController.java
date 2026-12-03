@@ -17,7 +17,10 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final com.tho.enterpriseai.reset.PasswordResetService passwordResets;
+
+    public AuthController(AuthService authService, com.tho.enterpriseai.reset.PasswordResetService passwordResets) {
+        this.passwordResets = passwordResets;
         this.authService = authService;
     }
 
@@ -26,6 +29,18 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(authService.register(request));
+    }
+
+    /**
+     * "Quên mật khẩu": always 202 with the same text, whether or not the address has an
+     * account (PasswordResetService.request).
+     */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<java.util.Map<String, String>> forgotPassword(
+            @Valid @RequestBody com.tho.enterpriseai.reset.ForgotPasswordRequest request) {
+        passwordResets.request(request.email(), request.note());
+        return ResponseEntity.accepted().body(java.util.Map.of("message",
+                "Nếu email thuộc một tài khoản đang hoạt động, quản trị viên sẽ liên hệ để xác minh và cấp mật khẩu tạm."));
     }
 
     @PostMapping("/login")

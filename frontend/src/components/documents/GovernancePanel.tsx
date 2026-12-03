@@ -17,7 +17,9 @@ import { formatDate } from '@/lib/dates'
 interface GovernancePanelProps {
   document: DocumentDetail
   role?: string
-  /** Full name of the signed-in user: the uploader may not review their own version. */
+  /** Signed-in account: an administrator approving their own upload confirms a "Tự duyệt". */
+  userId?: string
+  /** Fallback for versions uploaded before the uploader's id was kept. */
   userName?: string
   onChanged: () => void
 }
@@ -37,7 +39,7 @@ const toOptions = <T extends string>(labels: Record<T, string>) =>
  * Labels, lifecycle and review of a document (ADR 0003): which LLM may read it,
  * how binding it is, and the versions waiting for a reviewer.
  */
-export function GovernancePanel({ document, role, userName, onChanged }: GovernancePanelProps) {
+export function GovernancePanel({ document, role, userId, userName, onChanged }: GovernancePanelProps) {
   const { message, modal } = AntApp.useApp()
   const [editing, setEditing] = useState(false)
   const [rejecting, setRejecting] = useState<string | null>(null)
@@ -45,7 +47,8 @@ export function GovernancePanel({ document, role, userName, onChanged }: Governa
   const [form] = Form.useForm<LabelsForm>()
   const governance = document.governance
   const isAdmin = role === 'ADMIN'
-  const isReviewer = role === 'ADMIN' || role === 'MANAGER'
+  // Only administrators review; a manager's upload waits for one (ADR 0013).
+  const isReviewer = role === 'ADMIN'
   const retired = governance?.lifecycleStatus === 'RETIRED'
   const pending = document.versions.filter(
     (version) => version.reviewStatus === 'PENDING_REVIEW' && version.status === 'INGESTED',
@@ -151,7 +154,7 @@ export function GovernancePanel({ document, role, userName, onChanged }: Governa
           description={
             <Space direction="vertical" style={{ width: '100%' }}>
               {pending.map((version) => {
-                const ownUpload = userName === version.createdBy
+                const ownUpload = version.createdById ? version.createdById === userId : userName === version.createdBy
                 return (
                   <Space key={version.id} wrap>
                     <span className="mono">v{version.versionNumber}</span>
@@ -182,7 +185,9 @@ export function GovernancePanel({ document, role, userName, onChanged }: Governa
                           Từ chối
                         </Button>
                       </>
-                    ) : null}
+                    ) : (
+                      <span className="muted">Chờ quản trị viên duyệt</span>
+                    )}
                   </Space>
                 )
               })}

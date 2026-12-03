@@ -40,8 +40,9 @@ export function ReviewQueuePage() {
     onError: (error) => message.error(error.message),
   })
 
-  // Reviewers may approve their own upload (ADR 0013); they confirm it, and the
-  // history then records "Tự duyệt".
+  // Only administrators review. An administrator may approve their own upload
+  // (ADR 0013); they confirm it, and the history then records "Tự duyệt".
+  // Managers' uploads always come here and wait for an administrator.
   const approveRow = (row: PendingReview, ownUpload: boolean) => {
     if (!ownUpload) {
       approve.mutate(row.versionId)
@@ -104,7 +105,8 @@ export function ReviewQueuePage() {
       key: 'actions',
       align: 'right',
       render: (_, row) => {
-        const ownUpload = session?.fullName === row.uploadedBy
+        // By account id; versions from before ids were kept fall back to the name.
+        const ownUpload = row.uploadedById ? row.uploadedById === session?.id : session?.fullName === row.uploadedBy
         return (
           <Space>
             <Button size="small" onClick={() => navigate(`/documents/${row.documentId}`)}>

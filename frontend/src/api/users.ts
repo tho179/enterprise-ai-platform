@@ -27,7 +27,28 @@ export interface UpdateUserInput {
   phone?: string | null
 }
 
+/** A "Quên mật khẩu" request waiting for an administrator (identity-service). */
+export interface PasswordResetRequest {
+  id: string
+  userId: string
+  fullName: string
+  email: string
+  department?: string | null
+  phone?: string | null
+  note?: string | null
+  requestedAt: string
+}
+
 export const usersApi = {
+  async resetRequests(): Promise<PasswordResetRequest[]> {
+    const { data } = await api.get<PasswordResetRequest[]>('/api/users/password-reset-requests')
+    return data
+  },
+
+  async rejectResetRequest(id: string, reason?: string): Promise<void> {
+    await api.post(`/api/users/password-reset-requests/${id}/reject`, { reason: reason || null })
+  },
+
   async list(): Promise<User[]> {
     try {
       const { data } = await api.get<User[] | { content?: User[] }>('/api/users')

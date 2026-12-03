@@ -40,6 +40,8 @@ import {
 import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT, isSupportedDocument } from '@/lib/documentFormats'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
+import { canReviewDocuments } from '@/lib/permissions'
+import { useAuth } from '@/auth/AuthContext'
 
 const READER_ROLES: Role[] = ['EMPLOYEE', 'MANAGER', 'IT_SUPPORT']
 
@@ -62,7 +64,7 @@ const PIPELINE_STEPS = [
   { title: 'Tải tệp lên', description: 'Lưu tệp và kiểm tra định dạng, dung lượng.' },
   { title: 'Trích xuất văn bản', description: 'Đọc cấu trúc trang và tiêu đề mục (OCR nếu là PDF scan).' },
   { title: 'Chia đoạn', description: 'Chia theo Chương/Điều/mục, giữ ngữ cảnh và số trang.' },
-  { title: 'Chờ duyệt', description: 'Quản lý hoặc quản trị viên duyệt (kể cả người tải lên); chưa dùng để trả lời.' },
+  { title: 'Chờ duyệt', description: 'Quản trị viên duyệt (quản trị viên được tự duyệt bản mình tải); chưa dùng để trả lời.' },
   { title: 'Tạo embedding', description: 'Vector hóa đoạn trích bằng mô hình đa ngữ.' },
   { title: 'Ghi Qdrant và Neo4j', description: 'Vector vào Qdrant; tài liệu, đoạn, thực thể vào đồ thị tri thức. Thành phiên bản hiện hành.' },
 ]
@@ -98,6 +100,9 @@ export function UploadPage() {
   const [fileError, setFileError] = useState<string | null>(null)
   const [task, setTask] = useState<UploadTicket | null>(null)
   const invalidatedRef = useRef(false)
+  const { session } = useAuth()
+  // A manager's upload is theirs to look after and waits for an administrator.
+  const isAdmin = canReviewDocuments(session?.role)
 
   const uploadMutation = useMutation({
     mutationFn: (formData: FormData) => documentsApi.upload(formData),
@@ -168,7 +173,7 @@ export function UploadPage() {
     formData.append('authority', values.authority)
     formData.append('domain', values.domain)
     formData.append('sensitivity', values.sensitivity)
-    if (values.ownerEmail?.trim()) {
+    if (isAdmin && values.ownerEmail?.trim()) {
       formData.append('ownerEmail', values.ownerEmail.trim())
     }
     formData.append('file', file)
@@ -215,11 +220,13 @@ export function UploadPage() {
                 title={awaitingReview ? 'Đã tải lên, đang chờ duyệt' : 'Nạp tài liệu thành công'}
                 subTitle={
                   awaitingReview
-                    ? `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích. Tài liệu sẽ vào Qdrant và đồ thị tri thức Neo4j ngay khi được duyệt ở trang Duyệt tài liệu (bạn có thể tự duyệt).`
+                    ? isAdmin
+                      ? `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích. Tài liệu sẽ vào Qdrant và đồ thị tri thức Neo4j ngay khi được duyệt ở trang Duyệt tài liệu (bạn có thể tự duyệt).`
+                      : `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích. Quản trị viên đã được báo; bạn nhận thông báo khi tài liệu được duyệt hoặc bị từ chối.`
                     : `Đã tạo ${formatNumber(status?.chunkCount ?? 0)} đoạn trích, ghi vào Qdrant và đồ thị tri thức Neo4j.`
                 }
                 extra={[
-                  ...(awaitingReview
+                  ...(awaitingReview && isAdmin
                     ? [
                         <Button key="review" type="primary" icon={<AuditOutlined />} onClick={() => navigate('/documents/reviews')}>
                           Duyệt ngay
@@ -419,14 +426,20 @@ export function UploadPage() {
                     />
                   </Form.Item>
                 </div>
-                <Form.Item
-                  label="Người chịu trách nhiệm"
-                  name="ownerEmail"
-                  rules={[{ type: 'email', message: 'Email không hợp lệ.' }]}
-                  extra="Để trống: người tải lên."
-                >
-                  <Input placeholder="ten@congty.vn" style={{ maxWidth: 420 }} />
-                </Form.Item>
+                {isAdmin ? (
+                  <Form.Item
+                    label="Người chịu trách nhiệm"
+                    name="ownerEmail"
+                    rules={[{ type: 'email', message: 'Email không hợp lệ.' }]}
+                    extra="Để trống: người tải lên."
+                  >
+                    <Input placeholder="ten@congty.vn" style={{ maxWidth: 420 }} />
+                  </Form.Item>
+                ) : (
+                  <Form.Item label="Người chịu trách nhiệm" extra="Bạn phụ trách tài liệu này và tải được các phiên bản sau của nó.">
+                    <Input value={session?.email} disabled style={{ maxWidth: 420 }} />
+                  </Form.Item>
+                )}
 
                 <Form.Item label="Tệp tài liệu" required>
                   <Upload.Dragger
@@ -528,8 +541,9 @@ export function UploadPage() {
           />
           <div className="step-note">
             <strong>Duyệt trước khi dùng:</strong> bản mới chỉ được trợ lý AI dùng và thay
-            bản hiện hành sau khi được duyệt và ghi xong vào Qdrant, Neo4j. Quản lý hoặc
-            quản trị viên duyệt, kể cả người tải lên (lịch sử ghi "Tự duyệt").
+            bản hiện hành sau khi được duyệt và ghi xong vào Qdrant, Neo4j. Chỉ quản trị
+            viên duyệt: bản do quản lý tải lên chờ quản trị viên; quản trị viên được tự duyệt
+            bản của mình (lịch sử ghi "Tự duyệt").
           </div>
           {succeeded ? (
             <Tag color="success" icon={<FileTextOutlined />} style={{ marginTop: 12 }}>

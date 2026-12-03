@@ -830,110 +830,83 @@ select {
 
 /* ---------- Login ---------- */
 
+/* A single card on a blurred office scene; the navy veil keeps the card and the
+   footer readable whatever part of the picture shows. */
 .login-page {
-  display: grid;
-  min-height: 100vh;
-  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
-  background: var(--bg);
-}
-
-.login-brand {
+  position: relative;
   display: flex;
+  min-height: 100vh;
   flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px 16px;
   background:
-    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(160deg, rgb(10 25 44 / 72%), rgb(23 52 84 / 55%) 55%, rgb(10 25 44 / 70%)),
+    url('../assets/login-background.jpg') center / cover no-repeat,
     var(--sidebar);
-  background-size: 40px 40px;
-  color: #e2e8f0;
-  padding: 44px 48px;
 }
 
-.login-brand__mark {
-  display: inline-flex;
+.login-card--panel {
+  max-width: 420px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(5 15 30 / 35%);
+  padding: 32px 32px 26px;
+}
+
+.login-card__brand {
+  display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 26px;
 }
 
-.login-brand__logo {
+.login-card__brand > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.login-card__logo {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 9px;
-  background: rgb(255 255 255 / 7%);
+  border-radius: 10px;
+  background: var(--sidebar);
   color: #fff;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
 }
 
-.login-brand__name {
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+.login-card__product {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.login-brand__kicker {
-  margin: 0 0 12px;
-  color: #7dd3c7;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.login-card__tagline {
+  color: var(--muted);
+  font-size: 12px;
 }
 
-.login-brand__title {
-  max-width: 420px;
-  margin: 0;
-  color: #f8fafc;
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.28;
-}
-
-.login-brand__desc {
-  max-width: 420px;
-  margin: 14px 0 0;
-  color: #a9b8c7;
-  font-size: 14px;
-}
-
-.login-brand__points {
+.login-card__forgot {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 30px 0 0;
-  padding: 0;
-  list-style: none;
+  justify-content: flex-end;
+  margin: -14px 0 10px;
 }
 
-.login-brand__point {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: #cbd5e1;
-  font-size: 13px;
+.login-card__forgot .ant-btn {
+  padding-inline: 0;
 }
 
-.login-brand__point svg {
-  flex: none;
-  margin-top: 2px;
-  color: #7dd3c7;
-}
-
-.login-brand__foot {
-  color: #7c8ea1;
-  font-size: 11px;
-}
-
-.login-form-wrap {
-  display: grid;
-  place-items: center;
-  padding: 28px 24px;
+.login-page__foot {
+  color: rgb(226 232 240 / 75%);
+  font-size: 12px;
+  text-align: center;
 }
 
 .login-card {
@@ -2008,12 +1981,8 @@ select {
     gap: 12px;
   }
 
-  .login-brand {
-    display: none;
-  }
-
-  .login-page {
-    grid-template-columns: 1fr;
+  .login-card--panel {
+    padding: 26px 20px 22px;
   }
 }
 
@@ -3015,24 +2984,6 @@ select {
   background: var(--chart-track);
 }
 .usage-bar__used { display: block; height: 100%; border-radius: 4px; background: var(--chart-cat-1); }
-
-/* Chat scope selector (ADR 0003) */
-.chat-scope {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin-bottom: 8px;
-  max-width: 100%;
-  overflow-x: auto;
-}
-/* Six tabs do not fit one line beside the citation panel: wrap, never clip. */
-.chat-scope .ant-segmented {
-  max-width: 100%;
-}
-.chat-scope .ant-segmented-group {
-  flex-wrap: wrap;
-}
 
 /* Answer rating (ADR 0005) */
 .chat-feedback {

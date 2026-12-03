@@ -108,7 +108,9 @@ public class DocumentService {
                 DocumentLabels.domainFor(cleanCategory), "Lĩnh vực");
         String cleanSensitivity = DocumentLabels.check(sensitivity, DocumentLabels.SENSITIVITIES,
                 DocumentLabels.SENSITIVITY_INTERNAL, "Mức nhạy cảm");
-        String owner = ownerEmail == null || ownerEmail.isBlank() ? currentUser.email() : ownerEmail.trim();
+        // A manager's upload is theirs to look after; only an administrator names someone else.
+        String owner = !"ADMIN".equals(currentUser.role()) || ownerEmail == null || ownerEmail.isBlank()
+                ? currentUser.email() : ownerEmail.trim();
 
         if (documentRepository.existsByDocumentCodeIgnoreCase(code)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã tài liệu đã tồn tại.");
@@ -143,6 +145,7 @@ public class DocumentService {
                     .fileName(stored.fileName())
                     .storagePath(stored.path().toString())
                     .createdBy(currentUser.fullName())
+                    .createdById(currentUser.id())
                     .createdAt(now)
                     .reviewStatus(initialReviewStatus())
                     .build());
@@ -158,6 +161,7 @@ public class DocumentService {
 
     public UploadTicketDto uploadVersion(UUID documentId, MultipartFile file) {
         DocumentEntity document = findDocument(documentId);
+        requireMayAddVersion(document);
         List<DocumentVersionEntity> versions = versionRepository.findByDocumentId(documentId);
         boolean processing = versions.stream().anyMatch(item -> "PROCESSING".equals(item.getStatus()));
         if (processing) {
@@ -183,6 +187,7 @@ public class DocumentService {
                     .fileName(stored.fileName())
                     .storagePath(stored.path().toString())
                     .createdBy(currentUser.fullName())
+                    .createdById(currentUser.id())
                     .createdAt(now)
                     .reviewStatus(initialReviewStatus())
                     .build());
@@ -554,6 +559,22 @@ public class DocumentService {
                         HttpStatus.NOT_FOUND, "Không tìm thấy tài liệu."));
     }
 
+    /**
+     * An administrator adds versions to any document; a manager only to the ones
+     * they look after (owner e-mail), so one department cannot replace another's rules.
+     */
+    private void requireMayAddVersion(DocumentEntity document) {
+        if ("ADMIN".equals(currentUser.role())) {
+            return;
+        }
+        boolean owner = document.getOwnerEmail() != null
+                && document.getOwnerEmail().equalsIgnoreCase(currentUser.email());
+        if (!"MANAGER".equals(currentUser.role()) || !owner) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Chỉ người phụ trách tài liệu hoặc quản trị viên mới tải được phiên bản mới.");
+        }
+    }
+
     private boolean isReviewer() {
         return REVIEWERS.contains(currentUser.role());
     }
@@ -621,6 +642,7 @@ public class DocumentService {
                 version.getFileHash(),
                 version.getCreatedAt(),
                 version.getCreatedBy(),
+                version.getCreatedById(),
                 version.getErrorMessage(),
                 version.getReviewStatus(),
                 version.getReviewedBy(),

@@ -97,14 +97,10 @@ def test_the_prompt_tells_the_llm_which_passage_is_binding():
     assert "Loại nguồn: Quy định nội bộ (bắt buộc)" in prompt
 
 
-def test_each_chat_tab_adds_its_answer_style_to_the_prompt():
+def test_the_general_scope_adds_no_answer_style():
     hits = [hit("attt", "Điều 4. Mật khẩu tối thiểu 12 ký tự.", authority="noi_bo_bat_buoc", sensitivity="noi_bo")]
-    _, it_calls = ask(hits, llm=chain("groq"), scope="it")
     _, general = ask(hits, llm=chain("groq"), scope="chung")
-    _, external = ask(hits, llm=chain("groq"), scope="tham_khao")
-    assert "các bước đánh số" in it_calls[0][1][0]["content"]
     assert "Phạm vi:" not in general[0][1][0]["content"]
-    assert "không phải quy định của công ty" in external[0][1][0]["content"]
 
 
 def test_unknown_chat_tab_is_rejected():

@@ -13,6 +13,8 @@ public record PendingReviewDto(
         int chunkCount,
         int pageCount,
         String uploadedBy,
+        /** Account of the uploader; null for versions uploaded before it was kept. */
+        UUID uploadedById,
         LocalDateTime uploadedAt,
         DocumentGovernanceDto governance
 ) {

@@ -13,6 +13,8 @@ public interface UserRepository extends JpaRepository<User, UUID>, UserChangePub
     @Override
     <S extends User> S save(S user);
     Optional<User> findByEmail(String email);
+
+    Optional<User> findByEmailIgnoreCase(String email);
     boolean existsByEmail(String email);
     List<User> findByRole(String role);
 }

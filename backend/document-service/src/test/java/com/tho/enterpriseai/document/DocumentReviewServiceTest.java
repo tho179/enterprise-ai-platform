@@ -39,21 +39,25 @@ class DocumentReviewServiceTest {
 
     private DocumentEntity document;
     private DocumentVersionEntity version;
+    /** A manager uploaded the version; an administrator (Trần Thu Hà) reviews it. */
+    private final UUID uploaderId = UUID.randomUUID();
+    private final UUID reviewerId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
         document = DocumentEntity.builder().id(UUID.randomUUID()).documentCode("NQ-01").title("Nội quy lao động")
                 .allowedRoles("*").build();
         version = DocumentVersionEntity.builder().id(UUID.randomUUID()).documentId(document.getId())
-                .versionNumber(2).status("INGESTED").createdBy("Quản trị viên").createdAt(LocalDateTime.now())
+                .versionNumber(2).status("INGESTED").createdBy("Lê Văn Quản Lý").createdById(uploaderId).createdAt(LocalDateTime.now())
                 .reviewStatus(DocumentLabels.REVIEW_PENDING).build();
         when(documents.findById(document.getId())).thenReturn(Optional.of(document));
         when(versions.findById(version.getId())).thenReturn(Optional.of(version));
         when(ingestion.newTaskId()).thenReturn("task-9");
         when(tasks.save(any())).thenAnswer(call -> call.getArgument(0));
-        when(user.role()).thenReturn("MANAGER");
+        when(user.role()).thenReturn("ADMIN");
         when(user.fullName()).thenReturn("Trần Thu Hà");
-        when(user.email()).thenReturn("manager@congty.vn");
+        when(user.email()).thenReturn("admin@congty.vn");
+        when(user.id()).thenReturn(reviewerId);
     }
 
     @Test
@@ -63,12 +67,35 @@ class DocumentReviewServiceTest {
         assertEquals(DocumentLabels.REVIEW_APPROVED, version.getReviewStatus());
         assertEquals("Trần Thu Hà", version.getReviewedBy());
         verify(queue).submit(argThat(DocumentReviewServiceTest::isPublishTask));
+        // the manager who uploaded it hears the outcome
+        verify(events).publish(eq(Events.NOTIFICATION_REQUESTED), argThat(payload ->
+                payload instanceof Events.NotificationRequested request && uploaderId.equals(request.userId())));
+    }
+
+    @Test
+    void aManagerUploadsButNeverReviewsNotEvenSomeoneElsesVersion() {
+        when(user.role()).thenReturn("MANAGER");
+        when(user.id()).thenReturn(UUID.randomUUID());
+
+        assertThrows(ResponseStatusException.class, () -> service.approve(version.getId(), null));
+        assertThrows(ResponseStatusException.class, () -> service.reject(version.getId(), "Sai số hiệu"));
+        assertThrows(ResponseStatusException.class, service::pending);
+        verify(queue, never()).submit(any());
+    }
+
+    @Test
+    void theSelfReviewCheckUsesTheAccountNotTheName() {
+        // Another administrator who happens to share the uploader's name is not the uploader.
+        when(user.fullName()).thenReturn("Lê Văn Quản Lý");
+
+        service.approve(version.getId(), null);
+
+        assertEquals(DocumentLabels.REVIEW_APPROVED, version.getReviewStatus());
     }
 
     @Test
     void withFourEyesTheUploaderCannotApproveTheirOwnVersion() {
-        when(user.fullName()).thenReturn("Quản trị viên");
-        when(user.role()).thenReturn("ADMIN");
+        when(user.id()).thenReturn(uploaderId);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.approve(version.getId(), null));
@@ -81,7 +108,7 @@ class DocumentReviewServiceTest {
     void selfReviewCanBeAllowedForAOnePersonInstallation() {
         DocumentReviewService solo =
                 new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, events, user, true);
-        when(user.fullName()).thenReturn("Quản trị viên");
+        when(user.id()).thenReturn(uploaderId);
 
         solo.approve(version.getId(), null);
 
@@ -105,6 +132,10 @@ class DocumentReviewServiceTest {
 
         assertEquals(DocumentLabels.REVIEW_REJECTED, version.getReviewStatus());
         verify(queue, never()).submit(any());
+        verify(events).publish(eq(Events.NOTIFICATION_REQUESTED), argThat(payload ->
+                payload instanceof Events.NotificationRequested request
+                        && uploaderId.equals(request.userId())
+                        && request.body().contains("Sai số hiệu văn bản")));
     }
 
     @Test
@@ -150,14 +181,14 @@ class DocumentReviewServiceTest {
     }
 
     @Test
-    void reviewersAreNotifiedWhenAVersionWaits() {
+    void administratorsAreNotifiedWhenAVersionWaits() {
         service.onVersionAwaitingReview(new IngestionService.VersionAwaitingReview(document.getId(), version.getId()));
 
         // workplace-service tells them; this service only asks, through an event.
         verify(events).publish(eq(Events.NOTIFICATION_REQUESTED), argThat(payload ->
                 payload instanceof Events.NotificationRequested request
                         && request.userId() == null
-                        && request.roles().equals(List.of("ADMIN", "MANAGER"))
+                        && request.roles().equals(List.of("ADMIN"))
                         && request.href().equals("/documents/" + document.getId())));
     }
 

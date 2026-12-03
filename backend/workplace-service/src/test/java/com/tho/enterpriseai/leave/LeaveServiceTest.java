@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -61,12 +62,12 @@ class LeaveServiceTest {
             leave.setId(UUID.randomUUID());
             return leave;
         });
-        // Like NotificationService.managersOf: the direct manager, or every manager when there is none.
-        when(notifications.managersOf(any())).thenAnswer(call -> {
+        // Like NotificationService.approversOf: the direct manager, or the administrators when there is none.
+        lenient().when(notifications.approversOf(any())).thenAnswer(call -> {
             User of = call.getArgument(0);
             if (manager.getId().equals(of.getManagerId())) return List.of(manager);
             if (otherManager.getId().equals(of.getManagerId())) return List.of(otherManager);
-            return List.of(manager, otherManager);
+            return List.of();
         });
     }
 
@@ -166,26 +167,28 @@ class LeaveServiceTest {
     }
 
     @Test
-    void whenTheDirectManagerIsLockedTheManagersWhoAreNotifiedMayDecide() {
-        // The direct manager's account was locked: managersOf falls back to every
-        // manager, and those managers must be able to approve, not get 403.
+    void whenTheDirectManagerIsLockedAnAdministratorDecidesNotAnotherTeamsManager() {
+        // The direct manager's account was locked: the request goes to the
+        // administrators (approversOf); a manager of another team gets 403.
         User lockedManager = user("Bùi Văn D", "MANAGER", null);
         lockedManager.setActive(false);
         User stranded = user("Hoàng E", "EMPLOYEE", lockedManager.getId());
-        when(notifications.managersOf(stranded)).thenReturn(List.of(manager, otherManager));
         LeaveRequestEntity leave = pendingOf(stranded);
-        when(currentUser.user()).thenReturn(otherManager);
 
+        when(currentUser.user()).thenReturn(otherManager);
+        assertEquals(HttpStatus.FORBIDDEN,
+                assertThrows(ApiException.class, () -> service.approve(leave.getId(), null)).getStatus());
+
+        when(currentUser.user()).thenReturn(user("Admin", "ADMIN", null));
         assertEquals("APPROVED", service.approve(leave.getId(), null).status());
     }
 
     @Test
-    void anEmployeeNeverDecidesEvenWhenTheFallbackApplies() {
+    void anEmployeeNeverDecidesEvenWithoutAManager() {
         User lockedManager = user("Bùi Văn D", "MANAGER", null);
         lockedManager.setActive(false);
         User stranded = user("Hoàng E", "EMPLOYEE", lockedManager.getId());
         User colleague = user("Lê F", "EMPLOYEE", null);
-        when(notifications.managersOf(stranded)).thenReturn(List.of(manager));
         LeaveRequestEntity leave = pendingOf(stranded);
         when(currentUser.user()).thenReturn(colleague);
 
@@ -199,7 +202,8 @@ class LeaveServiceTest {
         User orphan = user("Lê B", "EMPLOYEE", null);
         assertTrue(LeaveService.canDecide(manager, employee));
         assertFalse(LeaveService.canDecide(otherManager, employee));
-        assertTrue(LeaveService.canDecide(otherManager, orphan));    // no manager set: any manager
+        assertFalse(LeaveService.canDecide(otherManager, orphan));   // no manager set: administrators only
+        assertTrue(LeaveService.canDecide(admin, orphan));
         assertTrue(LeaveService.canDecide(admin, employee));
         assertFalse(LeaveService.canDecide(employee, orphan));
         assertFalse(LeaveService.canDecide(manager, manager));

@@ -37,6 +37,7 @@ import { formatDateTime } from '@/lib/dates'
 import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT, isSupportedDocument } from '@/lib/documentFormats'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
+import { canAddVersion } from '@/lib/permissions'
 
 export function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -62,6 +63,8 @@ export function DocumentDetailPage() {
 
   const document = documentQuery.data
   const isAdmin = session?.role === 'ADMIN'
+  // A manager adds versions only to the documents they look after (owner e-mail).
+  const mayAddVersion = canAddVersion(session, documentQuery.data?.governance?.ownerEmail)
   const currentStatus = document?.currentVersion.status
 
   usePageTitle(document?.title ? document.title : 'Chi tiết tài liệu')
@@ -312,9 +315,9 @@ export function DocumentDetailPage() {
             <Button icon={<FilePdfOutlined />} onClick={() => setPdfOpen(true)}>
               Xem tệp gốc
             </Button>
-            {isAdmin ? (
+            {isAdmin || mayAddVersion ? (
             <>
-              {document.currentVersion.status === 'FAILED' ? (
+              {isAdmin && document.currentVersion.status === 'FAILED' ? (
                 <Button
                   icon={<ReloadOutlined />}
                   loading={retryMutation.isPending}
@@ -351,6 +354,7 @@ export function DocumentDetailPage() {
       <GovernancePanel
         document={document}
         role={session?.role}
+        userId={session?.id}
         userName={session?.fullName}
         onChanged={refresh}
       />

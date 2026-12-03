@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react'
-import {
-  ArrowRightOutlined,
-  CheckCircleFilled,
-  LockOutlined,
-  MailOutlined,
-} from '@ant-design/icons'
-import { Alert, Button, Form, Input, Tag, Typography } from 'antd'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRightOutlined, LockOutlined, MailOutlined } from '@ant-design/icons'
+import { Alert, Button, Form, Input, Modal, Result, Tag, Typography } from 'antd'
+import { useNavigate } from 'react-router-dom'
+import { FORGOT_PASSWORD_SENT, authApi } from '@/api/auth'
 import { loginErrorMessage, normalizeError } from '@/api/errors'
 import { useAuth } from '@/auth/AuthContext'
 import { DEMO_MODE, ROLE_LABELS, defaultRouteForRole } from '@/lib/constants'
@@ -25,28 +21,47 @@ export function LoginPage() {
   const [form] = Form.useForm<LoginFormValues>()
   const { session, login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotSent, setForgotSent] = useState<string | null>(null)
+  const [forgotBusy, setForgotBusy] = useState(false)
+  const [forgotForm] = Form.useForm<{ email: string; note?: string }>()
 
-  const from = (location.state as { from?: string } | null)?.from
+  // "Quên mật khẩu" (ADR 0012): the request goes to the administrators, who verify
+  // the person outside the system and give a temporary password.
+  const openForgot = () => {
+    forgotForm.setFieldsValue({ email: form.getFieldValue('email') || '', note: '' })
+    setForgotSent(null)
+    setForgotOpen(true)
+  }
 
+  const sendForgot = async (values: { email: string; note?: string }) => {
+    setForgotBusy(true)
+    try {
+      setForgotSent(await authApi.forgotPassword(values.email, values.note))
+    } catch {
+      // one answer whatever happened, as the server gives
+      setForgotSent(FORGOT_PASSWORD_SENT)
+    } finally {
+      setForgotBusy(false)
+    }
+  }
+
+  // Every sign-in lands on the overview. Returning to the page the last session
+  // was on sent the next person, with another role, to a page they may not open.
   useEffect(() => {
     if (session) {
-      navigate(from && from !== '/login' ? from : defaultRouteForRole(session.role), {
-        replace: true,
-      })
+      navigate(defaultRouteForRole(session.role), { replace: true })
     }
-  }, [session, from, navigate])
+  }, [session, navigate])
 
   const handleSubmit = async (values: LoginFormValues) => {
     setSubmitting(true)
     setError(null)
     try {
       const next = await login(values.email, values.password)
-      navigate(from && from !== '/login' ? from : defaultRouteForRole(next.role), {
-        replace: true,
-      })
+      navigate(defaultRouteForRole(next.role), { replace: true })
     } catch (caught) {
       setError(loginErrorMessage(normalizeError(caught)))
     } finally {
@@ -54,172 +69,183 @@ export function LoginPage() {
     }
   }
 
+  // One centred card on a blurred office background (assets/login-background.jpg,
+  // drawn by scripts/make-login-background.py).
   return (
     <div className="login-page">
-      <section className="login-brand">
-        <div>
-          <div className="login-brand__mark">
-            <div className="login-brand__logo">E</div>
-            <div>
-              <div className="login-brand__name">EAKWP Console</div>
-              <div style={{ color: '#7c8ea1', fontSize: 11 }}>
-                Enterprise AI Knowledge Workspace
-              </div>
+      <main className="login-card login-card--panel">
+        <div className="login-card__brand">
+          <span className="login-card__logo" aria-hidden="true">E</span>
+          <span>
+            <span className="login-card__product">EAKWP</span>
+            <span className="login-card__tagline">Tri thức doanh nghiệp</span>
+          </span>
+        </div>
+        <h2 className="login-card__title">Đăng nhập</h2>
+        <p className="login-card__desc">
+          Sử dụng tài khoản doanh nghiệp để truy cập không gian làm việc.
+        </p>
+
+        {error ? (
+          <Alert
+            type="error"
+            showIcon
+            title={error}
+            style={{ marginBottom: 16 }}
+            closable
+            onClose={() => setError(null)}
+          />
+        ) : null}
+
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          onFinish={handleSubmit}
+          initialValues={{ email: '', password: '' }}
+        >
+          <Form.Item
+            label="Email"
+            name="email"
+            rules={[
+              { required: true, message: 'Vui lòng nhập email.' },
+              { type: 'email', message: 'Email không hợp lệ.' },
+            ]}
+          >
+            <Input
+              size="large"
+              prefix={<MailOutlined />}
+              placeholder="ten.ban@congty.vn"
+              autoComplete="username"
+              aria-label="Email"
+            />
+          </Form.Item>
+          <Form.Item
+            label="Mật khẩu"
+            name="password"
+            rules={[
+              { required: true, message: 'Vui lòng nhập mật khẩu.' },
+              { min: 6, message: 'Mật khẩu tối thiểu 6 ký tự.' },
+            ]}
+          >
+            <Input.Password
+              size="large"
+              prefix={<LockOutlined />}
+              placeholder="Nhập mật khẩu"
+              autoComplete="current-password"
+              aria-label="Mật khẩu"
+            />
+          </Form.Item>
+          <div className="login-card__forgot">
+            <Button type="link" size="small" onClick={openForgot}>
+              Quên mật khẩu?
+            </Button>
+          </div>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block
+            loading={submitting}
+            icon={<ArrowRightOutlined />}
+            iconPlacement="end"
+          >
+            Đăng nhập
+          </Button>
+        </Form>
+
+        {DEMO_MODE ? (
+          <div className="login-card__demo">
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <strong style={{ color: 'var(--text-2)', fontSize: 12 }}>
+                Tài khoản demo
+              </strong>
+              <Tag color="gold" style={{ margin: 0 }}>
+                Mật khẩu: {DEMO_PASSWORD}
+              </Tag>
+            </div>
+            <div className="demo-account-list">
+              {demoAccounts.map((account) => {
+                const user = demoUsers.find((item) => item.id === account.userId)
+                if (!user) return null
+                return (
+                  <button
+                    key={account.email}
+                    type="button"
+                    className="demo-account"
+                    onClick={() => {
+                      form.setFieldsValue({
+                        email: account.email,
+                        password: DEMO_PASSWORD,
+                      })
+                      setError(null)
+                    }}
+                  >
+                    <span>
+                      <span className="demo-account__email">{account.email}</span>
+                      <span className="demo-account__name">{user.fullName}</span>
+                    </span>
+                    <Tag style={{ margin: 0 }}>{ROLE_LABELS[user.role]}</Tag>
+                  </button>
+                )
+              })}
             </div>
           </div>
+        ) : null}
 
-          <div style={{ marginTop: 56 }}>
-            <h1 className="login-brand__title">
-              Mọi câu trả lời nội bộ đều có nguồn để đối chiếu.
-            </h1>
-            <p className="login-brand__desc">
-              Hỏi đáp tài liệu bằng tiếng Việt, tra cứu theo ngữ nghĩa và xử lý quy
-              trình nghiệp vụ trên một giao diện vận hành thống nhất.
+        <p className="login-card__provision">
+          Chưa có tài khoản? Tài khoản do quản trị viên cấp, hãy liên hệ bộ phận IT.
+        </p>
+
+        <Typography.Paragraph className="login-card__meta">
+          Bằng việc đăng nhập, bạn đồng ý tuân thủ chính sách an toàn thông tin và
+          quy định sử dụng dữ liệu nội bộ của công ty.
+        </Typography.Paragraph>
+      </main>
+      <Modal
+        title="Quên mật khẩu"
+        open={forgotOpen}
+        onCancel={() => setForgotOpen(false)}
+        footer={null}
+        destroyOnHidden
+      >
+        {forgotSent ? (
+          <Result
+            status="success"
+            title="Đã gửi yêu cầu"
+            subTitle={forgotSent}
+            extra={
+              <Button type="primary" onClick={() => setForgotOpen(false)}>
+                Đóng
+              </Button>
+            }
+          />
+        ) : (
+          <Form form={forgotForm} layout="vertical" requiredMark={false} onFinish={sendForgot}>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Tài khoản do quản trị viên cấp. Gửi yêu cầu, quản trị viên sẽ xác minh bạn (qua số điện thoại trong
+              hồ sơ hoặc gặp trực tiếp) và cấp mật khẩu tạm; bạn đặt mật khẩu mới ở lần đăng nhập tới.
             </p>
-
-            <ul className="login-brand__points">
-              <li className="login-brand__point">
-                <CheckCircleFilled />
-                <span>
-                  Trích dẫn tới đúng mục, trang và đoạn văn trong tài liệu gốc.
-                </span>
-              </li>
-              <li className="login-brand__point">
-                <CheckCircleFilled />
-                <span>Pipeline nạp tài liệu PDF có kiểm soát phiên bản.</span>
-              </li>
-              <li className="login-brand__point">
-                <CheckCircleFilled />
-                <span>Phân quyền theo vai trò và nhật ký trạng thái rõ ràng.</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="login-brand__foot">
-          EAKWP Console v1.0 · Đồ án tốt nghiệp · Dữ liệu hiển thị mang tính minh họa
-        </div>
-      </section>
-
-      <section className="login-form-wrap">
-        <div className="login-card">
-          <h2 className="login-card__title">Đăng nhập</h2>
-          <p className="login-card__desc">
-            Sử dụng tài khoản doanh nghiệp để truy cập không gian làm việc.
-          </p>
-
-          {error ? (
-            <Alert
-              type="error"
-              showIcon
-              title={error}
-              style={{ marginBottom: 16 }}
-              closable
-              onClose={() => setError(null)}
-            />
-          ) : null}
-
-          <Form
-            form={form}
-            layout="vertical"
-            requiredMark={false}
-            onFinish={handleSubmit}
-            initialValues={{ email: '', password: '' }}
-          >
             <Form.Item
-              label="Email"
+              label="Email đăng nhập"
               name="email"
               rules={[
                 { required: true, message: 'Vui lòng nhập email.' },
                 { type: 'email', message: 'Email không hợp lệ.' },
               ]}
             >
-              <Input
-                size="large"
-                prefix={<MailOutlined />}
-                placeholder="ten.ban@congty.vn"
-                autoComplete="username"
-                aria-label="Email"
-              />
+              <Input prefix={<MailOutlined />} placeholder="ten.ban@congty.vn" aria-label="Email cần đặt lại mật khẩu" />
             </Form.Item>
-            <Form.Item
-              label="Mật khẩu"
-              name="password"
-              rules={[
-                { required: true, message: 'Vui lòng nhập mật khẩu.' },
-                { min: 6, message: 'Mật khẩu tối thiểu 6 ký tự.' },
-              ]}
-            >
-              <Input.Password
-                size="large"
-                prefix={<LockOutlined />}
-                placeholder="Nhập mật khẩu"
-                autoComplete="current-password"
-                aria-label="Mật khẩu"
-              />
+            <Form.Item label="Lời nhắn cho quản trị viên (không bắt buộc)" name="note" rules={[{ max: 500 }]}>
+              <Input.TextArea rows={3} maxLength={500} placeholder="Ví dụ: số máy lẻ hoặc giờ có thể liên hệ" />
             </Form.Item>
-            <Button
-              type="primary"
-              htmlType="submit"
-              size="large"
-              block
-              loading={submitting}
-              icon={<ArrowRightOutlined />}
-              iconPlacement="end"
-            >
-              Đăng nhập
+            <Button type="primary" htmlType="submit" block loading={forgotBusy}>
+              Gửi yêu cầu đặt lại mật khẩu
             </Button>
           </Form>
-
-          {DEMO_MODE ? (
-            <div className="login-card__demo">
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <strong style={{ color: 'var(--text-2)', fontSize: 12 }}>
-                  Tài khoản demo
-                </strong>
-                <Tag color="gold" style={{ margin: 0 }}>
-                  Mật khẩu: {DEMO_PASSWORD}
-                </Tag>
-              </div>
-              <div className="demo-account-list">
-                {demoAccounts.map((account) => {
-                  const user = demoUsers.find((item) => item.id === account.userId)
-                  if (!user) return null
-                  return (
-                    <button
-                      key={account.email}
-                      type="button"
-                      className="demo-account"
-                      onClick={() => {
-                        form.setFieldsValue({
-                          email: account.email,
-                          password: DEMO_PASSWORD,
-                        })
-                        setError(null)
-                      }}
-                    >
-                      <span>
-                        <span className="demo-account__email">{account.email}</span>
-                        <span className="demo-account__name">{user.fullName}</span>
-                      </span>
-                      <Tag style={{ margin: 0 }}>{ROLE_LABELS[user.role]}</Tag>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ) : null}
-
-          <p className="login-card__provision">
-            Chưa có tài khoản hoặc quên mật khẩu? Tài khoản do quản trị viên cấp, hãy liên hệ
-            bộ phận IT.
-          </p>
-
-          <Typography.Paragraph className="login-card__meta">
-            Bằng việc đăng nhập, bạn đồng ý tuân thủ chính sách an toàn thông tin và
-            quy định sử dụng dữ liệu nội bộ của công ty.
-          </Typography.Paragraph>
-        </div>
-      </section>
+        )}
+      </Modal>
+      <footer className="login-page__foot">EAKWP Console v1.0 · Enterprise AI Knowledge Workspace</footer>
     </div>
   )
 }

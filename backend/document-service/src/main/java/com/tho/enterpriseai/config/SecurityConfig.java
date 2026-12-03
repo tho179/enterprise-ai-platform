@@ -23,13 +23,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/internal/**").hasRole(InternalTokenFilter.ROLE)
-                        // Review comes before the ADMIN-only rules on /api/documents/versions/**.
-                        .requestMatchers(HttpMethod.GET, "/api/documents/reviews/pending").hasAnyRole("MANAGER", "ADMIN")
+                        // Managers and administrators upload; only an administrator reviews (ADR 0013).
+                        .requestMatchers(HttpMethod.GET, "/api/documents/reviews/pending").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/versions/*/approve",
-                                "/api/documents/versions/*/reject").hasAnyRole("MANAGER", "ADMIN")
+                                "/api/documents/versions/*/reject").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/*/retire", "/api/documents/*/restore").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/documents/upload").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/documents/*/versions").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/upload").hasAnyRole("MANAGER", "ADMIN")
+                        // A manager only for documents they look after: DocumentService.requireMayAddVersion.
+                        .requestMatchers(HttpMethod.POST, "/api/documents/*/versions").hasAnyRole("MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/versions/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/documents/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasRole("ADMIN")

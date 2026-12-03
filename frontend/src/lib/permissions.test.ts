@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canAddVersion,
   canApproveLeave,
   canHandleTickets,
   canManageDocuments,
   canManageUsers,
+  canReviewDocuments,
+  canUploadDocuments,
   getDefaultRoute,
   hasAnyRole,
+  may,
 } from '@/lib/permissions'
 
 describe('permissions', () => {
@@ -24,18 +28,41 @@ describe('permissions', () => {
     expect(canManageDocuments('ADMIN')).toBe(true)
     expect(canManageDocuments('MANAGER')).toBe(false)
     expect(canApproveLeave('MANAGER')).toBe(true)
-    expect(canApproveLeave('ADMIN')).toBe(false)
+    // administrators decide for people without a direct manager
+    expect(canApproveLeave('ADMIN')).toBe(true)
+    expect(canApproveLeave('EMPLOYEE')).toBe(false)
     expect(canManageUsers('ADMIN')).toBe(true)
     expect(canHandleTickets('IT_SUPPORT')).toBe(true)
     expect(canHandleTickets('EMPLOYEE')).toBe(false)
   })
 
-  it('selects the landing route by role', () => {
-    expect(getDefaultRoute('ADMIN')).toBe('/documents')
-    // Approvals and the IT queue are served by the backend, mocks or not.
-    expect(getDefaultRoute('MANAGER')).toBe('/approvals')
-    expect(getDefaultRoute('IT_SUPPORT')).toBe('/tickets/queue')
-    expect(getDefaultRoute('EMPLOYEE')).toBe('/chat')
-    expect(getDefaultRoute(undefined)).toBe('/chat')
+  it('lets managers upload but only administrators review', () => {
+    expect(canUploadDocuments('MANAGER')).toBe(true)
+    expect(canUploadDocuments('ADMIN')).toBe(true)
+    expect(canUploadDocuments('EMPLOYEE')).toBe(false)
+    expect(canReviewDocuments('ADMIN')).toBe(true)
+    expect(canReviewDocuments('MANAGER')).toBe(false)
+  })
+
+  it('lets a manager add versions only to the documents they look after', () => {
+    const manager = { role: 'MANAGER' as const, email: 'ha@congty.vn' }
+    expect(canAddVersion(manager, 'HA@congty.vn')).toBe(true)
+    expect(canAddVersion(manager, 'other@congty.vn')).toBe(false)
+    expect(canAddVersion(manager, null)).toBe(false)
+    expect(canAddVersion({ role: 'ADMIN', email: 'admin@congty.vn' }, 'other@congty.vn')).toBe(true)
+    expect(canAddVersion({ role: 'EMPLOYEE', email: 'ha@congty.vn' }, 'ha@congty.vn')).toBe(false)
+  })
+
+  it('shows the agent trace to administrators only', () => {
+    expect(may('ADMIN', 'agentTrace')).toBe(true)
+    expect(may('EMPLOYEE', 'agentTrace')).toBe(false)
+    expect(may('MANAGER', 'agentTrace')).toBe(false)
+  })
+
+  it('lands every role on the overview after signing in', () => {
+    for (const role of ['ADMIN', 'MANAGER', 'IT_SUPPORT', 'EMPLOYEE'] as const) {
+      expect(getDefaultRoute(role)).toBe('/dashboard')
+    }
+    expect(getDefaultRoute(undefined)).toBe('/dashboard')
   })
 })

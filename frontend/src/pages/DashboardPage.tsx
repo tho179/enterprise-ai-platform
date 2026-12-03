@@ -27,6 +27,7 @@ import { CHAT_SUGGESTIONS } from '@/components/layout/navConfig'
 import { DOCUMENT_CATEGORIES, ROLE_LABELS, TICKET_PRIORITY_LABELS } from '@/lib/constants'
 import { formatDate, formatRelative } from '@/lib/dates'
 import { usePageTitle } from '@/lib/usePageTitle'
+import { canReviewDocuments } from '@/lib/permissions'
 import type { Ticket } from '@/api/types'
 
 const ACTIVE_TICKET_STATUSES: Ticket['status'][] = ['OPEN', 'REOPENED', 'IN_PROGRESS']
@@ -87,9 +88,14 @@ export function DashboardPage() {
   const reviewsQuery = useQuery({
     queryKey: ['document-reviews'],
     queryFn: () => documentsApi.pendingReviews(),
-    enabled: role === 'ADMIN' || role === 'MANAGER',
+    enabled: canReviewDocuments(role),
   })
   const pendingReviews = reviewsQuery.data ?? []
+  // A manager's own uploads: they wait for an administrator's review (ADR 0013).
+  const ownedDocuments = documents.filter(
+    (document) => document.governance?.ownerEmail?.toLowerCase() === session?.email.toLowerCase(),
+  )
+  const ownedWaiting = ownedDocuments.filter((document) => documentState(document) === 'PENDING_REVIEW').length
   const failed = documents.filter(
     (document) => document.currentVersion.status === 'FAILED',
   ).length
@@ -206,9 +212,9 @@ export function DashboardPage() {
                 : 'Đang tải số dư',
             },
             {
-              label: 'Tài liệu chờ duyệt',
-              value: pendingReviews.length,
-              hint: 'Duyệt để trợ lý AI dùng',
+              label: 'Tài liệu tôi phụ trách',
+              value: ownedDocuments.length,
+              hint: ownedWaiting ? `${ownedWaiting} bản chờ quản trị viên duyệt` : 'Tải lên ở mục Tải tài liệu lên',
             },
             {
               label: 'Ticket đang mở',
@@ -267,7 +273,6 @@ export function DashboardPage() {
   const tasks =
     role === 'MANAGER'
       ? [
-          ...reviewTasks,
           ...prepareLeaves.map((item) => ({
             key: item.id,
             icon: <CheckSquareOutlined />,
