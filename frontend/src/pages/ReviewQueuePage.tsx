@@ -7,7 +7,7 @@ import type { PendingReview } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState } from '@/components/ui/States'
-import { AUTHORITY_COLORS, AUTHORITY_LABELS, DOMAIN_LABELS, SENSITIVITY_LABELS } from '@/lib/constants'
+import { AUTHORITY_COLORS, AUTHORITY_LABELS, SENSITIVITY_LABELS } from '@/lib/constants'
 import { formatDateTime } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -77,7 +77,6 @@ export function ReviewQueuePage() {
       render: (_, row) => (
         <Space wrap size={[4, 4]}>
           <Tag color={AUTHORITY_COLORS[row.governance.authority]}>{AUTHORITY_LABELS[row.governance.authority]}</Tag>
-          <Tag>{DOMAIN_LABELS[row.governance.domain]}</Tag>
           <Tag color={row.governance.sensitivity === 'mat' ? 'red' : undefined}>
             {SENSITIVITY_LABELS[row.governance.sensitivity]}
           </Tag>

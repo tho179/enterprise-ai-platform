@@ -147,7 +147,7 @@ export const documentsApi = {
 
   async updateLabels(
     id: string,
-    labels: Partial<Pick<DocumentGovernance, 'authority' | 'domain' | 'sensitivity' | 'ownerEmail' | 'nextReviewDate'>>,
+    labels: Partial<Pick<DocumentGovernance, 'authority' | 'sensitivity' | 'ownerEmail' | 'nextReviewDate'>>,
   ): Promise<DocumentGovernance> {
     const { data } = await api.patch<DocumentGovernance>(`/api/documents/${id}/labels`, labels)
     return data
