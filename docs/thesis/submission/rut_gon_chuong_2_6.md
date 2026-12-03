@@ -203,7 +203,7 @@ Sự kiện được gửi theo mẫu transactional outbox [2]: sự kiện đư
 | Đặt phiên bản hiện hành | Chỉ phiên bản đã nạp xong, đã duyệt, của tài liệu còn hiệu lực |
 | Xóa tài liệu | Xóa vector ở ai-service trước, dữ liệu quan hệ sau |
 | Duyệt / từ chối phiên bản | Phiên bản mới ở trạng thái chờ duyệt, chưa được trợ lý dùng. Chỉ quản trị viên duyệt: bản do quản lý tải lên luôn chờ quản trị viên; quản trị viên được tự duyệt bản của mình sau khi xác nhận, lịch sử ghi "Tự duyệt". Người tải lên được nhận diện theo mã tài khoản, không theo họ tên. Duyệt thì phiên bản được đưa vào Qdrant, Neo4j và thành hiện hành; từ chối phải ghi lý do và không bao giờ được dùng. Người tải lên nhận thông báo kết quả |
-| Gắn nhãn | Mức ràng buộc (quy định nội bộ bắt buộc, hướng dẫn nội bộ, tham khảo ngoài), lĩnh vực, độ mật (mật, nội bộ, công khai), người phụ trách, hạn rà soát. Lưu vào bảng `documents` rồi nạp lại phiên bản hiện hành, nên nhãn mới đi kèm từng vector trong Qdrant và từng nút trong Neo4j; nội dung đoạn không đổi |
+| Gắn nhãn | Mức ràng buộc (quy định nội bộ bắt buộc, hướng dẫn nội bộ, tham khảo ngoài), độ mật (mật, nội bộ, công khai), người phụ trách, hạn rà soát. Lưu vào bảng `documents` rồi nạp lại phiên bản hiện hành, nên nhãn mới đi kèm từng vector trong Qdrant và từng nút trong Neo4j; nội dung đoạn không đổi |
 | Ngừng hiệu lực / khôi phục | Hết hiệu lực: `lifecycle_status = RETIRED` trong PostgreSQL, vector bị xóa khỏi Qdrant và đồ thị của tài liệu bị xóa khỏi Neo4j; hồ sơ, phiên bản và tệp gốc được giữ để tra cứu và kiểm tra. Khôi phục thì nạp lại phiên bản đã duyệt vào cả hai kho. Khác với Xóa tài liệu là xóa hẳn mọi thứ |
 
 *Bảng 2.8. Use case module M2.*
@@ -1382,7 +1382,7 @@ Giao diện gửi câu hỏi và mã phiên hội thoại tới `/api/ai/chat`; 
 
 *Bảng 5.2. Luồng hỏi đáp đầu–cuối.*
 
-Ở chiều nạp, document-service gọi ai-service để trích xuất văn bản, lưu các đoạn vào `document_chunks`, rồi khi phiên bản được duyệt thì gửi các đoạn kèm metadata (quyền đọc, ba nhãn, định dạng tệp) để ai-service nhúng và ghi vào Qdrant, Neo4j với cùng `chunk_id`. Sau mỗi lần ghi hoặc xóa vector, document-service phát sự kiện `document.index-changed`; assistant-service nhận sự kiện và làm mới bộ đệm câu trả lời.
+Ở chiều nạp, document-service gọi ai-service để trích xuất văn bản, lưu các đoạn vào `document_chunks`, rồi khi phiên bản được duyệt thì gửi các đoạn kèm metadata (quyền đọc, nhãn quản trị, định dạng tệp) để ai-service nhúng và ghi vào Qdrant, Neo4j với cùng `chunk_id`. Sau mỗi lần ghi hoặc xóa vector, document-service phát sự kiện `document.index-changed`; assistant-service nhận sự kiện và làm mới bộ đệm câu trả lời.
 
 ## 5.3. Bảo mật, phân quyền và mở rộng ngang
 
@@ -1414,15 +1414,14 @@ Bản triển khai chạy mỗi dịch vụ một bản sao bằng Docker Compos
 
 ### 5.4.1. Nhãn, duyệt trước khi nạp, vòng đời và chính sách LLM
 
-Mỗi tài liệu mang ba nhãn, được ràng buộc bằng `CHECK` trong cơ sở dữ liệu và đi theo từng đoạn sang Qdrant và Neo4j (Bảng 5.4).
+Mỗi tài liệu mang hai nhãn quản trị, được ràng buộc bằng `CHECK` trong cơ sở dữ liệu và đi theo từng đoạn sang Qdrant và Neo4j (Bảng 5.4). Nhãn lĩnh vực (`domain`) trước đây dùng để chọn tài liệu cho các tab chủ đề; khi bỏ tab, nhãn này không còn ảnh hưởng tới câu trả lời nên được bỏ khỏi form tải lên và sửa nhãn. Cột vẫn được giữ với giá trị mặc định `chung`, để có thể dùng lại nếu sau này cần giới hạn tài liệu theo phòng ban.
 
 | Nhãn | Giá trị | Dùng để |
 | :--- | :--- | :--- |
 | `authority` (mức ràng buộc) | `noi_bo_bat_buoc` (quy chế, chính sách), `noi_bo_huong_dan` (hướng dẫn), `tham_khao_ngoai` (chuẩn, sổ tay, luật, trang công khai) | Ưu tiên tài liệu nội bộ (mục 4.4); cảnh báo "không phải quy định công ty" |
-| `domain` (lĩnh vực) | `nhan_su`, `quan_tri`, `cong_nghe_thong_tin`, `kinh_doanh_marketing`, `tai_chinh_ke_toan`, `van_hanh`, `phap_che`, `chung` | Phân loại, lọc trong kho tài liệu; định tuyến lĩnh vực khi trả lời |
 | `sensitivity` (độ mật) | `mat`, `noi_bo`, `cong_khai` | Nhà cung cấp LLM nào được đọc đoạn |
 
-*Bảng 5.4. Ba nhãn quản trị tài liệu.*
+*Bảng 5.4. Hai nhãn quản trị tài liệu.*
 
 Phiên bản mới được trích xuất và chia đoạn nhưng ở trạng thái chờ duyệt và chưa vào Qdrant, Neo4j. Quản lý và quản trị viên được tải lên; chỉ quản trị viên duyệt. Bản do quản lý tải lên luôn chờ quản trị viên, và quản lý nhận thông báo khi bản đó được duyệt hoặc bị từ chối (kèm lý do). Quản trị viên được tự duyệt bản mình tải lên sau khi xác nhận, lịch sử phiên bản ghi rõ "Tự duyệt"; người tải lên được nhận diện theo mã tài khoản. Cấu hình có thể bắt buộc phải có người duyệt thứ hai. Về vòng đời, mỗi tài liệu có người phụ trách và ngày rà soát (mặc định sau 12 tháng); quản lý tải lên thì là người phụ trách và chỉ tải phiên bản mới cho tài liệu mình phụ trách.
 
@@ -1441,7 +1440,7 @@ Trước khi gửi đoạn cho LLM, hệ thống lấy nhãn độ mật nghiêm
 
 ![Chi tiết tài liệu với nhãn và vòng đời](assets/ui/18_chi_tiet_tai_lieu.png)
 
-*Hình 5.1. Chi tiết tài liệu: ba nhãn, người phụ trách, hạn rà soát, nút sửa nhãn và cho hết hiệu lực; danh sách đoạn đã nạp.*
+*Hình 5.1. Chi tiết tài liệu: nhãn mức ràng buộc và mức nhạy cảm, người phụ trách, hạn rà soát, nút sửa nhãn và cho hết hiệu lực; danh sách đoạn đã nạp.*
 
 ### 5.4.2. Nhiều định dạng tệp và sửa lỗi dấu sau OCR
 
