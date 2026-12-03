@@ -5,10 +5,9 @@ import {
   LockOutlined,
   LogoutOutlined,
   MenuOutlined,
-  SearchOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Avatar, Badge, Button, Drawer, Empty, Input, Spin, Tag, Tooltip } from 'antd'
+import { Avatar, Badge, Button, Drawer, Empty, Spin, Tag, Tooltip } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { notificationsApi } from '@/api/notifications'
@@ -25,7 +24,6 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const queryClient = useQueryClient()
-  const [query, setQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
@@ -123,22 +121,6 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           {meta.title}
         </h1>
         <p className="topbar__subtitle hide-tablet">{meta.subtitle}</p>
-        {/* The page names itself below; on a desktop the bar holds search, not a second title. */}
-        <Input
-          className="topbar__search hide-tablet"
-          placeholder="Tìm tài liệu, câu hỏi…"
-          prefix={<SearchOutlined />}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onPressEnter={() => {
-            const value = query.trim()
-            if (!value) return
-            navigate(`/search?q=${encodeURIComponent(value)}`)
-            setQuery('')
-          }}
-          allowClear
-          aria-label="Tìm kiếm nhanh"
-        />
       </div>
       <div className="topbar__actions">
         {DEMO_MODE ? (

@@ -7,7 +7,7 @@ import {
   MessageOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { App as AntApp, Button, Input, Select, Skeleton, Tag } from 'antd'
+import { App as AntApp, Button, Input, Select, Skeleton, Tag, Tooltip } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
@@ -19,7 +19,6 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SEARCH_SUGGESTIONS } from '@/components/layout/navConfig'
 import { documentState } from '@/lib/documentState'
-import { formatPercent } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
 
 function escapeRegExp(value: string): string {
@@ -57,6 +56,16 @@ function resultMeta(hit: SearchHit): string {
         : `Trang ${hit.metadata.page_start} → ${hit.metadata.page_end}`
       : 'Không rõ trang'
   return `${pages} · ${hit.metadata.document_type ?? 'Tài liệu nội bộ'}`
+}
+
+/**
+ * The relevance score is the cosine similarity plus a keyword-match bonus
+ * (retriever.py), so it can exceed 1: it ranks results, it is not a percentage.
+ */
+const SCORE_HINT = 'Điểm liên quan = độ tương đồng ngữ nghĩa + điểm khớp từ khóa. Dùng để xếp hạng, càng cao càng liên quan; không phải phần trăm.'
+
+function formatScore(score: number): string {
+  return score.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export function SearchPage() {
@@ -145,6 +154,19 @@ export function SearchPage() {
     setSearchParams(next)
   }
 
+  // The result count and the document filter apply at once to the query on screen;
+  // before, they waited for another press of "Tìm kiếm" and looked broken.
+  const applyFilters = (nextDocument: string | undefined, nextTopK: number) => {
+    setDocumentId(nextDocument)
+    setTopK(nextTopK)
+    if (!submittedQuery) return
+    const next = new URLSearchParams()
+    next.set('q', submittedQuery)
+    if (nextDocument) next.set('document', nextDocument)
+    if (nextTopK !== 10) next.set('topk', String(nextTopK))
+    setSearchParams(next, { replace: true })
+  }
+
   const askAboutSelected = () => {
     if (!selected) return
     const question = `Hãy giải thích nội dung sau trong tài liệu nội bộ: ${selected.content.slice(0, 320)}`
@@ -186,7 +208,7 @@ export function SearchPage() {
             style={{ minWidth: 240 }}
             placeholder="Tất cả tài liệu"
             value={documentId}
-            onChange={(value) => setDocumentId(value)}
+            onChange={(value) => applyFilters(value, topK)}
             // Only documents the assistant uses: a version waiting for review has no vectors yet.
             options={documents.filter((document) => documentState(document) === 'READY').map((document) => ({
               value: document.id,
@@ -199,7 +221,7 @@ export function SearchPage() {
             size="middle"
             ariaLabel="Số kết quả"
             value={topK}
-            onChange={(value) => setTopK(Number(value) || 10)}
+            onChange={(value) => applyFilters(documentId, Number(value) || 10)}
             options={[
               { value: 5, label: '5 kết quả' },
               { value: 10, label: '10 kết quả' },
@@ -217,6 +239,8 @@ export function SearchPage() {
                     setInput(term)
                     const next = new URLSearchParams()
                     next.set('q', term)
+                    if (documentId) next.set('document', documentId)
+                    if (topK !== 10) next.set('topk', String(topK))
                     setSearchParams(next)
                   }}
                 >
@@ -280,7 +304,9 @@ export function SearchPage() {
                         <span className="search-result__path">
                           {hit.metadata.section_path?.join(' › ') || 'Đoạn trích tài liệu'}
                         </span>
-                        <span className="score-pill">{formatPercent(hit.score)}</span>
+                        <Tooltip title={SCORE_HINT}>
+                          <span className="score-pill">{formatScore(hit.score)}</span>
+                        </Tooltip>
                       </div>
                       <div className="search-result__snippet">
                         <HighlightedText text={hit.content} query={submittedQuery} />
@@ -323,7 +349,9 @@ export function SearchPage() {
                     </div>
                     <div className="row row--wrap">
                       <Tag>{resultMeta(selected)}</Tag>
-                      <Tag color="blue">Điểm {selected.score.toFixed(3)}</Tag>
+                      <Tooltip title={SCORE_HINT}>
+                        <Tag color="blue">Điểm {formatScore(selected.score)}</Tag>
+                      </Tooltip>
                       {selectedDocument ? (
                         <Tag className="mono">{selectedDocument.documentCode}</Tag>
                       ) : null}

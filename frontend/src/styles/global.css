@@ -2033,18 +2033,6 @@ select {
   letter-spacing: 0.04em;
 }
 
-.topbar__search {
-  width: clamp(180px, 20vw, 260px);
-  background: var(--surface-2);
-  border-color: transparent;
-}
-
-.topbar__search:hover,
-.topbar__search:focus-within {
-  background: var(--surface);
-  border-color: var(--border-strong);
-}
-
 .sidebar-toggle {
   display: none;
 }

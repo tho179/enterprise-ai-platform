@@ -304,10 +304,6 @@
   white-space: nowrap;
 }
 
-.topbar__search {
-  width: clamp(200px, 22vw, 300px);
-}
-
 /* ---------- Content ---------- */
 
 .app-content {
@@ -621,7 +617,6 @@
    spaced capitals. Loaded last, so these rules win over earlier ones.
    ===================================================================== */
 .topbar__left { display: flex; min-width: 0; flex: 1; align-items: center; gap: 16px; }
-.topbar__left .topbar__search { width: min(460px, 100%); }
 @media (min-width: 961px) {
   .topbar__title,
   .topbar__subtitle { display: none; }
