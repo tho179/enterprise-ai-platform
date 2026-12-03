@@ -20,11 +20,14 @@ from build_tk import HERE, SUBMISSION, vp
 # generator, its output, and the diagrams of it that this build exports
 CH2 = ["H2_1_kien_truc_microservice", "H2_2_phan_ra_chuc_nang", "H2_3_use_case_tong_quan",
        "H2_4_uc_xac_thuc_nguoi_dung", "H2_5_uc_quan_ly_tai_lieu", "H2_6_uc_nap_tai_lieu", "H2_5b_uc_quan_tri_tai_lieu", "H2_7_uc_hoi_dap_tim_kiem",
-       "H2_8_uc_giam_sat_tri_thuc", "H2_12_hoat_dong_vong_doi_phien_ban", "H2_14_erd_postgresql"]
+       "H2_8_uc_giam_sat_tri_thuc", "H2_8b_uc_van_phong", "H2_12_hoat_dong_vong_doi_phien_ban", "H2_14_erd_postgresql",
+       "H2_14b_erd_workplace"]
 EXTRA = ["TK_trien_khai", "HD_dang_nhap", "HD_tai_len_nap", "HD_hoi_dap", "HD_tim_kiem", "HD_xoa_tai_lieu",
-         "HD_quan_ly_nguoi_dung", "TT_phien_ban", "TT_nhiem_vu_nap", "CSDL_qdrant_redis"]
+         "HD_quan_ly_nguoi_dung", "HD_nghi_phep", "TT_phien_ban", "TT_nhiem_vu_nap", "TT_don_nghi", "TT_yeu_cau_it",
+         "CSDL_qdrant_redis"]
 SEQUENCES = ["H2_9_tuan_tu_dang_nhap", "H2_10_tuan_tu_tai_len_nap", "H2_11_tuan_tu_hoi_dap",
-             "SQ_quan_ly_nguoi_dung", "SQ_phien_ban_moi", "SQ_thu_lai_nap_lai", "SQ_tim_kiem", "SQ_xoa_tai_lieu"]
+             "SQ_quan_ly_nguoi_dung", "SQ_phien_ban_moi", "SQ_thu_lai_nap_lai", "SQ_tim_kiem", "SQ_xoa_tai_lieu",
+             "SQ_nghi_phep", "SQ_yeu_cau_it"]
 
 
 def export(xml: Path, diagrams: list[str], work: Path, svg_dir: Path) -> None:

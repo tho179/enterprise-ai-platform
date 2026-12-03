@@ -1,8 +1,8 @@
 # Bộ hồ sơ đồ án (Chương 2–6) — EAKWP
 
-Cập nhật: 30/11/2026
+Cập nhật: 03/12/2026
 
-**Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf` (143 trang, 77 hình, 74 bảng, 15 tài liệu tham khảo). Bản Word cùng nội dung: `DO_AN_IN_CHUONG_2_6.docx`.
+**Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf` (160 trang, 85 hình, 77 bảng, 15 tài liệu tham khảo; giới hạn 150–160 trang). Bản Word cùng nội dung: `DO_AN_IN_CHUONG_2_6.docx`.
 
 ## Cấu trúc
 
@@ -28,6 +28,8 @@ python tools/vp_gen/build_ch345.py    # Chương 3–5
 python tools/renumber_rut_gon.py      # đánh lại số hình, bảng nếu thêm hoặc bớt
 python tools/build_rut_gon.py
 python tools/build_do_an_form.py --compact --pdf
+# ảnh giao diện (cần docker compose up -d; ghi vào thư mục chỉ định)
+node tools/capture_ui_v3.cjs assets/ui            # CAPTURE_ONLY=30_,31_ để chụp một phần
 ```
 
 Ghi chú:

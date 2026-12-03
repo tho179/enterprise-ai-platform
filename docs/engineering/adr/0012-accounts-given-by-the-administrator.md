@@ -71,3 +71,22 @@ account.
 - `docs/thesis/submission/tools/ui_account_flow.cjs`: the whole flow in the
   running app (admin creates, first sign-in forced to change, profile, admin
   reset, old session sent to `/login`).
+
+## Amendment (2026-12-03): "Quên mật khẩu"
+
+A person who forgot their password asks from the sign-in page instead of being
+told to "contact IT". The request goes to the administrators, who already give
+temporary passwords; no e-mail is sent, so no mail server is needed and a leaked
+mailbox does not hand over the account.
+
+- `POST /api/auth/forgot-password` (public) always answers `202` with the same
+  text. Only a request for an active account is stored
+  (`password_reset_requests`, migration V3), at most 3 per account per hour; one
+  open request per person, a repeat only refreshes it. The administrators are told
+  through `notification.requested`.
+- `GET /api/users/password-reset-requests`, `POST .../{id}/reject` (ADMIN). The
+  administrator checks who is asking outside the system (the phone on file, in
+  person), then uses the existing "Đặt lại mật khẩu", which closes the request, or
+  rejects it. The temporary password must be changed at the next sign-in, and
+  sessions opened with the old password end (as above).
+- Self-service reset by e-mail link and single sign-on stay future work.

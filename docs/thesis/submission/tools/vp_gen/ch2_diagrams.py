@@ -157,13 +157,15 @@ dep("ai", "llm", "HTTP", [(1120, 716), (1760, 888)], (1560, 812))
 # ---------------------------------------------------------------------------
 d = p.diagram("H2_2_phan_ra_chuc_nang", "ClassDiagram")
 modules = [
-    ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu"]),
+    ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu", "Gán quản lý trực tiếp"]),
     ("M2. Quản lý tài liệu", ["Xem và lọc tài liệu", "Xem chi tiết, phiên bản", "Xem đoạn trích", "Xem tệp gốc", "Tải lên tài liệu", "Tải phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu", "Gắn nhãn tài liệu", "Duyệt / từ chối phiên bản", "Ngừng hiệu lực / khôi phục"]),
     ("M3. Nạp và xử lý tài liệu", ["Trích xuất đa định dạng, OCR", "Phân đoạn theo cấu trúc", "Nhúng, ghi Qdrant, Neo4j", "Theo dõi tiến trình", "Thử lại bản lỗi", "Nạp lại bản hiện hành"]),
-    ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý tác tử", "Hỏi theo tab chủ đề", "Lịch sử, đánh giá câu trả lời", "Trả lời lặp lại từ bộ đệm"]),
+    ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý tác tử", "Ưu tiên quy định nội bộ", "Lịch sử, đánh giá câu trả lời", "Trả lời lặp lại từ bộ đệm"]),
     ("M5. Giám sát và tri thức", ["Xem nhật ký truy vấn AI", "Kiểm tra trạng thái AI", "Quản trị KB đồ thị", "Đánh giá truy xuất", "Giám sát AI", "Duyệt đề xuất câu hỏi"]),
+    # workplace-service: leave, IT requests, notifications, reports
+    ("M6. Nghiệp vụ văn phòng", ["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn", "Duyệt / từ chối đơn nghỉ", "Gửi yêu cầu IT, AI phân loại", "Tiếp nhận, phân loại lại", "Gợi ý xử lý từ kho tri thức", "Xử lý xong, đóng, mở lại", "Thông báo thời gian thực", "Thống kê đội ngũ"]),
 ]
-root = d.add(Shape(p.el("Class", "Hệ thống EAKWP"), 470, 10, 260, 44))
+root = d.add(Shape(p.el("Class", "Hệ thống EAKWP"), 577, 10, 260, 44))
 mw, gap = 210, 24
 for i, (mname, funcs) in enumerate(modules):
     mx = 10 + i * (mw + gap)
@@ -182,29 +184,38 @@ for i, (mname, funcs) in enumerate(modules):
 # ---------------------------------------------------------------------------
 d = p.diagram("H2_3_use_case_tong_quan", "UseCaseDiagram")
 system = p.el("System", "Hệ thống EAKWP")
-S = d.add(Shape(system, 260, 10, 380, 690))
 labels = ["Đăng nhập", "Tra cứu tài liệu, xem PDF", "Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa",
-          "Duyệt tài liệu, câu hỏi đề xuất", "Quản lý người dùng", "Quản lý tài liệu và phiên bản", "Nạp và xử lý tài liệu",
-          "Giám sát truy vấn AI", "Quản trị cơ sở tri thức đồ thị"]
+          "Gửi đơn nghỉ phép, yêu cầu IT",
+          "Xử lý yêu cầu IT",
+          "Duyệt đơn nghỉ của đội ngũ", "Tải lên tài liệu", "Duyệt câu hỏi đề xuất",
+          "Duyệt tài liệu, gắn nhãn, hiệu lực", "Quản lý người dùng, gán quản lý", "Quản lý tài liệu và phiên bản",
+          "Nạp và xử lý tài liệu", "Giám sát truy vấn AI", "Quản trị cơ sở tri thức đồ thị"]
+GROUP_GAP = {5: 20, 6: 40, 9: 60}   # a little air between the use cases of each actor
+S = d.add(Shape(system, 260, 10, 380, 40 + len(labels) * 60 + 80))
 U = {}
+extra = 0
 for i, label in enumerate(labels):
-    U[label] = d.add(Shape(p.el("UseCase", label), 320, 40 + i * 63 + (20 if i >= 4 else 0), 260, UH), S)
+    extra = max([g for k, g in GROUP_GAP.items() if i >= k], default=0)
+    U[label] = d.add(Shape(p.el("UseCase", label), 320, 40 + i * 60 + extra, 260, UH), S)
 A = {}
-A["user"] = actor(d, p.el("Actor", "Người dùng"), 80, 130)
-A["manager"] = actor(d, p.el("Actor", "Quản lý"), 80, 300)
-A["admin"] = actor(d, p.el("Actor", "Quản trị viên"), 80, 420)
-A["ai"] = actor(d, p.el("Actor", "Dịch vụ AI"), 760, 250)
-A["llm"] = actor(d, p.el("Actor", "Mô hình ngôn ngữ (LLM)"), 760, 60)
+A["user"] = actor(d, p.el("Actor", "Người dùng"), 80, 110)
+A["it"] = actor(d, p.el("Actor", "Hỗ trợ IT"), 760, 330)   # right: a left-side IT actor would sit on Quản lý -> Người dùng
+A["manager"] = actor(d, p.el("Actor", "Quản lý"), 80, 450)
+A["admin"] = actor(d, p.el("Actor", "Quản trị viên"), 80, 720)
+A["ai"] = actor(d, p.el("Actor", "Dịch vụ AI"), 760, 420)
+A["llm"] = actor(d, p.el("Actor", "Mô hình ngôn ngữ (LLM)"), 760, 120)
 for child, parent in [("manager", "user"), ("admin", "manager")]:
     d.connect(p.rel("Generalization", A[child].el, A[parent].el), A[child], A[parent])
 for a, u in [
     ("user", "Đăng nhập"), ("user", "Tra cứu tài liệu, xem PDF"), ("user", "Hỏi đáp có trích dẫn"),
-    ("user", "Tìm kiếm ngữ nghĩa"),
-    ("manager", "Duyệt tài liệu, câu hỏi đề xuất"),
-    ("admin", "Quản lý người dùng"), ("admin", "Quản lý tài liệu và phiên bản"),
-    ("admin", "Nạp và xử lý tài liệu"), ("admin", "Giám sát truy vấn AI"),
+    ("user", "Tìm kiếm ngữ nghĩa"), ("user", "Gửi đơn nghỉ phép, yêu cầu IT"),
+    ("it", "Xử lý yêu cầu IT"),
+    ("manager", "Duyệt đơn nghỉ của đội ngũ"), ("manager", "Tải lên tài liệu"), ("manager", "Duyệt câu hỏi đề xuất"),
+    ("admin", "Duyệt tài liệu, gắn nhãn, hiệu lực"), ("admin", "Quản lý người dùng, gán quản lý"),
+    ("admin", "Quản lý tài liệu và phiên bản"), ("admin", "Nạp và xử lý tài liệu"), ("admin", "Giám sát truy vấn AI"),
     ("admin", "Quản trị cơ sở tri thức đồ thị"),
     ("ai", "Nạp và xử lý tài liệu"), ("ai", "Hỏi đáp có trích dẫn"), ("ai", "Tìm kiếm ngữ nghĩa"),
+    ("ai", "Gửi đơn nghỉ phép, yêu cầu IT"), ("ai", "Xử lý yêu cầu IT"),
     ("ai", "Quản trị cơ sở tri thức đồ thị"), ("llm", "Hỏi đáp có trích dẫn"),
 ]:
     d.connect(p.rel("Association", A[a].el, U[u].el), A[a], U[u])
@@ -215,12 +226,14 @@ for a, u in [
 usecase_diagram(
     "H2_4_uc_xac_thuc_nguoi_dung", "M1. Xác thực và quản lý người dùng",
     # No self-registration (ADR 0012): the administrator gives accounts with a temporary password.
-    [["Đăng nhập", "Đổi mật khẩu", "Xem, sửa hồ sơ cá nhân", "Quản lý tài khoản"],
-     ["Tạo tài khoản", "Sửa thông tin, đổi vai trò", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"]],
+    [["Đăng nhập", "Đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem, sửa hồ sơ cá nhân", "Quản lý tài khoản"],
+     ["Tạo tài khoản", "Sửa thông tin, đổi vai trò", "Gán quản lý trực tiếp", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"]],
     ["Người dùng", "Quản trị viên"], [],
     [("Người dùng", "Đăng nhập"), ("Người dùng", "Xem, sửa hồ sơ cá nhân"), ("Quản trị viên", "Quản lý tài khoản")],
-    ext=[("Đổi mật khẩu", "Đăng nhập"), ("Tạo tài khoản", "Quản lý tài khoản"),
-         ("Sửa thông tin, đổi vai trò", "Quản lý tài khoản"), ("Đặt lại mật khẩu", "Quản lý tài khoản"),
+    ext=[("Đổi mật khẩu", "Đăng nhập"), ("Quên mật khẩu (gửi yêu cầu)", "Đăng nhập"),
+         ("Tạo tài khoản", "Quản lý tài khoản"),
+         ("Sửa thông tin, đổi vai trò", "Quản lý tài khoản"), ("Gán quản lý trực tiếp", "Quản lý tài khoản"),
+         ("Đặt lại mật khẩu", "Quản lý tài khoản"),
          ("Khóa / mở khóa tài khoản", "Quản lý tài khoản")],
     gen=[("Quản trị viên", "Người dùng")],
 )
@@ -229,27 +242,31 @@ usecase_diagram(
     [["Xem danh sách tài liệu", "Xem chi tiết và phiên bản", "Quản lý tài liệu"],
      ["Lọc theo danh mục, trạng thái", "Xem đoạn trích", "Xem tệp gốc", "Tải lên tài liệu mới",
       "Tải lên phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu"]],
-    ["Người dùng", "Quản trị viên"], ["Dịch vụ AI"],
+    ["Người dùng", "Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
     [("Người dùng", "Xem danh sách tài liệu"), ("Quản trị viên", "Quản lý tài liệu"),
+     ("Quản lý", "Tải lên tài liệu mới"), ("Quản lý", "Tải lên phiên bản mới"),
      ("Dịch vụ AI", "Tải lên tài liệu mới"), ("Dịch vụ AI", "Tải lên phiên bản mới"), ("Dịch vụ AI", "Xóa tài liệu")],
     ext=[("Lọc theo danh mục, trạng thái", "Xem danh sách tài liệu"),
          ("Xem chi tiết và phiên bản", "Xem danh sách tài liệu"),
          ("Xem đoạn trích", "Xem chi tiết và phiên bản"), ("Xem tệp gốc", "Xem chi tiết và phiên bản"),
          ("Tải lên tài liệu mới", "Quản lý tài liệu"), ("Tải lên phiên bản mới", "Quản lý tài liệu"),
          ("Đặt phiên bản hiện hành", "Quản lý tài liệu"), ("Xóa tài liệu", "Quản lý tài liệu")],
-    gen=[("Quản trị viên", "Người dùng")],
+    gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")],
+    note_text="Quản lý tải lên tài liệu mới và phiên bản mới của tài liệu mình phụ trách; bản tải lên chờ quản trị viên duyệt.",
 )
 # Governance of documents (ADR 0003, 0013): review, labels, retire / restore.
 usecase_diagram(
     "H2_5b_uc_quan_tri_tai_lieu", "M2. Quản trị tài liệu: duyệt, nhãn, hiệu lực",
-    [["Xem phiên bản chờ duyệt", "Gắn nhãn tài liệu", "Ngừng hiệu lực / khôi phục"],
-     ["Duyệt / từ chối phiên bản"]],
+    [["Nhận kết quả duyệt bản mình tải lên", "Xem phiên bản chờ duyệt", "Gắn nhãn tài liệu", "Ngừng hiệu lực / khôi phục"],
+     ["Duyệt / từ chối phiên bản", "Tự duyệt bản mình tải lên"]],
     ["Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
-    [("Quản lý", "Xem phiên bản chờ duyệt"), ("Quản trị viên", "Gắn nhãn tài liệu"),
+    [("Quản lý", "Nhận kết quả duyệt bản mình tải lên"), ("Quản trị viên", "Xem phiên bản chờ duyệt"),
+     ("Quản trị viên", "Gắn nhãn tài liệu"),
      ("Quản trị viên", "Ngừng hiệu lực / khôi phục"), ("Dịch vụ AI", "Duyệt / từ chối phiên bản"),
      ("Dịch vụ AI", "Gắn nhãn tài liệu"), ("Dịch vụ AI", "Ngừng hiệu lực / khôi phục")],
-    ext=[("Duyệt / từ chối phiên bản", "Xem phiên bản chờ duyệt")],
-    gen=[("Quản trị viên", "Quản lý")],
+    ext=[("Duyệt / từ chối phiên bản", "Xem phiên bản chờ duyệt"),
+         ("Tự duyệt bản mình tải lên", "Duyệt / từ chối phiên bản")],
+    note_text="Chỉ quản trị viên duyệt; bản do quản lý tải lên luôn chờ quản trị viên.",
 )
 usecase_diagram(
     "H2_6_uc_nap_tai_lieu", "M3. Nạp và xử lý tài liệu",
@@ -270,15 +287,16 @@ usecase_diagram(
     "H2_7_uc_hoi_dap_tim_kiem", "M4. Hỏi đáp và tìm kiếm",
     [[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
       ("Tìm kiếm ngữ nghĩa", 4.5), ("Xem lịch sử hội thoại", 5.75), ("Đánh giá câu trả lời", 7)],
-     [("Sinh câu trả lời bằng LLM", 0), ("Chọn tab chủ đề", 1)]],
-    ["Người dùng"], ["Mô hình ngôn ngữ (LLM)", "Dịch vụ AI"],
+     [("Sinh câu trả lời bằng LLM", 0)]],
+    ["Người dùng", "Quản trị viên"], ["Mô hình ngôn ngữ (LLM)", "Dịch vụ AI"],
     [("Người dùng", "Hỏi đáp có trích dẫn"), ("Người dùng", "Tìm kiếm ngữ nghĩa"),
-     ("Người dùng", "Xem lịch sử hội thoại"),
+     ("Người dùng", "Xem lịch sử hội thoại"), ("Quản trị viên", "Xem vết xử lý tác tử"),
      ("Dịch vụ AI", "Hỏi đáp có trích dẫn"), ("Dịch vụ AI", "Tìm kiếm ngữ nghĩa"),
      ("Mô hình ngôn ngữ (LLM)", "Sinh câu trả lời bằng LLM")],
     ext=[("Xem trích dẫn trên tệp gốc", "Hỏi đáp có trích dẫn"), ("Xem vết xử lý tác tử", "Hỏi đáp có trích dẫn"),
-         ("Sinh câu trả lời bằng LLM", "Hỏi đáp có trích dẫn"), ("Chọn tab chủ đề", "Hỏi đáp có trích dẫn"),
+         ("Sinh câu trả lời bằng LLM", "Hỏi đáp có trích dẫn"),
          ("Đánh giá câu trả lời", "Xem lịch sử hội thoại")],
+    gen=[("Quản trị viên", "Người dùng")],
 )
 usecase_diagram(
     "H2_8_uc_giam_sat_tri_thuc", "M5. Giám sát và quản trị tri thức",
@@ -295,6 +313,25 @@ usecase_diagram(
     ext=[("Nạp PDF vào KB1", "Quản trị KB đồ thị"), ("Nạp link vào KB2", "Quản trị KB đồ thị"),
          ("Gộp KB1 + KB2", "Quản trị KB đồ thị"), ("Bảo trì: trùng lặp, mâu thuẫn", "Quản trị KB đồ thị")],
     gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")],
+)
+# M6 (workplace-service): leave with the direct manager deciding, the administrators
+# for someone without one; IT requests with an AI category, KB handling steps.
+usecase_diagram(
+    "H2_8b_uc_van_phong", "M6. Nghiệp vụ văn phòng",
+    [["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn chờ duyệt", "Duyệt / từ chối đơn nghỉ", "Xem thống kê đội ngũ",
+      "Nhận thông báo"],
+     ["Gửi yêu cầu IT", "AI đề xuất nhóm, mức ưu tiên", "Đóng / mở lại yêu cầu", "Tiếp nhận, phân loại lại",
+      "Gợi ý xử lý từ kho tri thức", "Xử lý xong yêu cầu"]],
+    ["Người dùng", "Quản lý", "Quản trị viên"], ["Hỗ trợ IT", "Dịch vụ AI"],
+    [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn chờ duyệt"),
+     ("Người dùng", "Gửi yêu cầu IT"), ("Người dùng", "Đóng / mở lại yêu cầu"), ("Người dùng", "Nhận thông báo"),
+     ("Quản lý", "Duyệt / từ chối đơn nghỉ"), ("Quản lý", "Xem thống kê đội ngũ"),
+     ("Hỗ trợ IT", "Tiếp nhận, phân loại lại"), ("Hỗ trợ IT", "Xử lý xong yêu cầu"),
+     ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức")],
+    ext=[("AI đề xuất nhóm, mức ưu tiên", "Gửi yêu cầu IT"),
+         ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại")],
+    gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")],
+    note_text="Đơn nghỉ do quản lý trực tiếp duyệt; người chưa có quản lý (hoặc quản lý bị khóa) do quản trị viên duyệt. Hỗ trợ IT cũng là Người dùng.",
 )
 
 # ---------------------------------------------------------------------------
@@ -525,7 +562,7 @@ table("versions", "document_db.document_versions", [
     ("page_count", I, 0, False, False), ("chunk_count", I, 0, False, False), ("file_hash", V, 64, False, False),
     ("file_name", V, 255, False, False), ("storage_path", V, 1024, False, False),
     ("error_message", V, 2000, False, True), ("created_by", V, 255, False, False),
-    ("created_at", TS, 0, False, False)], 1040, 20)
+    ("created_by_id", UID, 0, False, True), ("created_at", TS, 0, False, False)], 1040, 20)
 # row 2
 table("audit", "assistant_db.ai_audit_logs", [
     ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("user_role", V, 64, False, False),
@@ -578,6 +615,43 @@ logical("users", "documents", "owner_email")
 logical("users", "sessions", "user_email")
 logical("users", "audit", "user_email")
 logical("chunks", "citations", "chunk_id")
+
+# H2.14b ERD of workplace_db: the account copy and the office tables (V1, V4 of workplace-service)
+d = p.diagram("H2_14b_erd_workplace", "ERDiagram")
+table("wdir", "user_directory", [c for c in USER_COLS if c[0] != "password"], 380, 20)
+table("leave", "leave_requests", [
+    ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("start_date", DT, 0, False, False),
+    ("end_date", DT, 0, False, False), ("total_days", "double", 0, False, False),
+    ("unpaid_days", "double", 0, False, False), ("reason", V, 1000, False, False), ("status", V, 16, False, False),
+    ("approver_id", UID, 0, False, True), ("decision_comment", V, 1000, False, True),
+    ("decided_at", TS, 0, False, True), ("created_at", TS, 0, False, False), ("version", BI, 0, False, False)],
+    20, 20)
+table("tickets", "it_tickets", [
+    ("id", UID, 0, True, False), ("ticket_code", V, 32, False, False), ("requester_id", UID, 0, False, False),
+    ("assignee_id", UID, 0, False, True), ("title", V, 300, False, False), ("description", V, 5000, False, False),
+    ("category", V, 16, False, False), ("priority", V, 16, False, False), ("ai_category", V, 16, False, True),
+    ("ai_priority", V, 16, False, True), ("ai_confidence", "double", 0, False, True), ("status", V, 16, False, False),
+    ("resolution_note", V, 5000, False, True), ("attachment_name", V, 255, False, True),
+    ("attachment_path", V, 1024, False, True), ("attachment_size", BI, 0, False, True),
+    ("attachment_type", V, 128, False, True), ("created_at", TS, 0, False, False), ("assigned_at", TS, 0, False, True),
+    ("resolved_at", TS, 0, False, True), ("closed_at", TS, 0, False, True), ("version", BI, 0, False, False)],
+    740, 20)
+table("approvals", "approvals", [
+    ("id", UID, 0, True, False), ("request_type", V, 8, False, False), ("request_id", UID, 0, False, False),
+    ("actor_id", UID, 0, False, False), ("decision", V, 16, False, False), ("comment", V, 2000, False, True),
+    ("created_at", TS, 0, False, False)], 20, 400)
+table("notifs", "notifications", [
+    ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("title", V, 255, False, False),
+    ("body", V, 1000, False, False), ("href", V, 255, False, True), ("is_read", B, 0, False, False),
+    ("created_at", TS, 0, False, False)], 380, 400)
+for column in ("user_id", "approver_id"):
+    foreign_key("wdir", "leave", column)
+for column in ("requester_id", "assignee_id"):
+    foreign_key("wdir", "tickets", column)
+foreign_key("wdir", "approvals", "actor_id")
+foreign_key("wdir", "notifs", "user_id")
+# approvals.request_id points at a leave request or a ticket (request_type): explained
+# in the text, not drawn, so no line crosses the tables.
 
 open("ch2.xml", "w", encoding="utf-8").write(p.xml())
 print("diagrams:", [x.name for x in p.diagrams])

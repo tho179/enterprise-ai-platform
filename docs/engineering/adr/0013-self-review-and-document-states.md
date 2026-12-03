@@ -53,3 +53,20 @@ these unpublished documents and could open their text and PDF.
 - `docs/thesis/submission/tools/ui_review_states.cjs`: tags, counts, filters
   (after stray clicks), sidebar, dashboard, self-review confirmation, per role,
   without writing data.
+
+## Amendment (2026-12-03): managers upload, administrators review
+
+The installation now has managers who upload documents for their departments.
+Rules:
+
+- `MANAGER` and `ADMIN` upload (`POST /api/documents/upload`). A manager's upload
+  names the manager as owner; a manager adds a version only to a document they
+  own (`DocumentService.requireMayAddVersion`).
+- Only `ADMIN` approves or rejects, and only administrators are told a version
+  waits. A manager's upload therefore always has a second person looking at it.
+  An administrator may still approve their own upload (self-review note,
+  `app.documents.allow-self-review`).
+- The uploader is recognised by account id (`document_versions.created_by_id`,
+  migration V3) rather than by display name, which two people may share; versions
+  from before the column fall back to the name. The uploader is notified of the
+  decision (`notification.requested` to that user), with the reason on rejection.

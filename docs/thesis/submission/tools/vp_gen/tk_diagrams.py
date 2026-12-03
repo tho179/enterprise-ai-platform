@@ -430,10 +430,10 @@ def view_entity_diagram(p: Project, name: str, rows, links, gap=36, row_gap=90):
 
 def pt_question_answering(p: Project):
     return view_entity_diagram(p, "PT_1_bce_hoi_dap", [
-        [("ui", "GDHoiDap", ["inTab", "inCauHoi", "subGui", "outCauTraLoi", "outTrichDan", "outVetXuLy"], [], 260),
+        [("ui", "GDHoiDap", ["inCauHoi", "subGui", "outCauTraLoi", "outTrichDan", "outVetXuLy"], [], 260),
          ("src", "GDXemNguon", ["outTenTaiLieu", "outTrang", "outDoanToSang", "subDong"], [], 900)],
         [("user", "NguoiDung", ["email", "hoTen", "vaiTro", "trangThai"], ["kiemTraQuyen"], 10),
-         ("ses", "PhienHoiThoai", ["tieuDe", "tab"], ["layLichSu", "luuTinNhan"], 0),
+         ("ses", "PhienHoiThoai", ["tieuDe", "phamVi"], ["layLichSu", "luuTinNhan"], 0),
          ("log", "NhatKyAI", ["cauHoi", "trangThai", "doTre"], ["ghiNhatKy"], 0),
          ("rule", "LuatTacTu", ["uuTien", "dieuKien", "hanhDong"], ["chonLuat"], 0),
          ("claim", "DuKien", ["thuocTinh", "giaTri", "ngayHieuLuc", "trangThai"], ["layGiaTriHienHanh"], 0),
