@@ -69,6 +69,16 @@ public class UserController {
         return ResponseEntity.ok(userService.updateRole(id, request.getRole()));
     }
 
+    public record UpdateEmailRequest(@jakarta.validation.constraints.NotBlank(message = "Vui lòng nhập email.")
+                                     @jakarta.validation.constraints.Email(message = "Email không hợp lệ.") String email) {
+    }
+
+    @PatchMapping("/{id}/email")
+    public ResponseEntity<UserResponse> updateEmail(@PathVariable UUID id,
+                                                    @jakarta.validation.Valid @RequestBody UpdateEmailRequest request) {
+        return ResponseEntity.ok(userService.updateEmail(id, request.email()));
+    }
+
     @PatchMapping("/{id}/manager")
     public ResponseEntity<UserResponse> updateManager(
             @PathVariable UUID id,

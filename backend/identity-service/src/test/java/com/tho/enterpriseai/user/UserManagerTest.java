@@ -29,7 +29,7 @@ class UserManagerTest {
 
     private final UserRepository repository = mock(UserRepository.class);
     private final EventPublisher events = mock(EventPublisher.class);
-    private final UserService service = new UserService(repository, mock(PasswordEncoder.class), events);
+    private final UserService service = new UserService(repository, mock(PasswordEncoder.class), events, new EmailPolicy("congty.vn"));
     private final Map<UUID, User> users = new HashMap<>();
 
     private User add(String name, String role) {
@@ -113,5 +113,47 @@ class UserManagerTest {
                 argThat(payload -> payload instanceof Events.NotificationRequested request
                         && employee.getId().equals(request.userId())
                         && request.body().contains("quản trị viên")));
+    }
+
+    @Test
+    void anAccountOutsideTheCompanyDomainIsRefused() {
+        com.tho.enterpriseai.user.dto.CreateUserRequest request = new com.tho.enterpriseai.user.dto.CreateUserRequest();
+        request.setFullName("Hoàng Lê Đức");
+        request.setEmail("duchl224@congty.com");
+        request.setPassword("Matkhau123");
+        request.setRole("EMPLOYEE");
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.createUser(request));
+
+        assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, error.getStatusCode());
+        org.junit.jupiter.api.Assertions.assertTrue(error.getReason().contains("@congty.vn"));
+    }
+
+    @Test
+    void theEmailChangesEndsSessionsAndTellsTheOtherServices() {
+        User user = add("duchl224", "EMPLOYEE");
+        user.setEmail("duchl224@congty.com");
+        when(repository.findByEmailIgnoreCase(any())).thenReturn(Optional.empty());
+
+        UserResponse response = service.updateEmail(user.getId(), " DucHL224@congty.vn ");
+
+        assertEquals("duchl224@congty.vn", response.getEmail());
+        org.junit.jupiter.api.Assertions.assertNotNull(user.getPasswordChangedAt());
+        verify(events).publish(eq(Events.USER_EMAIL_CHANGED), argThat(payload ->
+                payload instanceof Events.UserEmailChanged change && change.userId().equals(user.getId())
+                        && change.oldEmail().equals("duchl224@congty.com") && change.newEmail().equals("duchl224@congty.vn")));
+    }
+
+    @Test
+    void anEmailOutsideTheDomainOrInUseIsRefused() {
+        User user = add("duchl224", "EMPLOYEE");
+        User other = add("nva", "EMPLOYEE");
+        when(repository.findByEmailIgnoreCase("nva@congty.vn")).thenReturn(Optional.of(other));
+
+        assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.updateEmail(user.getId(), "duc@gmail.com")).getStatusCode());
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.updateEmail(user.getId(), "nva@congty.vn")).getStatusCode());
+        verify(events, never()).publish(eq(Events.USER_EMAIL_CHANGED), any());
     }
 }

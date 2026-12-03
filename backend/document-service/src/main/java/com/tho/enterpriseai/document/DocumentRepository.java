@@ -12,6 +12,11 @@ public interface DocumentRepository extends JpaRepository<DocumentEntity, UUID> 
 
     boolean existsByDocumentCodeIgnoreCase(String documentCode);
 
+    /** The owner's sign-in e-mail changed (user.email-changed): they keep their documents. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update DocumentEntity d set d.ownerEmail = :to where lower(d.ownerEmail) = lower(:from)")
+    int moveOwnerEmail(@Param("from") String from, @Param("to") String to);
+
     Optional<DocumentEntity> findByDocumentCodeIgnoreCase(String documentCode);
 
     /**

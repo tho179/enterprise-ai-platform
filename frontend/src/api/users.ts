@@ -119,6 +119,16 @@ export const usersApi = {
     }
   },
 
+  /** A new sign-in e-mail (company domain only); the person's sessions end. */
+  async updateEmail(id: string, email: string): Promise<User> {
+    try {
+      const { data } = await api.patch<User>(`/api/users/${id}/email`, { email: email.trim() })
+      return data
+    } catch (error) {
+      throw normalizeError(error)
+    }
+  },
+
   async setManager(id: string, managerId: string | null): Promise<User> {
     try {
       const { data } = await api.patch<User>(`/api/users/${id}/manager`, { managerId })

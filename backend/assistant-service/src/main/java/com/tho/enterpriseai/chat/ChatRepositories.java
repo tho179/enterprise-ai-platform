@@ -25,6 +25,11 @@ interface ChatSessionRepository extends JpaRepository<ChatSessionEntity, UUID> {
     @Modifying
     @Query("delete from ChatSessionEntity s where s.userEmail = :email")
     int deleteByUserEmail(@Param("email") String email);
+
+    /** The owner's sign-in e-mail changed (user.email-changed): their conversations follow. */
+    @Modifying
+    @Query("update ChatSessionEntity s set s.userEmail = :to where lower(s.userEmail) = lower(:from)")
+    int moveToEmail(@Param("from") String from, @Param("to") String to);
 }
 
 interface ChatMessageRepository extends JpaRepository<ChatMessageEntity, UUID> {

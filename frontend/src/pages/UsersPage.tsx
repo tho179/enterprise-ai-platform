@@ -184,6 +184,40 @@ export function UsersPage() {
     onError: (error) => message.error(error.message),
   })
 
+  const [emailDraft, setEmailDraft] = useState('')
+  const emailMutation = useMutation({
+    mutationFn: ({ id, email }: { id: string; email: string; previous: string }) => usersApi.updateEmail(id, email),
+    onSuccess: (user, { previous }) => {
+      message.success(`Đã đổi email đăng nhập: ${previous} → ${user.email}.`)
+      setEmailDraft(user.email)
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (error) => message.error(error.message),
+  })
+
+  /** The sign-in e-mail changes for good: confirm, and say what happens to the person. */
+  const confirmEmail = (user: User) => {
+    const email = emailDraft.trim().toLowerCase()
+    if (!email || email === user.email.toLowerCase()) return
+    modal.confirm({
+      title: `Đổi email đăng nhập của ${user.fullName}?`,
+      content: (
+        <div className="stack" style={{ gap: 6 }}>
+          <div>
+            <strong>{user.email}</strong> → <strong>{email}</strong>
+          </div>
+          <div>
+            Người này bị đăng xuất và từ nay đăng nhập bằng email mới; lịch sử hội thoại và tài liệu họ phụ trách đi
+            theo email mới. Nhật ký AI giữ email cũ.
+          </div>
+        </div>
+      ),
+      okText: 'Đổi email',
+      cancelText: 'Hủy',
+      onOk: () => emailMutation.mutateAsync({ id: user.id, email, previous: user.email }),
+    })
+  }
+
   const detailsMutation = useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateUserInput }) => usersApi.update(id, input),
     onSuccess: (user) => {
@@ -227,6 +261,7 @@ export function UsersPage() {
 
   const openManage = (user: User) => {
     setManageId(user.id)
+    setEmailDraft(user.email)
     editForm.setFieldsValue({
       fullName: user.fullName,
       position: user.position ?? '',
@@ -592,6 +627,9 @@ export function UsersPage() {
           >
             <Input placeholder="nhanvien@congty.vn" />
           </Form.Item>
+          <div className="muted text-sm" style={{ marginTop: -14, marginBottom: 14 }}>
+            Email công ty (@congty.vn); email ngoài tên miền công ty không được nhận.
+          </div>
           <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
             <Input placeholder="Ví dụ: Chuyên viên" />
           </Form.Item>
@@ -725,6 +763,29 @@ export function UsersPage() {
                   Lưu thông tin
                 </Button>
               </Form>
+            </section>
+
+            <section className="user-drawer__section">
+              <h4>Email đăng nhập</h4>
+              <div className="row" style={{ gap: 8 }}>
+                <Input
+                  value={emailDraft}
+                  onChange={(event) => setEmailDraft(event.target.value)}
+                  placeholder="ten@congty.vn"
+                  aria-label={`Email đăng nhập của ${managed.fullName}`}
+                  onPressEnter={() => confirmEmail(managed)}
+                />
+                <Button
+                  disabled={!emailDraft.trim() || emailDraft.trim().toLowerCase() === managed.email.toLowerCase()}
+                  loading={emailMutation.isPending}
+                  onClick={() => confirmEmail(managed)}
+                >
+                  Đổi email
+                </Button>
+              </div>
+              <div className="muted text-sm" style={{ marginTop: 6 }}>
+                Dùng khi tạo nhầm email. Chỉ nhận email công ty; người dùng phải đăng nhập lại bằng email mới.
+              </div>
             </section>
 
             <section className="user-drawer__section">
