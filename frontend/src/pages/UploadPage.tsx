@@ -28,11 +28,10 @@ import { documentsApi } from '@/api/documents'
 import type { UploadTicket } from '@/api/types'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
-import type { Authority, Domain, Role, Sensitivity } from '@/api/types'
+import type { Authority, Role, Sensitivity } from '@/api/types'
 import {
   AUTHORITY_LABELS,
   DOCUMENT_CATEGORIES,
-  DOMAIN_LABELS,
   MAX_UPLOAD_BYTES,
   ROLE_LABELS,
   SENSITIVITY_LABELS,
@@ -51,7 +50,6 @@ interface UploadFormValues {
   category: string
   allowedRoles?: Role[]
   authority: Authority
-  domain: Domain
   sensitivity: Sensitivity
   ownerEmail?: string
 }
@@ -171,7 +169,6 @@ export function UploadPage() {
       formData.append('allowedRoles', values.allowedRoles.join(','))
     }
     formData.append('authority', values.authority)
-    formData.append('domain', values.domain)
     formData.append('sensitivity', values.sensitivity)
     if (isAdmin && values.ownerEmail?.trim()) {
       formData.append('ownerEmail', values.ownerEmail.trim())
@@ -313,7 +310,6 @@ export function UploadPage() {
                 initialValues={{
                   category: 'Nội quy',
                   authority: 'noi_bo_bat_buoc',
-                  domain: 'chung',
                   sensitivity: 'noi_bo',
                 }}
                 disabled={phase !== 'idle'}
@@ -387,18 +383,6 @@ export function UploadPage() {
                     optionType="button"
                     buttonStyle="solid"
                     options={toOptions(AUTHORITY_LABELS)}
-                  />
-                </Form.Item>
-                <Form.Item
-                  label="Lĩnh vực"
-                  name="domain"
-                  rules={[{ required: true, message: 'Chọn lĩnh vực.' }]}
-                >
-                  <Radio.Group
-                    className="choice-group"
-                    optionType="button"
-                    buttonStyle="solid"
-                    options={toOptions(DOMAIN_LABELS)}
                   />
                 </Form.Item>
                 <div className="form-grid">

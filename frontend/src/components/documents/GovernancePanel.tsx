@@ -4,11 +4,10 @@ import { StableDatePicker } from '@/components/ui/StablePicker'
 import { useMutation } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { documentsApi } from '@/api/documents'
-import type { Authority, DocumentDetail, Domain, Sensitivity } from '@/api/types'
+import type { Authority, DocumentDetail, Sensitivity } from '@/api/types'
 import {
   AUTHORITY_COLORS,
   AUTHORITY_LABELS,
-  DOMAIN_LABELS,
   REVIEW_STATUS_LABELS,
   SENSITIVITY_LABELS,
 } from '@/lib/constants'
@@ -26,7 +25,6 @@ interface GovernancePanelProps {
 
 interface LabelsForm {
   authority: Authority
-  domain: Domain
   sensitivity: Sensitivity
   ownerEmail?: string
   nextReviewDate?: dayjs.Dayjs
@@ -99,7 +97,6 @@ export function GovernancePanel({ document, role, userId, userName, onChanged }:
     <div style={{ marginBottom: 16 }}>
       <Space wrap size={[6, 6]} style={{ marginBottom: 8 }}>
         <Tag color={AUTHORITY_COLORS[governance.authority]}>{AUTHORITY_LABELS[governance.authority]}</Tag>
-        <Tag>{DOMAIN_LABELS[governance.domain]}</Tag>
         <Tag color={governance.sensitivity === 'mat' ? 'red' : undefined}>
           {SENSITIVITY_LABELS[governance.sensitivity]}
         </Tag>
@@ -119,7 +116,6 @@ export function GovernancePanel({ document, role, userId, userName, onChanged }:
               onClick={() => {
                 form.setFieldsValue({
                   authority: governance.authority,
-                  domain: governance.domain,
                   sensitivity: governance.sensitivity,
                   ownerEmail: governance.ownerEmail ?? undefined,
                   nextReviewDate: governance.nextReviewDate ? dayjs(governance.nextReviewDate) : undefined,
@@ -207,9 +203,6 @@ export function GovernancePanel({ document, role, userId, userName, onChanged }:
         <Form form={form} layout="vertical" onFinish={(values) => saveLabels.mutate(values)}>
           <Form.Item label="Mức ràng buộc" name="authority" rules={[{ required: true }]}>
             <Select options={toOptions(AUTHORITY_LABELS)} />
-          </Form.Item>
-          <Form.Item label="Lĩnh vực" name="domain" rules={[{ required: true }]}>
-            <Select options={toOptions(DOMAIN_LABELS)} />
           </Form.Item>
           <Form.Item
             label="Mức nhạy cảm"

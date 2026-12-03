@@ -203,7 +203,7 @@ Sự kiện được gửi theo mẫu transactional outbox [@richardson]: sự k
 | Đặt phiên bản hiện hành | Chỉ phiên bản đã nạp xong, đã duyệt, của tài liệu còn hiệu lực |
 | Xóa tài liệu | Xóa vector ở ai-service trước, dữ liệu quan hệ sau |
 | Duyệt / từ chối phiên bản | Phiên bản mới ở trạng thái chờ duyệt, chưa được trợ lý dùng. Chỉ quản trị viên duyệt: bản do quản lý tải lên luôn chờ quản trị viên; quản trị viên được tự duyệt bản của mình sau khi xác nhận, lịch sử ghi "Tự duyệt". Người tải lên được nhận diện theo mã tài khoản, không theo họ tên. Duyệt thì phiên bản được đưa vào Qdrant, Neo4j và thành hiện hành; từ chối phải ghi lý do và không bao giờ được dùng. Người tải lên nhận thông báo kết quả |
-| Gắn nhãn | Mức ràng buộc (quy định nội bộ bắt buộc, hướng dẫn nội bộ, tham khảo ngoài), lĩnh vực, độ mật (mật, nội bộ, công khai), người phụ trách, hạn rà soát. Lưu vào bảng `documents` rồi nạp lại phiên bản hiện hành, nên nhãn mới đi kèm từng vector trong Qdrant và từng nút trong Neo4j; nội dung đoạn không đổi |
+| Gắn nhãn | Mức ràng buộc (quy định nội bộ bắt buộc, hướng dẫn nội bộ, tham khảo ngoài), độ mật (mật, nội bộ, công khai), người phụ trách, hạn rà soát. Lưu vào bảng `documents` rồi nạp lại phiên bản hiện hành, nên nhãn mới đi kèm từng vector trong Qdrant và từng nút trong Neo4j; nội dung đoạn không đổi |
 | Ngừng hiệu lực / khôi phục | Hết hiệu lực: `lifecycle_status = RETIRED` trong PostgreSQL, vector bị xóa khỏi Qdrant và đồ thị của tài liệu bị xóa khỏi Neo4j; hồ sơ, phiên bản và tệp gốc được giữ để tra cứu và kiểm tra. Khôi phục thì nạp lại phiên bản đã duyệt vào cả hai kho. Khác với Xóa tài liệu là xóa hẳn mọi thứ |
 
 *Bảng 2.8. Use case module M2.*
