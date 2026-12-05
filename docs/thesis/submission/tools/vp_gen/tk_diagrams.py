@@ -16,10 +16,17 @@ import sys
 
 import classgen
 from classgen import Band, ClassDiagram, around, down, estimate, layout_bands, no_types
-from code_model import ClassModel, Member, cypher_file, java_class, py_class, py_module
-from vpgen import Project
+from code_model import ClassModel, Member, cypher_file, java_class, java_record, py_class, py_module
+from vpgen import WHITE, Project, Shape
+
+import pt_bce
 
 J = java_class
+
+
+def JT(rel):
+    """Detailed design: typed parameters, private and package-private methods too."""
+    return java_class(rel, typed=True)
 
 
 def K(model: ClassModel, attributes=None, operations=None, **opts):
@@ -32,7 +39,7 @@ def items(*specs):
 
 
 def ctrl(rel, operations):
-    return K(no_types(J(rel)), [], operations)
+    return K(no_types(JT(rel)), [], operations)
 
 
 # ===================================================================== TK2_1
@@ -114,45 +121,58 @@ def layered_architecture(p: Project):
 
 # ===================================================================== TK2_2
 def backend_document(p: Project):
+    """Upload, ingest and review of a document: what the function of chapter 2 runs
+    through; the ingestion pipeline itself is TK2_3."""
     cd = ClassDiagram(p, "TK2_2_lop_backend_tai_lieu")
+    upload = ("upload(documentCode: String, title: String, category: String, allowedRoles: String, authority: String, "
+              "domain: String, sensitivity: String, ownerEmail: String, file: MultipartFile)")
     layout_bands(cd, [
         Band("api", "Tầng API (Controller)", items(
-            ("dc", ctrl("document/DocumentController", [
-                "list(q, category, status)", "get(id)", "versions(id)", "chunks(id, q)", "setCurrent(versionId)",
-                "delete(ids)", "openFile(id)", "chunkHighlightedPdf(id, chunkId)"])),
-            ("ic", ctrl("document/IngestionController", ["status(taskId)"])),
-        )),
+            ("dc", ctrl("document/DocumentController", [upload, "uploadVersion", "retry"])),
+            ("ic", ctrl("document/IngestionController", ["status"])),
+            ("rc", ctrl("document/DocumentReviewController", ["pending", "approve", "reject"])),
+        ), gap=40),
         Band("svc", "Tầng nghiệp vụ (Service)", items(
-            ("ds", K(J("document/DocumentService"), ["uploadDir"], [
-                "list(q, category, status)", "get(id)", "versions(id)", "chunks(id, q)", "setCurrent(versionId)",
-                "delete(ids)", "status(taskId)", "openCurrentPdf(documentId)", "renderChunkPdf(documentId, chunkId)"])),
-        )),
+            ("ds", K(JT("document/DocumentService"), ["uploadDir", "reviewRequired"], [
+                upload, "uploadVersion", "retry", "status", "normalizeCode", "store", "createTask",
+                "initialReviewStatus", "requireMayAddVersion"])),
+            ("rs", K(JT("document/DocumentReviewService"), ["allowSelfReview"], [
+                "pending", "approve", "reject", "onVersionAwaitingReview", "requireReviewer", "pendingVersion",
+                "uploadedByCurrentUser", "cleanNote", "createTask", "tellUploader"])),
+        ), gap=60),
         Band("repo", "Tầng truy cập dữ liệu (Spring Data JPA)", items(
-            ("dr", K(J("document/DocumentRepository"), [], [], members=False)),
-            ("vr", K(J("document/DocumentVersionRepository"), [], [], members=False)),
-            ("cr", K(J("document/DocumentChunkRepository"), [], [], members=False)),
-            ("tr", K(J("document/IngestionTaskRepository"), [], [], members=False)),
-        ), gap=24, grid=True),
+            ("dr", K(JT("document/DocumentRepository"), [], [], members=False)),
+            ("vr", K(JT("document/DocumentVersionRepository"), [], [], members=False)),
+            ("tr", K(JT("document/IngestionTaskRepository"), [], [], members=False)),
+        ), gap=40, grid=True),
         Band("dom", "Tầng miền (Entity ánh xạ bảng PostgreSQL)", items(
-            ("de", K(J("document/DocumentEntity"), ["id", "documentCode", "title", "category", "allowedRoles"],
-                     ["allowedRoleList()"])),
-            ("ve", K(J("document/DocumentVersionEntity"), ["id", "documentId", "versionNumber", "status", "current",
-                                                          "fileHash", "storagePath"], [])),
-            ("ce", K(J("document/DocumentChunkEntity"), ["chunkId", "versionId", "chunkIndex", "pageStart",
-                                                        "pageEnd", "sectionPath", "highlightJson"], [])),
-            ("te", K(J("document/IngestionTaskEntity"), ["id", "versionId", "status", "step", "message"], [])),
-        ), gap=24, grid=True, bottom=64),
+            ("de", K(JT("document/DocumentEntity"), ["id", "documentCode", "title", "category", "allowedRoles",
+                                                    "sensitivity", "ownerEmail", "lifecycleStatus"],
+                     ["allowedRoleList"])),
+            ("ve", K(JT("document/DocumentVersionEntity"), [
+                "id", "documentId", "versionNumber", "status", "current", "fileHash", "storagePath", "createdById",
+                "errorMessage", "reviewStatus", "reviewedBy", "reviewedAt", "reviewNote"], ["isApproved"])),
+            ("te", K(JT("document/IngestionTaskEntity"), ["id", "documentId", "versionId", "kind", "status", "step",
+                                                         "message"], [])),
+        ), gap=40, grid=True, bottom=64),
     ])
+    sh = cd.shapes
     down(cd, "dc", "ds")
-    down(cd, "ic", "ds")
-    for repo, entity in (("dr", "de"), ("vr", "ve"), ("cr", "ce"), ("tr", "te")):
-        down(cd, "ds", repo)
+    _elbow(cd, "ic", "ds", 0.5, 0.75, sh["ic"].y + sh["ic"].h + 40)   # VP draws a box ~0.85 of the estimate
+    down(cd, "rc", "rs")
+    # Each service runs along its own bus in the gap above the repositories; the
+    # buses overlap per service, so its three dependencies read as one branching line.
+    low = max(sh["ds"].y + sh["ds"].h, sh["rs"].y + sh["rs"].h)
+    for repo, entity in (("dr", "de"), ("vr", "ve"), ("tr", "te")):
+        _elbow(cd, "ds", repo, 0.75, 0.3, low + 44)
+        _elbow(cd, "rs", repo, 0.03, 0.7, low + 22)
         down(cd, repo, entity)
-    around(cd, "de", "ve", "Association", "1 : 1..*")
-    around(cd, "ve", "ce", "Association", "1 : 0..*")
-    around(cd, "ve", "te", "Association", "1 : 0..*")
+    # the foreign-key field names the association; multiplicities sit on its ends
+    around(cd, "de", "ve", "Association", "documentId")
+    _mult(cd, "1", "1..*")
+    around(cd, "ve", "te", "Association", "versionId")
+    _mult(cd, "1", "0..*")
     return cd
-
 
 # ===================================================================== TK2_3
 def backend_ingestion(p: Project):
@@ -164,26 +184,25 @@ def backend_ingestion(p: Project):
                 "retry(versionId)", "reindex(versionId)"])),
         )),
         Band("svc", "Tầng nghiệp vụ (Service)", items(
-            ("ds", K(J("document/DocumentService"), [], [
+            ("ds", K(JT("document/DocumentService"), [], [
                 "upload(documentCode, title, category, allowedRoles, file)", "uploadVersion(documentId, file)",
                 "retry(versionId)", "reindex(versionId)"])),
-            ("iq", K(J("document/IngestionQueue"), ["held"], ["submit(task)", "sweep()"])),
-            ("is", K(J("document/IngestionService"), [], [
+            ("iq", K(JT("document/IngestionQueue"), ["held"], ["submit(task)", "sweep()"])),
+            ("is", K(JT("document/IngestionService"), [], [
                 "process(taskId, replaceExisting)", "publish(taskId)",
                 "dropSupersededVectors(documentId, currentVersionId)", "newTaskId()"])),
         ), gap=40, bottom=40),
         Band("int", "Tầng tích hợp (Client gọi ai-service, xử lý PDF)", items(
-            ("pp", K(J("document/PdfProcessor"), [], ["extract(file)", "locateInPage(page, content)",
+            ("pp", K(JT("document/PdfProcessor"), [], ["extract(file)", "locateInPage(page, content)",
                                                     "renderPdfWithHighlight(file, pageNumber, rects)"])),
-            ("pc", K(J("document/AiParseClient"), ["client"], ["parse(file)"])),
-            ("ac", K(J("document/AiIngestClient"), ["client", "events"], ["ingest(document, version, chunks)",
+            ("pc", K(JT("document/AiParseClient"), ["client"], ["parse(file)"])),
+            ("ac", K(JT("document/AiIngestClient"), ["client", "events"], ["ingest(document, version, chunks)",
                                                                         "deleteVersionVectors(documentId, versionId)"])),
-            ("ep", K(J("messaging/EventPublisher"), [], ["publish(type, payload)"])),
+            ("ep", K(JT("messaging/EventPublisher"), [], ["publish(type, payload)"])),
         ), gap=30),
         Band("ai", "ai-service: tầng API (FastAPI router, nhận lời gọi nội bộ)", items(
-            ("ex", K(py_module("app/api/v1/extract.py"), [], ["extract_pdf(file)"])),
-            ("ig", K(py_module("app/api/v1/ingest.py"), [], ["ingest_chunks(payload, embedding_service, qdrant_service)",
-                                                           "delete_document_vectors(document_id, version_id, qdrant_service)"])),
+            ("ex", K(py_module("app/api/v1/extract.py", typed=True), [], ["extract_pdf"])),
+            ("ig", K(py_module("app/api/v1/ingest.py", typed=True), [], ["ingest_chunks", "delete_document_vectors"])),
         ), gap=60),
     ])
     down(cd, "dc", "ds")
@@ -301,36 +320,36 @@ def backend_auth(p: Project):
 # ===================================================================== TK2_6
 def ai_question_answering(p: Project):
     cd = ClassDiagram(p, "TK2_6_lop_ai_hoi_dap")
-    store = py_class("app/knowledge_graph/store.py:Neo4jStore")
+    store = py_class("app/knowledge_graph/store.py:Neo4jStore", typed=True)
     layout_bands(cd, [
         Band("api", "Tầng API (FastAPI router)", items(
-            ("chat", K(py_module("app/api/v1/chat.py"), [], ["get_agent()", "ask_document_question(payload, rag_service)",
-                                                           "agent_rules()"])),
+            ("chat", K(py_module("app/api/v1/chat.py", typed=True), [], ["get_agent", "ask_document_question",
+                                                           "agent_rules"])),
         )),
         Band("agent", "Tầng tác tử (chiến lược chọn theo luật AgentRule lưu trong KB)", items(
-            ("ag", K(py_class("app/agent/agent.py:RuleBasedAgent"), ["rag", "retrieve", "kb_attribute"],
-                     ["ask(query, retrieval_mode)"])),
+            ("ag", K(py_class("app/agent/agent.py:RuleBasedAgent", typed=True), ["rag", "retrieve", "kb_attribute"],
+                     ["ask"])),
         )),
         Band("tools", "Tầng nhận thức, luật và công cụ của tác tử", items(
-            ("per", K(py_module("app/agent/perception.py"), [], ["perceive(question)"])),
-            ("rul", K(py_module("app/agent/rules.py"), [], ["match(observation, state, store)"])),
-            ("rt", K(py_class("app/agent/tools.py:RetrieveTool"), ["rag"], ["__call__(query, mode)"])),
-            ("kt", K(py_class("app/agent/tools.py:KBAttributeTool"), [], ["__call__(attribute, query, allowed_roles)"])),
+            ("per", K(py_module("app/agent/perception.py", typed=True), [], ["perceive"])),
+            ("rul", K(py_module("app/agent/rules.py", typed=True), [], ["match"])),
+            ("rt", K(py_class("app/agent/tools.py:RetrieveTool", typed=True), ["rag"], ["__call__"])),
+            ("kt", K(py_class("app/agent/tools.py:KBAttributeTool", typed=True), [], ["__call__"])),
         ), gap=22),
         Band("rag", "Tầng truy xuất và sinh câu trả lời (RAG)", items(
-            ("rag", K(py_class("app/rag_service.py:RAGService"), ["retriever", "graph_source_type"], [
+            ("rag", K(py_class("app/rag_service.py:RAGService", typed=True), ["retriever", "graph_source_type"], [
                 "ask", "retrieve_hits", "_fuse_hits", "_build_context_and_citations", "_verify_answer"])),
         )),
         Band("comp", "Tầng thành phần truy xuất", items(
-            ("vr", K(py_class("app/retriever.py:VectorRetriever"), ["embedding", "qdrant", "reranker"], ["search"])),
-            ("pol", K(py_module("app/answer_policy.py"), [], ["select_evidence"])),
-            ("gsv", K(py_module("app/knowledge_graph/service.py", "graph_service"), [], [
+            ("vr", K(py_class("app/retriever.py:VectorRetriever", typed=True), ["embedding", "qdrant", "reranker"], ["search"])),
+            ("pol", K(py_module("app/answer_policy.py", typed=True), [], ["select_evidence"])),
+            ("gsv", K(py_module("app/knowledge_graph/service.py", "graph_service", typed=True), [], [
                 "graph_search", "graph_hit_from_row"])),
-            ("llm", K(py_module("app/llm_client.py"), [], ["resolve_llm", "chat_completion"])),
+            ("llm", K(py_module("app/llm_client.py", typed=True), [], ["resolve_llm", "chat_completion"])),
         ), gap=20, grid=True),
         Band("data", "Tầng truy cập dữ liệu và dịch vụ bên ngoài", items(
-            ("qd", K(py_class("app/qdrant_service.py:QdrantService"), ["collection_name"], ["upsert_chunks", "count"])),
-            ("rr", K(py_class("app/reranker_service.py:RerankerService"), [], ["rerank"])),
+            ("qd", K(py_class("app/qdrant_service.py:QdrantService", typed=True), ["collection_name"], ["upsert_chunks", "count"])),
+            ("rr", K(py_class("app/reranker_service.py:RerankerService", typed=True), [], ["rerank"])),
             ("ns", K(store, ["driver"], ["graph_candidates", "expand_from_chunks", "attribute_values",
                                          "select_agent_rule"])),
             ("gem", K(ClassModel("LLM: API ngoài hoặc Ollama"), [], [], stereotype="external", members=False)),
@@ -394,181 +413,128 @@ def ai_knowledge_base(p: Project):
     return cd
 
 
-# ======================================================================= PT_*
-# Analysis classes of the three main functions: interface classes and the entity
-# classes they use, with the methods assigned to the entities.
+# ===================================================================== TK2_8
+# Detailed design of the leave function (workplace-service): typed parameters,
+# private and package-private methods (the business rules), the DTO records,
+# named association ends with multiplicities, constraints read from the code.
+def W(rel):
+    return f"workplace-service:{rel}"
 
 
-def _model(name, kind, attrs, ops):
-    return ClassModel(name, kind, [Member(a) for a in attrs], [Member(o + "()", "", "public") for o in ops])
+def _mult(cd, a_mult, b_mult):
+    """Multiplicities on both ends of the association just drawn."""
+    cd.p.relations[-1].mult = (a_mult, b_mult)
 
 
-def view_entity_diagram(p: Project, name: str, rows, links, gap=36, row_gap=90):
-    """Analysis class diagram of one function: interface classes (attributes
-    in..., out..., sub...) on the top row, entity classes with the methods the
-    function needs below them; plain boxes, no stereotype, no package.
+def _label(conn, text, x, y):
+    conn.label_xy = (x - (int(7.4 * len(text)) + 16) // 2, y - 19)
 
-    rows: [[(key, label, attributes, operations, x_hint), ...], ...] top to
-    bottom; a box starts at x_hint or right after its left neighbour.
-    links (a, b): a in a higher row than b, or a, b side by side in one row."""
-    cd = ClassDiagram(p, name, font=13)
-    y = 10
-    for row in rows:
-        x, tallest = 10, 0
-        for key, label, attrs, ops, hint in row:
-            model = _model(label, "", attrs, ops)
-            w, h = classgen.estimate(model, "", True, 13)
-            x = max(x, hint)
-            cd.cls(key, model, x, y, w, h, stereotype="")
-            x += w + gap
-            tallest = max(tallest, h)
-        y += tallest + row_gap
-    for a, b, *mult in links:
-        cd.link("Association", a, b)
-        if mult:
-            cd.p.relations[-1].mult = tuple(mult)
+
+def _under(cd, a, b, af, bf, depth, label):
+    """Association down from a at af of its width, along y = bottom + depth, up
+    into b at bf; the Java field name labels the horizontal run (VP places end
+    names from the unrouted line, so they would land beside the wrong edge)."""
+    sa, sb = cd.shapes[a], cd.shapes[b]
+    ax, bx = sa.x + int(sa.w * af), sb.x + int(sb.w * bf)
+    y = max(sa.y + sa.h, sb.y + sb.h) + depth
+    conn = cd.link("Association", a, b, label, points=[(ax, sa.y + sa.h), (ax, y), (bx, y), (bx, sb.y + sb.h)])
+    _label(conn, label, (ax + bx) // 2, y)
+    return conn
+
+
+def _elbow(cd, a, b, af, bf, level):
+    """Dependency from the bottom of a (at af) to the top of b (at bf), turning at y = level."""
+    sa, sb = cd.shapes[a], cd.shapes[b]
+    ax, bx = sa.x + int(sa.w * af), sb.x + int(sb.w * bf)
+    pts = [(ax, sa.y + sa.h), (ax, level), (bx, level), (bx, sb.y)] if ax != bx else \
+        [(ax, sa.y + sa.h), (ax, level), (bx, sb.y)]
+    return cd.link("Dependency", a, b, points=pts)
+
+
+LEAVE_RULES = (
+    "Ràng buộc (LeaveService, LeaveRequestEntity):\n"
+    "{status ∈ PENDING, APPROVED, REJECTED, CANCELLED; đơn mới: PENDING}\n"
+    "{startDate ≤ endDate; startDate ≥ hôm nay; cùng một năm}\n"
+    "{totalDays = countWorkingDays(startDate, endDate) > 0, không tính thứ Bảy, Chủ nhật}\n"
+    "{overlaps(user, {PENDING, APPROVED}, startDate, endDate) = false}\n"
+    "{unpaidDays = max(0, totalDays − max(0, daysPerYear − used − pending)); unpaidDays > 0 ⇒ acceptUnpaid = true}\n"
+    "{approve, reject, cancel chỉ khi status = PENDING; reject cần comment; cancel chỉ do chính người gửi}\n"
+    "{mayDecide(approver, user): approver ≠ user và (approver là ADMIN hoặc MANAGER với user.managerId = approver.id)}\n"
+    "{mỗi quyết định ghi một ApprovalEntity: requestType = LEAVE, requestId = LeaveRequestEntity.id}")
+
+
+def backend_leave(p: Project):
+    cd = ClassDiagram(p, "TK2_8_lop_backend_nghi_phep")
+    dto = lambda name: (java_record(W("leave/LeaveDtos"), name), {})  # noqa: E731
+    note_w, pad = 480, 16
+    width, bottom = layout_bands(cd, [
+        Band("api", "Tầng API (Controller) và đối tượng truyền dữ liệu (LeaveDtos)", items(
+            ("lc", K(JT(W("leave/LeaveController")), ["service"], [
+                "list", "balance", "create", "approve", "reject", "cancel", "history"])),
+            ("q_new", dto("CreateLeaveRequest")),
+            ("q_dec", dto("DecisionRequest")),
+            ("r_bal", dto("LeaveBalance")),
+            ("r_leave", dto("LeaveResponse")),
+        ), gap=30),
+        Band("svc", "Tầng nghiệp vụ: lớp điều khiển chức năng nghỉ phép", items(
+            ("ls", K(JT(W("leave/LeaveService")),
+                     ["repository", "currentAccount", "notifications", "approvals", "daysPerYear", "clock"], [
+                         "list", "balance", "create", "approve", "reject", "cancel", "history",
+                         "decide", "mayDecide", "balanceOf", "countWorkingDays", "requirePending", "find"])),
+        )),
+        Band("shared", "Thành phần dùng chung của workplace-service", items(
+            # dx: a corridor on the left for LeaveService -> LeaveRequestRepository
+            ("ca", K(JT(W("user/CurrentAccount")), ["userRepository"], ["user"], dx=50)),
+            ("ns", K(JT(W("notification/NotificationService")), ["repository", "userRepository"],
+                     ["approversOf", "notifyUser"])),
+            ("al", K(JT(W("approval/ApprovalLog")), ["repository", "clock"], ["record", "history"])),
+        ), gap=40),
+        Band("repo", "Tầng truy cập dữ liệu (Spring Data JPA)", items(
+            ("lr", K(JT(W("leave/LeaveRequestRepository")), [], [
+                "findByUserIdOrderByCreatedAtDesc", "findAllByOrderByCreatedAtDesc", "overlaps", "sumDays"])),
+            ("ur", K(JT(W("user/UserRepository")), [], ["findByRole"])),
+            ("ar", K(JT(W("approval/ApprovalRepository")), [], [], members=False)),
+        ), gap=60, grid=True),
+        Band("dom", "Tầng miền (Entity ánh xạ bảng PostgreSQL)", items(
+            ("le", K(JT(W("leave/LeaveRequestEntity")), None, [])),
+            ("us", K(JT(W("user/User")), ["id", "fullName", "email", "role", "active", "managerId",
+                                          "department"], ["isActive"])),
+            ("ae", K(JT(W("approval/ApprovalEntity")), None, [])),
+        ), gap=60, grid=True, bottom=70),
+    ])
+    s = cd.shapes
+    lc, ls = s["lc"], s["ls"]
+    # LeaveService stands under its controller; the constraints fill the rest of its layer.
+    ls.x = lc.x
+    room = 10 + width - pad - (ls.x + ls.w + 40)
+    if room < note_w:
+        print("TK2_8: note squeezed to", room)
+    cd.d.add(Shape(p.el("NOTE", LEAVE_RULES), ls.x + ls.w + 40, ls.y, min(note_w, room), 120, fill=WHITE, font=12),
+             s["svc"])                     # inside the layer: a package drawn later would cover it
+    down(cd, "lc", "ls")
+    ca, ns, al, lr, ur, ar = (s[k] for k in ("ca", "ns", "al", "lr", "ur", "ar"))
+    # Horizontal runs lie in the 40 px gaps between the layers, one level each.
+    g1 = ls.y + ls.h + 16                   # bottom of the service layer
+    g2 = max(ca.y + ca.h, ns.y + ns.h, al.y + al.h) + 16
+    xl, lx = ca.x - 25, lr.x + lr.w // 2
+    cd.link("Dependency", "ls", "lr", points=[(ls.x + 12, ls.y + ls.h), (ls.x + 12, g1 + 8), (xl, g1 + 8),
+                                              (xl, g2 + 32), (lx, g2 + 32), (lx, lr.y)])
+    _elbow(cd, "ls", "ca", 0.15, 0.5, g1 + 20)
+    _elbow(cd, "ls", "ns", 0.5, 0.4, g1 + 20)
+    _elbow(cd, "ls", "al", 0.8, 0.3, g1 + 32)
+    _elbow(cd, "ca", "ur", 0.85, 0.25, g2 + 8)
+    _elbow(cd, "ns", "ur", 0.2, 0.6, g2 + 20)
+    _elbow(cd, "al", "ar", 0.5, 0.5, g2 + 8)
+    for repo, entity in (("lr", "le"), ("ur", "us"), ("ar", "ae")):
+        down(cd, repo, entity)
+    # LeaveRequestEntity.user / .approver and ApprovalEntity.actor: @ManyToOne User.
+    _under(cd, "le", "us", 0.55, 0.15, 20, "user")
+    _mult(cd, "0..*", "1")
+    _under(cd, "le", "us", 0.85, 0.35, 48, "approver")
+    _mult(cd, "0..*", "0..1")
+    _under(cd, "ae", "us", 0.3, 0.8, 20, "actor")
+    _mult(cd, "0..*", "1")
     return cd
-
-
-def pt_question_answering(p: Project):
-    return view_entity_diagram(p, "PT_1_bce_hoi_dap", [
-        [("ui", "GDHoiDap", ["inCauHoi", "subGui", "outCauTraLoi", "outTrichDan", "outVetXuLy"], [], 260),
-         ("src", "GDXemNguon", ["outTenTaiLieu", "outTrang", "outDoanToSang", "subDong"], [], 900)],
-        [("user", "NguoiDung", ["email", "hoTen", "vaiTro", "trangThai"], ["kiemTraQuyen"], 10),
-         ("ses", "PhienHoiThoai", ["tieuDe", "phamVi"], ["layLichSu", "luuTinNhan"], 0),
-         ("log", "NhatKyAI", ["cauHoi", "trangThai", "doTre"], ["ghiNhatKy"], 0),
-         ("rule", "LuatTacTu", ["uuTien", "dieuKien", "hanhDong"], ["chonLuat"], 0),
-         ("claim", "DuKien", ["thuocTinh", "giaTri", "ngayHieuLuc", "trangThai"], ["layGiaTriHienHanh"], 0),
-         ("chunk", "DoanTaiLieu", ["maDoan", "noiDung", "trang", "duongDanMuc"], ["timTheoNghia", "timTheoThucThe"], 0)],
-        [("msg", "TinNhan", ["cauHoi", "cauTraLoi", "trangThai", "danhGia"], [], 200),
-         ("cite", "TrichDan", ["soThuTu", "trang", "doanTrich"], [], 0),
-         ("ent", "ThucThe", ["ten", "loai"], [], 760),
-         ("doc", "TaiLieu", ["maTaiLieu", "tieuDe", "vaiTroDuocDoc", "nhan"], [], 0)],
-    ], [
-        ("ui", "src"), ("ui", "user"), ("ui", "ses"), ("ui", "log"), ("ui", "rule"), ("ui", "claim"), ("ui", "chunk"),
-        ("src", "chunk"), ("user", "ses"), ("claim", "chunk"), ("ses", "msg"), ("msg", "cite"), ("chunk", "cite"),
-        ("chunk", "ent"), ("chunk", "doc"),
-    ])
-
-
-def pt_ingestion(p: Project):
-    return view_entity_diagram(p, "PT_2_bce_nap_tai_lieu", [
-        [("up", "GDTaiLenTaiLieu", ["inMa", "inTieuDe", "inDanhMuc", "inVaiTroDuocDoc", "inNhan", "inTep",
-                                    "subTaiLen"], [], 10),
-         ("rev", "GDDuyetTaiLieu", ["outDanhSachChoDuyet", "inGhiChu", "subDuyet", "subTuChoi"], [], 0),
-         ("prog", "GDTienTrinhNap", ["outBuoc", "outThongDiep", "outTrangThai", "subThuLai"], [], 0)],
-        [("doc", "TaiLieu", ["maTaiLieu", "tieuDe", "danhMuc", "vaiTroDuocDoc", "nhan"],
-          ["kiemTraMaTonTai", "luuTaiLieu"], 10),
-         ("ver", "PhienBan", ["soPhienBan", "trangThai", "trangThaiDuyet", "maBam"],
-          ["taoPhienBan", "duyet", "tuChoi", "datHienHanh"], 0),
-         ("task", "NhiemVuNap", ["loai", "trangThai", "buoc", "thongDiep"], ["taoNhiemVu", "capNhatTienTrinh"], 0)],
-        [("file", "TepGoc", ["tenTep", "dinhDang", "kichThuoc"], ["kiemTraDinhDang", "luuTep"], 200),
-         ("chunk", "DoanTaiLieu", ["maDoan", "noiDung", "trang", "duongDanMuc"], ["chiaDoan", "nhungVaLuu"], 0)],
-    ], [
-        ("up", "doc"), ("up", "ver"), ("prog", "task"), ("rev", "ver"), ("doc", "ver"), ("ver", "task"),
-        ("ver", "file"), ("ver", "chunk"),
-    ])
-
-
-def pt_kb_admin(p: Project):
-    return view_entity_diagram(p, "PT_3_bce_quan_tri_kb", [
-        [("ui", "GDQuanTriKB", ["inThuMucPDF", "inDanhSachLink", "subNapKB1", "subNapKB2", "subGopKB",
-                                "subBaoTri", "outThongKe"], [], 10),
-         ("res", "GDKetQuaBaoTri", ["outBanTrung", "outCapHopNhat", "outMauThuan", "subDuyetHopNhat"], [], 520)],
-        [("kb", "CoSoTriThuc", ["maKB", "ten", "soTaiLieu"], ["napPDF", "napTrangWeb", "gopKB", "thongKe"], 10),
-         ("doc", "TaiLieuKB", ["nguon", "maBam", "hienHanh", "doTinCay"], ["timBanTrung", "noiPhienBan"], 0),
-         ("ent", "ThucThe", ["ten", "loai", "doTinCay"], ["hopNhatMo"], 0),
-         ("claim", "DuKien", ["thuocTinh", "giaTri", "ngayHieuLuc", "trangThai"], ["giaiQuyetMauThuan"], 0),
-         ("rule", "Luat", ["ma", "uuTien", "thuocTinhSoSanh", "nguong"], ["layLuat"], 0)],
-        [("chunk", "DoanTaiLieu", ["noiDung", "trang", "duongDanMuc"], [], 260),
-         ("con", "KhaiNiem", ["ten", "tenGoiKhac", "lop"], [], 0)],
-    ], [
-        ("ui", "kb"), ("ui", "doc"), ("res", "doc"), ("res", "ent"), ("res", "claim"),
-        ("kb", "doc"), ("claim", "rule"), ("doc", "chunk"), ("ent", "con"), ("ent", "chunk"),
-    ])
-
-
-def pt_entities(p: Project):
-    """Every entity class of the analysis in one picture, with multiplicities; members
-    follow the data dictionary (Bảng 2.27 - 2.30), the methods are in Bảng 2.24."""
-    return view_entity_diagram(p, "PT_4_lop_thuc_the", [
-        [("sug", "DeXuatHoiDap", ["cauHoi", "cauTraLoi", "trangThai"], [], 10),
-         ("msg", "TinNhan", ["cauHoi", "cauTraLoi", "trangThai", "danhGia"], [], 0),
-         ("cite", "TrichDan", ["soThuTu", "trang", "doanTrich"], [], 0),
-         ("chunk", "DoanTaiLieu", ["maDoan", "noiDung", "trang", "duongDanMuc"], [], 0),
-         ("task", "NhiemVuNap", ["loai", "trangThai", "buoc"], [], 0)],
-        [("ses", "PhienHoiThoai", ["tieuDe", "phamVi"], [], 200),
-         ("user", "NguoiDung", ["email", "hoTen", "vaiTro", "phongBan", "trangThai"], [], 0),
-         ("doc", "TaiLieu", ["maTaiLieu", "tieuDe", "vaiTroDuocDoc", "doNhayCam", "vongDoi"], [], 0),
-         ("ver", "PhienBan", ["soPhienBan", "trangThai", "trangThaiDuyet", "maBam"], [], 0)],
-        [("reset", "YeuCauDatLaiMatKhau", ["ghiChu", "trangThai"], [], 10),
-         ("log", "NhatKyAI", ["cauHoi", "trangThai", "doTre"], [], 0),
-         ("leave", "DonNghiPhep", ["tuNgay", "denNgay", "soNgay", "trangThai"], [], 0),
-         ("appr", "QuyetDinh", ["loaiYeuCau", "quyetDinh", "ghiChu"], [], 0),
-         ("ticket", "YeuCauIT", ["maYeuCau", "nhom", "mucUuTien", "trangThai"], [], 0),
-         ("note", "ThongBao", ["tieuDe", "daDoc"], [], 0)],
-    ], [
-        ("msg", "sug", "1", "0..1"), ("msg", "cite", "1", "0..*"), ("chunk", "cite", "1", "0..*"),
-        ("ses", "msg", "1", "0..*"), ("user", "ses", "1", "0..*"), ("user", "doc", "1", "0..*"),
-        ("doc", "ver", "1", "1..*"), ("ver", "chunk", "1", "0..*"), ("ver", "task", "1", "0..*"),
-        ("user", "reset", "1", "0..*"), ("user", "log", "1", "0..*"), ("user", "leave", "1", "0..*"),
-        ("user", "appr", "1", "0..*"), ("user", "ticket", "1", "0..*"), ("user", "note", "1", "0..*"),
-        ("leave", "appr", "1", "0..*"), ("ticket", "appr", "1", "0..*"),
-    ])
-
-
-def pt_login(p: Project):
-    return view_entity_diagram(p, "PT_5_bce_dang_nhap", [
-        [("login", "GDDangNhap", ["inEmail", "inMatKhau", "subDangNhap", "subQuenMatKhau", "outThongBaoLoi"], [], 10),
-         ("change", "GDDoiMatKhau", ["inMatKhauCu", "inMatKhauMoi", "inNhapLai", "subLuu"], [], 0),
-         ("forgot", "GDQuenMatKhau", ["inEmail", "inGhiChu", "subGuiYeuCau"], [], 0)],
-        [("user", "NguoiDung", ["email", "matKhau", "hoTen", "vaiTro", "trangThai", "phaiDoiMatKhau",
-                                "thoiDiemDoiMatKhau"],
-          ["timTheoEmail", "kiemTraMatKhau", "kiemTraHoatDong", "doiMatKhau"], 10),
-         ("token", "PhienDangNhap", ["maTruyCap", "vaiTro", "hetHan"], ["capMaTruyCap", "xacMinh"], 0),
-         ("reset", "YeuCauDatLaiMatKhau", ["ghiChu", "trangThai", "thoiDiemYeuCau"], ["taoYeuCau"], 0)],
-    ], [
-        ("login", "user"), ("login", "token"), ("change", "user"), ("forgot", "reset"),
-        ("user", "token", "1", "0..*"), ("user", "reset", "1", "0..*"),
-    ])
-
-
-def pt_leave(p: Project):
-    return view_entity_diagram(p, "PT_6_bce_nghi_phep", [
-        [("form", "GDTaoDonNghi", ["inNgayBatDau", "inNgayKetThuc", "inLyDo", "outSoNgayLamViec", "outSoDu",
-                                   "subGui", "subHuyDon"], [], 220),
-         ("review", "GDPheDuyetNghiPhep", ["outDanhSachDon", "outLichSuDon", "inGhiChu", "subDuyet", "subTuChoi"], [], 0)],
-        [("note", "ThongBao", ["tieuDe", "noiDung", "daDoc"], ["guiThongBao"], 10),
-         ("user", "NguoiDung", ["hoTen", "vaiTro", "quanLyTrucTiep", "trangThai"],
-          ["layNguoiDuyet", "kiemTraQuyenDuyet"], 0),
-         ("leave", "DonNghiPhep", ["tuNgay", "denNgay", "soNgay", "soNgayKhongLuong", "lyDo", "trangThai"],
-          ["demNgayLamViec", "kiemTraTrung", "tinhSoDu", "luuDon", "duyet", "tuChoi", "huy"], 0),
-         ("appr", "QuyetDinh", ["loaiYeuCau", "quyetDinh", "ghiChu", "thoiDiem"], ["ghiQuyetDinh"], 0)],
-    ], [
-        ("form", "leave"), ("form", "user"), ("review", "leave"), ("review", "appr"),
-        ("user", "leave", "1", "0..*"), ("leave", "appr", "1", "0..*"), ("user", "note", "1", "0..*"),
-    ])
-
-
-def pt_it_request(p: Project):
-    return view_entity_diagram(p, "PT_7_bce_yeu_cau_it", [
-        [("form", "GDTaoYeuCauIT", ["inTieuDe", "inMoTa", "inTepDinhKem", "subPhanTichAI", "outDeXuatAI",
-                                    "inNhom", "inMucUuTien", "subGui", "subXacNhanDong", "subMoLai"], [], 10),
-         ("work", "GDXuLyYeuCauIT", ["outDanhSach", "outChiTiet", "subTiepNhan", "subGoiYXuLy", "outGoiY",
-                                     "inCachXuLy", "subXuLyXong"], [], 0)],
-        [("file", "TepDinhKem", ["tenTep", "kichThuoc", "loaiTep"], ["kiemTraKichThuoc", "luuTep"], 10),
-         ("ticket", "YeuCauIT", ["maYeuCau", "tieuDe", "moTa", "nhom", "mucUuTien", "deXuatAI", "doTinCayAI",
-                                 "trangThai", "cachXuLy"],
-          ["deXuatPhanLoai", "taoMa", "luuYeuCau", "tiepNhan", "xuLyXong", "dong", "moLai"], 0),
-         ("chunk", "DoanTaiLieu", ["noiDung", "trang", "duongDanMuc"], ["timCachXuLy"], 0)],
-        [("appr", "QuyetDinh", ["loaiYeuCau", "quyetDinh", "ghiChu"], ["ghiQuyetDinh"], 10),
-         ("user", "NguoiDung", ["hoTen", "vaiTro", "trangThai"], ["layNhomHoTroIT"], 290),
-         ("note", "ThongBao", ["tieuDe", "noiDung", "daDoc"], ["guiThongBao"], 0)],
-    ], [
-        ("form", "ticket"), ("form", "file"), ("work", "ticket"), ("work", "chunk"),
-        ("user", "ticket", "1", "0..*"), ("ticket", "file", "1", "0..1"), ("ticket", "appr", "1", "0..*"),
-        ("user", "note", "1", "0..*"),
-    ])
 
 
 # ===================================================================== TK3_*
@@ -691,7 +657,11 @@ def tk_entities_workplace(p: Project):
 
 
 # ------------------------------------------------------------------ main
-DIAGRAMS = [layered_architecture, pt_question_answering, pt_ingestion, pt_login, pt_leave, pt_it_request, pt_entities,
+# The analysis class diagrams (PT_*) are drawn by pt_bce.py: Boundary, Control and
+# Entity classes with typed members, named associations and constraints.
+DIAGRAMS = [layered_architecture, *pt_bce.DIAGRAMS,
+            # detailed design of the three functions of chapter 2
+            backend_document, backend_ingestion, ai_question_answering, pt_bce._all_params(backend_leave),
             tk_entities_system, tk_entities_identity, tk_entities_document, tk_entities_assistant,
             tk_entities_workplace]
 

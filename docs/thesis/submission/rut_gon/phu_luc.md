@@ -104,7 +104,7 @@ Trên Hình 2.2, module này gồm ba use case: Giám sát truy vấn AI, Quản
 
 Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép năm mặc định 12 ngày, phần vượt số dư là nghỉ không lương), xem số dư và hủy đơn còn chờ; quản lý trực tiếp duyệt hoặc từ chối, không ai tự duyệt đơn của mình. Người dùng gửi yêu cầu IT kèm tệp đến 10 MB và được AI đề xuất nhóm, mức ưu tiên; Hỗ trợ IT tiếp nhận, xử lý với gợi ý các bước từ kho tri thức; người gửi xác nhận đóng hoặc mở lại. Thông báo được đẩy qua WebSocket; quản lý xem thống kê nghỉ phép và yêu cầu IT của nhân viên mình.
 
-### A.5. Kịch bản của bốn chức năng chính còn lại
+### A.5. Kịch bản của hai chức năng chính còn lại
 
 #### Kịch bản Đăng nhập
 
@@ -117,28 +117,6 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 *Bảng A.3. Kịch bản Đăng nhập.*
 
-#### Kịch bản Tải lên, nạp và duyệt tài liệu
-
-| Mục | Nội dung |
-| :--- | :--- |
-| Tác nhân | Quản lý hoặc Quản trị viên (tải lên); Quản trị viên (duyệt); Dịch vụ AI |
-| Trước / sau | Đăng nhập `MANAGER` hoặc `ADMIN`, có tệp / Có tài liệu, phiên bản 1 và nhiệm vụ nạp; quản lý tải lên thì là người phụ trách; nạp xong thì phiên bản ở trạng thái chờ duyệt và chỉ được trợ lý dùng sau khi quản trị viên duyệt |
-| Luồng chuẩn | 1. Nhập mã, tiêu đề, danh mục, vai trò được đọc (trống là `*`), nhãn; chọn tệp.<br>2. `POST /api/documents/upload` (multipart).<br>3. Kiểm tra mã chưa tồn tại.<br>4. Kiểm tra tệp: đuôi được hỗ trợ, byte đầu khớp đuôi (`%PDF-` cho PDF, ZIP cho DOCX/XLSX, không có byte NUL cho văn bản), không quá 25 MB; lưu với tên UUID, tính SHA-256.<br>5. Lưu tài liệu, phiên bản số 1 (`PROCESSING`, chờ duyệt) và nhiệm vụ nạp trong một giao dịch.<br>6. Giao nhiệm vụ cho hàng đợi nạp, trả ngay `202` kèm mã nhiệm vụ.<br>7. Giao diện hiển thị tiến trình.<br>8. Nạp xong bước 3, phiên bản `INGESTED` chờ duyệt; quản trị viên nhận thông báo.<br>9. Quản trị viên bấm Duyệt: phiên bản được ghi vào Qdrant, Neo4j và thành hiện hành; người tải lên nhận thông báo kết quả. |
-| Ngoại lệ | 3a. `409` "Mã tài liệu đã tồn tại."<br>4a. `400` "Vui lòng chọn tệp tài liệu."<br>4b. `400` "Chỉ hỗ trợ tệp PDF, Word (.docx), Excel (.xlsx), Markdown, HTML hoặc văn bản (.txt)."<br>4c. `400` "Nội dung tệp không khớp với định dạng .pdf."<br>4d. `413` "Tệp vượt quá 25 MB."<br>5a. Lỗi khi lưu: xóa tệp vừa ghi.<br>7a. Lỗi khi nạp: phiên bản `FAILED` kèm lý do.<br>9a. Từ chối (bắt buộc lý do): phiên bản `REJECTED`, không được dùng; người tải lên nhận lý do.<br>9b. Quản lý gọi duyệt hoặc từ chối: `403` "Chỉ quản trị viên được duyệt tài liệu."<br>9c. Quản trị viên tự duyệt khi cấu hình bắt buộc người duyệt thứ hai: `403`. |
-
-*Bảng A.4. Kịch bản Tải lên, nạp và duyệt tài liệu.*
-
-#### Kịch bản Gửi và duyệt đơn nghỉ phép
-
-| Mục | Nội dung |
-| :--- | :--- |
-| Tác nhân | Người dùng (gửi); Quản lý trực tiếp hoặc Quản trị viên (duyệt) |
-| Trước / sau | Đăng nhập / Đơn `PENDING` được lưu, người duyệt được báo; sau quyết định, đơn `APPROVED` hoặc `REJECTED`, một dòng `approvals`, nhân viên được báo |
-| Luồng chuẩn | 1. Mở Nghỉ phép, tab Tạo đơn nghỉ; chọn ngày bắt đầu, ngày kết thúc, nhập lý do. Giao diện hiện số ngày làm việc.<br>2. `POST /api/leave-requests` tới workplace-service.<br>3. Kiểm tra khoảng ngày, đếm ngày làm việc, kiểm tra trùng đơn.<br>4. Tính số dư năm (đã trừ đơn đang chờ) và số ngày không lương.<br>5. Lưu đơn `PENDING`; báo người duyệt: quản lý trực tiếp đang hoạt động, nếu không có thì các quản trị viên.<br>6. Người duyệt mở Phê duyệt nghỉ phép, xem lịch sử đơn của nhân viên, bấm Duyệt hoặc Từ chối kèm ghi chú (`PATCH .../approve`, `.../reject`).<br>7. Kiểm tra quyền, cập nhật đơn, ghi `approvals`, báo nhân viên. |
-| Ngoại lệ | 3a. Ngày kết thúc trước ngày bắt đầu, ngày đã qua, kéo sang năm sau, chỉ gồm thứ Bảy, Chủ nhật: `400`.<br>3b. Trùng đơn đang chờ hoặc đã duyệt: `409`.<br>4a. Vượt số dư mà chưa xác nhận: `400 LEAVE_EXCEEDS_BALANCE`; giao diện hỏi xác nhận nghỉ không lương rồi gửi lại.<br>7a. Người duyệt không phải quản lý trực tiếp, không phải quản trị viên, hoặc duyệt đơn của chính mình: `403`.<br>7b. Đơn đã được xử lý hoặc hủy: `409`.<br>Nhân viên hủy đơn còn chờ: `CANCELLED`. |
-
-*Bảng A.5. Kịch bản Gửi và duyệt đơn nghỉ phép.*
-
 #### Kịch bản Gửi và xử lý yêu cầu IT
 
 | Mục | Nội dung |
@@ -148,9 +126,9 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 | Luồng chuẩn | 1. Mở Yêu cầu IT, tab Tạo yêu cầu; nhập tiêu đề, mô tả, có thể đính kèm tệp.<br>2. Bấm Phân tích bằng AI: `POST /api/it-requests/classify-preview`; ai-service chấm theo từ khóa, độ tin cậy dưới 0,6 thì hỏi LLM; trả nhóm, mức ưu tiên, độ tin cậy.<br>3. Người gửi áp dụng hoặc sửa đề xuất, bấm Gửi (`POST /api/it-requests`); đề xuất của AI được lưu kèm để đo độ chính xác.<br>4. Lưu yêu cầu `OPEN`, báo nhóm Hỗ trợ IT.<br>5. Hỗ trợ IT bấm Tiếp nhận (`PATCH .../assign`): `IN_PROGRESS`, người gửi được báo.<br>6. Bấm Gợi ý xử lý: tác tử hỏi đáp tìm các bước trong kho tri thức, có trích dẫn.<br>7. Ghi cách xử lý, bấm Xử lý xong (`.../resolve`): `RESOLVED`, người gửi được báo.<br>8. Người gửi xác nhận đóng (`CLOSED`) hoặc mở lại (`REOPENED`). |
 | Ngoại lệ | 2a. AI không phản hồi: trả `UNCLASSIFIED`, người gửi tự chọn.<br>3a. Thiếu tiêu đề, mô tả hoặc nhóm sai: `400`.<br>3b. Tệp đính kèm quá 10 MB: yêu cầu vẫn được tạo, giao diện báo chưa tải được tệp.<br>5a. Yêu cầu đã có người khác nhận: `409`.<br>6a. Kho tri thức không có nội dung phù hợp: danh sách kiểm tra theo nhóm, ghi rõ không có trích dẫn.<br>7a. Người xử lý không phải người đã nhận: `403`. |
 
-*Bảng A.6. Kịch bản Gửi và xử lý yêu cầu IT.*
+*Bảng A.4. Kịch bản Gửi và xử lý yêu cầu IT.*
 
-### A.6. Biểu đồ tuần tự của bốn chức năng chính còn lại
+### A.6. Biểu đồ tuần tự của hai chức năng chính còn lại
 
 #### Đăng nhập
 
@@ -158,107 +136,47 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 *Hình A.9. Biểu đồ tuần tự chức năng Đăng nhập.*
 
-#### Tải lên và nạp tài liệu
-
-![Tuần tự tải lên](assets/vp/SQ_tai_len.png)
-
-*Hình A.10. Biểu đồ tuần tự chức năng Tải lên và nạp tài liệu (1): tải lên.*
-
-![Tuần tự nạp và duyệt](assets/vp/SQ_nap_duyet.png)
-
-*Hình A.11. Biểu đồ tuần tự chức năng Tải lên và nạp tài liệu (2): nạp, duyệt và công bố.*
-
-#### Gửi và duyệt đơn nghỉ phép
-
-![Tuần tự gửi đơn nghỉ](assets/vp/SQ_nghi_phep_gui.png)
-
-*Hình A.12. Biểu đồ tuần tự chức năng Gửi và duyệt đơn nghỉ phép (1): gửi đơn.*
-
-![Tuần tự duyệt đơn nghỉ](assets/vp/SQ_nghi_phep_duyet.png)
-
-*Hình A.13. Biểu đồ tuần tự chức năng Gửi và duyệt đơn nghỉ phép (2): duyệt đơn.*
-
 #### Gửi và xử lý yêu cầu IT
 
 ![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
 
-*Hình A.14. Biểu đồ tuần tự chức năng Gửi và xử lý yêu cầu IT (1): gửi yêu cầu.*
+*Hình A.10. Biểu đồ tuần tự chức năng Gửi và xử lý yêu cầu IT (1): gửi yêu cầu.*
 
 ![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
 
-*Hình A.15. Biểu đồ tuần tự chức năng Gửi và xử lý yêu cầu IT (2): tiếp nhận và xử lý.*
+*Hình A.11. Biểu đồ tuần tự chức năng Gửi và xử lý yêu cầu IT (2): tiếp nhận và xử lý.*
 
-### A.7. Biểu đồ hoạt động và biểu đồ trạng thái
+### A.7. Biểu đồ hoạt động và biểu đồ trạng thái của hai chức năng chính còn lại
 
 #### Đăng nhập
 
 ![Hoạt động đăng nhập](assets/vp/HD_dang_nhap.png)
 
-*Hình A.16. Biểu đồ hoạt động chức năng Đăng nhập.*
-
-#### Tải lên, nạp và duyệt tài liệu
-
-![Hoạt động tải lên và nạp](assets/vp/HD_tai_len_nap.png)
-
-*Hình A.17. Biểu đồ hoạt động chức năng Tải lên và nạp tài liệu.*
-
-Phiên bản tài liệu (Hình A.18) ở trạng thái Đã nạp có ba trạng thái con: chờ duyệt, hiện hành và không hiện hành; phiên bản chờ duyệt chỉ có thể được duyệt hoặc từ chối, chỉ phiên bản hiện hành được nạp lại. Nhiệm vụ nạp (Hình A.19) được lưu bền trong cơ sở dữ liệu; nhiệm vụ đang xử lý dở khi dịch vụ khởi động lại được giao lại, nhiệm vụ công bố tạo ra khi phiên bản được duyệt bắt đầu từ bước 4.
-
-![Trạng thái phiên bản {h=5.6}](assets/vp/TT_phien_ban.png)
-
-*Hình A.18. Biểu đồ trạng thái của một phiên bản tài liệu.*
-
-![Trạng thái nhiệm vụ nạp](assets/vp/TT_nhiem_vu_nap.png)
-
-*Hình A.19. Biểu đồ trạng thái của nhiệm vụ nạp.*
-
-#### Gửi và duyệt đơn nghỉ phép
-
-Người duyệt đơn là quản lý trực tiếp nếu người đó còn hoạt động và còn vai trò Quản lý; nếu không thì là các quản trị viên. Cùng một quy tắc được dùng khi gửi thông báo, khi duyệt, khi liệt kê đơn chờ và khi xem lịch sử, nên người được báo cũng là người được duyệt.
-
-![Hoạt động nghỉ phép](assets/vp/HD_nghi_phep.png)
-
-*Hình A.20. Biểu đồ hoạt động chức năng Gửi và duyệt đơn nghỉ phép.*
-
-Đơn vượt số dư không bị chặn mà được hỏi lại: nhân viên đồng ý nghỉ không lương phần vượt thì đơn được gửi lại kèm xác nhận.
-
-Đơn nghỉ (Hình A.21) từ Chờ duyệt chuyển sang Đã duyệt, Bị từ chối (người duyệt) hoặc Đã hủy (nhân viên hủy), đều là trạng thái cuối.
-
-![Trạng thái đơn nghỉ phép](assets/vp/TT_don_nghi.png)
-
-*Hình A.21. Biểu đồ trạng thái của đơn nghỉ phép.*
+*Hình A.12. Biểu đồ hoạt động chức năng Đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Hoạt động yêu cầu IT](assets/vp/HD_yeu_cau_it.png)
 
-*Hình A.22. Biểu đồ hoạt động chức năng Gửi và xử lý yêu cầu IT.*
+*Hình A.13. Biểu đồ hoạt động chức năng Gửi và xử lý yêu cầu IT.*
 
 Đề xuất của AI chỉ là gợi ý: người gửi quyết định nhóm và mức ưu tiên cuối cùng, đề xuất được lưu kèm yêu cầu để đo độ chính xác.
 
-Yêu cầu IT (Hình A.23) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
+Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
 
 ![Trạng thái yêu cầu IT](assets/vp/TT_yeu_cau_it.png)
 
-*Hình A.23. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
+*Hình A.14. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
 
-### A.8. Biểu đồ lớp phân tích của bốn chức năng chính còn lại
+### A.8. Biểu đồ lớp phân tích của hai chức năng chính còn lại
 
-![Biểu đồ lớp phân tích của chức năng Đăng nhập {h=9.5}](assets/vp/PT_5_bce_dang_nhap.png)
+![Biểu đồ lớp phân tích của chức năng Đăng nhập {h=11}](assets/vp/PT_5_bce_dang_nhap.png)
 
-*Hình A.24. Biểu đồ lớp phân tích chức năng Đăng nhập.*
+*Hình A.15. Biểu đồ lớp phân tích chức năng Đăng nhập.*
 
-![Biểu đồ lớp phân tích của chức năng Tải lên và nạp tài liệu {h=10.5}](assets/vp/PT_2_bce_nap_tai_lieu.png)
+![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT {xoay}](assets/vp/PT_7_bce_yeu_cau_it.png)
 
-*Hình A.25. Biểu đồ lớp phân tích chức năng Tải lên, nạp và duyệt tài liệu.*
-
-![Biểu đồ lớp phân tích của chức năng Gửi và duyệt đơn nghỉ phép {h=10}](assets/vp/PT_6_bce_nghi_phep.png)
-
-*Hình A.26. Biểu đồ lớp phân tích chức năng Gửi và duyệt đơn nghỉ phép.*
-
-![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT {h=11.8}](assets/vp/PT_7_bce_yeu_cau_it.png)
-
-*Hình A.27. Biểu đồ lớp phân tích chức năng Gửi và xử lý yêu cầu IT.*
+*Hình A.16. Biểu đồ lớp phân tích chức năng Gửi và xử lý yêu cầu IT.*
 
 ## B. BỔ SUNG CHO PHẦN THIẾT KẾ
 
@@ -294,13 +212,13 @@ Yêu cầu IT (Hình A.23) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ### B.3. Truy vết từ chức năng sang thiết kế
 
-| Chức năng | Lớp phân tích (biên; thực thể) | Lớp thiết kế (giao diện → controller → service → truy cập dữ liệu) | API | Dữ liệu |
+| Chức năng | Lớp phân tích (biên; điều khiển; thực thể) | Lớp thiết kế (giao diện → controller → service → truy cập dữ liệu) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
-| Đăng nhập | GDDangNhap, GDDoiMatKhau, GDQuenMatKhau; NguoiDung, PhienDangNhap, YeuCauDatLaiMatKhau | `LoginPage`, `ChangePasswordPage` → `AuthController`, `MeController` → `AuthService`, `ProfileService`, `PasswordResetService`, `JwtService` → `UserRepository`, `PasswordResetRequestRepository` | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
-| Tải lên, nạp và duyệt tài liệu | GDTaiLenTaiLieu, GDDuyetTaiLieu, GDTienTrinhNap; TaiLieu, PhienBan, NhiemVuNap, TepGoc, DoanTaiLieu | `UploadPage`, `ReviewQueuePage` → `DocumentController`, `DocumentReviewController`, `IngestionController` → `DocumentService`, `DocumentReviewService`, `IngestionService` → các repository tài liệu, `AiParseClient`, `AiIngestClient` | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
-| Hỏi đáp có trích dẫn | GDHoiDap, GDXemNguon; PhienHoiThoai, TinNhan, TrichDan, DoanTaiLieu, DuKien, LuatTacTu, NhatKyAI | `ChatPage` → `AiGatewayController` → `AiGatewayService`, `ChatHistoryService` → `AiGatewayClient`, `AiAuditLogRepository`; ai-service: `RuleBasedAgent` → `RAGService` → `VectorRetriever`, `Neo4jStore` | `POST /api/ai/chat` → `/api/v1/chat/ask` | `chat_sessions`, `chat_messages`, `chat_citations`, `ai_audit_logs`; Qdrant, Neo4j |
-| Gửi và duyệt đơn nghỉ phép | GDTaoDonNghi, GDPheDuyetNghiPhep; NguoiDung, DonNghiPhep, QuyetDinh, ThongBao | `LeavePage`, `ApprovalsPage` → `LeaveController` → `LeaveService`, `NotificationService` → `LeaveRequestRepository`, `ApprovalRepository`, `NotificationRepository` | `POST /api/leave-requests`; `PATCH /{id}/approve`, `/reject`, `/cancel` | `leave_requests`, `approvals`, `notifications`, `user_directory` |
-| Gửi và xử lý yêu cầu IT | GDTaoYeuCauIT, GDXuLyYeuCauIT; YeuCauIT, TepDinhKem, DoanTaiLieu, QuyetDinh, ThongBao | `TicketsPage`, `TicketQueuePage` → `TicketController` → `TicketService`, `NotificationService` → `TicketRepository`, `ApprovalRepository`; ai-service phân loại và gợi ý xử lý | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
+| Đăng nhập | GDDangNhap, GDDoiMatKhau; DKDangNhap, DKDoiMatKhau; NhanVien, YeuCauDatLaiMatKhau, ThongBao | `LoginPage`, `ChangePasswordPage` → `AuthController`, `MeController` → `AuthService`, `ProfileService`, `PasswordResetService`, `JwtService` → `UserRepository`, `PasswordResetRequestRepository` | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
+| Tải lên, nạp và duyệt tài liệu | GDTaiLenTaiLieu, GDDuyetTaiLieu, GiaoTiepDichVuAI; DKTaiLenTaiLieu, DKNapTaiLieu, DKDuyetTaiLieu; TaiLieu, PhienBanTaiLieu, DoanTrich, TacVuNap | `UploadPage`, `ReviewQueuePage` → `DocumentController`, `DocumentReviewController`, `IngestionController` → `DocumentService`, `DocumentReviewService`, `IngestionService` → các repository tài liệu, `AiParseClient`, `AiIngestClient` | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
+| Hỏi đáp có trích dẫn | GDHoiDap, GDXemNguon, GiaoTiepLLM; DKHoiDap, DKSuyLuanTraLoi, DKXemNguon; PhienHoiThoai, TinNhan, TrichDan, DoanTrich, TaiLieu, DuKien, LuatTacTu, NhatKyAI | `ChatPage` → `AiGatewayController` → `AiGatewayService`, `ChatHistoryService` → `AiGatewayClient`, `AiAuditLogRepository`; ai-service: `RuleBasedAgent` → `RAGService` → `VectorRetriever`, `Neo4jStore` | `POST /api/ai/chat` → `/api/v1/chat/ask` | `chat_sessions`, `chat_messages`, `chat_citations`, `ai_audit_logs`; Qdrant, Neo4j |
+| Gửi và duyệt đơn nghỉ phép | GDDonNghiPhep, GDPheDuyetNghiPhep; DKGuiDonNghi, DKDuyetDonNghi; NhanVien, DonNghiPhep, LuotQuyetDinh, ThongBao | `LeavePage`, `ApprovalsPage` → `LeaveController` → `LeaveService`, `NotificationService` → `LeaveRequestRepository`, `ApprovalRepository`, `NotificationRepository` | `POST /api/leave-requests`; `PATCH /{id}/approve`, `/reject`, `/cancel` | `leave_requests`, `approvals`, `notifications`, `user_directory` |
+| Gửi và xử lý yêu cầu IT | GDYeuCauIT, GDXuLyYeuCauIT, GiaoTiepDichVuAI; DKGuiYeuCauIT, DKXuLyYeuCauIT; YeuCauIT, TepDinhKem, LuotQuyetDinh, ThongBao | `TicketsPage`, `TicketQueuePage` → `TicketController` → `TicketService`, `NotificationService` → `TicketRepository`, `ApprovalRepository`; ai-service phân loại và gợi ý xử lý | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
 
 *Bảng B.2. Truy vết từ chức năng chính sang lớp phân tích, lớp thiết kế, API và dữ liệu.*
 
@@ -391,25 +309,25 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 
 ### C.1. Vị trí lưu trữ và mã nối ai-service với KB
 
-Về vị trí vật lý, KB là cơ sở dữ liệu `neo4j` trong container `neo4j` (ảnh `neo4j:5.26.32-community`), dữ liệu nằm ở Docker volume `neo4j_data`; ai-service kết nối qua Bolt theo các biến `NEO4J_URI` (`bolt://neo4j:7687` trong Docker Compose), `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`. Mười tệp Cypher nằm ở `ai-service/app/knowledge_graph/cypher/`, bản xuất tự chứa ở `ai-service/data/kb/kb_export.cypher`. Đoạn mã dưới đây là chỗ nối giữa ai-service và KB: mỗi khối `// :name …` trong tệp Cypher thành một hằng truy vấn, và một driver Bolt dùng chung chạy các truy vấn đó.
+Về vị trí vật lý, KB là cơ sở dữ liệu `neo4j` trong container `neo4j` (ảnh `neo4j:5.26.32-community`), dữ liệu nằm ở Docker volume `neo4j_data`; ai-service kết nối qua Bolt theo các biến `NEO4J_URI` (`bolt://neo4j:7687` trong Docker Compose), `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`. Mười tệp Cypher nằm ở `ai-service/app/knowledge_graph/cypher/`, bản xuất tự chứa ở `ai-service/data/kb/kb_export.cypher`. Ba hình mã dưới đây là chỗ nối giữa ai-service và KB: mỗi khối `// :name …` trong tệp Cypher thành một truy vấn có tên, và một driver Bolt dùng chung chạy các truy vấn đó.
 
-```py
-# ai-service/app/knowledge_graph/schema.py: mỗi khối "// :name X" thành hằng schema.X
-QUERIES = load_queries()   # đọc cypher/00_ontology … 09_inference
-
-# ai-service/app/knowledge_graph/store.py: một driver Bolt cho cả KB
-class Neo4jStore:
-    def __init__(self, uri, user, password, database="neo4j"):
-        self.driver = GraphDatabase.driver(uri, auth=(user, password),
-                                           connection_timeout=3.0)
-    def query(self, name, **params):   # chạy truy vấn có tên
-        return self._run(schema.QUERIES[name], **params)
-
-# ai-service/app/knowledge_graph/service.py: get_store() đọc cấu hình NEO4J_*
-store = Neo4jStore(uri=settings.NEO4J_URI, user=settings.NEO4J_USER,
-                   password=settings.NEO4J_PASSWORD, database=settings.NEO4J_DATABASE)
-store.verify(); store.init_schema()   # ràng buộc, chỉ mục (01_schema)
+```src
+ai-service/app/knowledge_graph/cypher_loader.py:43-51
 ```
+
+*Hình C.1. Nạp các truy vấn có tên từ các tệp Cypher (cypher_loader.py, dòng 43–51); schema.py gọi hàm này một lần: QUERIES = load_queries().*
+
+```src
+ai-service/app/knowledge_graph/store.py:9-38
+```
+
+*Hình C.2. Lớp Neo4jStore với một driver Bolt dùng chung (store.py, dòng 9–38).*
+
+```src
+ai-service/app/knowledge_graph/service.py:30-48
+```
+
+*Hình C.3. get_store() tạo driver từ cấu hình NEO4J_* (service.py, dòng 30–48).*
 
 ### C.2. Các tệp Cypher, kiểu cạnh và truy vấn suy diễn
 
@@ -455,62 +373,48 @@ Các hình dưới được chụp từ Neo4j Browser trên KB thật: toàn c�
 
 ![Toàn cảnh KB1, KB2 và KB hợp nhất](assets/neo4j/neo4j_g1_kb_toan_canh.png)
 
-*Hình C.1. Toàn cảnh KB1, KB2 và KB hợp nhất.*
+*Hình C.4. Toàn cảnh KB1, KB2 và KB hợp nhất.*
 
 ![Bản thể lớp chức danh](assets/neo4j/neo4j_g10_ban_the.png)
 
-*Hình C.2. Bản thể lớp chức danh.*
+*Hình C.5. Bản thể lớp chức danh.*
 
 ![KB2 từ trang web công khai](assets/neo4j/neo4j_g8_kb2_web.png)
 
-*Hình C.3. KB2 từ trang web công khai.*
+*Hình C.6. KB2 từ trang web công khai.*
 
-Hình C.4 cho thấy các cạnh `DUPLICATE_OF`, `SIMILAR_TO` và `NEW_VERSION_OF` trên KB hợp nhất (53 nút, 71 cạnh).
+Hình C.7 cho thấy các cạnh `DUPLICATE_OF`, `SIMILAR_TO` và `NEW_VERSION_OF` trên KB hợp nhất (53 nút, 71 cạnh).
 
 ![Trùng lặp và phiên bản trên toàn KB](assets/neo4j/neo4j_g5_phien_ban.png)
 
-*Hình C.4. Trùng lặp và phiên bản trên toàn KB.*
+*Hình C.7. Trùng lặp và phiên bản trên toàn KB.*
 
-Hình C.5 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSSIBLY_SAME_AS` cùng đoạn và tài liệu nguồn (93 nút, 133 cạnh).
+Hình C.8 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSSIBLY_SAME_AS` cùng đoạn và tài liệu nguồn (93 nút, 133 cạnh).
 
 ![Hợp nhất thực thể nối các nguồn](assets/neo4j/neo4j_g7_hop_nhat_thuc_the.png)
 
-*Hình C.5. Thực thể đã hợp nhất và nguồn.*
+*Hình C.8. Thực thể đã hợp nhất và nguồn.*
 
 ### C.4. Mã luồng RAG nối KB
 
-Truy vấn `GRAPH_CANDIDATES` áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc:
+Truy vấn `GRAPH_CANDIDATES` áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc (Hình C.9).
 
-```cy
-// ai-service/app/knowledge_graph/cypher/05_retrieval.cypher: GRAPH_CANDIDATES (rút gọn)
-MATCH (seed:Entity) WHERE seed.name IN $names
-MATCH (seed)-[:RELATES_TO*0..1]-(e:Entity)<-[m:MENTIONS]-(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
-MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d)
-WHERE kb.kb_id IN $kb_ids
-  AND coalesce(m.confidence, 1.0) >= $min_confidence   // không chắc chắn
-  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL   // phiên bản, trùng lặp
-  AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
-  AND ($domains IS NULL OR coalesce(d.domain, 'chung') IN $domains)   // lọc lĩnh vực (tùy chọn)
-  AND ($authorities IS NULL OR coalesce(d.authority, 'noi_bo_bat_buoc') IN $authorities)
+```src
+ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29
 ```
 
-Phía Python, luồng này (Hình 4.8) nằm trong hai hàm: `RAGService.retrieve_hits` gọi Qdrant và KB rồi trộn, `graph_search` gom tên thực thể và gọi `GRAPH_CANDIDATES`. Năm đoạn đầu của Qdrant (`GRAPH_EXPAND_SEEDS`) làm hạt giống để đồ thị đi thêm một đến hai bước nhảy; cả hai phía nhận cùng bộ lọc quyền.
+*Hình C.9. Điều kiện lọc của GRAPH_CANDIDATES (05_retrieval.cypher, dòng 16–29).*
 
-```py
-# ai-service/app/rag_service.py: RAGService.retrieve_hits (rút gọn)
-query_vector = self.retriever.embedding.embed_query(cleaned_query)   # E5-Small
-vector_hits = self.retriever.search(query=cleaned_query, top_k=candidate_k,
-                                    query_vector=query_vector, allowed_roles=allowed_roles)
-graph_hits = graph_search(cleaned_query, query_vector=query_vector,   # Neo4j (KB)
-                          seed_chunk_ids=[h["chunk_id"] for h in vector_hits[:settings.GRAPH_EXPAND_SEEDS]],
-                          allowed_roles=allowed_roles)
-hits = self._fuse_hits(vector_hits, graph_hits)   # RRF
-hits = reranker.rerank(cleaned_query, pool) + rest   # cross-encoder
+Phía Python, luồng này (Hình 4.9) nằm trong hai hàm: `RAGService.retrieve_hits` gọi Qdrant và KB rồi trộn, `graph_search` gom tên thực thể và gọi `GRAPH_CANDIDATES`. Năm đoạn đầu của Qdrant (`GRAPH_EXPAND_SEEDS`) làm hạt giống để đồ thị đi thêm một đến hai bước nhảy; cả hai phía nhận cùng bộ lọc quyền.
 
-# ai-service/app/knowledge_graph/service.py: graph_search (rút gọn)
-names = {e["name"] for e in extract_entities(question)}   # bản thể, tên trong KB
-names.update(store.similar_entities(query_vector, settings.GRAPH_ENTITY_MIN_SCORE))
-names.update(store.aliases_of(sorted(names)))   # tên đồng nghĩa SAME_AS
-rows = store.graph_candidates(names=sorted(names), kb_ids=(KB,),
-                              min_confidence=settings.GRAPH_MIN_MENTION_CONFIDENCE, **filters)
+```src
+ai-service/app/rag_service.py:204-274 fold 223-243
 ```
+
+*Hình C.10. RAGService.retrieve_hits: nhúng câu hỏi, tìm trong Qdrant và KB, trộn RRF, xếp hạng lại (rag_service.py, dòng 204–274; khối tìm thêm trong tài liệu nội bộ, dòng 224–243, được thu gọn).*
+
+```src
+ai-service/app/knowledge_graph/service.py:292-326 fold 298-308
+```
+
+*Hình C.11. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 292–326; khối so tên thực thể với câu hỏi, dòng 299–308, được thu gọn).*

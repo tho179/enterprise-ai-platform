@@ -38,55 +38,35 @@ Giao diện gửi câu hỏi và mã phiên hội thoại tới `/api/ai/chat`; 
 
 *Bảng 5.2. Luồng hỏi đáp đầu–cuối.*
 
-Ba đoạn mã sau là các chỗ nối của luồng trên, mỗi đoạn ghi tệp nguồn ở dòng đầu. Ở bước 2, bộ lọc của api-gateway hỏi identity-service trước khi chuyển yêu cầu; tài khoản bị khóa hay đã đổi vai trò bị chặn ngay ở cửa vào.
+Các hình mã dưới đây là các chỗ nối của luồng trên, gồm nguyên văn các dòng của tệp nguồn với số dòng thật. Ở bước 2, bộ lọc của api-gateway hỏi identity-service trước khi chuyển yêu cầu; tài khoản bị khóa hay đã đổi vai trò bị chặn ngay ở cửa vào.
 
-```java
-// backend/api-gateway/src/main/java/com/tho/enterpriseai/gateway/AccountCheckFilter.java (rút gọn)
-return identity.get().uri("/internal/auth/check")   // identity-service
-        .header("X-Checked-Token", token).header("X-Original-Path", path)
-        .exchangeToMono(answer -> {
-            if (answer.statusCode().is2xxSuccessful())
-                return answer.releaseBody().then(Mono.just(Verdict.ALLOW));
-            ...   // 401, 403: chặn; lỗi: 503
-        })
-        .flatMap(verdict -> verdict.allowed()
-                ? chain.filter(forwarded)   // tới assistant-service
-                : write(exchange.getResponse(), verdict.status(), verdict.body()));
+```src
+backend/api-gateway/src/main/java/com/tho/enterpriseai/gateway/AccountCheckFilter.java:82-110
 ```
+
+*Hình 5.1. Bộ lọc kiểm tra tài khoản của api-gateway (AccountCheckFilter.java, dòng 82–110).*
 
 Ở bước 3 và 10, assistant-service giới hạn tần suất, tra bộ đệm, tự gắn quyền đọc theo vai trò rồi gọi ai-service bằng REST và ghi nhật ký.
 
-```java
-// backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService.java (rút gọn)
-public Map<String, Object> chat(Map<String, Object> request) {
-    return forward("CHAT", "/api/v1/chat/ask", sanitize(request, CHAT_FIELDS), "citations", true);
-}
-// trong forward():
-if (!rateLimiter.allow(email)) { /* nhật ký RATE_LIMITED, trả 429 */ }
-var hit = answerCache.get(role, request);   // câu hỏi lặp lại nguyên văn
-body.put("user_roles", Roles.readableBy(role));   // máy khách không tự chọn quyền
-Map<String, Object> response = client.post(path, body); // REST tới ai-service
-audit(email, role, action, query, documentId, "OK", model, n, started, flags(response));
+```src
+backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService.java:192-232 fold 202-209
 ```
+
+*Hình 5.2. assistant-service chuyển câu hỏi sang ai-service (AiGatewayService.java, phương thức forward, dòng 192–232; khối trả kết quả từ bộ đệm, dòng 203–209, được thu gọn).*
 
 Ở bước 4 đến 9, ai-service giao câu hỏi cho tác tử; tác tử chọn luật trong KB rồi gọi công cụ KB hoặc RAG (mục 5.5).
 
-```py
-# ai-service/app/api/v1/chat.py: POST /api/v1/chat/ask
-answerer = get_agent() if settings.AGENT_ENABLED else rag_service
-response = answerer.ask(query=cleaned_query, allowed_roles=payload.user_roles, ...)
-
-# ai-service/app/agent/agent.py: RuleBasedAgent.ask (rút gọn)
-observation = perceive(query)   # nhận thức
-while state.steps < MAX_STEPS:
-    rule = match(observation, state, store=rule_store) # SELECT_AGENT_RULE trên AgentRule
-    if rule.action in ("respond", "refuse"):
-        break
-    if rule.action == "kb_attribute":   # dữ kiện Claim đã phân định
-        response = self.kb_attribute(observation.attribute, query, kwargs.get("allowed_roles"))
-    elif rule.action.startswith("retrieve:"):   # RAGService.ask -> retrieve_hits
-        response = self.retrieve(query, rule.action.split(":", 1)[1], **kwargs)
+```src
+ai-service/app/api/v1/chat.py:71-82
 ```
+
+*Hình 5.3. ai-service giao câu hỏi cho tác tử (chat.py, dòng 71–82).*
+
+```src
+ai-service/app/agent/agent.py:63-100
+```
+
+*Hình 5.4. Vòng lặp chọn luật và gọi công cụ của tác tử (agent.py, RuleBasedAgent.ask, dòng 63–100).*
 
 Ở chiều nạp, document-service gọi ai-service để trích xuất văn bản, lưu các đoạn vào PostgreSQL, rồi khi phiên bản được duyệt thì gửi các đoạn kèm metadata (quyền đọc, nhãn quản trị, định dạng tệp) để ai-service nhúng và ghi vào Qdrant, Neo4j với cùng mã đoạn. Sau mỗi lần ghi hoặc xóa vector, document-service phát sự kiện thay đổi chỉ mục; assistant-service nhận sự kiện và làm mới bộ đệm câu trả lời.
 
@@ -163,11 +143,11 @@ Tesseract với dữ liệu tiếng Việt hay làm mất hoặc đổi dấu ch
 
 ### 5.4.3. Một phạm vi hỏi đáp
 
-Người dùng hỏi ở một chỗ, không phải chọn tab. Mọi câu hỏi tìm trong toàn bộ tài liệu người hỏi được đọc, và thứ tự ưu tiên do nhãn mức ràng buộc quyết định (mục 4.4): một lượt tìm riêng trong tài liệu nội bộ giữ chúng trong tập ứng viên; quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối. Ở Hình 5.1, câu trả lời chỉ dựa trên Luật Bảo vệ quyền lợi người tiêu dùng 2023 nên được đánh dấu "Trả lời từ tài liệu tham khảo bên ngoài — không phải quy định của công ty" ở đầu câu trả lời và ở khung nguồn.
+Người dùng hỏi ở một chỗ, không phải chọn tab. Mọi câu hỏi tìm trong toàn bộ tài liệu người hỏi được đọc, và thứ tự ưu tiên do nhãn mức ràng buộc quyết định (mục 4.4): một lượt tìm riêng trong tài liệu nội bộ giữ chúng trong tập ứng viên; quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối. Ở Hình 5.5, câu trả lời chỉ dựa trên Luật Bảo vệ quyền lợi người tiêu dùng 2023 nên được đánh dấu "Trả lời từ tài liệu tham khảo bên ngoài — không phải quy định của công ty" ở đầu câu trả lời và ở khung nguồn.
 
 ![Câu trả lời từ tài liệu tham khảo bên ngoài {h=7.7}](assets/ui/14_tab_tham_khao.png)
 
-*Hình 5.1. Câu trả lời từ tài liệu tham khảo bên ngoài.*
+*Hình 5.5. Câu trả lời từ tài liệu tham khảo bên ngoài.*
 
 ### 5.4.4. Lịch sử hội thoại, bộ đệm, giám sát và vòng phản hồi
 
@@ -175,17 +155,17 @@ Mỗi câu hỏi, câu trả lời và từng đoạn đã trích (kèm phiên b
 
 Bộ đệm câu trả lời chỉ phục vụ câu hỏi lặp lại đúng nguyên văn sau khi chuẩn hóa. Khóa bộ đệm là giá trị băm SHA-256 của phiên bản chỉ mục, vai trò, câu hỏi đã chuẩn hóa và phạm vi tài liệu. Mỗi lần nạp, xóa hay cho hết hiệu lực tài liệu, phiên bản chỉ mục tăng thêm một. Chỉ câu hỏi đứng một mình, có trích dẫn và không bị đánh cờ mới được lưu.
 
-Trang giám sát của quản trị viên (Hình 5.2) hiển thị số câu hỏi, tỷ lệ từ chối, độ trễ trung bình và p95, lượt trả từ bộ đệm, lỗi và số đánh giá tốt, chưa tốt, cùng danh sách câu hỏi chưa trả lời được để biết tài liệu nào cần bổ sung. Hình chụp trên hệ thống đang chạy, trong 7 ngày có 106 lượt hỏi, 90 lượt trả lời có trích dẫn và 16 lượt từ chối vì không đủ căn cứ.
+Trang giám sát của quản trị viên (Hình 5.6) hiển thị số câu hỏi, tỷ lệ từ chối, độ trễ trung bình và p95, lượt trả từ bộ đệm, lỗi và số đánh giá tốt, chưa tốt, cùng danh sách câu hỏi chưa trả lời được để biết tài liệu nào cần bổ sung. Hình chụp trên hệ thống đang chạy, trong 7 ngày có 106 lượt hỏi, 90 lượt trả lời có trích dẫn và 16 lượt từ chối vì không đủ căn cứ.
 
 ![Trang Giám sát AI {h=8.6}](assets/ui/17_giam_sat_ai.png)
 
-*Hình 5.2. Trang Giám sát AI của quản trị viên.*
+*Hình 5.6. Trang Giám sát AI của quản trị viên.*
 
-Câu trả lời được người dùng đánh giá tốt trở thành một đề xuất. Người duyệt (quản lý hoặc quản trị viên, không phải người hỏi) nhận đề xuất thành câu hỏi kiểm thử với đáp án chuẩn là các đoạn đã trích, hoặc loại bỏ. Đề xuất chỉ dùng để kiểm thử trợ lý, không được trích dẫn như tri thức. Hình 5.3 là hàng đợi đề xuất với hai câu trả lời được người dùng đánh giá hữu ích, mỗi câu kèm nguồn đã trích.
+Câu trả lời được người dùng đánh giá tốt trở thành một đề xuất. Người duyệt (quản lý hoặc quản trị viên, không phải người hỏi) nhận đề xuất thành câu hỏi kiểm thử với đáp án chuẩn là các đoạn đã trích, hoặc loại bỏ. Đề xuất chỉ dùng để kiểm thử trợ lý, không được trích dẫn như tri thức. Hình 5.7 là hàng đợi đề xuất với hai câu trả lời được người dùng đánh giá hữu ích, mỗi câu kèm nguồn đã trích.
 
 ![Hàng đợi đề xuất từ người dùng {h=8.6}](assets/ui/16_hang_doi_goi_y.png)
 
-*Hình 5.3. Hàng đợi đề xuất câu hỏi kiểm thử từ đánh giá của người dùng.*
+*Hình 5.7. Hàng đợi đề xuất câu hỏi kiểm thử từ đánh giá của người dùng.*
 
 ## 5.5. Tác tử hỏi đáp dựa trên luật
 
@@ -206,27 +186,19 @@ Tác tử chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ
 
 ![Kiến trúc tác tử hỏi đáp](assets/vp/H5_1_kien_truc_tac_tu.png)
 
-*Hình 5.4. Kiến trúc tác tử.*
+*Hình 5.8. Kiến trúc tác tử.*
 
 Bước nhận thức dùng bộ trích thực thể và bản thể của KB.
 
 ### 5.5.3. Bảng luật trong KB
 
-Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, tác tử gửi quan sát và trạng thái làm tham số; truy vấn trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
+Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, tác tử gửi quan sát và trạng thái làm tham số; truy vấn (Hình 5.9) trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
 
-```cy
-// ai-service/app/knowledge_graph/cypher/09_inference.cypher: SELECT_AGENT_RULE (rút gọn)
-MATCH (r:AgentRule)
-WHERE (r.max_content_words IS NULL OR $obs.content_words <= r.max_content_words)
-  AND (r.needs_attribute IS NULL OR r.needs_attribute = ($obs.attribute IS NOT NULL))
-  AND (r.needs_article IS NULL OR r.needs_article = ($obs.article IS NOT NULL))
-  AND (r.needs_graph IS NULL OR r.needs_graph = $state.graph_available)
-  AND (r.flag IS NULL OR r.flag IN $flags)
-  AND (r.last_answered IS NULL OR r.last_answered = $state.last_answered)
-  AND (r.not_tried IS NULL OR NOT r.not_tried IN $state.tried)
-RETURN r.id AS id, r.priority AS priority, r.action AS action
-ORDER BY r.priority LIMIT 1;
+```src
+ai-service/app/knowledge_graph/cypher/09_inference.cypher:249-266
 ```
+
+*Hình 5.9. Truy vấn chọn luật của tác tử (09_inference.cypher, SELECT_AGENT_RULE, dòng 249–266).*
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
@@ -242,11 +214,11 @@ ORDER BY r.priority LIMIT 1;
 
 *Bảng 5.8. Chính sách của tác tử.*
 
-Hình 5.5 là chín nút `AgentRule` truy vấn trực tiếp trong Neo4j Browser: độ ưu tiên, tên luật, các điều kiện và hành động khớp với Bảng 5.8, vì bảng được lập từ chính các nút này (tệp `08_rules.cypher`).
+Hình 5.10 là chín nút `AgentRule` truy vấn trực tiếp trong Neo4j Browser: độ ưu tiên, tên luật, các điều kiện và hành động khớp với Bảng 5.8, vì bảng được lập từ chính các nút này (tệp `08_rules.cypher`).
 
 ![Luật tác tử trong Neo4j](assets/neo4j/neo4j_luat_tac_tu.png)
 
-*Hình 5.5. Các luật của tác tử lưu thành nút AgentRule trong Neo4j.*
+*Hình 5.10. Các luật của tác tử lưu thành nút AgentRule trong Neo4j.*
 
 Luật R9 áp dụng cho mọi trường hợp còn lại; khi Neo4j không khả dụng, tác tử không chọn công cụ cần đồ thị.
 
@@ -256,7 +228,7 @@ Mỗi bước được ghi vào vết xử lý. Vết được lưu cùng câu t
 
 ![Vòng lặp của tác tử {h=9}](assets/vp/H5_2_vong_lap_tac_tu.png)
 
-*Hình 5.6. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
+*Hình 5.11. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
 
 | Câu hỏi | Chuỗi luật | Diễn giải |
 | :--- | :--- | :--- |
@@ -348,13 +320,13 @@ Bảng 5.14 nêu chỉ số của cấu hình đang triển khai là tác tử; 
 
 *Bảng 5.14. Tác tử trên bộ 100 câu (28/11/2026).*
 
-Hình 5.7 so tỷ lệ đạt của từng nhóm với ngưỡng sàn (vạch đen). Ba nhóm sinh từ cấu trúc KB và nhóm thuộc tính đạt tuyệt đối; câu gốc đạt 14/18 (0,78, sàn 0,70), câu ngoài phạm vi đạt 12/15 (0,80), đúng bằng sàn; toàn bộ đạt 93/100, trên sàn 0,90. Con số 93/100 cần được đọc cùng thành phần của bộ câu: 67 câu có đáp án sinh theo mẫu đều đạt, còn trên 18 câu tự nhiên có đáp án, hệ thống đạt 14 câu.
+Hình 5.12 so tỷ lệ đạt của từng nhóm với ngưỡng sàn (vạch đen). Ba nhóm sinh từ cấu trúc KB và nhóm thuộc tính đạt tuyệt đối; câu gốc đạt 14/18 (0,78, sàn 0,70), câu ngoài phạm vi đạt 12/15 (0,80), đúng bằng sàn; toàn bộ đạt 93/100, trên sàn 0,90. Con số 93/100 cần được đọc cùng thành phần của bộ câu: 67 câu có đáp án sinh theo mẫu đều đạt, còn trên 18 câu tự nhiên có đáp án, hệ thống đạt 14 câu.
 
 Hai chỉ số từ chối cho thấy các cổng bằng chứng đang nghiêng về phía trả lời: chỉ 1/85 câu có đáp án bị từ chối nhầm, nhưng 3/15 câu ngoài phạm vi vẫn được trả lời từ đoạn gần chủ đề (mục 5.8.4). Với trợ lý nội bộ, đánh đổi này chấp nhận được vì mỗi câu trả lời kèm trích dẫn để người dùng tự kiểm tra; nâng ngưỡng sẽ giảm trả lời sai nhưng làm tăng từ chối nhầm. Bảng 5.14 cũng chỉ đo truy xuất và trích dẫn: các lần chạy tắt LLM để kết quả lặp lại được, nên chất lượng câu văn do LLM viết chưa được chấm, mà chỉ được bước kiểm định (mục 4.4) giữ lại.
 
 ![Tỷ lệ đạt theo nhóm](assets/charts/H6_ty_le_dat_nhom.png)
 
-*Hình 5.7. Tỷ lệ đạt theo nhóm so với ngưỡng sàn.*
+*Hình 5.12. Tỷ lệ đạt theo nhóm so với ngưỡng sàn.*
 
 ### 5.8.3. Độ trễ
 

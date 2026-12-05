@@ -83,6 +83,12 @@ def _simple(type_name: str) -> str:
     return re.sub(r"\b(?:[a-z]\w*\.)+([A-Z]\w*)", r"\1", type_name).strip()
 
 
+def _nested(type_name: str) -> str:
+    """IngestionTaskEntity.Kind -> Kind, List<ApprovalLog.Entry> -> List<Entry>: Visual
+    Paradigm prints a nested type by its own name, so the layout must measure that."""
+    return re.sub(r"\b(?:[A-Z]\w*\.)+(?=[A-Z])", "", type_name)
+
+
 def _split_params(params: str) -> list[str]:
     out, depth, cur = [], 0, ""
     for ch in params:
@@ -127,9 +133,36 @@ def _strip_annotations(text: str) -> str:
 _DECL = r"public\s+(?:final\s+|abstract\s+)?(class|interface|record|enum)\s+(\w+)"
 
 
-def java_class(rel: str) -> ClassModel:
+def _java_text(path: Path) -> str:
+    # Comments and literals go in one left-to-right pass, so that a brace inside a
+    # string ("{" in built JSON) cannot end the class body and "//" inside a string
+    # is not a comment; literals keep their quotes, comments become nothing.
+    literal = r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])\''
+    return re.sub(rf"({literal})|/\*[\s\S]*?\*/|//[^\n]*",
+                  lambda m: ('""' if m.group(1).startswith('"') else "' '") if m.group(1) else "",
+                  path.read_text(encoding="utf-8"))
+
+
+def _record_components(model: ClassModel, body: str) -> ClassModel:
+    comps = re.search(rf"record\s+{model.name}\s*\((.*?)\)\s*(?:implements[^{{]*)?\{{", body, re.S).group(1)
+    for param in _split_params(comps):
+        ptype, pname = param.strip().rsplit(None, 1)
+        model.attributes.append(Member(pname, _simple(ptype), "private"))
+    return model
+
+
+def java_record(rel: str, name: str) -> ClassModel:
+    """A record nested in a holder class (LeaveDtos.CreateLeaveRequest): its components."""
     path = java_path(rel)
-    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.S)
+    body = _strip_annotations(_java_text(path))
+    return _record_components(ClassModel(name, "DTO", source=path.relative_to(REPO).as_posix()), body)
+
+
+def java_class(rel: str, typed: bool = False) -> ClassModel:
+    """typed=True (detailed design diagrams): parameters as 'name: Type', and the
+    private methods too, where a service keeps its business rules."""
+    path = java_path(rel)
+    text = _java_text(path)
     decl = re.search(_DECL, text)
     prefix = text[:decl.start()]
     prefix = prefix[prefix.rfind(";") + 1:]          # annotations after the last import
@@ -140,18 +173,14 @@ def java_class(rel: str) -> ClassModel:
     kind, name = head.group(1), head.group(2)
     model = ClassModel(name, stereotype, source=path.relative_to(REPO).as_posix())
     if kind == "record":
-        comps = re.search(rf"record\s+{name}\s*\((.*?)\)\s*(?:implements[^{{]*)?\{{", body, re.S).group(1)
         model.stereotype = model.stereotype or "DTO"
-        for param in _split_params(comps):
-            ptype, pname = param.strip().rsplit(None, 1)
-            model.attributes.append(Member(pname, _simple(ptype), "private"))
-        return model
+        return _record_components(model, body)
     if kind == "interface":
         ext = re.search(rf"interface\s+{name}\s+extends\s+([^{{]+)\{{", body)
         if ext and "Repository" in ext.group(1):
             model.stereotype = "Repository"
         for m in re.finditer(r"^\s+(?:default\s+)?([\w<>\[\], ?.]+?)\s+(\w+)\s*\(([^)]*)\)\s*;", body, re.M):
-            model.operations.append(Member(f"{m.group(2)}({_params(m.group(3))})", _simple(m.group(1)), "public"))
+            model.operations.append(Member(f"{m.group(2)}({_params(m.group(3), typed)})", _simple(m.group(1)), "public"))
         return model
     depth_body = _class_body(body, head.end())
     for m in re.finditer(r"^[ 	]+(private|protected|public)\s+(static\s+)?(final\s+)?"
@@ -159,20 +188,25 @@ def java_class(rel: str) -> ClassModel:
         if m.group(2) and m.group(3):
             continue                                   # constants
         model.attributes.append(Member(m.group(5), _simple(m.group(4)), m.group(1)))
-    for m in re.finditer(r"^[ 	]+(public|protected)\s+(?:static\s+)?(?:<[^>]+>\s+)?"
-                         r"([\w<>\[\], ?.]+?)\s+(\w+)\s*\(([^)]*)\)", depth_body, re.M):
-        if m.group(3) == name or m.group(2) in ("record", "class", "interface", "enum"):
+    # Detail mode also reads private and package-private (no modifier) methods.
+    mods = r"(?:(public|protected|private)\s+)?" if typed else r"(public|protected)\s+"
+    for m in re.finditer(r"^[ 	]+" + mods + r"(?:static\s+)?(?:<[^>]+>\s+)?"
+                         r"([\w<>\[\], ?.]+?)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws[^{;]*)?\{", depth_body, re.M):
+        if m.group(3) == name or m.group(2) in ("record", "class", "interface", "enum", "return", "new"):
             continue
-        model.operations.append(Member(f"{m.group(3)}({_params(m.group(4))})", _simple(m.group(2)), m.group(1)))
+        ret = _nested(_simple(m.group(2))) if typed else _simple(m.group(2))
+        model.operations.append(Member(f"{m.group(3)}({_params(m.group(4), typed)})", ret,
+                                       m.group(1) or "package"))
     return model
 
 
-def _params(params: str) -> str:
+def _params(params: str, typed: bool = False) -> str:
     names = []
     for param in _split_params(params):
-        param = param.strip()
+        param = re.sub(r"@\w+(\([^)]*\))?\s*", "", param).replace("final ", "").strip()
         if param:
-            names.append(param.rsplit(None, 1)[-1])
+            ptype, pname = param.rsplit(None, 1)
+            names.append(f"{pname}: {_nested(_simple(ptype))}" if typed else pname)
     return ", ".join(names)
 
 
@@ -196,7 +230,17 @@ def _class_body(body: str, start: int) -> str:
 
 
 # ---------------------------------------------------------------- Python
-def py_class(spec: str) -> ClassModel:
+def _py_args(fn, typed: bool) -> str:
+    """Parameters of a def; typed=True writes 'name: annotation' where one is given."""
+    out = []
+    for a in fn.args.args + fn.args.kwonlyargs:
+        if a.arg in ("self", "cls"):
+            continue
+        out.append(f"{a.arg}: {_ann(a.annotation)}" if typed and a.annotation is not None else a.arg)
+    return ", ".join(out)
+
+
+def py_class(spec: str, typed: bool = False) -> ClassModel:
     """'app/rag_service.py:RAGService' -> attributes from __init__, public methods."""
     rel, name = spec.split(":")
     path = PY_ROOT / rel
@@ -229,14 +273,15 @@ def py_class(spec: str) -> ClassModel:
     for item in node.body:
         if isinstance(item, ast.FunctionDef) and (not item.name.startswith("__") or item.name == "__call__"):
             args = [a.arg for a in item.args.args if a.arg not in ("self", "cls")]
+            sig = _py_args(item, True) if typed else ", ".join(args)
             ret = _ann(item.returns) if item.returns is not None else ""
             vis = "private" if item.name.startswith("_") and item.name != "__call__" else "public"
-            model.operations.append(Member(f"{item.name.lstrip('_') if vis == 'private' else item.name}({', '.join(args)})",
+            model.operations.append(Member(f"{item.name.lstrip('_') if vis == 'private' else item.name}({sig})",
                                            ret, vis))
     return model
 
 
-def py_module(rel: str, name: str | None = None) -> ClassModel:
+def py_module(rel: str, name: str | None = None, typed: bool = False) -> ClassModel:
     """A Python module drawn as a «module» class: its public functions are the operations."""
     path = PY_ROOT / rel
     tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -244,9 +289,10 @@ def py_module(rel: str, name: str | None = None) -> ClassModel:
     for item in tree.body:
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
             args = [a.arg for a in item.args.args]
+            sig = _py_args(item, True) if typed else ", ".join(args)
             vis = "private" if item.name.startswith("_") else "public"
             ret = _ann(item.returns) if item.returns is not None else ""
-            model.operations.append(Member(f"{item.name.lstrip('_')}({', '.join(args)})", ret, vis))
+            model.operations.append(Member(f"{item.name.lstrip('_')}({sig})", ret, vis))
         elif isinstance(item, (ast.Assign, ast.AnnAssign)):
             target = item.targets[0] if isinstance(item, ast.Assign) else item.target
             if isinstance(target, ast.Name) and target.id.isupper():

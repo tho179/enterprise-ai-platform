@@ -11,7 +11,7 @@ from __future__ import annotations
 from xml.sax.saxutils import quoteattr as q
 
 import vpgen
-from code_model import ClassModel, Member
+from code_model import ClassModel, Member, _split_params
 from vpgen import BLUE, Element, Project, Shape, new_id
 
 SIGN = {"private": "private", "public": "public", "protected": "protected"}
@@ -38,11 +38,16 @@ class MemberEl(Element):
         pad = "\t" * depth
         params = ""
         if self.kind == "Operation" and getattr(self, "params", None):
-            params = f"\n{pad}\t<ChildModels>" + "".join(
-                f'\n{pad}\t\t<Model composite="true" considerDefaultProperties="true" displayModelType="Parameter" '
-                f'id={q(new_id())} modelType="Parameter" name={q(n)}>\n{pad}\t\t\t<ModelProperties>'
-                f'<StringProperty displayName="Name" name="name" value={q(n)}/></ModelProperties>\n{pad}\t\t</Model>'
-                for n in self.params) + f"\n{pad}\t</ChildModels>"
+            def param(text):
+                # "maDon: UUID" -> parameter maDon of type UUID (VP shows "maDon : UUID")
+                n, _, t = (s.strip() for s in text.partition(":"))
+                typ = (f'<TextModelProperty displayName="Type" name="type"><StringValue value={q(t)}/>'
+                       f'</TextModelProperty>') if t else ""
+                return (f'\n{pad}\t\t<Model composite="true" considerDefaultProperties="true" displayModelType="Parameter" '
+                        f'id={q(new_id())} modelType="Parameter" name={q(n)}>\n{pad}\t\t\t<ModelProperties>'
+                        f'<StringProperty displayName="Name" name="name" value={q(n)}/>{typ}</ModelProperties>'
+                        f'\n{pad}\t\t</Model>')
+            params = f"\n{pad}\t<ChildModels>" + "".join(param(n) for n in self.params) + f"\n{pad}\t</ChildModels>"
         tprop = "type" if self.kind == "Attribute" else "returnType"
         typ = (f'\n{pad}\t\t<TextModelProperty displayName="Type" name="{tprop}">'
                f'<StringValue value={q(self.member.type)}/></TextModelProperty>') if self.member.type else ""
@@ -61,7 +66,7 @@ def short_signature(name: str) -> str:
     if "(" not in name:
         return name
     head, args = name.split("(", 1)
-    params = [p.strip() for p in args.rstrip(")").split(",") if p.strip()]
+    params = [p.strip() for p in _split_params(args[:-1] if args.endswith(")") else args) if p.strip()]
     if len(params) > MAX_PARAMS:
         params = params[:MAX_PARAMS] + ["…"]
     return f"{head}({', '.join(params)})"
@@ -112,7 +117,7 @@ class ClassDiagram:
             for o in model.operations:
                 name, _, args = short_signature(o.name).partition("(")
                 op = MemberEl("Operation", Member(name, o.type, o.visibility), el)
-                op.params = [a.strip() for a in args.rstrip(")").split(",") if a.strip()]
+                op.params = [a.strip() for a in _split_params(args[:-1] if args.endswith(")") else args) if a.strip()]
         fit = (members and bool(model.attributes or model.operations)) if fit is None else fit
         w = w or 200
         h = h or (44 if not fit else 40 + 18 * (len(model.attributes) + len(model.operations)))
@@ -156,7 +161,7 @@ ROW_H = 17
 
 
 def _lines(model: ClassModel, types=None):
-    sign = {"private": "-", "public": "+", "protected": "#"}
+    sign = {"private": "-", "public": "+", "protected": "#", "package": "~"}
     out = []
     for a in model.attributes:
         typ = (types or {}).get(a.name, a.type)

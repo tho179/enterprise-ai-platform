@@ -596,15 +596,17 @@ def rewrite_notes(d: Diagram, size: float, line_h=None, pad=8):
             if grp.find(f".//{N('path')}") is not None or grp.find(f".//{N('text')}") is not None:
                 d.main.remove(grp)
                 s.extras.remove(grp)
-        words, lines, cur = s.name.split(), [], ""
-        for w in words:
-            t = (cur + " " + w).strip()
-            if text_w(t, size) > b.w - 2 * pad - 16 and cur:
-                lines.append(cur)
-                cur = w
-            else:
-                cur = t
-        lines.append(cur)
+        lines = []
+        for para in s.name.split("\n"):        # an explicit line break starts a new line
+            cur = ""
+            for w in para.split():
+                t = (cur + " " + w).strip()
+                if text_w(t, size) > b.w - 2 * pad - 16 and cur:
+                    lines.append(cur)
+                    cur = w
+                else:
+                    cur = t
+            lines.append(cur)
         new_h = max(b.h, pad * 2 + line_h * len(lines))
         grown = max(grown, new_h - b.h)
         for el, ox, oy in s.prims():
@@ -1520,14 +1522,29 @@ def place_multiplicities(d: Diagram, ends, along=13.0, beside=8.0):
 
 # Called with the finished diagram just before finalize() (vp_writeback.record uses it).
 AFTER_LAYOUT = []
+# Class diagrams whose connectors pt_bce.py routes itself (no re-layout here).
+ROUTED_BY_HAND = {"PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_the", "PT_5_bce_dang_nhap",
+                  "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it", "TK2_8_lop_backend_nghi_phep"}
 
 
 def process(src: Path, dst: Path):
     d = Diagram(src)
     d.strip_clips()
-    drop_notes(d)
-    lanes_to_back(d)
     name = src.stem
+    if name.startswith(("PT_", "TK3_")) or name in ROUTED_BY_HAND:
+        # analysis / entity / hand-routed class diagrams: notes hold UML constraints {…}, part of the model
+        rewrite_notes(d, 12)
+    else:
+        drop_notes(d)
+    lanes_to_back(d)
+    if name in ROUTED_BY_HAND:
+        # pt_bce.py routes every connector itself: keep VP's drawing as it is
+        print(name, "class diagram routed by the generator: clips stripped, notes rewritten")
+        for hook in AFTER_LAYOUT:
+            hook(d)
+        finalize(d)
+        d.write(dst / src.name)
+        return
     if name.startswith(("TK2_", "TK3_", "PT_")):
         # Detailed class / BCE diagrams (tk_diagrams.py): VP already draws them
         # at print size and left-aligns member compartments; re-centring text

@@ -12,8 +12,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 from pygments import lex
-from pygments.lexers import JsonLexer, PythonLexer
-from pygments.token import Comment, Name, Number, Operator, Punctuation, String
+from pygments.lexers import JavaLexer, JsonLexer, PythonLexer
+from pygments.token import Comment, Keyword, Name, Number, Operator, Punctuation, String
 
 PX_TO_CM = 0.0226  # 14px editor font prints at about 9pt
 SCALE = 3  # device pixels per CSS pixel; 3 gives ~340 dpi in print
@@ -104,7 +104,9 @@ body{margin:0;background:#fff}
 .win{display:inline-block;background:#1e1e1e;font-family:'Segoe UI',Arial,sans-serif;color:#ccc}
 .tabs{background:#252526;height:35px;display:flex}
 .tab{background:#1e1e1e;padding:0 16px;display:flex;align-items:center;gap:8px;font-size:13px;color:#fff;border-top:1px solid #0078d4}
-.crumb{padding:3px 20px;font-size:12px;color:#a9a9a9;background:#1e1e1e}
+.crumb{padding:3px 20px;font-size:12px;color:#a9a9a9;background:#1e1e1e;white-space:nowrap;overflow:hidden}
+.chev{display:inline-block;width:14px;margin-left:-16px;margin-right:2px;color:#c5c5c5}
+.fold{background:#3a3d41;color:#c5c5c5;border-radius:3px;padding:0 4px}
 pre{margin:0;padding:8px 20px 14px 0;font-family:Consolas,'Courier New',monospace;font-size:14px;line-height:19px}
 .ln{display:inline-block;width:46px;text-align:right;color:#858585;margin-right:22px;user-select:none}
 .panel{display:flex;gap:22px;padding:7px 20px 6px;font-size:11px;color:#e7e7e7;background:#1e1e1e;border-bottom:1px solid #333}
@@ -128,10 +130,124 @@ def vscode_editor(code, name, crumb, lexer, color_fn):
     return page, width
 
 
+# --- "src" blocks: real lines of a repository file, with their real line numbers -----
+# A fenced block of language "src" holds "path:first-last", optionally followed by
+# "fold a-b": line a stays visible with VS Code's fold marker and lines a+1..b are
+# hidden, as when that region is folded in the editor.
+ROOT = Path(__file__).resolve().parents[4]
+SRC_SPEC = re.compile(r"^\s*([\w./\-]+):(\d+)-(\d+)((?:\s+fold\s+\d+-\d+)*)\s*$")
+JAVA_FLOW = {"if", "else", "for", "while", "do", "return", "try", "catch", "finally", "throw",
+             "switch", "case", "break", "continue", "yield"}
+CYPHER_KW = {"MATCH", "OPTIONAL", "WHERE", "AND", "OR", "XOR", "NOT", "IN", "IS", "NULL", "RETURN",
+             "WITH", "AS", "ORDER", "BY", "LIMIT", "SKIP", "UNWIND", "MERGE", "SET", "CREATE", "DELETE",
+             "DETACH", "REMOVE", "DISTINCT", "CASE", "WHEN", "THEN", "ELSE", "END", "EXISTS", "ON",
+             "STARTS", "ENDS", "CONTAINS", "DESC", "ASC", "CALL", "YIELD", "UNION", "TRUE", "FALSE"}
+CYPHER_TOKEN = re.compile(r"//.*|'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|\$\w+|\d+(?:\.\d+)?|\w+|\s+|.")
+ICON_JAVA = '<span style="color:#cc3e44;font-size:12px;font-weight:bold">J</span>'
+ICON_FILE = '<span style="color:#7e8b97;font-size:13px">&#9776;</span>'
+
+
+def java_color(ttype, val, nxt):
+    if ttype in Comment:
+        return "#6a9955"
+    if ttype in String:
+        return "#ce9178"
+    if ttype in Number:
+        return "#b5cea8"
+    if ttype in Keyword:
+        return "#c586c0" if val in JAVA_FLOW else "#569cd6"
+    if ttype in Name.Decorator:
+        return "#dcdcaa"
+    if ttype in Name:
+        if nxt == "(":
+            return "#4ec9b0" if val[:1].isupper() and not val.isupper() else "#dcdcaa"
+        if val.isupper() and len(val) > 1:
+            return "#4fc1ff"
+        if val[:1].isupper():
+            return "#4ec9b0"
+        return "#9cdcfe"
+    return "#d4d4d4"
+
+
+def cypher_line(line: str) -> str:
+    toks = CYPHER_TOKEN.findall(line)
+    out = []
+    for i, tok in enumerate(toks):
+        prev = toks[i - 1] if i else ""
+        nxt = next((t for t in toks[i + 1:] if t.strip()), "")
+        if tok.startswith("//"):
+            color = "#6a9955"
+        elif tok[:1] in "'\"":
+            color = "#ce9178"
+        elif tok.startswith("$"):
+            color = "#4fc1ff"
+        elif tok[:1].isdigit():
+            color = "#b5cea8"
+        elif re.fullmatch(r"\w+", tok):
+            if tok.upper() in CYPHER_KW and (tok.isupper() or tok in ("true", "false")):
+                color = "#569cd6"
+            elif prev == ":":            # (n:Label), [:TYPE]
+                color = "#4ec9b0"
+            elif nxt == "(":
+                color = "#dcdcaa"
+            else:
+                color = "#9cdcfe"
+        else:
+            color = "#d4d4d4"
+        out.append(f'<span style="color:{color}">{html.escape(tok)}</span>' if tok.strip() else tok)
+    return "".join(out)
+
+
+def source_lines(path: str, first: int, last: int) -> list[str]:
+    text = (ROOT / path).read_text(encoding="utf-8").splitlines()
+    assert 1 <= first <= last <= len(text), (path, first, last, len(text))
+    lines = text[first - 1:last]
+    if path.endswith(".cypher"):
+        return [cypher_line(x) for x in lines]
+    lexer = JavaLexer() if path.endswith(".java") else PythonLexer()
+    colored = colorize("\n".join(lines) + "\n", lexer, java_color if path.endswith(".java") else py_color)
+    colored += [""] * (len(lines) - len(colored))     # trailing blank lines were dropped
+    return colored
+
+
+def source_editor(spec: str):
+    m = SRC_SPEC.match(spec)
+    assert m, f"bad src block: {spec!r}"
+    path, first, last = m.group(1), int(m.group(2)), int(m.group(3))
+    folds = {int(a): int(b) for a, b in re.findall(r"(\d+)-(\d+)", m.group(4) or "")}
+    lines = source_lines(path, first, last)
+    rows, n, chars = [], first, 0
+    while n <= last:
+        ln = lines[n - first]
+        fold = folds.get(n)
+        gutter = '<span class="chev">&#8250;</span>' if fold else '<span class="chev"></span>'
+        tail = ' <span class="fold">&#8943;</span>' if fold else ""
+        rows.append(f'<span class="ln">{n}</span>{gutter}{ln}{tail}')
+        chars = max(chars, len(html.unescape(re.sub("<[^>]+>", "", ln))) + (3 if fold else 0))
+        n = fold + 1 if fold else n + 1
+    name = path.rsplit("/", 1)[-1]
+    crumb = " › ".join(path.split("/")[:-1])
+    icon = ICON_PY if name.endswith(".py") else ICON_JAVA if name.endswith(".java") else ICON_FILE
+    width = max(520, int(46 + 30 + chars * CHAR_W + 40))
+    page = (f"<style>{CSS}</style><div class='win' style='width:{width}px'><div class='tabs'>"
+            f"<div class='tab'>{icon}{html.escape(name)}</div></div>"
+            f"<div class='crumb'>{html.escape(crumb)} › {html.escape(name)}</div>"
+            f"<pre>{chr(10).join(rows)}</pre></div>")
+    return page, width
+
+
 def terminal(code: str):
     out = []
     for line in code.rstrip("\n").splitlines():
-        if line.startswith("python "):
+        ps = re.match(r"(PS [^>]*>) (\S+)(.*)$", line)
+        if ps:   # "PS C:\dir> command args": prompt, command in yellow, flags in grey
+            row = f'<span style="color:#ccc">{html.escape(ps.group(1))} </span>'
+            row += f'<span style="color:#e5e510">{html.escape(ps.group(2))}</span>'
+            for t in ps.group(3).split():
+                col = "#9a9a9a" if t.startswith("-") else "#ccc"
+                row += f' <span style="color:{col}">{html.escape(t)}</span>'
+            out.append(row)
+        elif line.startswith("python "):
             toks = line.split(" ")
             row = '<span style="color:#ccc">PS C:\\enterprise-ai-platform\\ai-service&gt; </span>'
             row += f'<span style="color:#e5e510">{html.escape(toks[0])}</span>'
@@ -167,6 +283,12 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
 
     def repl(m):
         lang, code = m.group(1), m.group(2)
+        if lang == "src":   # real repository lines; always re-rendered, the file may have changed
+            spec = code.strip()
+            path, rng = spec.split()[0].rsplit(":", 1)
+            png = outdir / f"src_{Path(path).stem}_{rng.replace('-', '_')}.png"
+            jobs.append(("src", spec, png))
+            return f"![code]({rel}/{png.name})"
         if lang not in ("python", "json", "cypher", "shell") and not (
                 lang == "text" and all(l.startswith("python ") or not l.strip() or l.startswith(("Ran ", "OK", "-----"))
                                        for l in code.splitlines())):
@@ -190,7 +312,7 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
         for _, _, png in jobs:
             if png.exists():
                 widths[png.name] = image_width(png)
-        jobs = [job for job in jobs if not job[2].exists()]
+        jobs = [job for job in jobs if job[0] == "src" or not job[2].exists()]
     if not jobs:
         for name, w in widths.items():
             new_body = new_body.replace(f"![code]({rel}/{name})", f"![code|{w}]({rel}/{name})")
@@ -200,7 +322,9 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
         pg = b.new_page(viewport={"width": 1200, "height": 900}, device_scale_factor=SCALE)
         neo = None
         for lang, code, png in jobs:
-            if lang == "python":
+            if lang == "src":
+                page, w = source_editor(code)
+            elif lang == "python":
                 name, crumb = pick_python_file(code)
                 page, w = vscode_editor(code, name, crumb, PythonLexer(), py_color)
             elif lang == "json":

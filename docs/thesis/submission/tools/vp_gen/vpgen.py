@@ -83,9 +83,20 @@ class Relation:
         if self.kind == "Association":
             ends = ""
             mult = getattr(self, "mult", None)  # (from end, to end) multiplicities, optional
+            # (from end, to end) dicts: role name, aggregation (None | Shared | Composited), navigable
+            end_props = getattr(self, "ends", None) or ({}, {})
             for i, (tag, el) in enumerate((("FromEnd", self.src), ("ToEnd", self.dst))):
                 m = (f'{pad}\t\t\t\t<StringProperty displayName="Multiplicity" name="multiplicity" '
                      f'value={q(mult[i])}/>\n') if mult else ""
+                e = end_props[i]
+                if e.get("role"):
+                    m += f'{pad}\t\t\t\t<StringProperty displayName="Name" name="name" value={q(e["role"])}/>\n'
+                if e.get("agg"):
+                    m += (f'{pad}\t\t\t\t<StringProperty displayName="Aggregation Kind" name="aggregationKind" '
+                          f'value={q(e["agg"])}/>\n')
+                if "nav" in e:
+                    m += (f'{pad}\t\t\t\t<StringProperty displayName="Navigable" name="navigable" '
+                          f'value={q(e["nav"])}/>\n')
                 ends += (
                     f'\n{pad}\t<{tag}>\n{pad}\t\t<Model composite="true" considerDefaultProperties="true" '
                     f'displayModelType="Association End" id={q(new_id())} modelType="AssociationEnd">\n'

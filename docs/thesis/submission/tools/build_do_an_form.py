@@ -784,6 +784,7 @@ class FormDocx(bd.ThesisDocx):
             p.paragraph_format.line_spacing = 1.0
             p.add_run().add_picture(str((self.base_dir / rel_path).resolve()),
                                     width=Cm(min(width_px * rci.PX_TO_CM, 15.8)))
+            p.paragraph_format.keep_with_next = True   # the caption follows
             return
         saved = self._max_img_h
         # "![alt {h=9.5}](...)": cap this figure at 9.5 cm high, so that it fits

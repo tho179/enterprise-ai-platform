@@ -90,7 +90,28 @@ Tài liệu doanh nghiệp tồn tại ở nhiều định dạng: PDF có lớp
 
 Nhu cầu hỏi đáp trực tiếp với kho tri thức ngày càng lớn: thay vì tìm thủ công, người dùng đặt câu hỏi bằng tiếng Việt và nhận câu trả lời dựa trên tài liệu kèm nguồn để tự kiểm chứng. Đồng thời, doanh nghiệp đòi hỏi tài liệu chỉ đến đúng người có quyền đọc, kể cả khi đi qua câu trả lời của AI, và tài liệu mật không được gửi ra dịch vụ AI bên ngoài.
 
-## 1.3. Bài toán cần giải quyết
+## 1.3. Doanh nghiệp và dữ liệu của đề tài
+
+Tài liệu nội bộ của doanh nghiệp thường không được công bố, nên đề tài dùng các văn bản mà Công ty Cổ phần Hàng tiêu dùng Masan (Masan Consumer) công bố công khai trên trang web của công ty, mục Quan hệ cổ đông – Công bố thông tin (https://masanconsumer.com/quan-he-co-dong/cong-bo-thong-tin/thong-tin-cong-bo/). Đây là những loại văn bản mà một doanh nghiệp vận hành hằng ngày: điều lệ và các lần sửa đổi, nội quy lao động, thỏa ước lao động tập thể, quy chế quản trị, quy trình nghiệp vụ. Trong đề tài, các văn bản này đóng vai tài liệu nội bộ của một doanh nghiệp giả định, được giữ nguyên, chỉ dùng cho mục đích học tập; đề tài không đại diện cho công ty. Bảng 1.1 tóm tắt nguồn dữ liệu.
+
+| Nhóm | Số tệp | Số trang | Nội dung |
+| :--- | ---: | ---: | :--- |
+| Điều lệ công ty | 3 | 121 | Điều lệ các năm 2021, 2025, 2026 |
+| Phụ lục sửa đổi điều lệ | 22 | 72 | Các lần sửa đổi, bổ sung điều lệ |
+| Nhân sự và lao động | 3 | 53 | Nội quy lao động, thỏa ước lao động tập thể, chính sách nhân quyền |
+| Quy chế và quy trình | 7 | 149 | Quy chế quản trị công ty, quy chế hoạt động Hội đồng quản trị, quản trị rủi ro, an ninh thông tin; quy trình đánh giá nhà cung cấp, giải quyết khiếu nại, xử lý vụ việc |
+| Cộng (PDF) | 35 | 395 | 352 trang (89%) là ảnh quét, không có lớp chữ |
+| Trang web công khai | 10 | – | Giới thiệu chung, quan hệ cổ đông, công bố thông tin, báo cáo thường niên, đại hội đồng cổ đông, thông tin tài chính, tài liệu doanh nghiệp, tài liệu, phát triển bền vững, thông cáo báo chí |
+
+*Bảng 1.1. Nguồn dữ liệu của đề tài: tài liệu công bố công khai của Masan Consumer.*
+
+Dữ liệu này đặt ra đúng những khó khăn của tài liệu doanh nghiệp thật (Hình 1.1). Chỉ 2 trong 35 tệp có lớp chữ trên mọi trang; các tệp còn lại là bản quét toàn bộ hoặc gần như toàn bộ, phải nhận dạng ký tự (OCR) trước khi dùng. Văn bản chia Chương – Điều – Khoản, có tiêu đề và mã hiệu lặp lại ở đầu mỗi trang. Cùng một điều lệ có ba bản theo năm và hơn hai mươi phụ lục sửa đổi, nên hệ thống phải biết bản nào đang có hiệu lực. 35 tệp PDF được nạp vào kho tài liệu và cơ sở tri thức KB1; 10 trang web tạo thành KB2 (mục 4.5.1).
+
+![Hai trang tài liệu thật {h=10.5}](assets/du_lieu/trang_tai_lieu_masan.png)
+
+*Hình 1.1. Trang tài liệu thật: bên trái là bản dự thảo điều lệ có lớp chữ (trang 4), bên phải là nội quy lao động dạng ảnh quét (trang 6).*
+
+## 1.4. Bài toán cần giải quyết
 
 Đề tài giải quyết hai nhóm bài toán.
 
@@ -98,9 +119,9 @@ Thứ nhất là quản lý và khai thác tri thức. Hệ thống tiếp nhậ
 
 Thứ hai là xử lý yêu cầu nghiệp vụ. Nhân viên gửi đơn nghỉ phép và yêu cầu hỗ trợ IT; đơn nghỉ được chuyển tới quản lý trực tiếp của người gửi; yêu cầu IT được AI đề xuất nhóm và mức ưu tiên, nhân viên hỗ trợ IT tiếp nhận và được gợi ý cách xử lý lấy từ kho tri thức. Người liên quan được thông báo ngay khi có việc hoặc có kết quả.
 
-## 1.4. Mục tiêu của đề tài
+## 1.5. Mục tiêu của đề tài
 
-Mục tiêu tổng quát là xây dựng một nền tảng quản lý tri thức và xử lý yêu cầu nghiệp vụ, trong đó AI hỗ trợ khai thác thông tin từ tài liệu nội bộ và hỗ trợ xử lý nghiệp vụ. Bảng 1.1 nêu các mục tiêu cụ thể và nơi mỗi mục tiêu được giải quyết.
+Mục tiêu tổng quát là xây dựng một nền tảng quản lý tri thức và xử lý yêu cầu nghiệp vụ, trong đó AI hỗ trợ khai thác thông tin từ tài liệu nội bộ và hỗ trợ xử lý nghiệp vụ. Bảng 1.2 nêu các mục tiêu cụ thể và nơi mỗi mục tiêu được giải quyết.
 
 | Mục tiêu | Nội dung | Chương |
 | :--- | :--- | :--- |
@@ -110,9 +131,9 @@ Mục tiêu tổng quát là xây dựng một nền tảng quản lý tri thứ
 | Tích hợp và tác tử | Luồng hỏi đáp đầu–cuối, bảo mật, quản trị tài liệu, tác tử dựa trên luật | 5 |
 | Kiểm chứng | Chạy trên dữ liệu thật, đánh giá trên bộ 100 câu, kiểm thử tự động | 6 |
 
-*Bảng 1.1. Mục tiêu cụ thể và chương giải quyết.*
+*Bảng 1.2. Mục tiêu cụ thể và chương giải quyết.*
 
-## 1.5. Phạm vi của đề tài
+## 1.6. Phạm vi của đề tài
 
 Về chức năng, hệ thống gồm:
 
@@ -125,15 +146,15 @@ Về chức năng, hệ thống gồm:
 
 Ngoài phạm vi: quyền đọc theo phòng ban, tinh chỉnh mô hình trên dữ liệu doanh nghiệp, triển khai nhiều máy chủ; các hướng này được nêu ở phần Kết luận.
 
-## 1.6. Đối tượng sử dụng
+## 1.7. Đối tượng sử dụng
 
 Hệ thống có bốn vai trò người dùng: Người dùng (nhân viên) xem tài liệu được phép, hỏi đáp, gửi đơn nghỉ và yêu cầu IT; Hỗ trợ IT xử lý yêu cầu IT; Quản lý duyệt đơn nghỉ của nhân viên mình quản lý trực tiếp và tải lên tài liệu mình phụ trách; Quản trị viên quản lý tài khoản, duyệt tài liệu và quản trị AI. Vai trò kế thừa nhau theo thứ tự đó; Dịch vụ AI và LLM là hai tác nhân hệ thống. Quyền chi tiết của từng tác nhân ở Bảng 2.2.
 
-## 1.7. Phân tích yêu cầu
+## 1.8. Phân tích yêu cầu
 
 Yêu cầu chức năng được gom thành sáu module (M1 xác thực và người dùng, M2 quản lý tài liệu, M3 nạp và xử lý tài liệu, M4 hỏi đáp và tìm kiếm, M5 giám sát và tri thức, M6 nghiệp vụ văn phòng), mô hình hóa bằng use case ở mục 2.4 (phân rã chức năng và use case chi tiết ở Phụ lục A). Ba yêu cầu xuyên suốt là: câu trả lời phải dựa trên tài liệu đã duyệt, kèm trích dẫn tới tài liệu, phiên bản, mục và trang, không đủ căn cứ thì từ chối; mỗi người chỉ thấy tài liệu vai trò mình được đọc, kể cả trong câu trả lời của AI; đơn nghỉ đi tới đúng quản lý trực tiếp. Yêu cầu phi chức năng gồm bảo mật, an toàn AI, tin cậy, hiệu năng (trung vị thời gian trả lời không quá 5 giây, p95 không quá 10 giây) và triển khai bằng một lệnh; cách đáp ứng ở Bảng A.1.
 
-## 1.8. Khảo sát các giải pháp liên quan
+## 1.9. Khảo sát các giải pháp liên quan
 
 Các giải pháp hỏi đáp trên tài liệu doanh nghiệp hiện nay thuộc bốn hướng.
 
@@ -153,9 +174,9 @@ Các nền tảng mã nguồn mở như Dify và AnythingLLM cho phép tự tri�
 | Dify, AnythingLLM | Tự triển khai; tìm kiếm lai, chấm lại, trích dẫn | Công cụ chung, chưa có tri thức về văn bản pháp quy và quy trình duyệt |
 | EAKWP | Chạy tại chỗ; trích dẫn tới trang; KB luật Cypher; duyệt trước khi nạp | Quy mô một máy; bộ đánh giá còn nhỏ (mục Kết luận) |
 
-*Bảng 1.2. So sánh các hướng giải pháp hỏi đáp trên tài liệu doanh nghiệp.*
+*Bảng 1.3. So sánh các hướng giải pháp hỏi đáp trên tài liệu doanh nghiệp.*
 
-## 1.9. Ý tưởng và điểm mới của đề tài
+## 1.10. Ý tưởng và điểm mới của đề tài
 
 So với các hướng trên, đề tài đi thêm ba bước:
 
@@ -163,11 +184,11 @@ So với các hướng trên, đề tài đi thêm ba bước:
 - Câu trả lời phải có căn cứ. Truy xuất lai vector và đồ thị, chấm lại bằng cross-encoder, rồi tác tử dựa trên luật chọn chiến lược cho từng câu hỏi và từ chối khi bằng chứng không đạt ngưỡng. Pipeline chia đoạn theo cấu trúc Chương – Điều – Khoản thay vì theo độ dài cố định, nên đoạn trích không trộn hai điều khoản.
 - Kiến trúc microservice sát với vận hành thực tế: mỗi dịch vụ một cơ sở dữ liệu, sự kiện qua RabbitMQ theo mẫu outbox, phần AI tách thành dịch vụ Python riêng; mọi lựa chọn mô hình và chính sách được kiểm chứng bằng số đo.
 
-## 1.10. Tổng quan giải pháp
+## 1.11. Tổng quan giải pháp
 
 Giải pháp gồm bốn lớp (Hình 2.1): giao diện React 19; lớp nghiệp vụ gồm api-gateway và bốn dịch vụ Spring Boot (identity, document, assistant, workplace); lớp AI là ai-service (FastAPI) với pipeline tài liệu, mô hình nhúng E5-Small, cross-encoder, truy xuất lai, KB đồ thị và tác tử, LLM chọn theo độ mật của tài liệu; lớp lưu trữ gồm PostgreSQL, Redis, RabbitMQ, Qdrant và Neo4j, tất cả chạy bằng Docker Compose.
 
-## 1.11. KẾT LUẬN
+## 1.12. KẾT LUẬN
 
 Chương 1 đã nêu bài toán, mục tiêu, phạm vi, tác nhân, yêu cầu và giải pháp tổng thể của EAKWP; Chương 2 phân tích và thiết kế chi tiết hệ thống đó.
 
