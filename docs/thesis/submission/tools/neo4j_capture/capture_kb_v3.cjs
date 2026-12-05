@@ -48,6 +48,15 @@ const SHOTS = [
        "OPTIONAL MATCH (x)-[cf:CONFLICTS_WITH]->(:Claim) " +
        "RETURN d.title AS nguon, d.effective_date AS hieu_luc, x.value AS gia_tri, x.status AS trang_thai, " +
        "x.confidence AS do_tin_cay, cf.reason AS luat ORDER BY hieu_luc" },
+  // the chunk cited first in the answer of Hình 6.4 (Điều lệ 2021, trang 21, Điều 26)
+  { name: 'neo4j_doan_trich_dan', view: 'table', width: 1250,
+    q: "MATCH (d:Document)-[:HAS_CHUNK]->(c:Chunk {chunk_id: 'doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44'}) " +
+       "RETURN d.title AS tai_lieu, c.chunk_id AS ma_doan, c.page_start AS trang, c.section_path AS duong_dan_muc, " +
+       "[(c)-[:MENTIONS]->(e:Entity) | e.name] AS thuc_the" },
+  { name: 'neo4j_trung_lap_phien_ban', view: 'table', width: 1300,
+    q: "MATCH (a:Document)-[r:DUPLICATE_OF|SIMILAR_TO|NEW_VERSION_OF]->(b:Document) " +
+       "RETURN type(r) AS canh, a.title AS tai_lieu, b.title AS tai_lieu_kia, " +
+       "round(r.overlap, 2) AS do_chong_lap, a.is_current AS hien_hanh ORDER BY canh, tai_lieu" },
   { name: 'neo4j_ban_the_bang', view: 'table',
     q: "MATCH (c:Concept {gazetteer:false})-[:INSTANCE_OF]->(t:EntityType) " +
        "OPTIONAL MATCH (a:Alias)-[:ALIAS_OF]->(c) WITH c, t, a ORDER BY a.lang DESC, a.ord " +
@@ -120,8 +129,9 @@ async function styleLabels(page) {
   for (const shot of SHOTS) {
     if (ONLY.length && !ONLY.includes(shot.name)) continue
     // Label styles persist per browser context; the schema view needs the defaults.
-    const page = shot.style === false
-      ? await (await browser.newContext({ viewport: { width: 2000, height: 1700 }, deviceScaleFactor: 2, acceptDownloads: true })).newPage()
+    // shot.width: a narrower window for tables, so their text prints larger
+    const page = shot.style === false || shot.width
+      ? await (await browser.newContext({ viewport: { width: shot.width || 2000, height: 1700 }, deviceScaleFactor: 2, acceptDownloads: true })).newPage()
       : await ctx.newPage()
     await page.goto('http://localhost:7474/browser/', { waitUntil: 'domcontentloaded', timeout: 120000 })
     if (await page.waitForSelector('input[type=password]', { timeout: 15000 }).catch(() => null)) {

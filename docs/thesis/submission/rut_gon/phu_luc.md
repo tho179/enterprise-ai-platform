@@ -369,52 +369,48 @@ ai-service/app/knowledge_graph/service.py:30-48
 
 ### C.3. Đồ thị minh họa trong Neo4j Browser
 
-Các hình dưới được chụp từ Neo4j Browser trên KB thật: toàn cảnh ba KB, bản thể lớp chức danh, KB2 dựng từ trang web công khai, các cạnh trùng lặp và phiên bản trên KB hợp nhất, và các thực thể đã hợp nhất cùng nguồn của chúng.
-
-![Toàn cảnh KB1, KB2 và KB hợp nhất](assets/neo4j/neo4j_g1_kb_toan_canh.png)
-
-*Hình C.4. Toàn cảnh KB1, KB2 và KB hợp nhất.*
+Các hình dưới được chụp từ Neo4j Browser trên KB thật: bản thể lớp chức danh, KB2 dựng từ trang web công khai, các cạnh trùng lặp và phiên bản trên KB hợp nhất, và các thực thể đã hợp nhất cùng nguồn của chúng.
 
 ![Bản thể lớp chức danh](assets/neo4j/neo4j_g10_ban_the.png)
 
-*Hình C.5. Bản thể lớp chức danh.*
+*Hình C.4. Bản thể lớp chức danh.*
 
 ![KB2 từ trang web công khai](assets/neo4j/neo4j_g8_kb2_web.png)
 
-*Hình C.6. KB2 từ trang web công khai.*
+*Hình C.5. KB2 từ trang web công khai.*
 
-Hình C.7 cho thấy các cạnh `DUPLICATE_OF`, `SIMILAR_TO` và `NEW_VERSION_OF` trên KB hợp nhất (53 nút, 71 cạnh).
+Hình C.6 cho thấy các cạnh `DUPLICATE_OF`, `SIMILAR_TO` và `NEW_VERSION_OF` trên KB hợp nhất (53 nút, 71 cạnh).
 
 ![Trùng lặp và phiên bản trên toàn KB](assets/neo4j/neo4j_g5_phien_ban.png)
 
-*Hình C.7. Trùng lặp và phiên bản trên toàn KB.*
+*Hình C.6. Trùng lặp và phiên bản trên toàn KB.*
 
-Hình C.8 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSSIBLY_SAME_AS` cùng đoạn và tài liệu nguồn (93 nút, 133 cạnh).
+Hình C.7 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSSIBLY_SAME_AS` cùng đoạn và tài liệu nguồn (93 nút, 133 cạnh).
 
 ![Hợp nhất thực thể nối các nguồn](assets/neo4j/neo4j_g7_hop_nhat_thuc_the.png)
 
-*Hình C.8. Thực thể đã hợp nhất và nguồn.*
+*Hình C.7. Thực thể đã hợp nhất và nguồn.*
 
 ### C.4. Mã luồng RAG nối KB
 
-Truy vấn `GRAPH_CANDIDATES` áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc (Hình C.9).
+Truy vấn `GRAPH_CANDIDATES` áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc (Hình C.8).
 
 ```src
 ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29
 ```
 
-*Hình C.9. Điều kiện lọc của GRAPH_CANDIDATES (05_retrieval.cypher, dòng 16–29).*
+*Hình C.8. Điều kiện lọc của GRAPH_CANDIDATES (05_retrieval.cypher, dòng 16–29).*
 
-Phía Python, luồng này (Hình 4.9) nằm trong hai hàm: `RAGService.retrieve_hits` gọi Qdrant và KB rồi trộn, `graph_search` gom tên thực thể và gọi `GRAPH_CANDIDATES`. Năm đoạn đầu của Qdrant (`GRAPH_EXPAND_SEEDS`) làm hạt giống để đồ thị đi thêm một đến hai bước nhảy; cả hai phía nhận cùng bộ lọc quyền.
+Phía Python, luồng này (Hình 4.12) nằm trong hai hàm: `RAGService.retrieve_hits` gọi Qdrant và KB rồi trộn, `graph_search` gom tên thực thể và gọi `GRAPH_CANDIDATES`. Năm đoạn đầu của Qdrant (`GRAPH_EXPAND_SEEDS`) làm hạt giống để đồ thị đi thêm một đến hai bước nhảy; cả hai phía nhận cùng bộ lọc quyền.
 
 ```src
 ai-service/app/rag_service.py:204-274 fold 223-243
 ```
 
-*Hình C.10. RAGService.retrieve_hits: nhúng câu hỏi, tìm trong Qdrant và KB, trộn RRF, xếp hạng lại (rag_service.py, dòng 204–274; khối tìm thêm trong tài liệu nội bộ, dòng 224–243, được thu gọn).*
+*Hình C.9. RAGService.retrieve_hits: nhúng câu hỏi, tìm trong Qdrant và KB, trộn RRF, xếp hạng lại (rag_service.py, dòng 204–274; khối tìm thêm trong tài liệu nội bộ, dòng 224–243, được thu gọn).*
 
 ```src
 ai-service/app/knowledge_graph/service.py:292-326 fold 298-308
 ```
 
-*Hình C.11. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 292–326; khối so tên thực thể với câu hỏi, dòng 299–308, được thu gọn).*
+*Hình C.10. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 292–326; khối so tên thực thể với câu hỏi, dòng 299–308, được thu gọn).*
