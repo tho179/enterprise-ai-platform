@@ -142,7 +142,7 @@ def terminal(code: str):
         else:
             out.append(html.escape(line))
     chars = min(100, max(len(re.sub("<[^>]+>", "", html.unescape(x))) for x in out))
-    width = max(520, int(chars * CHAR_W + 60))
+    width = max(520, int(chars * CHAR_W + 90))   # padding, and wider fallback glyphs for Vietnamese
     page = (f"<style>{CSS}</style><div class='win' style='width:{width}px'><div class='panel'>"
             "<span class='off'>PROBLEMS</span><span class='off'>OUTPUT</span><span class='off'>DEBUG CONSOLE</span>"
             "<span class='on'>TERMINAL</span><span class='off'>PORTS</span></div>"
@@ -167,7 +167,7 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
 
     def repl(m):
         lang, code = m.group(1), m.group(2)
-        if lang not in ("python", "json", "cypher") and not (
+        if lang not in ("python", "json", "cypher", "shell") and not (
                 lang == "text" and all(l.startswith("python ") or not l.strip() or l.startswith(("Ran ", "OK", "-----"))
                                        for l in code.splitlines())):
             return m.group(0)
@@ -186,9 +186,12 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
 
     new_body = FENCE.sub(repl, body)
     widths = {}
-    if reuse and all(png.exists() for _, _, png in jobs):
+    if reuse:   # keep the images already there; render only the missing ones
         for _, _, png in jobs:
-            widths[png.name] = image_width(png)
+            if png.exists():
+                widths[png.name] = image_width(png)
+        jobs = [job for job in jobs if not job[2].exists()]
+    if not jobs:
         for name, w in widths.items():
             new_body = new_body.replace(f"![code]({rel}/{name})", f"![code|{w}]({rel}/{name})")
         return new_body
@@ -203,7 +206,7 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
             elif lang == "json":
                 name = JSON_NAMES[counter["json"] % 3]; counter["json"] += 1
                 page, w = vscode_editor(code, name, "", JsonLexer(), json_color)
-            elif lang == "text":
+            elif lang in ("text", "shell"):     # shell: commands shown in a terminal
                 page, w = terminal(code)
             else:
                 if neo is None:

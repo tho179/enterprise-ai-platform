@@ -1,18 +1,22 @@
-# Bộ hồ sơ đồ án (Chương 2–6) — EAKWP
+# Bộ hồ sơ đồ án — EAKWP
 
-Cập nhật: 03/12/2026
+Cập nhật: 05/12/2026
 
-**Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf` (160 trang, 85 hình, 77 bảng, 15 tài liệu tham khảo; giới hạn 150–160 trang). Bản Word cùng nội dung: `DO_AN_IN_CHUONG_2_6.docx`.
+**Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf` (153 trang: 16 trang đầu gồm bìa, lời cảm ơn, nhận xét, mục lục, danh mục, đánh số La Mã; 89 trang thân bài từ Mở đầu đến hết Kết luận (Mở đầu 4, Chương 1: 6, Chương 2: 20, Chương 3: 8, Chương 4: 22, Chương 5: 18, Chương 6: 9, Kết luận 2); 2 trang Tài liệu tham khảo (12 tài liệu); 46 trang Phụ lục A–C; 78 hình, 63 bảng). Bản Word cùng nội dung: `DO_AN_IN_CHUONG_2_6.docx`.
 
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 | :--- | :--- |
-| `DO_AN_IN_CHUONG_2_6.pdf`, `.docx`, `.md` | Bản in: bìa, mục lục, danh mục hình và bảng, Chương 2–6, Kết luận, Tài liệu tham khảo |
-| `rut_gon/chuong_2.md` … `chuong_6.md` | Nguồn soạn thảo của từng chương (Chương 6 gồm cả Kết luận); trích dẫn viết dạng `[@khóa]` |
-| `rut_gon_chuong_2_6.md` | Năm chương đã ghép, trích dẫn đã đánh số `[n]` (sinh bởi `tools/build_rut_gon.py`) |
+| `DO_AN_IN_CHUONG_2_6.pdf`, `.docx`, `.md` | Bản in: bìa, lời cảm ơn, nhận xét của GVHD và GVPB, mục lục, danh mục hình, bảng, thuật ngữ viết tắt, Mở đầu, Chương 1–6, Kết luận, Tài liệu tham khảo, Phụ lục |
+| `rut_gon/phan_dau.md` | Lời cảm ơn và danh mục thuật ngữ viết tắt (trang nhận xét do `tools/build_do_an_form.py` vẽ) |
+| `rut_gon/chuong_1.md` … `chuong_6.md` | Nguồn soạn thảo: `chuong_1.md` gồm Mở đầu và Chương 1; Chương 6 gồm cả Kết luận; trích dẫn viết dạng `[@khóa]` |
+| `rut_gon/phu_luc.md` | Phụ lục A (bổ sung phân tích), B (bổ sung thiết kế), C (bổ sung Chương 4); hình, bảng đánh số A.n, B.n, C.n; không được chứa trích dẫn |
+| `rut_gon_chuong_2_6.md` | Mở đầu, sáu chương, Tài liệu tham khảo và Phụ lục đã ghép (giữ tên tệp cũ), trích dẫn đã đánh số `[n]` (sinh bởi `tools/build_rut_gon.py`) |
 | `NHAN_XET_GVHD_VA_KE_HOACH.md` | Nhận xét của giảng viên hướng dẫn và kế hoạch sửa |
 | `assets/vp/` | Biểu đồ UML (Visual Paradigm), sinh bởi `tools/vp_gen/` |
+| `assets/vp/du_an/` | Dự án Visual Paradigm (`.vpp`) của mọi hình UML đang in, bố cục như bản in, mở lại để sửa; bảng hình ↔ tệp ở `assets/vp/du_an/README.md` |
+| `assets/charts/` | Biểu đồ kết quả (MRR Chương 3, tỷ lệ đạt Chương 6), sinh bởi `tools/charts.py` từ số liệu của các bảng |
 | `assets/ui/`, `assets/neo4j/`, `assets/code/` | Ảnh chụp giao diện, Neo4j Browser và ảnh mã |
 | `assets/cover/` | Bìa: khung và logo lấy từ mẫu báo cáo của khoa, bìa phụ `bia_2_trang.pdf` |
 | `tools/` | Công cụ dựng bản in và biểu đồ |
@@ -21,20 +25,25 @@ Cập nhật: 03/12/2026
 
 ```bash
 # biểu đồ (cần Visual Paradigm CE 18 và Edge)
+# mỗi lệnh ghi PNG vào assets/vp và dự án sửa được vào assets/vp/du_an
 python tools/vp_gen/build_ch2.py      # Chương 2: use case, tuần tự, hoạt động, trạng thái, ERD
-python tools/vp_gen/build_tk.py       # lớp phân tích (PT_*) và lớp thiết kế (TK2_*)
+python tools/vp_gen/build_tk.py       # lớp phân tích (PT_*), lớp thiết kế (TK2_*), lớp thực thể (TK3_*)
 python tools/vp_gen/build_ch345.py    # Chương 3–5
-# bản in (cần Word; ảnh mã Cypher chụp từ Neo4j Browser ở localhost:7474)
+python tools/charts.py                 # biểu đồ kết quả (cần matplotlib)
+# bản in (cần Word; ảnh mã Cypher chụp từ Neo4j Browser ở localhost:7474;
+# --no-code-images giữ ảnh mã đã có và chỉ chụp ảnh còn thiếu)
 python tools/renumber_rut_gon.py      # đánh lại số hình, bảng nếu thêm hoặc bớt
 python tools/build_rut_gon.py
-python tools/build_do_an_form.py --compact --pdf
+python tools/build_do_an_form.py --compact --no-code-images --pdf
 # ảnh giao diện (cần docker compose up -d; ghi vào thư mục chỉ định)
 node tools/capture_ui_v3.cjs assets/ui            # CAPTURE_ONLY=30_,31_ để chụp một phần
 ```
 
 Ghi chú:
 
-- Bản in dùng một phông Times New Roman. Công thức là phương trình Word (cần `pip install latex2mathml`); ký hiệu ∑ và nét phân số do Word vẽ bằng phông toán học.
+- Bản in dùng phông Times New Roman; công thức là phương trình Word (cần `pip install latex2mathml`) viết bằng Cambria Math, đặt giữa trang, số công thức ở lề phải.
+- Nếu PDF đang mở trong trình xem, bản dựng ghi ra `DO_AN_IN_CHUONG_2_6_moi.pdf`.
 - Trang bìa được vẽ khi xuất PDF (`make_cover` trong `tools/build_do_an_form.py`); muốn sửa chữ trên bìa thì sửa `COVER_LINES` ở đó.
+- Tài liệu tham khảo: 12 mục, đều được trích trong thân bài; danh sách và địa chỉ truy cập nằm ở `REFERENCES` trong `tools/build_rut_gon.py` (chỉ mục được trích mới được in).
 - Sửa nội dung trong `rut_gon/` rồi dựng lại. Chỉnh trực tiếp trong `.docx` sẽ bị ghi đè ở lần dựng sau.
 - Khi PDF đang mở trong trình xem, Word không ghi đè được; đóng trình xem hoặc xuất ra tên khác bằng `--out`.

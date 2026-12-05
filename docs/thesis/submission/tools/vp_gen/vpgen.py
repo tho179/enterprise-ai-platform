@@ -82,7 +82,10 @@ class Relation:
         name = f' name={q(self.name)}' if self.name else ""
         if self.kind == "Association":
             ends = ""
-            for tag, el in (("FromEnd", self.src), ("ToEnd", self.dst)):
+            mult = getattr(self, "mult", None)  # (from end, to end) multiplicities, optional
+            for i, (tag, el) in enumerate((("FromEnd", self.src), ("ToEnd", self.dst))):
+                m = (f'{pad}\t\t\t\t<StringProperty displayName="Multiplicity" name="multiplicity" '
+                     f'value={q(mult[i])}/>\n') if mult else ""
                 ends += (
                     f'\n{pad}\t<{tag}>\n{pad}\t\t<Model composite="true" considerDefaultProperties="true" '
                     f'displayModelType="Association End" id={q(new_id())} modelType="AssociationEnd">\n'
@@ -90,6 +93,7 @@ class Relation:
                     f'{pad}\t\t\t\t<ModelRefProperty displayName="End Model Element" name="EndModelElement">'
                     f'<ModelRef id={q(el.id)}/></ModelRefProperty>\n'
                     f'{pad}\t\t\t\t<TextModelProperty displayName="Type" name="type"><ModelRef id={q(el.id)}/></TextModelProperty>\n'
+                    f'{m}'
                     f'{pad}\t\t\t</ModelProperties>\n{pad}\t\t</Model>\n{pad}\t</{tag}>'
                 )
             return (

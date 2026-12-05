@@ -18,7 +18,7 @@ from pathlib import Path
 
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -32,10 +32,11 @@ SOURCE_MD = BASE / "rut_gon_chuong_2_6.md"   # built by build_rut_gon.py from ru
 OUT_DOCX = BASE / "DO_AN_IN_CHUONG_2_6.docx"
 OUT_MD = BASE / "DO_AN_IN_CHUONG_2_6.md"
 COVER_DIR = BASE / "assets" / "cover"
+FRONT_MD = BASE / "rut_gon" / "phan_dau.md"   # lời cảm ơn, danh mục viết tắt
 CODE_DIR = BASE / "assets" / "code"
 
 BLACK = RGBColor(0, 0, 0)
-CAPTION_RE = re.compile(r"^\*{1,2}(Hình|Bảng) \d+\.\d+\.")
+CAPTION_RE = re.compile(r"^\*{1,2}(Hình|Bảng) (?:\d+|[A-C])\.\d+\.")
 # "> **Công thức 3.5.** $...$" after bold markers are stripped by clean_body.
 FORMULA_RE = re.compile(r"^\**Công thức (\d+\.\d+)\.\**\s*(.*)$")
 
@@ -97,6 +98,13 @@ def _plain(cell: str) -> tuple[str, bool]:
     return text, bool(code) and len(code) >= 0.6 * max(1, len(text))
 
 
+def _word_cm(word: str, unit: float) -> float:
+    """Printed width of one word: capitals and "_" are wider than the average letter
+    `unit` stands for, so INFER_ENTITY_RESOLUTION needs far more than 23 units."""
+    return sum(max(unit, 0.3) if ch.isupper() else max(unit, 0.24) if ch == "_" else unit
+               for ch in word)
+
+
 def _widths(rows, n_cols, total_cm=16.0, min_cm=1.8):
     """Column widths for 13 pt table text: every column is at least as wide as its
     longest word (bold in the header), so Word never breaks a word; the remaining
@@ -112,9 +120,9 @@ def _widths(rows, n_cols, total_cm=16.0, min_cm=1.8):
             unit = per_char_code if is_code else (per_char_bold if r == 0 else per_char)
             # Word may break after "-" and "/", so those split words too, except
             # between digits: a date such as 12/06/2012 has to fit on one line.
-            words = re.split(r"(?<=[-/])(?!\d)|\s+", text)
-            longest = max((len(w) for w in words), default=1)
-            col_min = max(col_min, unit * longest + pad)
+            words = re.split(r"(?<=[-/])(?!\d)|\s+", text.replace("‌", ""))
+            longest = max((_word_cm(w, unit) for w in words), default=unit)
+            col_min = max(col_min, longest + pad)
             if r > 0:
                 col_len = max(col_len, len(text))
         mins.append(col_min)
@@ -171,25 +179,154 @@ def _shortest_table(rows, n_cols, mins, total_cm, per_char, per_char_bold, per_c
 bd.compute_table_widths = _widths
 
 
-_orig_make_omml = bd.make_omml
+M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+MML_NS = "http://www.w3.org/1998/Math/MathML"
+MATH_FONT = "Cambria Math"   # Word stretches brackets and keeps digits upright only in a math font
+FUNCTION_NAMES = {"min", "max", "log", "ln", "exp", "cos", "sin", "arg", "softmax"}
+
+
+def _fences_to_mfenced(mathml):
+    r"""\left( … \right) arrives as <mrow><mo fence form=prefix>(</mo> … <mo form=postfix>)</mo></mrow>;
+    MML2OMML.XSL turns only <mfenced> into a delimiter that grows with its content."""
+    from lxml import etree
+
+    q = lambda tag: f"{{{MML_NS}}}{tag}"
+    for row in list(mathml.iter(q("mrow"))):
+        kids = list(row)
+        if len(kids) < 2 or kids[0].tag != q("mo") or kids[0].get("form") != "prefix":
+            continue
+        # \left( … \right), or the lone "{" of \begin{cases}
+        closed = kids[-1].tag == q("mo") and kids[-1].get("form") == "postfix"
+        fenced = etree.Element(q("mfenced"), open=(kids[0].text or "").strip(),
+                               close=(kids[-1].text or "").strip() if closed else "", separators="")
+        inner = etree.SubElement(fenced, q("mrow"))
+        for kid in kids[1:-1] if closed else kids[1:]:
+            inner.append(kid)
+        row.remove(kids[0])
+        if closed:
+            row.remove(kids[-1])
+        row.append(fenced)
+    # min, max written as an operator <mo>min</mo>: upright, like \mathrm
+    for mo in list(mathml.iter(q("mo"))):
+        if (mo.text or "").strip() in FUNCTION_NAMES:
+            mo.tag = q("mi")
+            mo.attrib.clear()
+            mo.set("mathvariant", "normal")
+
+
+def _tidy_omml(omml):
+    """After MML2OMML: the term after a ∑ goes into its body (the XSL leaves the body
+    empty), function names stay upright, every run uses the math font."""
+    q = lambda tag: f"{{{M_NS}}}{tag}"
+    for nary in list(omml.iter(q("nary"))):
+        body = nary.find(q("e"))
+        if body is not None and len(body) == 0:
+            parent = nary.getparent()
+            for sibling in list(nary.itersiblings()):
+                parent.remove(sibling)
+                body.append(sibling)
+        grow = nary.find(f"{q('naryPr')}/{q('grow')}")
+        if grow is not None:            # a ∑ keeps its size next to a tall fraction
+            grow.set(q("val"), "0")
+    for matrix in omml.iter(q("m")):   # rows of \begin{cases}: left-aligned columns
+        first_row = matrix.find(q("mr"))
+        mpr = matrix.find(q("mPr"))
+        if mpr is None:
+            mpr = OxmlElement("m:mPr")
+            matrix.insert(0, mpr)
+        mcs, mc, mc_pr = OxmlElement("m:mcs"), OxmlElement("m:mc"), OxmlElement("m:mcPr")
+        for tag, val in (("m:count", str(len(first_row) if first_row is not None else 1)),
+                         ("m:mcJc", "left")):
+            el = OxmlElement(tag)
+            el.set(qn("m:val"), val)
+            mc_pr.append(el)
+        mc.append(mc_pr)
+        mcs.append(mc)
+        mpr.append(mcs)
+    runs = list(omml.iter(q("r")))
+    for r, nxt in zip(runs, runs[1:]):
+        # A minus sign right after "=": Word sets no space between them; add a hair space.
+        t, t2 = r.find(q("t")), nxt.find(q("t"))
+        if t is not None and t2 is not None and (t.text or "").endswith(("=", "≤", "≥")) \
+                and (t2.text or "").startswith("−") and r.getnext() is nxt:
+            t.text += "\u200a"
+            t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    for r in runs:
+        t = r.find(q("t"))
+        if t is None or not t.text:
+            continue
+        if re.search(r"[=≤≥]−", t.text):
+            t.text = re.sub(r"([=≤≥])−", "\\1\u200a−", t.text)
+            t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        if t.text != t.text.strip():
+            # Word drops the space in \text{nếu } unless the run says to keep it.
+            t.text = t.text.replace("\u00a0", " ")
+            t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        if t.text.strip() in FUNCTION_NAMES:
+            rpr = r.find(q("rPr"))
+            if rpr is None:
+                rpr = OxmlElement("m:rPr")
+                r.insert(0, rpr)
+            if rpr.find(q("sty")) is None and rpr.find(q("nor")) is None:
+                sty = OxmlElement("m:sty")
+                sty.set(qn("m:val"), "p")
+                rpr.append(sty)
+
+
+def _display_limits(omml):
+    """A numbered (display) equation sets limits as LaTeX does: below and above a ∑
+    that is not inside a fraction, and below arg max / min / max."""
+    q = lambda tag: f"{{{M_NS}}}{tag}"
+    for nary in omml.iter(q("nary")):
+        if any(a.tag == q("f") for a in nary.iterancestors()):
+            continue
+        loc = nary.find(f"{q('naryPr')}/{q('limLoc')}")
+        if loc is not None:
+            loc.set(q("val"), "undOvr")
+    for sub in list(omml.iter(q("sSub"))):
+        base = sub.find(q("e"))
+        name = "".join(t.text or "" for t in base.iter(q("t"))).replace(" ", "").replace(" ", "")
+        if name not in {"argmax", "argmin", "max", "min"}:
+            continue
+        low = OxmlElement("m:limLow")
+        e, lim = OxmlElement("m:e"), OxmlElement("m:lim")
+        for kid in list(base):
+            e.append(kid)
+        for kid in list(sub.find(q("sub"))):
+            lim.append(kid)
+        low.append(e)
+        low.append(lim)
+        sub.getparent().replace(sub, low)
 
 
 def _make_omml_clean(latex: str):
-    r"""Normalise LaTeX that latex2mathml renders badly: \arg\min / \arg\max appear
-    verbatim, and \ln n runs together as "lnn"."""
+    r"""LaTeX → MathML → OMML, with what latex2mathml and Word's XSL get wrong put right:
+    \arg\max appears verbatim, \ln n runs together as "lnn", \big( does not grow."""
+    import latex2mathml.converter as l2m
+    from lxml import etree
+
+    if bd.OMML_TRANSFORM is None:
+        return None
+    latex = latex.replace("\\_", "_")
     latex = re.sub(r"\\arg\s*\\(min|max)", r"\\mathrm{arg\\,\1}", latex)
     latex = re.sub(r"\\(ln|log|exp)(?![a-zA-Z])\s*(?=[A-Za-z0-9\\])", r"\\\1\\,", latex)
-    omml = _orig_make_omml(latex)
-    if omml is not None:
-        # Word drops the space in \text{nếu } unless the run says to keep it.
-        for t in omml.iter("{http://schemas.openxmlformats.org/officeDocument/2006/math}t"):
-            if t.text and t.text != t.text.strip():
-                t.text = t.text.replace("\u00a0", " ")
-                t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    latex = re.sub(r"([A-Za-z])''", r"\1^{\\prime\\prime}", latex)
+    latex = re.sub(r"([A-Za-z])'", r"\1^{\\prime}", latex)
+    latex = re.sub(r"\\big\s*\(", r"\\left(", latex)
+    latex = re.sub(r"\\big\s*\)", r"\\right)", latex)
+    try:
+        mathml = etree.fromstring(l2m.convert(latex).encode("utf-8"))
+        _fences_to_mfenced(mathml)
+        omml = bd.OMML_TRANSFORM(mathml).getroot()
+    except Exception:
+        return None
+    _tidy_omml(omml)
     return omml
 
 
 bd.make_omml = _make_omml_clean
+_orig_set_omml_font = bd.set_omml_font
+bd.set_omml_font = lambda omml, name=MATH_FONT: _orig_set_omml_font(omml, name)
 
 
 ROT_DIR = BASE / "assets" / "rot"
@@ -203,6 +340,26 @@ ROTATE_MIN_WIDTH_PX = 0     # --compact: turn only figures wider than this (VP e
 PRINT_LONG_CM = 23.0        # long side of a rotated figure on the page
 
 
+ROT_CAPTIONS: dict[str, str] = {}   # turned figure -> its caption (drawn into the picture)
+
+
+def _tc_field(paragraph, caption: str) -> None:
+    """A TC entry, so that the lists of figures and of tables are Word TOC fields with
+    page numbers: "\f h" collects figures, "\f b" tables; level 4 has its own toc style."""
+    text = re.sub(r"[`*]", "", caption).strip().rstrip(".").replace('"', '\\"')
+    kind = "h" if text.startswith("Hình") else "b"
+    run = paragraph.add_run()
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = f' TC "{text}" \\f {kind} \\l 4 '
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    for el in (begin, instr, end):
+        run._r.append(el)
+
+
 def rotate_wide_figures(body: str) -> str:
     """Turn wide Visual Paradigm figures 90° together with their caption.
 
@@ -212,7 +369,7 @@ def rotate_wide_figures(body: str) -> str:
     from PIL import Image, ImageDraw, ImageFont
 
     ROT_DIR.mkdir(parents=True, exist_ok=True)
-    pattern = re.compile(r"!\[([^\]]*)\]\((assets/(?:vp|neo4j)/[^)]+\.png)\)\n\n(\*Hình \d+\.\d+\.[^\n]*\*)\n")
+    pattern = re.compile(r"!\[([^\]]*)\]\((assets/(?:vp|neo4j)/[^)]+\.png)\)\n\n(\*Hình (?:\d+|[A-C])\.\d+\.[^\n]*\*)\n")
 
     def repl(m):
         src = BASE / m.group(2)
@@ -225,8 +382,10 @@ def rotate_wide_figures(body: str) -> str:
             im = raw.convert("RGB")
         # Large Neo4j graph views are always turned so they print 23 cm long.
         always = src.name.startswith("neo4j_g")
-        if not always:
-            if m.group(2).startswith("assets/neo4j/"):
+        # "{xoay}" in the alt text turns a figure whatever its width (small text upright).
+        if "{xoay}" not in m.group(1) and not always:
+            # A height hint "{h=…}" in the alt text asks for the figure upright.
+            if m.group(2).startswith("assets/neo4j/") or "{h=" in m.group(1):
                 return m.group(0)
             # Turn a VP diagram only when that prints it clearly larger (>= 30 %):
             # upright it gets 15.8 x 21.5 cm, turned 23 x 15.8 cm.
@@ -279,6 +438,7 @@ def rotate_wide_figures(body: str) -> str:
             y += line_h
         out = ROT_DIR / src.name
         canvas.rotate(90, expand=True).save(out, optimize=True)
+        ROT_CAPTIONS[out.relative_to(BASE).as_posix()] = caption
         return f"![rot]({out.relative_to(BASE).as_posix()})\n"
 
     return pattern.sub(repl, body)
@@ -308,7 +468,7 @@ def _no_borders(cell) -> None:
 # ---------------------------------------------------------------------------
 
 def move_table_captions_below(text: str) -> str:
-    pattern = re.compile(r"(\*\*Bảng \d+\.\d+\.[^\n]*\*\*)\n\n((?:\|[^\n]*\n)+)")
+    pattern = re.compile(r"(\*\*Bảng (?:\d+|[A-C])\.\d+\.[^\n]*\*\*)\n\n((?:\|[^\n]*\n)+)")
     return pattern.sub(lambda m: f"{m.group(2)}\n{m.group(1)}\n", text)
 
 
@@ -368,11 +528,22 @@ def collect_captions(text: str):
 # Document
 # ---------------------------------------------------------------------------
 
+def _in_toc(paragraph):
+    r"""List the paragraph in the table of contents at chapter level (TOC switch \u)."""
+    lvl = OxmlElement("w:outlineLvl")
+    lvl.set(qn("w:val"), "0")
+    paragraph._p.get_or_add_pPr().insert_element_before(
+        lvl, "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr", "w:pPrChange")
+    return paragraph
+
+
 class FormDocx(bd.ThesisDocx):
     def __init__(self, md_path: Path, figures, tables):
         self.figures, self.tables = figures, tables
         self._chapters_started = 0
         self._rot = None
+        # The base class sets these only after the front matter, which here has a table.
+        self._landscape, self._text_width_cm = False, 16.0
         super().__init__(md_path, "Đồ án tốt nghiệp", header_text="")
 
     def _setup_styles(self):
@@ -396,6 +567,8 @@ class FormDocx(bd.ThesisDocx):
         pf = p.paragraph_format
         pf.first_line_indent = Cm(0)
         pf.space_before, pf.space_after, pf.line_spacing = Pt(0), Pt(after), 1.15
+        if getattr(self, "_break_before", False):
+            pf.page_break_before, self._break_before = True, False
         if text:
             bd.set_run_font(p.add_run(text), bd.FONT_BODY, size, bold, False, BLACK)
         return p
@@ -427,21 +600,100 @@ class FormDocx(bd.ThesisDocx):
         self._new_section()
         self._full_page_image(COVER_DIR / "bia_2.png")
 
-        self._new_section()
+        # Front matter numbered i, ii, … at the bottom right; Mở đầu restarts at 1.
+        front_section = self._new_section()
+        front_section.footer.is_linked_to_previous = False
+        fp = front_section.footer.paragraphs[0]
+        fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        fp.paragraph_format.first_line_indent = Cm(0)
+        bd.set_run_font(bd.add_field(fp, "PAGE", "i"), bd.FONT_BODY, 12, False, False, BLACK)
+        pg = OxmlElement("w:pgNumType")
+        pg.set(qn("w:fmt"), "lowerRoman")
+        pg.set(qn("w:start"), "1")
+        front_section._sectPr.append(pg)
+        front = self._front_parts()
+        self._acknowledgements(front["LỜI CẢM ƠN"])
+        self._review_page("NHẬN XÉT CỦA GIẢNG VIÊN HƯỚNG DẪN", "GIẢNG VIÊN HƯỚNG DẪN")
+        self._review_page("NHẬN XÉT CỦA GIẢNG VIÊN PHẢN BIỆN", "GIẢNG VIÊN PHẢN BIỆN")
+
+        self._page_break()
         self._p("MỤC LỤC", 14, True, after=12)
         toc = self._p("", align=WD_ALIGN_PARAGRAPH.LEFT)
         toc.paragraph_format.line_spacing = 1.0
         bd.add_field(toc, r'TOC \o "1-3" \h \z \u', "Cập nhật mục lục: chuột phải → Update Field.")
         self._list_page("DANH MỤC HÌNH VẼ", self.figures)
         self._list_page("DANH MỤC BẢNG BIỂU", self.tables)
+        self._page_break()
+        _in_toc(self._p("DANH MỤC THUẬT NGỮ VIẾT TẮT", 14, True, after=12))
+        self._parse_table([ln.strip() for ln in front["DANH MỤC THUẬT NGỮ VIẾT TẮT"].splitlines()
+                           if ln.strip().startswith("|")])
+
+    @staticmethod
+    def _front_parts() -> dict[str, str]:
+        """Sections of rut_gon/phan_dau.md, keyed by their "# " title."""
+        parts = {}
+        for block in re.split(r"^# ", FRONT_MD.read_text(encoding="utf-8"), flags=re.M)[1:]:
+            title, _, body = block.partition("\n")
+            parts[title.strip()] = body.strip()
+        return parts
+
+    def _page_break(self):
+        """Start the next paragraph made by _p on a new page. A separate paragraph holding
+        the break would leave an empty page when the previous page is exactly full."""
+        self._break_before = True
+
+    def _signature(self, lines, before=12):
+        """A block centred in the right half of the page (place and date, who signs)."""
+        for i, line in enumerate(lines):
+            p = self.doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            pf = p.paragraph_format
+            pf.left_indent, pf.first_line_indent = Cm(7.5), Cm(0)
+            pf.space_before, pf.space_after, pf.line_spacing = Pt(before if i == 0 else 0), Pt(2), 1.15
+            bd.add_inline(p, line)
+
+    def _acknowledgements(self, body: str):
+        """LỜI CẢM ƠN: paragraphs of body text; lines starting "SIGN:" form the signature."""
+        self._p("LỜI CẢM ƠN", 14, True, after=12)
+        signature = []
+        for block in re.split(r"\n\s*\n", body):
+            lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+            signature += [ln[5:].strip() for ln in lines if ln.startswith("SIGN:")]
+            text = " ".join(ln for ln in lines if not ln.startswith("SIGN:"))
+            if text:
+                bd.add_inline(self._new_para("Normal"), text)
+        self._signature(signature)
+
+    def _review_page(self, title: str, signer: str):
+        """Blank review form for a lecturer: dotted lines to write on, mark, signature."""
+        self._page_break()
+        self._p(title, 14, True, after=14)
+        right = Cm(16)                                   # text width: 21 cm − 3 cm − 2 cm
+        for _ in range(17):
+            p = self.doc.add_paragraph()
+            pf = p.paragraph_format
+            pf.first_line_indent = Cm(0)
+            pf.space_before, pf.space_after, pf.line_spacing = Pt(0), Pt(0), 1.5
+            pf.tab_stops.add_tab_stop(right, WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+            bd.set_run_font(p.add_run("\t"), bd.FONT_BODY, 13, False, False, BLACK)
+        p = self.doc.add_paragraph()
+        pf = p.paragraph_format
+        pf.first_line_indent, pf.space_before = Cm(0), Pt(10)
+        pf.tab_stops.add_tab_stop(Cm(5.5), WD_TAB_ALIGNMENT.LEFT, WD_TAB_LEADER.DOTS)
+        pf.tab_stops.add_tab_stop(right, WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+        bd.set_run_font(p.add_run("Điểm: "), bd.FONT_BODY, 13, True, False, BLACK)
+        bd.set_run_font(p.add_run("\t (bằng chữ: \t)"), bd.FONT_BODY, 13, False, False, BLACK)
+        self._signature(["*Hà Nội, ngày …… tháng …… năm 2026*", f"**CÁN BỘ – {signer}**",
+                         "*(Ký, ghi rõ họ tên)*"], before=18)
 
     def _list_page(self, title, items):
         brk = self.doc.add_paragraph()
         brk.add_run().add_break(WD_BREAK.PAGE)
         brk.paragraph_format.space_after = Pt(0)
-        self._p(title, 14, True, after=12)
-        for item in items:
-            self._p(item, 13, align=WD_ALIGN_PARAGRAPH.LEFT, after=8)
+        _in_toc(self._p(title, 14, True, after=12))
+        kind = "h" if "HÌNH" in title else "b"
+        lst = self.doc.add_paragraph()
+        bd.add_field(lst, f"TOC \\h \\z \\f {kind}", items[0] if items else "")
 
     def _begin_chapter(self, text: str):
         m = re.match(r"CHƯƠNG\s+(\d+):\s*(.*)", text)
@@ -502,6 +754,7 @@ class FormDocx(bd.ThesisDocx):
             p = self._new_para("Caption VN")
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             bd.add_inline(p, text.strip("*").strip(), italic=True, size=12, color=BLACK)
+            _tc_field(p, text.strip("*"))
             return
         bd.add_inline(self._new_para("Normal"), text)
 
@@ -518,6 +771,8 @@ class FormDocx(bd.ThesisDocx):
             p.paragraph_format.space_after = Pt(6)
             p.paragraph_format.line_spacing = 1.0
             p.add_run().add_picture(str(path), width=Cm(width_cm))
+            if rel_path in ROT_CAPTIONS:
+                _tc_field(p, ROT_CAPTIONS[rel_path])
             return
         if alt.startswith("code"):
             width_px = int(alt.split("|")[1]) if "|" in alt else 700
@@ -531,9 +786,15 @@ class FormDocx(bd.ThesisDocx):
                                     width=Cm(min(width_px * rci.PX_TO_CM, 15.8)))
             return
         saved = self._max_img_h
+        # "![alt {h=9.5}](...)": cap this figure at 9.5 cm high, so that it fits
+        # the space left on the page before it instead of leaving that space blank.
+        hint = re.search(r"\s*\{h=([\d.]+)\}\s*$", alt)
+        if hint:
+            alt = alt[:hint.start()]
+            self._max_img_h = min(self._max_img_h, float(hint.group(1)))
         if COMPACT_GRAPH_H and "neo4j" in rel_path:
             # Graph views read well smaller; at full height each one took a page.
-            self._max_img_h = min(saved, COMPACT_GRAPH_H)
+            self._max_img_h = min(self._max_img_h, COMPACT_GRAPH_H)
         super()._image(alt, rel_path)
         self._max_img_h = saved
         self.doc.paragraphs[-1].paragraph_format.keep_with_next = True
@@ -573,12 +834,15 @@ class FormDocx(bd.ThesisDocx):
         # a table longer than a page repeats its header row instead.
         for i, row in enumerate(table.rows):
             tr_pr = row._tr.get_or_add_trPr()
-            tr_pr.append(OxmlElement("w:cantSplit"))
+            # Compact: a tall row (a scenario's main flow) may break across pages
+            # instead of leaving the rest of the page empty.
+            if TABLE_KEEP_WHOLE or i == 0:
+                tr_pr.append(OxmlElement("w:cantSplit"))
             if i == 0:
                 tr_pr.append(OxmlElement("w:tblHeader"))
             # Compact: a table may run on to the next page (header row repeats);
             # only its last rows stay with the caption.
-            if TABLE_KEEP_WHOLE or i == 0 or i >= len(table.rows) - 2:
+            if TABLE_KEEP_WHOLE or i == 0 or i == len(table.rows) - 1:
                 for cell in row.cells:
                     for p in cell.paragraphs:
                         p.paragraph_format.keep_with_next = True
@@ -623,7 +887,9 @@ class FormDocx(bd.ThesisDocx):
                 tail += part
         tail = tail.strip().lstrip(";,").strip()
 
-        table = self.doc.add_table(rows=len(equations), cols=2)
+        # Three columns: an empty one as wide as the number column, the equation, the
+        # number. The equation is then centred on the text block, not left of it.
+        table = self.doc.add_table(rows=len(equations), cols=3)
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
         table.autofit = False
         tbl_pr = table._tbl.tblPr
@@ -635,7 +901,15 @@ class FormDocx(bd.ThesisDocx):
             el = OxmlElement(f"w:{edge}")
             el.set(qn("w:val"), "nil")
             borders.append(el)
-        widths = (Cm(14.4), Cm(1.6))
+        widths = (Cm(1.6), Cm(12.8), Cm(1.6))
+        tbl_w = tbl_pr.find(qn("w:tblW"))
+        if tbl_w is None:
+            tbl_w = OxmlElement("w:tblW")
+            tbl_pr.append(tbl_w)
+        tbl_w.set(qn("w:w"), str(sum(int(w.twips) for w in widths)))
+        tbl_w.set(qn("w:type"), "dxa")
+        for col, w in zip(table._tbl.tblGrid.findall(qn("w:gridCol")), widths):
+            col.set(qn("w:w"), str(int(w.twips)))
         for r, latex in enumerate(equations):
             row = table.rows[r]
             for c, cell in enumerate(row.cells):
@@ -646,12 +920,13 @@ class FormDocx(bd.ThesisDocx):
                 pf.first_line_indent = Cm(0)
                 pf.left_indent = pf.right_indent = Cm(0)
                 pf.space_before, pf.space_after, pf.line_spacing = Pt(4), Pt(4), 1.0
-            eq_p = row.cells[0].paragraphs[0]
+            eq_p = row.cells[1].paragraphs[0]
             eq_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             omml = bd.make_omml(latex)
             if omml is None:
                 bd.add_math(eq_p, latex, size=13)
             else:
+                _display_limits(omml)
                 bd.set_omml_size(omml, 13)
                 para = OxmlElement("m:oMathPara")
                 ppr = OxmlElement("m:oMathParaPr")
@@ -662,7 +937,7 @@ class FormDocx(bd.ThesisDocx):
                 inner = omml if omml.tag.endswith("}oMath") else omml.find(qn("m:oMath"))
                 para.append(inner if inner is not None else omml)
                 eq_p._p.append(para)
-            num_p = row.cells[1].paragraphs[0]
+            num_p = row.cells[2].paragraphs[0]
             num_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             if r == len(equations) - 1:
                 bd.set_run_font(num_p.add_run(f"({number})"), bd.FONT_BODY, 13, False, False, BLACK)
@@ -857,12 +1132,97 @@ def fit_display_equations(doc, min_size: float = 9.0) -> None:
     print(f"display equations shrunk to one line: {shrunk}")
 
 
+def tab_toc_numbers(doc) -> None:
+    """In the table of contents, a tab instead of the space after "CHƯƠNG n:" and after
+    a section number, so the hanging indent of the toc styles makes a number column."""
+    patterns = [
+        r"(CHƯƠNG [0-9]{1,2}:) ",
+        r"<([0-9]{1,2}.[0-9]{1,2}.[0-9]{1,2}.) ",
+        r"<([0-9]{1,2}.[0-9]{1,2}.) ",
+        r"<([0-9]{1,2}.) ",
+    ]
+    for toc in [doc.TablesOfContents(1)]:    # the lists of figures and tables keep their spaces
+        for pattern in patterns:
+            rng = toc.Range
+            find = rng.Find
+            find.ClearFormatting()
+            find.Replacement.ClearFormatting()
+            # Execute(FindText, MatchCase, MatchWholeWord, MatchWildcards, MatchSoundsLike,
+            #         MatchAllWordForms, Forward, Wrap=wdFindStop, Format, ReplaceWith, Replace=wdReplaceAll)
+            find.Execute(pattern, True, False, True, False, False, True, 0, False, r"\1^t", 2)
+        # Top-level entries without a chapter number (MỞ ĐẦU, KẾT LUẬN...) take no hanging
+        # indent: in a short one the tab before the page number would stop at the indent.
+        for k in range(1, toc.Range.Paragraphs.Count + 1):
+            par = toc.Range.Paragraphs(k)
+            if par.Style.NameLocal.lower() == "toc 1" and not par.Range.Text.startswith("CHƯƠNG"):
+                par.LeftIndent = 0
+                par.FirstLineIndent = 0
+
+
+def soft_break_identifiers(body: str) -> str:
+    """In table rows, a long `CODE_NAME` may break after an underscore instead of in
+    the middle of a word when its column is narrow. Word's "no-width optional break"
+    is U+200C; a zero-width space (U+200B) is not a break point there."""
+    def code(m):
+        t = m.group(0)
+        return t.replace("_", "_‌") if len(t) > 16 else t
+    return "\n".join(re.sub(r"`[^`]+`", code, line) if line.startswith("|") else line
+                     for line in body.split("\n"))
+
+
+SYMBOL_CHARS = "∈∉"   # not in Times New Roman: Word would fall back to an East Asian font
+
+
+def fix_symbol_fonts(docx_path: Path) -> None:
+    """Put each symbol Times New Roman lacks into its own run set in Cambria Math."""
+    import copy
+    from docx import Document
+
+    d = Document(str(docx_path))
+    body = d.element.body
+    changed = 0
+    for r in list(body.iter(qn("w:r"))):
+        t = r.find(qn("w:t"))
+        if t is None or not t.text or not any(c in t.text for c in SYMBOL_CHARS):
+            continue
+        parts = re.split(f"([{SYMBOL_CHARS}])", t.text)
+        for part in [x for x in parts if x]:
+            nr = copy.deepcopy(r)
+            nt = nr.find(qn("w:t"))
+            nt.text = part
+            nt.set(qn("xml:space"), "preserve")
+            if part in SYMBOL_CHARS:
+                rpr = nr.find(qn("w:rPr"))
+                if rpr is None:
+                    rpr = OxmlElement("w:rPr")
+                    nr.insert(0, rpr)
+                fonts = rpr.find(qn("w:rFonts"))
+                if fonts is None:
+                    fonts = OxmlElement("w:rFonts")
+                    rpr.insert(0, fonts)
+                for a in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+                    fonts.set(qn(a), "Cambria Math")
+            r.addprevious(nr)
+        r.getparent().remove(r)
+        changed += 1
+    if changed:
+        d.save(str(docx_path))
+        print(f"symbol runs set in Cambria Math: {changed}")
+
+
 def export_pdf(docx_path: Path):
     import fitz
     import win32com.client
     from docx import Document
 
     pdf = docx_path.with_suffix(".pdf")
+    try:    # a PDF open in a viewer cannot be replaced: write next to it instead
+        if pdf.exists():
+            with open(pdf, "r+b"):
+                pass
+    except PermissionError:
+        pdf = pdf.with_name(pdf.stem + "_moi.pdf")
+        print(f"{docx_path.with_suffix('.pdf').name} is open in another program; writing {pdf.name}")
     tmp = docx_path.with_name(docx_path.stem + "_export.docx")
     shutil.copy2(docx_path, tmp)
     d = Document(str(tmp))
@@ -886,26 +1246,29 @@ def export_pdf(docx_path: Path):
 
         fit_display_equations(doc)
         update_toc()
+        # Only chapter lines are bold; every level is 13 pt. The number of a section sits
+        # in its own column (hanging indent, tab after the number), so titles line up.
         # (bold, left cm, hanging cm, right cm, space before pt, space after pt)
         fmt = {
-            "toc 1": (True, 0.0, 0.0, 2.5, 10, 4),
-            "toc 2": (True, 0.8, 0.0, 0.0, 0, 2),
-            "toc 3": (False, 1.6, 0.0, 0.0, 0, 1),
+            "toc 1": (True, 2.9, 2.9, 1.2, 8, 2),
+            "toc 2": (False, 1.7, 1.1, 1.2, 0, 1),
+            "toc 3": (False, 3.2, 1.5, 1.2, 0, 1),
+            "toc 4": (False, 0, 0, 1.2, 0, 6),      # lists of figures and of tables
         }
-        for i in range(1, doc.Styles.Count + 1):
-            style = doc.Styles.Item(i)
-            try:
-                name = style.NameLocal.lower()
-            except Exception:
-                continue
-            key = "toc " + name[-1] if name.startswith(("toc ", "mục lục ")) else None
-            if key in fmt:
-                bold, indent, hang, right, before, after = fmt[key]
-                style.Font.Name = "Times New Roman"
-                style.Font.Size = 12
-                style.Font.Bold = bold
-                style.Font.Color = 0
-                style.ParagraphFormat.Alignment = 0
+        # By built-in id (wdStyleTOC1 = -20 … wdStyleTOC4 = -23).
+        for key, (bold, indent, hang, right, before, after) in fmt.items():
+            style = doc.Styles(-19 - int(key[-1]))
+            style.Font.Name = "Times New Roman"
+            style.Font.Size = 13
+            style.Font.Bold = bold
+            style.Font.Color = 0
+            style.ParagraphFormat.Alignment = 0
+            # The template indents these styles in character units (w:leftChars),
+            # which win over an indent in points: clear them first.
+            style.ParagraphFormat.CharacterUnitLeftIndent = 0
+            style.ParagraphFormat.CharacterUnitFirstLineIndent = 0
+            style.ParagraphFormat.CharacterUnitRightIndent = 0
+            if True:
                 style.ParagraphFormat.LeftIndent = (indent * 28.3465)
                 style.ParagraphFormat.FirstLineIndent = -(hang * 28.3465)
                 style.ParagraphFormat.RightIndent = (right * 28.3465)
@@ -914,7 +1277,10 @@ def export_pdf(docx_path: Path):
                 style.ParagraphFormat.LineSpacingRule = 0
         doc.Repaginate()
         update_toc()
+        tab_toc_numbers(doc)
         doc.Repaginate()
+        for toc in doc.TablesOfContents:
+            toc.UpdatePageNumbers()      # keeps the tabs put in by tab_toc_numbers
         doc.Save()
         doc.ExportAsFixedFormat(str(pdf), 17)
         doc.Close(SaveChanges=0)
@@ -940,6 +1306,7 @@ def export_pdf(docx_path: Path):
     out.close()
     shutil.move(str(tmp_pdf), str(pdf))
     print(f"exported {pdf} ({pdf.stat().st_size:,} bytes)")
+    return pdf
 
 
 FONTS = Path("C:/Windows/Fonts")
@@ -1020,7 +1387,7 @@ def make_cover(out) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pdf", action="store_true")
-    parser.add_argument("--no-code-images", action="store_true", help="reuse images already in assets/code")
+    parser.add_argument("--no-code-images", action="store_true", help="reuse images already in assets/code; render only the missing ones")
     parser.add_argument("--source", default=SOURCE_MD.name, help="Markdown source, e.g. in_chuong_2_5.md")
     parser.add_argument("--out", default=OUT_DOCX.stem, help="output stem, e.g. DO_AN_IN_CHUONG_2_5")
     parser.add_argument("--compact", action="store_true",
@@ -1030,8 +1397,8 @@ def main():
         global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR, ROTATE_MIN_WIDTH_PX
         # Own image folders, so the full edition's code and turned figures stay as they are.
         CODE_DIR, ROT_DIR = BASE / "assets" / "code_rut_gon", BASE / "assets" / "rot_rut_gon"
-        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, True
-        ROTATE_MIN_WIDTH_PX = 3410
+        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, False
+        ROTATE_MIN_WIDTH_PX = 3600  # diagrams up to ~1440 SVG units stay upright
     source_md = BASE / args.source
     out_docx = BASE / f"{args.out}.docx"
     out_md = BASE / f"{args.out}.md"
@@ -1040,19 +1407,21 @@ def main():
 
     # Front matter (cover text) of the Markdown copy comes from the first print edition.
     old = (out_md if out_md.exists() else OUT_MD).read_text(encoding="utf-8")
-    m = re.search(r"^# (MỤC LỤC|CHƯƠNG \d+\.)", old, flags=re.M)
+    m = re.search(r"^# (MỤC LỤC|MỞ ĐẦU|CHƯƠNG \d+\.)", old, flags=re.M)
     out_md.write_text(old[: m.start()] + clean, encoding="utf-8")
 
     body = move_table_captions_below(clean)
     body = rci.render(body, CODE_DIR, reuse=args.no_code_images)
     figures, tables = collect_captions(body)
     body = rotate_wide_figures(body)
+    body = soft_break_identifiers(body)
     FormDocx(source_md, figures, tables).build(body, out_docx)
+    fix_symbol_fonts(out_docx)
     print(f"wrote {out_docx} ({out_docx.stat().st_size:,} bytes); {len(figures)} hình, {len(tables)} bảng")
     if args.pdf:
-        export_pdf(out_docx)
+        pdf = export_pdf(out_docx)
         images = [(BASE / m).resolve() for m in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", body)]
-        restore_full_resolution(out_docx.with_suffix(".pdf"), images)
+        restore_full_resolution(pdf, images)
 
 
 if __name__ == "__main__":

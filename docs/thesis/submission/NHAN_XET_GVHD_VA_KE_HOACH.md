@@ -283,7 +283,7 @@ Cách làm:
   - thành viên phải là model con `composite`;
   - shape của lớp phải có `requestFitSize`.
 
-  Bộ sinh nằm ở `tools/vp_gen/classgen.py`; project là `assets/vp/EAKWP_thiet_ke_lop.vpp`.
+  Bộ sinh nằm ở `tools/vp_gen/classgen.py`; project là `assets/vp/du_an/EAKWP_lop_phan_tich_thiet_ke.vpp`.
 - **Không chép tay thành viên lớp.** `tools/vp_gen/code_model.py` đọc thuộc tính và phương thức từ mã Java (annotation Spring, record DTO, interface Repository) và Python (AST, hàm của module, khối `// :name` của tệp `.cypher`). Nếu chọn một thành viên không có trong mã, bộ sinh báo lỗi. Hình vì vậy luôn khớp mã; khi đổi mã chỉ cần chạy lại `tools/vp_gen/build_tk.py`.
 - Đã đối chiếu từng mũi tên phụ thuộc với trường và lời gọi thật trong mã. Ví dụ: `JwtAuthenticationFilter` (không phải `JwtService`) đọc `UserRepository`; `AiRateLimiter` đếm theo cửa sổ 1 phút.
 - Đánh lại số trong Chương 2: hình phía sau 2.10 tăng thêm 8 (ERD thành Hình 2.37), bảng phía sau tăng thêm 2. Hiện có 40 hình và 33 bảng, liên tục, không trùng.

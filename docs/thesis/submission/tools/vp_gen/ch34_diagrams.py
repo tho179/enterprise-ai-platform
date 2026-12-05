@@ -99,6 +99,25 @@ for a_, b_ in [("start", "emb"), ("emb", "qd"), ("emb", "gr"), ("qd", "rrf"), ("
 flow("dec", "gen", "[qua cổng]")
 flow("dec", "ref", "[không qua cổng]")
 
+# H4.2b KB1, KB2 and the merged KB (sizes as Table 4.7; edges named after the code:
+# extract.build_pdf_record / build_link_record, service.sync_ingest_chunks, the MERGED_INTO
+# edge of 03_merge_and_resolve.cypher). Added last so the ids of the diagrams above stay put.
+d = p.diagram("H4_2_kien_truc_kb", "ComponentDiagram")
+C = {}
+for key, label, x, y, w, h in [
+        ("pdf", "35 tệp PDF nội bộ", 10, 10, 180, 60), ("web", "10 trang web công khai", 10, 160, 180, 60),
+        ("up", "15 tài liệu tải lên", 10, 310, 180, 60), ("kb1", "KB1 (35 tài liệu, 1.313 đoạn)", 350, 10, 220, 60),
+        ("kb2", "KB2 (10 tài liệu, 31 đoạn)", 350, 160, 220, 60),
+        ("qd", "Qdrant (vector tài liệu tải lên)", 350, 310, 220, 60),
+        ("kb", "KB hợp nhất trên Neo4j (60 tài liệu, 1.995 đoạn)", 720, 150, 280, 80),
+        ("rag", "RAG Service", 740, 310, 240, 60)]:
+    C[key] = d.add(Shape(p.el("Component", label), x, y, w, h))
+for a_, b_, label in [("pdf", "kb1", "build_pdf_record"), ("web", "kb2", "build_link_record"),
+                      ("kb1", "kb", "MERGED_INTO"), ("kb2", "kb", "MERGED_INTO"),
+                      ("up", "kb", "sync_ingest_chunks"), ("up", "qd", "embed + upsert"),
+                      ("qd", "rag", "vector"), ("kb", "rag", "đồ thị")]:
+    d.connect(p.rel("Dependency", C[a_].el, C[b_].el, label), C[a_], C[b_])
+
 if __name__ == "__main__":
     Path(sys.argv[1]).write_text(p.xml(), encoding="utf-8")
     print("diagrams:", [x.name for x in p.diagrams])

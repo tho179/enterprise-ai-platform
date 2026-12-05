@@ -50,8 +50,10 @@ async function shoot(page, url, shot, wait = 3000) {
   await snap(page, shot)
 }
 
-async function ask(page, question, shot, { openTrace = true } = {}) {
-  if (!wanted(shot)) return false
+// `then` names a shot taken after the answer (the citation viewer): the question is asked
+// for it even when `shot` itself is not wanted, and `shot` is then not saved.
+async function ask(page, question, shot, { openTrace = true, then = '' } = {}) {
+  if (!wanted(shot) && !(then && wanted(then))) return false
   await page.goto(`${BASE}/chat`)
   await page.waitForTimeout(2000)
   await page.getByText('Cuộc trò chuyện mới').first().click()
@@ -71,7 +73,7 @@ async function ask(page, question, shot, { openTrace = true } = {}) {
     }
   }
   await page.waitForTimeout(800)
-  await snap(page, shot)
+  if (wanted(shot)) await snap(page, shot)
   return true
 }
 
@@ -85,7 +87,7 @@ async function openFirstCitation(page, shot, scrollPdf) {
     await card.click()
     await page.waitForTimeout(scrollPdf ? 8000 : 2500)
     if (scrollPdf) {
-      // The headless PDF viewer does not honour the scroll target; scroll by hand.
+      // The viewer does not always honour the scroll target; scroll by hand.
       await page.mouse.move(1150, 650)
       for (let i = 0; i < 2; i += 1) {
         await page.mouse.wheel(0, 180)
@@ -99,7 +101,7 @@ async function openFirstCitation(page, shot, scrollPdf) {
 }
 
 ;(async () => {
-  const browser = await chromium.launch({ channel: 'msedge', headless: true })
+  const browser = await chromium.launch({ channel: 'msedge', headless: !process.env.HEADED })
 
   // ---------------------------------------------------------------- administrator
   const admin = await login(browser, 'admin@congty.vn', true)
@@ -132,12 +134,14 @@ async function openFirstCitation(page, shot, scrollPdf) {
     await snap(admin, '34_chon_quan_ly.png')
     await admin.keyboard.press('Escape')
   }
-  if (await ask(admin, 'Hội đồng Quản trị gồm bao nhiêu thành viên?', '07_hoi_dap_trich_dan.png')) {
+  if (await ask(admin, 'Hội đồng Quản trị gồm bao nhiêu thành viên?', '07_hoi_dap_trich_dan.png',
+    { then: '08_' })) {
     if (wanted('08_')) await openFirstCitation(admin, '08_xem_nguon_pdf.png', true)
   }
   await ask(admin, 'Vốn điều lệ hiện nay của công ty là bao nhiêu?', '09_tac_tu_von_dieu_le.png')
   await ask(admin, 'Giá vàng hôm nay là bao nhiêu?', '10_tu_choi.png')
-  if (await ask(admin, 'Ngày 10/6/2015 công ty đổi tên thành gì?', '11_tra_loi_kb2.png')) {
+  if (await ask(admin, 'Ngày 10/6/2015 công ty đổi tên thành gì?', '11_tra_loi_kb2.png',
+    { then: '12_' })) {
     if (wanted('12_')) await openFirstCitation(admin, '12_trich_dan_web.png', false)
   }
 

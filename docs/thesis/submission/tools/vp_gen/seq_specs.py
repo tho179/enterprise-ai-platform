@@ -12,7 +12,7 @@ from seqgen import Seq  # noqa: E402
 def login():
     # LoginPage -> api-gateway -> AuthController.login -> AuthService.login (identity-service)
     s = Seq("H2_9_tuan_tu_dang_nhap", [
-        ("Người dùng", "actor"), ("LoginPage", "boundary"), ("api-gateway", "plain"),
+        ("Người dùng", "actor"), ("LoginPage", "boundary"), ("api-gateway", "boundary"),
         ("AuthController", "control"), ("AuthService", "control"), ("UserRepository", "entity"),
         ("JwtService", "control")])
     s.call(0, 1, "nhập email, mật khẩu")
@@ -41,10 +41,10 @@ def upload():
     # api-gateway -> DocumentController.upload (202) -> DocumentService.upload -> IngestionQueue -> worker.
     # A new version waits for review (ADR 0003): it reaches Qdrant only once approved (publish).
     s = Seq("H2_10_tuan_tu_tai_len_nap", [
-        ("Quản lý / Quản trị viên", "actor"), ("UploadPage", "boundary"), ("api-gateway", "plain"),
+        ("Quản lý / Quản trị viên", "actor"), ("UploadPage", "boundary"), ("api-gateway", "boundary"),
         ("DocumentController", "control"), ("DocumentService", "control"), ("IngestionQueue", "control"),
-        ("IngestionService", "control"), ("Repository (document_db)", "entity"), ("ai-service", "plain"),
-        ("RabbitMQ", "plain")])
+        ("IngestionService", "control"), ("Repository (document_db)", "entity"), ("ai-service", "boundary"),
+        ("RabbitMQ", "boundary")])
     s.call(0, 1, "chọn tệp, nhập mã, tiêu đề, quyền")
     s.call(1, 2, "POST /api/documents/upload (JWT)")
     s.self_call(2, "kiểm tra tài khoản (identity)")
@@ -80,9 +80,9 @@ def chat():
     # api-gateway (account check) -> ChatHistoryService.ask (context) -> AiGatewayService.forward
     # (rate limit, answer cache, roles, audit) -> ai-service; the turn is stored with its citations.
     s = Seq("H2_11_tuan_tu_hoi_dap", [
-        ("Người dùng", "actor"), ("ChatPage", "boundary"), ("api-gateway", "plain"),
-        ("identity-service", "plain"), ("ChatHistoryService", "control"), ("AiGatewayService", "control"),
-        ("Redis", "plain"), ("ai-service", "plain"), ("Repository (assistant_db)", "entity")])
+        ("Người dùng", "actor"), ("ChatPage", "boundary"), ("api-gateway", "boundary"),
+        ("identity-service", "boundary"), ("ChatHistoryService", "control"), ("AiGatewayService", "control"),
+        ("Redis", "entity"), ("ai-service", "boundary"), ("Repository (assistant_db)", "entity")])
     s.call(0, 1, "nhập câu hỏi")
     s.call(1, 2, "POST /api/ai/chat (JWT, session_id)")
     s.call(2, 3, "GET /internal/auth/check")
@@ -114,8 +114,8 @@ def rag_kb():
     # ai-service RAGService.ask: retrieve_hits (Qdrant + graph_search + rerank) -> select_evidence -> LLM
     s = Seq("H4_7_bce", [
         ("Người dùng", "actor"), ("ChatPage", "boundary"), ("AiGatewayService", "control"),
-        ("RAGService", "control"), ("Qdrant", "plain"), ("Neo4j (KB)", "plain"),
-        ("Cross-encoder", "control"), ("LLM", "plain")])
+        ("RAGService", "control"), ("Qdrant", "entity"), ("Neo4j (KB)", "entity"),
+        ("Cross-encoder", "control"), ("LLM", "boundary")])
     s.call(0, 1, "câu hỏi")
     s.call(1, 2, "POST /api/ai/chat (JWT)")
     s.call(2, 3, "POST /api/v1/chat/ask + user_roles")
@@ -174,7 +174,7 @@ def new_version():
     s = Seq("SQ_phien_ban_moi", [
         ("Người phụ trách / QTV", "actor"), ("DocumentDetailPage", "boundary"), ("DocumentController", "control"),
         ("DocumentService", "control"), ("DocumentVersionRepository", "entity"), ("IngestionQueue", "control"),
-        ("DocumentChunkRepository", "entity"), ("ai-service", "plain")])
+        ("DocumentChunkRepository", "entity"), ("ai-service", "boundary")])
     s.call(0, 1, "chọn tệp phiên bản mới")
     s.call(1, 2, "POST /api/documents/{id}/versions")
     s.call(2, 3, "uploadVersion(id, file)")
@@ -236,7 +236,7 @@ def search():
     # AiGatewayService.search -> ai-service /api/v1/search (VectorRetriever.search, reranker on)
     s = Seq("SQ_tim_kiem", [
         ("Người dùng", "actor"), ("SearchPage", "boundary"), ("AiGatewayController", "control"),
-        ("AiGatewayService", "control"), ("AiRateLimiter", "control"), ("ai-service", "plain"),
+        ("AiGatewayService", "control"), ("AiRateLimiter", "control"), ("ai-service", "boundary"),
         ("AiAuditLogRepository", "entity")])
     s.call(0, 1, "nhập từ khóa")
     s.call(1, 2, "POST /api/ai/search")
@@ -261,7 +261,7 @@ def delete():
     # DocumentService.delete (@Transactional)
     s = Seq("SQ_xoa_tai_lieu", [
         ("Quản trị viên", "actor"), ("DocumentsPage", "boundary"), ("DocumentController", "control"),
-        ("DocumentService", "control"), ("ai-service", "plain"), ("IngestionTaskRepository", "entity"),
+        ("DocumentService", "control"), ("ai-service", "boundary"), ("IngestionTaskRepository", "entity"),
         ("DocumentChunkRepository", "entity"), ("DocumentVersionRepository", "entity"), ("DocumentRepository", "entity")])
     s.call(0, 1, "chọn tài liệu, xác nhận Xóa")
     s.call(1, 2, "DELETE /api/documents [ids]")
@@ -292,7 +292,7 @@ def leave():
     # LeavePage -> LeaveController.create -> LeaveService.create; ApprovalsPage -> approve.
     # approversOf: the active direct manager, otherwise the administrators.
     s = Seq("SQ_nghi_phep", [
-        ("Nhân viên", "actor"), ("LeavePage / ApprovalsPage", "boundary"), ("api-gateway", "plain"),
+        ("Nhân viên", "actor"), ("LeavePage / ApprovalsPage", "boundary"), ("api-gateway", "boundary"),
         ("LeaveController", "control"), ("LeaveService", "control"), ("LeaveRequestRepository", "entity"),
         ("NotificationService", "control"), ("Người duyệt", "actor")])
     s.call(0, 1, "chọn khoảng ngày, nhập lý do")
@@ -335,7 +335,7 @@ def it_request():
     # TicketsPage -> TicketController.classify / create; TicketQueuePage -> assign, suggestions, resolve.
     s = Seq("SQ_yeu_cau_it", [
         ("Nhân viên", "actor"), ("TicketsPage / TicketQueuePage", "boundary"), ("TicketController", "control"),
-        ("TicketService", "control"), ("ai-service", "plain"), ("TicketRepository", "entity"),
+        ("TicketService", "control"), ("ai-service", "boundary"), ("TicketRepository", "entity"),
         ("NotificationService", "control"), ("Hỗ trợ IT", "actor")])
     s.call(0, 1, "nhập tiêu đề, mô tả; Phân tích bằng AI")
     s.call(1, 2, "POST /api/it-requests/classify-preview")
@@ -375,6 +375,164 @@ def it_request():
 
 
 ALL = [login, upload, chat, rag_kb, users, new_version, retry, search, delete, leave, it_request]
+
+
+# ---- split versions: each main function in two phases, so the text prints larger
+def upload_part():
+    # api-gateway -> DocumentController.upload (202) -> DocumentService.upload -> IngestionQueue
+    s = Seq("SQ_tai_len", [
+        ("Quản lý / Quản trị viên", "actor"), ("UploadPage", "boundary"), ("api-gateway", "boundary"),
+        ("DocumentController", "control"), ("DocumentService", "control"), ("IngestionQueue", "control"),
+        ("Repository (document_db)", "entity")])
+    s.call(0, 1, "chọn tệp, nhập mã, tiêu đề, quyền")
+    s.call(1, 2, "POST /api/documents/upload (JWT)")
+    s.self_call(2, "kiểm tra tài khoản (identity)")
+    s.call(2, 3, "chuyển tới document-service")
+    s.call(3, 4, "upload(metadata, file)")
+    with s.fragment("alt") as f:
+        f.operand("mã đã tồn tại hoặc tệp sai định dạng")
+        s.ret(4, 3, "409 / 400")
+        f.operand("hợp lệ")
+        s.self_call(4, "store(file): byte đầu, SHA-256")
+        s.call(4, 6, "save(version PROCESSING, PENDING_REVIEW; task)")
+        s.call(4, 5, "submit(task)")
+        s.ret(4, 3, "UploadTicketDto")
+    s.ret(3, 2, "202 ACCEPTED {taskId}")
+    s.ret(2, 1, "202 ACCEPTED {taskId}")
+    s.ret(1, 0, "theo dõi tiến trình theo taskId")
+    return s
+
+
+def ingest_review_part():
+    # IngestionService (worker) -> ai-service extract; DocumentReviewService.approve -> publish task -> ingest
+    s = Seq("SQ_nap_duyet", [
+        ("Quản trị viên", "actor"), ("ReviewQueuePage", "boundary"), ("DocumentReviewService", "control"),
+        ("IngestionQueue", "control"), ("IngestionService", "control"), ("Repository (document_db)", "entity"),
+        ("ai-service", "boundary"), ("RabbitMQ", "boundary")])
+    s.async_call(3, 4, "process(taskId) trên worker")
+    s.call(4, 6, "POST /api/v1/extract")
+    s.ret(6, 4, "trang, đoạn, tọa độ")
+    s.call(4, 5, "saveAll(chunks)")
+    s.call(4, 5, "save(INGESTED, chờ duyệt)")
+    s.call(4, 5, "outbox: notification")
+    s.call(5, 7, "OutboxRelay gửi sự kiện")
+    s.call(0, 1, "Duyệt (kèm ghi chú)")
+    s.call(1, 2, "POST …/approve (qua gateway)")
+    with s.fragment("alt") as f:
+        f.operand("không phải ADMIN; tự duyệt khi cấu hình cấm")
+        s.ret(2, 1, "403 FORBIDDEN")
+        f.operand("hợp lệ")
+        s.call(2, 5, "save(APPROVED, PROCESSING)")
+        s.call(2, 3, "submit(nhiệm vụ công bố)")
+        s.ret(2, 1, "202 {taskId}")
+    s.async_call(3, 4, "process(taskId) từ bước 4")
+    s.call(4, 6, "POST /api/v1/ingest (từng lô)")
+    s.ret(6, 4, "đã ghi Qdrant, Neo4j")
+    s.call(4, 5, "save(INGESTED, hiện hành)")
+    s.call(4, 5, "outbox: index-changed")
+    s.call(5, 7, "OutboxRelay gửi sự kiện")
+    s.ret(1, 0, "phiên bản đã vào trợ lý")
+    return s
+
+
+def leave_submit():
+    s = Seq("SQ_nghi_phep_gui", [
+        ("Nhân viên", "actor"), ("LeavePage", "boundary"), ("LeaveController", "control"),
+        ("LeaveService", "control"), ("LeaveRequestRepository", "entity"),
+        ("NotificationService", "control"), ("Người duyệt", "actor")])
+    s.call(0, 1, "chọn khoảng ngày, nhập lý do")
+    s.call(1, 2, "POST /api/leave-requests")
+    s.call(2, 3, "create(request)")
+    s.self_call(3, "countWorkingDays(); số dư năm")
+    with s.fragment("alt") as f:
+        f.operand("ngày đã qua, trùng đơn, qua năm, chỉ T7–CN")
+        s.ret(3, 2, "400 / 409")
+        f.operand("vượt phép, chưa xác nhận không lương")
+        s.ret(3, 2, "400 LEAVE_EXCEEDS_BALANCE")
+        f.operand("hợp lệ")
+        s.call(3, 4, "save(PENDING, unpaidDays)")
+        s.call(3, 5, "approversOf(nhân viên)")
+        s.async_call(5, 6, "thông báo qua WebSocket")
+        s.ret(3, 2, "LeaveResponse")
+    s.ret(2, 1, "201 / 400 / 409")
+    s.ret(1, 0, "đơn chờ duyệt hoặc báo lỗi")
+    return s
+
+
+def leave_review():
+    s = Seq("SQ_nghi_phep_duyet", [
+        ("Người duyệt", "actor"), ("ApprovalsPage", "boundary"), ("LeaveController", "control"),
+        ("LeaveService", "control"), ("LeaveRequestRepository", "entity"), ("NotificationService", "control")])
+    s.call(0, 1, "Duyệt (kèm ghi chú)")
+    s.call(1, 2, "PATCH /{id}/approve")
+    s.call(2, 3, "approve(id, comment)")
+    with s.fragment("alt") as f:
+        f.operand("không phải quản lý trực tiếp hoặc QTV; tự duyệt đơn mình")
+        s.ret(3, 2, "403 FORBIDDEN")
+        f.operand("đơn không còn PENDING")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("hợp lệ")
+        s.call(3, 4, "save(APPROVED, approver, decidedAt)")
+        s.self_call(3, "approvals.record(LEAVE)")
+        s.call(3, 5, "notifyUser(nhân viên)")
+        s.ret(3, 2, "LeaveResponse")
+    s.ret(2, 1, "200 / 403 / 409")
+    s.ret(1, 0, "cập nhật danh sách chờ duyệt")
+    return s
+
+
+def it_submit():
+    s = Seq("SQ_yeu_cau_it_gui", [
+        ("Nhân viên", "actor"), ("TicketsPage", "boundary"), ("TicketController", "control"),
+        ("TicketService", "control"), ("ai-service", "boundary"), ("TicketRepository", "entity"),
+        ("NotificationService", "control")])
+    s.call(0, 1, "nhập tiêu đề, mô tả; Phân tích bằng AI")
+    s.call(1, 2, "POST /classify-preview")
+    s.call(2, 3, "classify(title, description)")
+    s.call(3, 4, "POST /api/v1/tickets/classify")
+    s.self_call(4, "luật từ khóa; LLM nếu tin cậy < 0,6")
+    s.ret(4, 3, "category, priority, confidence")
+    s.ret(3, 1, "đề xuất (lỗi AI: UNCLASSIFIED)")
+    s.call(0, 1, "chỉnh nếu cần, Gửi yêu cầu")
+    s.call(1, 2, "POST /api/it-requests")
+    s.call(2, 3, "create(request)")
+    s.call(3, 5, "nextNumber(); save(OPEN, IT-năm-số)")
+    s.call(3, 6, "notifyRole(IT_SUPPORT)")
+    s.ret(3, 1, "201 CREATED")
+    s.ret(1, 0, "yêu cầu đã gửi")
+    return s
+
+
+def it_handle():
+    s = Seq("SQ_yeu_cau_it_xu_ly", [
+        ("Hỗ trợ IT", "actor"), ("TicketQueuePage", "boundary"), ("TicketController", "control"),
+        ("TicketService", "control"), ("ai-service", "boundary"), ("TicketRepository", "entity"),
+        ("NotificationService", "control")])
+    s.call(0, 1, "Tiếp nhận")
+    s.call(1, 2, "PATCH /{id}/assign")
+    s.call(2, 3, "assign(id)")
+    with s.fragment("alt") as f:
+        f.operand("đã có người khác nhận / đã đóng")
+        s.ret(3, 2, "409 CONFLICT")
+        f.operand("hợp lệ")
+        s.call(3, 5, "save(IN_PROGRESS, assignee)")
+        s.call(3, 6, "notifyUser(người gửi)")
+    s.call(0, 1, "Gợi ý xử lý")
+    s.call(1, 2, "GET /{id}/suggestions")
+    s.call(2, 3, "suggestions(id)")
+    s.call(3, 4, "POST /api/v1/tickets/suggest")
+    s.ret(4, 3, "các bước + trích dẫn (hoặc checklist)")
+    s.ret(3, 1, "Suggestion")
+    s.call(0, 1, "Xử lý xong, ghi chú")
+    s.call(1, 2, "PATCH /{id}/resolve")
+    s.call(2, 3, "resolve(id, note)")
+    s.call(3, 5, "save(RESOLVED); approvals.record(IT)")
+    s.call(3, 6, "notifyUser(người gửi)")
+    s.ret(3, 1, "200 OK")
+    return s
+
+
+ALL += [upload_part, ingest_review_part, leave_submit, leave_review, it_submit, it_handle]
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])

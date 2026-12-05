@@ -1,8 +1,9 @@
 """UML sequence diagrams for Visual Paradigm in Boundary-Control-Entity style.
 
 Participants are an Actor (stick figure) or lifelines stereotyped «boundary»,
-«control» or «entity» (VP draws the robustness icons), or plain lifelines for
-external systems. Messages are real VP Message models between activations, so
+«control» or «entity» (VP draws the robustness icons): another service, the gateway,
+the broker or the LLM is a boundary, a data store (Qdrant, Neo4j, Redis) an entity.
+"plain" (no icon) is still accepted but the thesis figures do not use it. Messages are real VP Message models between activations, so
 VP numbers them, draws synchronous calls with a filled head, asynchronous calls
 with an open head and returns dashed. Combined fragments (alt / opt / loop) carry
 their guards.

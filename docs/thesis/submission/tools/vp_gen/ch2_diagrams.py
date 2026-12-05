@@ -199,12 +199,14 @@ for i, label in enumerate(labels):
     U[label] = d.add(Shape(p.el("UseCase", label), 320, 40 + i * 60 + extra, 260, UH), S)
 A = {}
 A["user"] = actor(d, p.el("Actor", "Người dùng"), 80, 110)
-A["it"] = actor(d, p.el("Actor", "Hỗ trợ IT"), 760, 330)   # right: a left-side IT actor would sit on Quản lý -> Người dùng
+# Hỗ trợ IT is an employee: left, beside the Quản lý -> Người dùng line, with its own
+# generalization to Người dùng.
+A["it"] = actor(d, p.el("Actor", "Hỗ trợ IT"), 170, 300)
 A["manager"] = actor(d, p.el("Actor", "Quản lý"), 80, 450)
 A["admin"] = actor(d, p.el("Actor", "Quản trị viên"), 80, 720)
 A["ai"] = actor(d, p.el("Actor", "Dịch vụ AI"), 760, 420)
 A["llm"] = actor(d, p.el("Actor", "Mô hình ngôn ngữ (LLM)"), 760, 120)
-for child, parent in [("manager", "user"), ("admin", "manager")]:
+for child, parent in [("manager", "user"), ("it", "user"), ("admin", "manager")]:
     d.connect(p.rel("Generalization", A[child].el, A[parent].el), A[child], A[parent])
 for a, u in [
     ("user", "Đăng nhập"), ("user", "Tra cứu tài liệu, xem PDF"), ("user", "Hỏi đáp có trích dẫn"),
@@ -316,13 +318,14 @@ usecase_diagram(
 )
 # M6 (workplace-service): leave with the direct manager deciding, the administrators
 # for someone without one; IT requests with an AI category, KB handling steps.
+# Hỗ trợ IT is an employee and inherits from Người dùng (final layout: fix_vp_svg.LAYOUTS).
 usecase_diagram(
     "H2_8b_uc_van_phong", "M6. Nghiệp vụ văn phòng",
     [["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn chờ duyệt", "Duyệt / từ chối đơn nghỉ", "Xem thống kê đội ngũ",
       "Nhận thông báo"],
      ["Gửi yêu cầu IT", "AI đề xuất nhóm, mức ưu tiên", "Đóng / mở lại yêu cầu", "Tiếp nhận, phân loại lại",
       "Gợi ý xử lý từ kho tri thức", "Xử lý xong yêu cầu"]],
-    ["Người dùng", "Quản lý", "Quản trị viên"], ["Hỗ trợ IT", "Dịch vụ AI"],
+    ["Người dùng", "Hỗ trợ IT", "Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
     [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn chờ duyệt"),
      ("Người dùng", "Gửi yêu cầu IT"), ("Người dùng", "Đóng / mở lại yêu cầu"), ("Người dùng", "Nhận thông báo"),
      ("Quản lý", "Duyệt / từ chối đơn nghỉ"), ("Quản lý", "Xem thống kê đội ngũ"),
@@ -330,8 +333,8 @@ usecase_diagram(
      ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức")],
     ext=[("AI đề xuất nhóm, mức ưu tiên", "Gửi yêu cầu IT"),
          ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại")],
-    gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")],
-    note_text="Đơn nghỉ do quản lý trực tiếp duyệt; người chưa có quản lý (hoặc quản lý bị khóa) do quản trị viên duyệt. Hỗ trợ IT cũng là Người dùng.",
+    gen=[("Quản lý", "Người dùng"), ("Hỗ trợ IT", "Người dùng"), ("Quản trị viên", "Quản lý")],
+    note_text="Đơn nghỉ do quản lý trực tiếp duyệt; người chưa có quản lý (hoặc quản lý bị khóa) do quản trị viên duyệt.",
 )
 
 # ---------------------------------------------------------------------------
@@ -492,13 +495,13 @@ d.connect(p.rel("Dependency", K["aus"].el, K["urr"].el), K["aus"], K["urr"],
           points=[(1450, 150), (1464, 150), (1464, 440), (1400, 440)])
 
 # ---------------------------------------------------------------------------
-# H2.14 ERD: business tables of the four service databases
+# ERDs (section 2.11.2): one overview of the four service databases with the
+# keys and references only, then one full diagram per service database.
+# Columns follow the Flyway migrations of each service (ADR 0015).
 # ---------------------------------------------------------------------------
-d = p.diagram("H2_14_erd_postgresql", "ERDiagram")
 T = {}
-
-
 COL = {}
+d = None
 
 
 def table(key, name, cols, x, y, w=250):
@@ -517,24 +520,9 @@ def foreign_key(parent, child, column):
         f'<ModelsProperty displayName="Foreign Key Constraints" name="foreignKeyConstraints"><Model composite="true" '
         f'considerDefaultProperties="true" displayModelType="Foreign Key Constraint" id={q(new_id())} modelType="DBForeignKeyConstraint">'
         f'<ModelProperties><ModelRefProperty displayName="Foreign Key" name="foreignKey"><ModelRef id={q(fk.id)}/></ModelRefProperty>'
-        f'<ModelRefProperty displayName="Ref Column" name="refColumn"><ModelRef id={q(COL[(parent, "id")].id)}/></ModelRefProperty>'
+        f'<ModelRefProperty displayName="Ref Column" name="refColumn"><ModelRef id={q(COL[(parent, PK[parent])].id)}/></ModelRefProperty>'
         f'</ModelProperties></Model></ModelsProperty>')
     d.connect(fk, T[parent], T[child])
-
-
-# VP CE only knows generic JDBC types: uuid -> char(36), boolean -> bit, text -> clob.
-# Columns follow the migrations of each service. One diagram for the business tables of
-# the four databases; outbox_events / processed_events are infrastructure and are listed
-# in the data dictionary only.
-V, I, B, TX, TS, BI, DT, SI = "varchar", "integer", "bit", "clob", "timestamp", "bigint", "date", "smallint"
-UID = "char"
-USER_COLS = [
-    ("id", UID, 0, True, False), ("email", V, 255, False, False), ("full_name", V, 255, False, False),
-    ("password", V, 255, False, False), ("role", V, 255, False, False), ("active", B, 0, False, True),
-    ("manager_id", UID, 0, False, True), ("position", V, 120, False, True), ("department", V, 120, False, True),
-    ("phone", V, 30, False, True), ("must_change_password", B, 0, False, False),
-    ("password_changed_at", TS, 0, False, True), ("created_at", TS, 0, False, False),
-    ("updated_at", TS, 0, False, True)]
 
 
 def logical(parent, child, label, many="0..*"):
@@ -545,113 +533,196 @@ def logical(parent, child, label, many="0..*"):
     d.connect(rel, T[parent], T[child])
 
 
-# row 1
-table("directory", "workplace_db.user_directory", [c for c in USER_COLS if c[0] != "password"], 20, 20)
-table("users", "identity_db.users", USER_COLS, 360, 20)
-table("documents", "document_db.documents", [
-    ("id", UID, 0, True, False), ("document_code", V, 64, False, False), ("title", V, 255, False, False),
-    ("category", V, 64, False, False), ("allowed_roles", V, 255, False, False), ("authority", V, 32, False, False),
-    ("domain", V, 32, False, False), ("sensitivity", V, 16, False, False), ("owner_email", V, 255, False, True),
-    ("lifecycle_status", V, 16, False, False), ("next_review_date", DT, 0, False, True),
-    ("created_by", V, 255, False, False), ("created_at", TS, 0, False, False),
-    ("updated_at", TS, 0, False, False)], 700, 20)
-table("versions", "document_db.document_versions", [
-    ("id", UID, 0, True, False), ("document_id", UID, 0, False, False), ("version_number", I, 0, False, False),
-    ("status", V, 32, False, False), ("is_current", B, 0, False, False), ("review_status", V, 16, False, False),
-    ("reviewed_by", V, 255, False, True), ("reviewed_at", TS, 0, False, True), ("review_note", V, 1000, False, True),
-    ("page_count", I, 0, False, False), ("chunk_count", I, 0, False, False), ("file_hash", V, 64, False, False),
-    ("file_name", V, 255, False, False), ("storage_path", V, 1024, False, False),
-    ("error_message", V, 2000, False, True), ("created_by", V, 255, False, False),
-    ("created_by_id", UID, 0, False, True), ("created_at", TS, 0, False, False)], 1040, 20)
-# row 2
-table("audit", "assistant_db.ai_audit_logs", [
-    ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("user_role", V, 64, False, False),
-    ("action", V, 32, False, False), ("query_text", V, 2000, False, False), ("document_id", V, 64, False, True),
-    ("status", V, 32, False, False), ("model_used", V, 128, False, True), ("result_count", I, 0, False, False),
-    ("latency_ms", BI, 0, False, False), ("guardrail_flags", V, 500, False, True), ("created_at", TS, 0, False, False)],
-    20, 420)
-table("sessions", "assistant_db.chat_sessions", [
-    ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("title", V, 200, False, False),
-    ("scope", V, 32, False, False), ("created_at", TS, 0, False, False), ("updated_at", TS, 0, False, False)], 360, 420)
-table("tasks", "document_db.ingestion_tasks", [
-    ("id", V, 64, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
-    ("kind", V, 16, False, False), ("status", V, 32, False, False), ("step", I, 0, False, False),
-    ("chunk_count", I, 0, False, False), ("message", V, 2000, False, True), ("updated_at", TS, 0, False, False)],
-    700, 420)
-table("chunks", "document_db.document_chunks", [
-    ("id", UID, 0, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
-    ("chunk_id", V, 128, False, False), ("chunk_index", I, 0, False, False), ("vector_id", V, 128, False, False),
-    ("page_start", I, 0, False, False), ("page_end", I, 0, False, False), ("heading_level", I, 0, False, False),
-    ("section_path", V, 512, False, False), ("content", TX, 0, False, False), ("highlight_json", TX, 0, False, True)],
-    1040, 420)
-# row 3
-table("suggestions", "assistant_db.qa_suggestions", [
-    ("id", UID, 0, True, False), ("message_id", UID, 0, False, False), ("question", V, 2000, False, False),
-    ("answer", TX, 0, False, False), ("chunk_ids", V, 2000, False, False), ("document_titles", V, 2000, False, True),
-    ("status", V, 16, False, False), ("reviewed_by", V, 255, False, True), ("reviewed_at", TS, 0, False, True),
-    ("review_note", V, 1000, False, True), ("created_at", TS, 0, False, False)], 20, 740)
-table("messages", "assistant_db.chat_messages", [
-    ("id", UID, 0, True, False), ("session_id", UID, 0, False, False), ("question", V, 2000, False, False),
-    ("answer", TX, 0, False, False), ("status", V, 16, False, False), ("model_used", V, 128, False, True),
-    ("verified", B, 0, False, True), ("latency_ms", BI, 0, False, False), ("guardrail_flags", V, 500, False, True),
-    ("feedback", SI, 0, False, True), ("feedback_note", V, 1000, False, True), ("created_at", TS, 0, False, False)],
-    360, 740)
-table("citations", "assistant_db.chat_citations", [
-    ("id", UID, 0, True, False), ("message_id", UID, 0, False, False), ("citation_index", I, 0, False, False),
-    ("chunk_id", V, 255, False, False), ("document_id", V, 64, False, True), ("document_version_id", V, 64, False, True),
-    ("title", V, 255, False, True), ("pages", V, 64, False, True), ("section_path", V, 1000, False, True),
-    ("snippet", TX, 0, False, False), ("source_type", V, 16, False, True), ("source_uri", V, 1024, False, True),
-    ("authority", V, 32, False, True)], 700, 740, 270)
+# VP CE only knows generic JDBC types: uuid -> char(36), boolean -> bit, text -> clob.
+V, I, B, TX, TS, BI, DT, SI, DB = "varchar", "integer", "bit", "clob", "timestamp", "bigint", "date", "smallint", "double"
+UID = "char"
+COLS = {
+    "users": [
+        ("id", UID, 0, True, False), ("email", V, 255, False, False), ("full_name", V, 255, False, False),
+        ("password", V, 255, False, False), ("role", V, 255, False, False), ("active", B, 0, False, True),
+        ("manager_id", UID, 0, False, True), ("position", V, 120, False, True), ("department", V, 120, False, True),
+        ("phone", V, 30, False, True), ("must_change_password", B, 0, False, False),
+        ("password_changed_at", TS, 0, False, True), ("created_at", TS, 0, False, False),
+        ("updated_at", TS, 0, False, True)],
+    "resets": [
+        ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("note", V, 500, False, True),
+        ("status", V, 16, False, False), ("requested_at", TS, 0, False, False), ("handled_by", V, 255, False, True),
+        ("handled_at", TS, 0, False, True), ("resolution_note", V, 500, False, True)],
+    "outbox": [
+        ("id", UID, 0, True, False), ("event_type", V, 100, False, False), ("envelope", TX, 0, False, False),
+        ("created_at", TS, 0, False, False), ("published_at", TS, 0, False, True), ("attempts", I, 0, False, False)],
+    "processed": [
+        ("event_id", UID, 0, True, False), ("event_type", V, 100, False, False), ("processed_at", TS, 0, False, False)],
+    "documents": [
+        ("id", UID, 0, True, False), ("document_code", V, 64, False, False), ("title", V, 255, False, False),
+        ("category", V, 64, False, False), ("allowed_roles", V, 255, False, False), ("authority", V, 32, False, False),
+        ("domain", V, 32, False, False), ("sensitivity", V, 16, False, False), ("owner_email", V, 255, False, True),
+        ("lifecycle_status", V, 16, False, False), ("next_review_date", DT, 0, False, True),
+        ("created_by", V, 255, False, False), ("created_at", TS, 0, False, False),
+        ("updated_at", TS, 0, False, False)],
+    "versions": [
+        ("id", UID, 0, True, False), ("document_id", UID, 0, False, False), ("version_number", I, 0, False, False),
+        ("status", V, 32, False, False), ("is_current", B, 0, False, False), ("review_status", V, 16, False, False),
+        ("reviewed_by", V, 255, False, True), ("reviewed_at", TS, 0, False, True), ("review_note", V, 1000, False, True),
+        ("page_count", I, 0, False, False), ("chunk_count", I, 0, False, False), ("file_hash", V, 64, False, False),
+        ("file_name", V, 255, False, False), ("storage_path", V, 1024, False, False),
+        ("error_message", V, 2000, False, True), ("created_by", V, 255, False, False),
+        ("created_by_id", UID, 0, False, True), ("created_at", TS, 0, False, False)],
+    "tasks": [
+        ("id", V, 64, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
+        ("kind", V, 16, False, False), ("status", V, 32, False, False), ("step", I, 0, False, False),
+        ("chunk_count", I, 0, False, False), ("message", V, 2000, False, True), ("updated_at", TS, 0, False, False)],
+    "chunks": [
+        ("id", UID, 0, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
+        ("chunk_id", V, 128, False, False), ("chunk_index", I, 0, False, False), ("vector_id", V, 128, False, False),
+        ("page_start", I, 0, False, False), ("page_end", I, 0, False, False), ("heading_level", I, 0, False, False),
+        ("section_path", V, 512, False, False), ("content", TX, 0, False, False), ("highlight_json", TX, 0, False, True)],
+    "audit": [
+        ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("user_role", V, 64, False, False),
+        ("action", V, 32, False, False), ("query_text", V, 2000, False, False), ("document_id", V, 64, False, True),
+        ("status", V, 32, False, False), ("model_used", V, 128, False, True), ("result_count", I, 0, False, False),
+        ("latency_ms", BI, 0, False, False), ("guardrail_flags", V, 500, False, True), ("created_at", TS, 0, False, False)],
+    "sessions": [
+        ("id", UID, 0, True, False), ("user_email", V, 255, False, False), ("title", V, 200, False, False),
+        ("scope", V, 32, False, False), ("created_at", TS, 0, False, False), ("updated_at", TS, 0, False, False)],
+    "suggestions": [
+        ("id", UID, 0, True, False), ("message_id", UID, 0, False, False), ("question", V, 2000, False, False),
+        ("answer", TX, 0, False, False), ("chunk_ids", V, 2000, False, False), ("document_titles", V, 2000, False, True),
+        ("status", V, 16, False, False), ("reviewed_by", V, 255, False, True), ("reviewed_at", TS, 0, False, True),
+        ("review_note", V, 1000, False, True), ("created_at", TS, 0, False, False)],
+    "messages": [
+        ("id", UID, 0, True, False), ("session_id", UID, 0, False, False), ("question", V, 2000, False, False),
+        ("answer", TX, 0, False, False), ("status", V, 16, False, False), ("model_used", V, 128, False, True),
+        ("verified", B, 0, False, True), ("latency_ms", BI, 0, False, False), ("guardrail_flags", V, 500, False, True),
+        ("feedback", SI, 0, False, True), ("feedback_note", V, 1000, False, True), ("created_at", TS, 0, False, False)],
+    "citations": [
+        ("id", UID, 0, True, False), ("message_id", UID, 0, False, False), ("citation_index", I, 0, False, False),
+        ("chunk_id", V, 255, False, False), ("document_id", V, 64, False, True), ("document_version_id", V, 64, False, True),
+        ("title", V, 255, False, True), ("pages", V, 64, False, True), ("section_path", V, 1000, False, True),
+        ("snippet", TX, 0, False, False), ("source_type", V, 16, False, True), ("source_uri", V, 1024, False, True),
+        ("authority", V, 32, False, True)],
+    "leave": [
+        ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("start_date", DT, 0, False, False),
+        ("end_date", DT, 0, False, False), ("total_days", DB, 0, False, False),
+        ("unpaid_days", DB, 0, False, False), ("reason", V, 1000, False, False), ("status", V, 16, False, False),
+        ("approver_id", UID, 0, False, True), ("decision_comment", V, 1000, False, True),
+        ("decided_at", TS, 0, False, True), ("created_at", TS, 0, False, False), ("version", BI, 0, False, False)],
+    "tickets": [
+        ("id", UID, 0, True, False), ("ticket_code", V, 32, False, False), ("requester_id", UID, 0, False, False),
+        ("assignee_id", UID, 0, False, True), ("title", V, 300, False, False), ("description", V, 5000, False, False),
+        ("category", V, 16, False, False), ("priority", V, 16, False, False), ("ai_category", V, 16, False, True),
+        ("ai_priority", V, 16, False, True), ("ai_confidence", DB, 0, False, True), ("status", V, 16, False, False),
+        ("resolution_note", V, 5000, False, True), ("attachment_name", V, 255, False, True),
+        ("attachment_path", V, 1024, False, True), ("attachment_size", BI, 0, False, True),
+        ("attachment_type", V, 128, False, True), ("created_at", TS, 0, False, False), ("assigned_at", TS, 0, False, True),
+        ("resolved_at", TS, 0, False, True), ("closed_at", TS, 0, False, True), ("version", BI, 0, False, False)],
+    "approvals": [
+        ("id", UID, 0, True, False), ("request_type", V, 8, False, False), ("request_id", UID, 0, False, False),
+        ("actor_id", UID, 0, False, False), ("decision", V, 16, False, False), ("comment", V, 2000, False, True),
+        ("created_at", TS, 0, False, False)],
+    "notifs": [
+        ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("title", V, 255, False, False),
+        ("body", V, 1000, False, False), ("href", V, 255, False, True), ("is_read", B, 0, False, False),
+        ("created_at", TS, 0, False, False)],
+}
+COLS["directory"] = [c for c in COLS["users"] if c[0] != "password"]
+TABLE = {"users": "users", "resets": "password_reset_requests", "outbox": "outbox_events",
+         "processed": "processed_events", "documents": "documents", "versions": "document_versions",
+         "tasks": "ingestion_tasks", "chunks": "document_chunks", "audit": "ai_audit_logs",
+         "sessions": "chat_sessions", "suggestions": "qa_suggestions", "messages": "chat_messages",
+         "citations": "chat_citations", "directory": "user_directory", "leave": "leave_requests",
+         "tickets": "it_tickets", "approvals": "approvals", "notifs": "notifications"}
+PK = {k: next(c[0] for c in cols if c[3]) for k, cols in COLS.items()}
+WIDE = {"citations": 270, "tickets": 260}
 
-# physical foreign keys (ON DELETE CASCADE) inside document_db and assistant_db
-for parent, child, column in [("documents", "versions", "document_id"), ("documents", "tasks", "document_id"),
-                              ("documents", "chunks", "document_id"), ("versions", "chunks", "version_id"),
-                              ("versions", "tasks", "version_id"), ("sessions", "messages", "session_id"),
-                              ("messages", "citations", "message_id"), ("messages", "suggestions", "message_id")]:
+
+def layout(rows, cols_of, name_of, gap_x=40, gap_y=60):
+    """Place the tables row by row; rows: [[key, ...], ...]."""
+    y = 20
+    for row in rows:
+        x, tallest = 20, 0
+        for key in row:
+            cols = cols_of(key)
+            w = WIDE.get(key, 250)
+            table(key, name_of(key), cols, x, y, w)
+            x += w + gap_x
+            tallest = max(tallest, 26 + 19 * len(cols))
+        y += tallest + gap_y
+
+
+# Overview: the business tables of the four databases with their keys and reference
+# columns only (full columns in the per-service diagrams). Plain names: the
+# per-service diagrams of the same project carry the database-qualified ones.
+BRIEF = {
+    "users": ["id", "email", "role", "manager_id"], "resets": ["id", "user_id"],
+    "directory": ["id", "email", "manager_id"], "leave": ["id", "user_id", "approver_id", "status"],
+    "approvals": ["id", "request_type", "request_id", "actor_id"], "notifs": ["id", "user_id"],
+    "tickets": ["id", "ticket_code", "requester_id", "assignee_id", "status"],
+    "documents": ["id", "document_code", "owner_email"], "versions": ["id", "document_id", "version_number", "is_current"],
+    "chunks": ["id", "version_id", "chunk_id"], "tasks": ["id", "version_id", "status"],
+    "sessions": ["id", "user_email"], "messages": ["id", "session_id"], "citations": ["id", "message_id", "chunk_id"],
+    "suggestions": ["id", "message_id", "status"], "audit": ["id", "user_email", "action"],
+}
+# Grid chosen so that every drawn relationship joins two neighbouring cells.
+GRID = [["resets", "users", "leave", "notifs"],
+        ["documents", "sessions", "directory", "approvals"],
+        ["versions", "messages", "suggestions", "tickets"],
+        ["tasks", "chunks", "citations", "audit"]]
+
+
+def brief(key):
+    by_name = {c[0]: c for c in COLS[key]}
+    return [by_name[n] for n in BRIEF[key]]
+
+
+T, COL = {}, {}
+d = p.diagram("H2_14_erd_tong_the", "ERDiagram")
+CW, GX, GY = 215, 75, 70
+y = 20
+for row in GRID:
+    for i, key in enumerate(row):
+        table(key, TABLE[key], brief(key), 20 + i * (CW + GX), y, CW)
+    y += max(26 + 19 * len(BRIEF[k]) for k in row) + GY
+for parent, child, column in [("users", "resets", "user_id"), ("documents", "versions", "document_id"),
+                              ("versions", "chunks", "version_id"), ("versions", "tasks", "version_id"),
+                              ("sessions", "messages", "session_id"), ("messages", "citations", "message_id"),
+                              ("messages", "suggestions", "message_id"), ("directory", "leave", "user_id"),
+                              ("directory", "tickets", "requester_id"), ("directory", "approvals", "actor_id"),
+                              ("directory", "notifs", "user_id")]:
     foreign_key(parent, child, column)
-# references between databases, kept by value (no foreign key)
 logical("users", "directory", "bản sao", many="1")
 logical("users", "documents", "owner_email")
 logical("users", "sessions", "user_email")
-logical("users", "audit", "user_email")
 logical("chunks", "citations", "chunk_id")
 
-# H2.14b ERD of workplace_db: the account copy and the office tables (V1, V4 of workplace-service)
-d = p.diagram("H2_14b_erd_workplace", "ERDiagram")
-table("wdir", "user_directory", [c for c in USER_COLS if c[0] != "password"], 380, 20)
-table("leave", "leave_requests", [
-    ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("start_date", DT, 0, False, False),
-    ("end_date", DT, 0, False, False), ("total_days", "double", 0, False, False),
-    ("unpaid_days", "double", 0, False, False), ("reason", V, 1000, False, False), ("status", V, 16, False, False),
-    ("approver_id", UID, 0, False, True), ("decision_comment", V, 1000, False, True),
-    ("decided_at", TS, 0, False, True), ("created_at", TS, 0, False, False), ("version", BI, 0, False, False)],
-    20, 20)
-table("tickets", "it_tickets", [
-    ("id", UID, 0, True, False), ("ticket_code", V, 32, False, False), ("requester_id", UID, 0, False, False),
-    ("assignee_id", UID, 0, False, True), ("title", V, 300, False, False), ("description", V, 5000, False, False),
-    ("category", V, 16, False, False), ("priority", V, 16, False, False), ("ai_category", V, 16, False, True),
-    ("ai_priority", V, 16, False, True), ("ai_confidence", "double", 0, False, True), ("status", V, 16, False, False),
-    ("resolution_note", V, 5000, False, True), ("attachment_name", V, 255, False, True),
-    ("attachment_path", V, 1024, False, True), ("attachment_size", BI, 0, False, True),
-    ("attachment_type", V, 128, False, True), ("created_at", TS, 0, False, False), ("assigned_at", TS, 0, False, True),
-    ("resolved_at", TS, 0, False, True), ("closed_at", TS, 0, False, True), ("version", BI, 0, False, False)],
-    740, 20)
-table("approvals", "approvals", [
-    ("id", UID, 0, True, False), ("request_type", V, 8, False, False), ("request_id", UID, 0, False, False),
-    ("actor_id", UID, 0, False, False), ("decision", V, 16, False, False), ("comment", V, 2000, False, True),
-    ("created_at", TS, 0, False, False)], 20, 400)
-table("notifs", "notifications", [
-    ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("title", V, 255, False, False),
-    ("body", V, 1000, False, False), ("href", V, 255, False, True), ("is_read", B, 0, False, False),
-    ("created_at", TS, 0, False, False)], 380, 400)
-for column in ("user_id", "approver_id"):
-    foreign_key("wdir", "leave", column)
-for column in ("requester_id", "assignee_id"):
-    foreign_key("wdir", "tickets", column)
-foreign_key("wdir", "approvals", "actor_id")
-foreign_key("wdir", "notifs", "user_id")
+
+def service_erd(name, db, rows, fks):
+    global d, T, COL
+    T, COL = {}, {}
+    d = p.diagram(name, "ERDiagram")
+    layout(rows, lambda k: COLS[k], lambda k: f"{db}.{TABLE[k]}")
+    for parent, child, column in fks:
+        foreign_key(parent, child, column)
+
+
+service_erd("ERD_identity", "identity_db", [["users", "resets"], ["outbox", "processed"]],
+            [("users", "resets", "user_id")])
+service_erd("ERD_document", "document_db", [["tasks", "documents", "chunks"], ["outbox", "versions", "processed"]],
+            [("documents", "versions", "document_id"), ("documents", "tasks", "document_id"),
+             ("documents", "chunks", "document_id"), ("versions", "chunks", "version_id"),
+             ("versions", "tasks", "version_id")])
+service_erd("ERD_assistant", "assistant_db",
+            [["sessions", "messages", "citations", "suggestions"], ["audit", "outbox", "processed"]],
+            [("sessions", "messages", "session_id"), ("messages", "citations", "message_id"),
+             ("messages", "suggestions", "message_id")])
+service_erd("ERD_workplace", "workplace_db",
+            [["leave", "directory", "tickets"], ["approvals", "notifs", "outbox", "processed"]],
+            [("directory", "leave", "user_id"), ("directory", "leave", "approver_id"),
+             ("directory", "tickets", "requester_id"), ("directory", "tickets", "assignee_id"),
+             ("directory", "approvals", "actor_id"), ("directory", "notifs", "user_id")])
 # approvals.request_id points at a leave request or a ticket (request_type): explained
-# in the text, not drawn, so no line crosses the tables.
+# in the text, not drawn.
+
 
 open("ch2.xml", "w", encoding="utf-8").write(p.xml())
 print("diagrams:", [x.name for x in p.diagrams])

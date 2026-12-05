@@ -1,5 +1,7 @@
 # CHƯƠNG 3. HỌC SÂU CHO BIỂU DIỄN NGỮ NGHĨA VĂN BẢN TIẾNG VIỆT TRONG EAKWP
 
+Chương này trình bày phần học sâu của EAKWP: hai mô hình biến câu hỏi và đoạn tài liệu tiếng Việt thành vector để tìm đúng đoạn chứa câu trả lời. Chương nêu cơ sở lý thuyết (Transformer, bi-encoder, học tương phản, cross-encoder), kiến trúc mô hình trong hệ thống, rồi chọn mô hình nhúng và mô hình chấm lại bằng thực nghiệm trên tài liệu thật khi chỉ có CPU, và cho biết kết quả được tích hợp vào hệ thống thế nào.
+
 ## 3.1. Vấn đề đặt ra và phạm vi giải quyết
 
 EAKWP chỉ trả lời đúng khi tìm đúng đoạn chứa câu trả lời. Việc tìm này do hai mô hình học sâu đảm nhận: mô hình nhúng (bi-encoder, gọi là mô hình A) chọn ứng viên, mô hình chấm lại (cross-encoder, gọi là mô hình B) sắp xếp lại các ứng viên đó. Chương giải quyết bốn vấn đề ở Bảng 3.1.
@@ -17,7 +19,7 @@ EAKWP chỉ trả lời đúng khi tìm đúng đoạn chứa câu trả lời. 
 
 ### 3.2.1. Từ vector thưa đến biểu diễn học được
 
-Mô hình không gian vector cổ điển như TF-IDF hay BM25 biểu diễn văn bản bằng vector thưa, mỗi chiều là một từ [@manning]. Với cách biểu diễn này, "nghỉ phép" và "số ngày nghỉ hằng năm" gần như trực giao dù cùng nghĩa. Học sâu ánh xạ văn bản vào vector đặc $f_\theta(x) \in \mathbb{R}^m$ sao cho các câu cùng nghĩa nằm gần nhau. Một tầng mạng có dạng $h^{(l)} = \sigma(W^{(l)} h^{(l-1)} + b^{(l)})$; tham số $\theta$ được học bằng cách cực tiểu hàm mất mát qua lan truyền ngược với bộ tối ưu Adam.
+Mô hình không gian vector cổ điển như TF-IDF hay BM25 biểu diễn văn bản bằng vector thưa, mỗi chiều là một từ. Với cách biểu diễn này, "nghỉ phép" và "số ngày nghỉ hằng năm" gần như trực giao dù cùng nghĩa. Học sâu ánh xạ văn bản vào vector đặc $f_\theta(x) \in \mathbb{R}^m$ sao cho các câu cùng nghĩa nằm gần nhau. Một tầng mạng có dạng $h^{(l)} = \sigma(W^{(l)} h^{(l-1)} + b^{(l)})$; tham số $\theta$ được học bằng cách cực tiểu hàm mất mát qua lan truyền ngược với bộ tối ưu Adam.
 
 ### 3.2.2. Transformer encoder
 
@@ -35,7 +37,7 @@ Multi-head attention chạy $h$ phép chú ý song song rồi nối kết quả 
 
 > **Công thức 3.4.** $h'' = \text{LN}\big(h' + \text{FFN}(h')\big)$
 
-Độ phức tạp của phép chú ý là $O(n^2 d)$ theo số token $n$; vì vậy tài liệu được chia thành đoạn khoảng 1.200 ký tự (xấp xỉ 300 token), nằm trong giới hạn 512 token của các mô hình dùng ở đây. EAKWP dùng kiến trúc chỉ có encoder, theo cách tiền huấn luyện của BERT [@devlin], cho việc nhúng và chấm lại; còn kiến trúc chỉ có decoder (LLM gọi qua API) dùng để viết câu trả lời.
+Độ phức tạp của phép chú ý là $O(n^2 d)$ theo số token $n$; vì vậy tài liệu được chia thành đoạn khoảng 1.200 ký tự (xấp xỉ 300 token), nằm trong giới hạn 512 token của các mô hình dùng ở đây. EAKWP dùng kiến trúc chỉ có encoder, theo cách tiền huấn luyện của BERT, cho việc nhúng và chấm lại; còn kiến trúc chỉ có decoder (LLM gọi qua API) dùng để viết câu trả lời.
 
 ### 3.2.3. Bi-encoder và học tương phản
 
@@ -43,7 +45,7 @@ Bi-encoder [@sbert] mã hóa độc lập câu hỏi và đoạn bằng cùng m�
 
 ![Kiến trúc bi-encoder](assets/vp/H3_1_bi_encoder.png)
 
-*Hình 3.1. Bi-encoder dùng chung encoder cho câu hỏi và đoạn văn, so sánh bằng cosine.*
+*Hình 3.1. Kiến trúc bi-encoder.*
 
 Mô hình được huấn luyện bằng hàm mất mát tương phản InfoNCE (Công thức 3.5): trong một lô gồm $N$ cặp câu hỏi – đoạn đúng $(q_i, d_i^+)$, với câu hỏi $q_i$ thì đoạn $d_i^+$ là lớp mục tiêu, còn đoạn đúng của $N-1$ câu hỏi khác trong lô là mẫu âm; $\tau$ là hệ số nhiệt độ. Họ mô hình E5 dùng đúng hàm mất mát này, tiền huấn luyện trên các cặp văn bản thu thập từ web rồi tinh chỉnh trên dữ liệu có nhãn [@me5].
 
@@ -51,11 +53,11 @@ Mô hình được huấn luyện bằng hàm mất mát tương phản InfoNCE 
 
 ### 3.2.4. Cross-encoder
 
-Cross-encoder nhận đồng thời câu hỏi và đoạn dưới dạng `[CLS] q [SEP] d` và cho ra một điểm liên quan $s(q,d) = W \cdot f_\theta([q; d]) + b$ [@monobert]. Vì thấy được tương tác giữa từng từ của hai bên nên mô hình này chính xác hơn bi-encoder, nhưng phải chạy cho từng cặp và không tính trước được. Do đó truy xuất thường được tổ chức thành hai tầng: bi-encoder lấy nhiều ứng viên một cách nhanh chóng, cross-encoder chấm lại vài chục ứng viên đầu, chậm hơn nhưng chính xác hơn.
+Cross-encoder nhận đồng thời câu hỏi và đoạn dưới dạng `[CLS] q [SEP] d` và cho ra một điểm liên quan $s(q,d) = W \cdot f_\theta([q; d]) + b$. Vì thấy được tương tác giữa từng từ của hai bên nên mô hình này chính xác hơn bi-encoder, nhưng phải chạy cho từng cặp và không tính trước được. Do đó truy xuất thường được tổ chức thành hai tầng: bi-encoder lấy nhiều ứng viên một cách nhanh chóng, cross-encoder chấm lại vài chục ứng viên đầu, chậm hơn nhưng chính xác hơn.
 
 ## 3.3. Kiến trúc mô hình và các tầng xử lý trong EAKWP
 
-Hai mô hình được chọn ở mục 3.5 có cấu trúc tầng như Bảng 3.2. Mô hình nhúng là bản đa ngữ của E5 [@me5], dùng bộ tách từ SentencePiece và từ vựng của XLM-R; mô hình chấm lại là MiniLM tinh chỉnh trên mMARCO, bản đa ngữ của tập MS MARCO.
+Hai mô hình được chọn ở mục 3.5 có cấu trúc tầng như Bảng 3.2. Mô hình nhúng là bản đa ngữ của E5 [@me5], dùng bộ tách từ SentencePiece và từ vựng của XLM-R; mô hình chấm lại là MiniLM tinh chỉnh trên mMARCO, bản đa ngữ của tập MS MARCO [@mmarco].
 
 | Tầng | Mô hình nhúng `intfloat/multilingual-e5-small` | Mô hình chấm lại `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
 | :--- | :--- | :--- |
@@ -77,14 +79,14 @@ Trước khi nhúng, câu hỏi được gắn tiền tố `query:`, đoạn vă
 | :--- | :--- |
 | Dữ liệu | 321 đoạn của 7 tài liệu thật đã tải lên (Điều lệ, Quy chế hoạt động HĐQT, Thỏa ước lao động tập thể, Chính sách an ninh thông tin, ...), qua cùng pipeline chia đoạn của Chương 4; có trang quét bằng OCR |
 | Câu hỏi | 18 câu, mỗi câu được gán tay một hoặc nhiều đoạn chứa đáp án |
-| Mô hình A | MiniLM-L12 đa ngữ (384 chiều), BKAI Vietnamese bi-encoder dựa trên PhoBERT (768), Multilingual-E5-Small (384), Multilingual-E5-Base (768) |
+| Mô hình A | MiniLM-L12 đa ngữ (384 chiều), BKAI Vietnamese bi-encoder dựa trên PhoBERT [@bkai] (768), Multilingual-E5-Small (384), Multilingual-E5-Base (768) |
 | Mô hình B | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, chấm lại 20 đoạn đầu của A |
 | Chỉ số | MRR, Recall@1, @3, @10, thời gian mỗi câu |
 | Môi trường | Docker, CPU, cùng thư viện; chỉ đổi mô hình |
 
 *Bảng 3.3. Thiết kế thực nghiệm chọn mô hình.*
 
-Hai chỉ số Recall@k và MRR được tính theo Công thức 3.6 và 3.7 [@manning], trong đó $Q$ là tập câu hỏi, $\text{rank}_i$ là hạng của đoạn đúng đầu tiên với câu hỏi thứ $i$, và $1/\text{rank}_i = 0$ khi không tìm thấy đoạn đúng.
+Hai chỉ số Recall@k và MRR được tính theo Công thức 3.6 và 3.7, trong đó $Q$ là tập câu hỏi, $\text{rank}_i$ là hạng của đoạn đúng đầu tiên với câu hỏi thứ $i$, và $1/\text{rank}_i = 0$ khi không tìm thấy đoạn đúng.
 
 > **Công thức 3.6.** $\text{Recall@}k = \dfrac{1}{|Q|}\sum_{i=1}^{|Q|} \mathbb{1}\left[\text{rank}_i \le k\right]$
 
@@ -96,16 +98,16 @@ MRR là chỉ số chính: đáp án ở hạng 1 được 1 điểm, ở hạng
 
 ### 3.5.1. So sánh bốn mô hình nhúng (mô hình A)
 
-| Mô hình A | Chiều | Tham số | MRR | Recall@1 | Recall@3 | Recall@10 | ms/câu | Nhúng 321 đoạn (s) |
+| Mô hình A | Chiều | Tham số | MRR | R@1 | R@3 | R@10 | Truy vấn (ms) | Nhúng (s) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | MiniLM-L12 (đa ngữ) | 384 | 118 M | 0,556 | 0,389 | 0,722 | 0,778 | 67 | 15,9 |
 | BKAI Vietnamese bi-encoder | 768 | 135 M | 0,631 | 0,500 | 0,778 | 0,833 | 138 | 86,8 |
 | **Multilingual-E5-Small** | 384 | 118 M | **0,806** | **0,722** | **0,889** | **1,000** | **59** | 38,0 |
 | Multilingual-E5-Base | 768 | 278 M | 0,787 | 0,722 | 0,833 | 0,944 | 152 | 118,9 |
 
-*Bảng 3.4. Bốn mô hình nhúng trên 321 đoạn, 18 câu hỏi.*
+*Bảng 3.4. Bốn mô hình nhúng trên 321 đoạn, 18 câu hỏi (R@k là Recall@k; Truy vấn là thời gian mỗi câu, Nhúng là thời gian nhúng 321 đoạn).*
 
-E5-Small dẫn đầu mọi chỉ số chất lượng và nhanh nhất khi truy vấn. Với Recall@10 = 1, đáp án luôn nằm trong 10 ứng viên được đưa sang bước chấm lại. Mô hình chuyên tiếng Việt BKAI thua E5 ở cả MRR lẫn tốc độ; E5-Base gấp đôi tham số và số chiều nhưng không tốt hơn E5-Small. Vector 384 chiều chiếm một nửa dung lượng Qdrant so với 768 chiều.
+E5-Small dẫn đầu mọi chỉ số chất lượng và nhanh nhất khi truy vấn; Recall@10 = 1 nên đáp án luôn nằm trong 10 ứng viên đưa sang bước chấm lại. Chênh lệch với E5-Base (0,019 MRR) nhỏ hơn mức một câu đổi hạng, nên chi phí quyết định lựa chọn: trọng số khoảng 0,5 GB so với 1,1 GB, truy vấn 59 so với 152 ms, vector 384 chiều chiếm một nửa dung lượng Qdrant so với 768 chiều. Điểm của BKAI có thể thấp hơn khả năng thật vì mô hình dựa trên PhoBERT cần văn bản đã tách từ, còn thí nghiệm đưa văn bản thô như với các mô hình khác.
 
 ### 3.5.2. Cải tiến A thành AB bằng cross-encoder
 
@@ -116,9 +118,13 @@ E5-Small dẫn đầu mọi chỉ số chất lượng và nhanh nhất khi truy
 | **E5-Small** | **0,806 → 0,829** | 0,722 → 0,722 | 0,889 → **0,944** | 59 → 1.926 |
 | E5-Base | 0,787 → 0,770 | 0,722 → 0,667 | 0,833 → 0,778 | 152 → 2.156 |
 
-*Bảng 3.5. Mô hình A so với mô hình AB (thêm cross-encoder chấm lại 20 đoạn).*
+*Bảng 3.5. So sánh mô hình A và mô hình AB.*
 
-Mô hình B cải thiện mạnh các mô hình A yếu (MiniLM tăng 0,157 MRR, BKAI tăng 0,100). Với E5-Small, B thêm ít hơn nhưng vẫn đưa Recall@3 lên 0,944; tổ hợp AB với E5-Small là cấu hình tốt nhất và là cấu hình hệ thống dùng. Chấm lại 20 đoạn trên CPU tốn khoảng 2 giây mỗi câu; hệ thống chỉ chấm 10 đoạn, cắt 800 ký tự và nhớ điểm đã chấm. Với 18 câu, chênh lệch dưới ~0,03 MRR (một câu đổi hạng) chưa đủ để kết luận.
+Mô hình B cải thiện mạnh các mô hình A yếu (MiniLM tăng 0,157 MRR, BKAI tăng 0,100) và kéo chúng lên gần nhau (Hình 3.2). Với E5-Small, B chỉ thêm 0,023 MRR, dưới mức một câu đổi hạng (~0,03), nên chưa chứng minh được B xếp hạng tốt hơn; với E5-Base, MRR còn giảm từ 0,787 xuống 0,770. Hệ thống giữ B vì cần một điểm dùng chung cho mọi câu hỏi để quyết định trả lời hay từ chối: cosine chỉ so được các đoạn trong cùng một câu hỏi, còn điểm của B chấm trên cặp câu hỏi – đoạn nên làm được cổng bằng chứng (mục 4.4). Cái giá là độ trễ tăng khoảng 30 lần, nên hệ thống chỉ chấm 10 đoạn, cắt 800 ký tự và nhớ điểm đã chấm.
+
+![MRR của mô hình A và AB](assets/charts/H3_mrr_a_ab.png)
+
+*Hình 3.2. MRR trước và sau khi chấm lại.*
 
 ### 3.5.3. Bỏ dấu hay giữ dấu khi nhúng
 
@@ -133,16 +139,16 @@ Bỏ dấu làm MRR giảm từ 0,806 xuống 0,169: "Hội đồng" và "hội 
 
 ## 3.6. Tích hợp vào hệ thống
 
-Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW [@hnsw]; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng 2.31). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
+Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng B.4, Phụ lục B.5). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
 
 ## 3.7. Hạn chế và hướng phát triển
 
-- Bộ 18 câu còn nhỏ; bộ đánh giá toàn hệ thống ở Chương 6 có 100 câu.
+- Bộ 18 câu còn nhỏ; bộ đánh giá toàn hệ thống ở mục 5.8 có 100 câu.
 - Mô hình dùng nguyên trọng số có sẵn, chưa tinh chỉnh. Hướng tinh chỉnh: lấy các câu trả lời được người dùng đánh giá tốt và được người duyệt chấp nhận (mục 5.4.4) làm cặp dương, đoạn bị chấm nhầm làm mẫu âm khó, huấn luyện bằng InfoNCE với tốc độ học 2e-5 trong 3–5 epoch.
 - E5-Small chưa nối được một số cặp đồng nghĩa chuyên ngành, ví dụ "mật khẩu" và "bí mật chứng thực"; hướng xử lý là mô hình nhúng lớn hơn hoặc mở rộng truy vấn bằng tên gọi khác trong bản thể (Chương 4).
 
 ## 3.8. KẾT LUẬN
 
-Với V1, thực nghiệm trên 321 đoạn thật và 18 câu hỏi có nhãn cho thấy Multilingual-E5-Small là mô hình nhúng tốt nhất (MRR 0,806, Recall@10 = 1, 59 ms mỗi câu, 384 chiều). Với V2, ghép thêm cross-encoder nâng MRR của E5-Small từ 0,806 lên 0,829 và Recall@3 từ 0,889 lên 0,944. Với V3, giữ dấu khi nhúng là bắt buộc: bỏ dấu làm MRR giảm còn 0,169. Với V4, mô hình có sẵn được chọn bằng thực nghiệm; tinh chỉnh trên dữ liệu doanh nghiệp là hướng phát triển.
+Với V1, thực nghiệm trên 321 đoạn thật và 18 câu hỏi có nhãn cho thấy Multilingual-E5-Small là mô hình nhúng tốt nhất (MRR 0,806, Recall@10 = 1, 59 ms mỗi câu, 384 chiều). Với V2, cross-encoder nâng mạnh các mô hình nhúng yếu; với E5-Small, mức tăng (0,806 lên 0,829) nằm trong sai số, giá trị chính là điểm làm cổng bằng chứng. Với V3, giữ dấu khi nhúng là bắt buộc: bỏ dấu làm MRR giảm còn 0,169. Với V4, mô hình có sẵn được chọn bằng thực nghiệm; tinh chỉnh trên dữ liệu doanh nghiệp là hướng phát triển.
 
 <!-- PAGEBREAK -->

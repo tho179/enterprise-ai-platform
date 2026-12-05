@@ -1,5 +1,6 @@
 """Build the Chapter 2 figures changed by the microservice split (ADR 0015):
-generator -> XML -> fresh .vpp -> SVG -> fix_vp_svg -> PNG, as build_tk.py does.
+generator -> XML -> fresh .vpp -> SVG -> fix_vp_svg -> PNG, as build_tk.py does; then the
+editable projects in assets/vp/du_an, laid out as the PNGs (vp_writeback.py).
 
     python build_ch2.py                 # the figures listed below into assets/vp
     python build_ch2.py --png <dir>     # PNG somewhere else (preview)
@@ -15,19 +16,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from build_tk import HERE, SUBMISSION, vp
+from build_tk import HERE, PROJECTS, SUBMISSION, vp
 
 # generator, its output, and the diagrams of it that this build exports
 CH2 = ["H2_1_kien_truc_microservice", "H2_2_phan_ra_chuc_nang", "H2_3_use_case_tong_quan",
        "H2_4_uc_xac_thuc_nguoi_dung", "H2_5_uc_quan_ly_tai_lieu", "H2_6_uc_nap_tai_lieu", "H2_5b_uc_quan_tri_tai_lieu", "H2_7_uc_hoi_dap_tim_kiem",
-       "H2_8_uc_giam_sat_tri_thuc", "H2_8b_uc_van_phong", "H2_12_hoat_dong_vong_doi_phien_ban", "H2_14_erd_postgresql",
-       "H2_14b_erd_workplace"]
-EXTRA = ["TK_trien_khai", "HD_dang_nhap", "HD_tai_len_nap", "HD_hoi_dap", "HD_tim_kiem", "HD_xoa_tai_lieu",
-         "HD_quan_ly_nguoi_dung", "HD_nghi_phep", "TT_phien_ban", "TT_nhiem_vu_nap", "TT_don_nghi", "TT_yeu_cau_it",
+       "H2_8_uc_giam_sat_tri_thuc", "H2_8b_uc_van_phong", "H2_14_erd_tong_the", "ERD_identity",
+       "ERD_document", "ERD_assistant", "ERD_workplace"]
+EXTRA = ["TK_trien_khai", "HD_dang_nhap", "HD_tai_len_nap", "HD_hoi_dap", "HD_nghi_phep", "HD_yeu_cau_it", "TT_phien_ban", "TT_nhiem_vu_nap", "TT_don_nghi", "TT_yeu_cau_it",
          "CSDL_qdrant_redis"]
-SEQUENCES = ["H2_9_tuan_tu_dang_nhap", "H2_10_tuan_tu_tai_len_nap", "H2_11_tuan_tu_hoi_dap",
-             "SQ_quan_ly_nguoi_dung", "SQ_phien_ban_moi", "SQ_thu_lai_nap_lai", "SQ_tim_kiem", "SQ_xoa_tai_lieu",
-             "SQ_nghi_phep", "SQ_yeu_cau_it"]
+SEQUENCES = ["H2_9_tuan_tu_dang_nhap", "SQ_tai_len", "SQ_nap_duyet", "H2_11_tuan_tu_hoi_dap",
+             "SQ_nghi_phep_gui", "SQ_nghi_phep_duyet", "SQ_yeu_cau_it_gui", "SQ_yeu_cau_it_xu_ly"]
 
 
 def export(xml: Path, diagrams: list[str], work: Path, svg_dir: Path) -> None:
@@ -74,8 +73,13 @@ def main() -> None:
         sys.exit(f"Visual Paradigm exported {sorted(got)}, expected {sorted(wanted)}; figures unchanged.")
     for svg in (tmp / "svg").glob("*.svg"):
         shutil.copy2(svg, HERE / "vp_svg" / svg.name)
-    run(str(HERE / "fix_vp_svg.py"), str(tmp / "svg"), str(tmp / "fixed"), *sorted(wanted))
+    run(str(HERE / "fix_vp_svg.py"), str(tmp / "svg"), str(tmp / "fixed"), *sorted(wanted),
+        "--record", str(tmp / "layout.json"))
     run(str(HERE / "svg2png.py"), str(tmp / "fixed"), args.png)
+    from vp_writeback import save_projects
+    save_projects({"EAKWP_chuong_2": tmp / "ch2.xml", "EAKWP_chuong_2_hoat_dong_trang_thai": tmp / "ch2_extra.xml",
+                   **{f"EAKWP_tuan_tu_{name}": tmp / "seq" / f"{name}.xml" for name in SEQUENCES}},
+                  tmp / "layout.json", PROJECTS, tmp / "editable")
 
 
 if __name__ == "__main__":

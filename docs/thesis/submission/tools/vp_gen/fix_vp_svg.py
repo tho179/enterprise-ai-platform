@@ -807,7 +807,11 @@ def place_labels(d: Diagram, size: float, area: Box | None = None, skip_kinds=("
 # canvas
 # ---------------------------------------------------------------------------
 def finalize(d: Diagram, pad=12, wm_h=22):
-    """Fit the canvas to the content and park VP's watermark under it, bottom right."""
+    """Fit the canvas to the content; VP's "Powered By" line and logo are left out."""
+    if d.watermark is not None:
+        d.main.remove(d.watermark)
+        d.watermark = None
+        wm_h = 0
     content = None
     for c in list(d.main):
         if c is d.watermark or c is d.background or local(c.tag) == "defs":
@@ -847,8 +851,8 @@ def finalize(d: Diagram, pad=12, wm_h=22):
 # ---------------------------------------------------------------------------
 # use case layout
 # ---------------------------------------------------------------------------
-# cols: list of columns, each [(use case, row)]; actors: {name: row or None (= mean of
-# linked use cases)}. Rows are in units of ROW px.
+# cols: list of columns, each [(use case, row)]; actors: {name: row, None (= mean of
+# linked use cases) or (row, dx): dx px nearer the system box}. Rows are in units of ROW px.
 LAYOUTS = {
     "H2_3_use_case_tong_quan": dict(
         cols=[[("Đăng nhập", 0), ("Tra cứu tài liệu, xem PDF", 1), ("Hỏi đáp có trích dẫn", 2),
@@ -858,9 +862,11 @@ LAYOUTS = {
                ("Duyệt tài liệu, gắn nhãn, hiệu lực", 9.9), ("Quản lý người dùng, gán quản lý", 10.9),
                ("Quản lý tài liệu và phiên bản", 11.9), ("Nạp và xử lý tài liệu", 12.9),
                ("Giám sát truy vấn AI", 13.9), ("Quản trị cơ sở tri thức đồ thị", 14.9)]],
-        left={"Người dùng": 2, "Quản lý": 7.6, "Quản trị viên": 12.4},
-        right={"Mô hình ngôn ngữ (LLM)": 0.6, "Hỗ trợ IT": 5.3, "Dịch vụ AI": 9}, actor_gap=230, font=18,
-        label_font=16, assoc_tip=True, gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")]),
+        # Hỗ trợ IT is an employee: left, moved in off the Quản lý -> Người dùng line
+        left={"Người dùng": 2, "Hỗ trợ IT": (5.3, 115), "Quản lý": 7.6, "Quản trị viên": 12.4},
+        right={"Mô hình ngôn ngữ (LLM)": 0.6, "Dịch vụ AI": 9}, actor_gap=230, font=18,
+        label_font=16, assoc_tip=True,
+        gen=[("Quản lý", "Người dùng"), ("Hỗ trợ IT", "Người dùng"), ("Quản trị viên", "Quản lý")]),
     "H2_4_uc_xac_thuc_nguoi_dung": dict(
         # Đăng nhập between its two extensions, so neither «extend» crosses the other
         cols=[[("Đổi mật khẩu", 0), ("Đăng nhập", 1.1), ("Quên mật khẩu (gửi yêu cầu)", 2.2), ("Xem, sửa hồ sơ cá nhân", 3.4),
@@ -909,14 +915,17 @@ LAYOUTS = {
         left={"Người dùng": 0, "Quản lý": 2.25, "Quản trị viên": 5.4}, right={"Dịch vụ AI": None}, assoc_tip=True,
         gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15),
     "H2_8b_uc_van_phong": dict(
+        # use cases grouped by actor (Người dùng, Hỗ trợ IT, Quản lý); Hỗ trợ IT inherits
+        # from Người dùng and sits moved in off the Quản lý -> Người dùng line
         cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Gửi yêu cầu IT", 2),
                ("Đóng / mở lại yêu cầu", 3), ("Nhận thông báo", 4),
-               ("Duyệt / từ chối đơn nghỉ", 5.5), ("Xem thống kê đội ngũ", 6.5)],
-              [("AI đề xuất nhóm, mức ưu tiên", 2), ("Tiếp nhận, phân loại lại", 4.25),
-               ("Gợi ý xử lý từ kho tri thức", 5.5), ("Xử lý xong yêu cầu", 6.75)]],
-        left={"Người dùng": 2, "Quản lý": 6, "Quản trị viên": 8.4},
-        right={"Dịch vụ AI": 2.6, "Hỗ trợ IT": 6.2}, assoc_tip=True, actor_gap=200,
-        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15, col_gap=170),
+               ("Tiếp nhận, phân loại lại", 5.25), ("Xử lý xong yêu cầu", 6.25),
+               ("Duyệt / từ chối đơn nghỉ", 7.5), ("Xem thống kê đội ngũ", 8.5)],
+              [("AI đề xuất nhóm, mức ưu tiên", 2), ("Gợi ý xử lý từ kho tri thức", 5.25)]],
+        left={"Người dùng": 2, "Hỗ trợ IT": (5.75, 105), "Quản lý": 8, "Quản trị viên": 10.4},
+        right={"Dịch vụ AI": 3.6}, assoc_tip=True, actor_gap=200,
+        gen=[("Quản lý", "Người dùng"), ("Hỗ trợ IT", "Người dùng"), ("Quản trị viên", "Quản lý")],
+        font=16, label_font=15, col_gap=170),
 }
 
 UC_FONT = 15
@@ -1021,15 +1030,19 @@ def layout_usecases(d: Diagram, spec):
         for name in names:
             s = d.by_name(name, "Actor")
             r = spec["left" if side == "L" else "right"][name]
+            ax = cx
+            if isinstance(r, tuple):
+                r, dx = r
+                ax = cx + dx if side == "L" else cx - dx
             if r is None:
                 rs = [rows[u] for u in links.get(name, [])]
                 r = sum(rs) / len(rs)
             cy = sys_y + TOP + r * RW + UH / 2
             fig = s.box
-            s.shift(cx - fig.cx, cy - fig.cy)
-            centers[name] = ("rect", (cx, cy, fig.w / 2 + 4, fig.h / 2 + 2))
+            s.shift(ax - fig.cx, cy - fig.cy)
+            centers[name] = ("rect", (ax, cy, fig.w / 2 + 4, fig.h / 2 + 2))
             if s.caption is not None:
-                set_tr(s.caption, cx, cy + fig.h / 2 + 6)
+                set_tr(s.caption, ax, cy + fig.h / 2 + 6)
                 for t in s.caption.iter(N("text")):
                     t.set("x", "0")
                     t.set("y", fmt(F))
@@ -1264,6 +1277,7 @@ GENERIC = {
     "H2_13_": (16, 14, 15, 60),
     "H2_14_": (None, 13, 13, 0),
     "H2_14b_": (None, 13, 13, 0),
+    "ERD_": (None, 13, 13, 0),
     "H5_1_": (15, 14, 14, 40),
     "H5_2_": (16, 15, 15, 0),
 }
@@ -1401,20 +1415,131 @@ def spread_vertical_links(d: Diagram):
         rebuild_conn(c, p, q)
 
 
+MULT = re.compile(r"^(\d+|\*|\d+\.\.(\d+|\*))$")
+
+
+def take_multiplicities(d: Diagram):
+    """Association-end multiplicities: VP emits them as text pairs (from end, to end)
+    before the connectors, so the loader takes them for class text. Detach them and
+    pair each with the connector whose original ends lie nearest; returns
+    [(conn, from_group, to_group, original_from_point, original_to_point)]."""
+    groups = [c for c in d.main if not c.get("model-id") and
+              MULT.match("".join(t.text or "" for t in c.iter(N("text"))).strip())]
+    for s in d.shapes:
+        s.extras = [g for g in s.extras if g not in groups]
+    d.labels = [g for g in d.labels if g not in groups]
+    pairs = list(zip(groups[0::2], groups[1::2]))
+    conns = [(c, c.segments()[0][0], c.segments()[-1][1]) for c in d.conns if c.kind == "Association"]
+
+    def centre(g):
+        b = d.group_box(g)
+        return (b.cx, b.cy)
+
+    costs = sorted((math.dist(centre(f), p) + math.dist(centre(t), q), i, j)
+                   for i, (f, t) in enumerate(pairs) for j, (c, p, q) in enumerate(conns))
+    used_p, used_c, out = set(), set(), []
+    for _, i, j in costs:
+        if i in used_p or j in used_c:
+            continue
+        used_p.add(i)
+        used_c.add(j)
+        c, p, q = conns[j]
+        out.append((c, pairs[i][0], pairs[i][1], p, q))
+    return out
+
+
+def place_multiplicities(d: Diagram, ends, along=13.0, beside=8.0):
+    """Put each multiplicity just off its end of the redrawn connector: a little
+    along the line and to one side of it (above a horizontal line, right of a
+    steep one), so the labels of a fan of links do not pile up."""
+    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
+    placed = []
+
+    def owner(pt):
+        return min(classes, key=lambda s: math.hypot(max(s.box.x0 - pt[0], 0, pt[0] - s.box.x1),
+                                                     max(s.box.y0 - pt[1], 0, pt[1] - s.box.y1)))
+
+    def edge_of(pt):
+        bx = owner(pt).box
+        return id(owner(pt)), min((abs(pt[1] - bx.y1), "bottom"), (abs(pt[1] - bx.y0), "top"),
+                                  (abs(pt[0] - bx.x0), "left"), (abs(pt[0] - bx.x1), "right"))[1]
+
+    fans = {}
+    for c, *_ in ends:
+        for pt in (c.segments()[0][0], c.segments()[-1][1]):
+            fans[edge_of(pt)] = fans.get(edge_of(pt), 0) + 1
+
+    for c, gf, gt, p0, q0 in ends:
+        p, q = c.segments()[0][0], c.segments()[-1][1]
+        if owner(p0) is not owner(p) and owner(q0) is not owner(q):
+            p, q = q, p                       # the redrawn line runs the other way
+        for grp, e, o in ((gf, p, q), (gt, q, p)):
+            length = math.dist(e, o) or 1.0
+            ux, uy = (o[0] - e[0]) / length, (o[1] - e[1]) / length
+            nx, ny = (uy, -ux) if abs(ux) >= abs(uy) else (-uy, ux)
+            if (abs(ux) >= abs(uy) and ny > 0) or (abs(ux) < abs(uy) and nx < 0):
+                nx, ny = -nx, -ny             # above a flat line, right of a steep one
+            b = d.group_box(grp)
+            off = beside + b.w / 2 * abs(nx) + b.h / 2 * abs(ny)   # clear the line by `beside`
+
+            home = owner(e).box
+            edge = edge_of(e)[1]
+
+            def clear(t):
+                lab = Box(t[0] - b.w / 2, t[1] - b.h / 2, t[0] + b.w / 2, t[1] + b.h / 2)
+                beyond = {"bottom": lab.y0 >= home.y1 + 1, "top": lab.y1 <= home.y0 - 1,
+                          "left": lab.x1 <= home.x0 - 1, "right": lab.x0 >= home.x1 + 1}[edge]
+                if not beyond:      # past the edge the line leaves from, not beside the class
+                    return False
+                boxes = [s.box.grow(2) for s in classes] + [x.grow(3) for x in placed]
+                if any(lab.x0 < o.x1 and o.x0 < lab.x1 and lab.y0 < o.y1 and o.y0 < lab.y1 for o in boxes):
+                    return False
+                reach = math.hypot(b.w, b.h) / 2 + 1
+                return all(_pt_seg(t, s0, s1) > reach for k in d.conns if k is not c for s0, s1 in k.segments())
+
+            # a fan (three or more links leaving one edge): every label at the same depth past
+            # the edge, where the lines have spread, on the outer side of its own line
+            spots = []
+            if fans.get(edge_of(e), 0) >= 3 and edge in ("top", "bottom") and abs(uy) > 0.05:
+                side = 1 if ux >= -0.05 else -1
+                # sideways far enough that the sloping line misses the label over its whole height
+                shift = b.w / 2 + 3 + b.h / 2 * abs(ux) / abs(uy)
+                for depth in (24.0, 24.0, 32.0, 32.0):
+                    k = depth / abs(uy)
+                    spots.append((e[0] + ux * k + side * shift, e[1] + uy * k))
+                    side = -side        # the other side of the line at the same depth next
+            # the preferred side first, then the other; further along the line while both are crowded
+            spots += [(e[0] + ux * a + sx * off, e[1] + uy * a + sy * off)
+                     for a in (along * k for k in range(1, max(2, int(0.45 * length / along)) + 1))
+                     for sx, sy in ((nx, ny), (-nx, -ny))]
+            target = next((t for t in spots if clear(t)), spots[0])
+            placed.append(Box(target[0] - b.w / 2, target[1] - b.h / 2, target[0] + b.w / 2, target[1] + b.h / 2))
+            tx, ty = get_tr(grp) or (0.0, 0.0)
+            set_tr(grp, tx + target[0] - b.cx, ty + target[1] - b.cy)
+
+
+# Called with the finished diagram just before finalize() (vp_writeback.record uses it).
+AFTER_LAYOUT = []
+
+
 def process(src: Path, dst: Path):
     d = Diagram(src)
     d.strip_clips()
     drop_notes(d)
     lanes_to_back(d)
     name = src.stem
-    if name.startswith(("TK2_", "PT_")):
+    if name.startswith(("TK2_", "TK3_", "PT_")):
         # Detailed class / BCE diagrams (tk_diagrams.py): VP already draws them
         # at print size and left-aligns member compartments; re-centring text
         # would break that, so only the clip-paths are removed.
         print(name, "class diagram: clips stripped")
-        if name.startswith("PT_"):
+        if name.startswith(("PT_", "TK3_")):
+            ends = take_multiplicities(d)
             spread_vertical_links(d)
+            place_multiplicities(d, ends)
         lift_crossed_titles(d)
+        for hook in AFTER_LAYOUT:
+            hook(d)
         finalize(d)
         d.write(dst / src.name)
         return
@@ -1451,11 +1576,19 @@ def process(src: Path, dst: Path):
         crossing = check_all(d)
         if crossing:
             print("   CROSSING:", crossing)
+    for hook in AFTER_LAYOUT:
+        hook(d)
     finalize(d)
     d.write(dst / src.name)
 
 
 if __name__ == "__main__":
+    if "--record" in sys.argv:   # also write the final layout for vp_writeback.py
+        k = sys.argv.index("--record")
+        record_path = Path(sys.argv[k + 1])
+        del sys.argv[k:k + 2]
+        import vp_writeback
+        AFTER_LAYOUT.append(vp_writeback.Recorder(record_path))
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     dst.mkdir(parents=True, exist_ok=True)
     files = [src] if src.is_file() else sorted(src.glob("*.svg"))

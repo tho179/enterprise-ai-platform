@@ -24,6 +24,10 @@ JAVA_ROOT = JAVA_ROOTS[0]
 
 
 def java_path(rel: str) -> Path:
+    # "workplace-service:user/User" picks one module when two hold the same class.
+    if ":" in rel:
+        module, rel = rel.split(":", 1)
+        return REPO / "backend" / module / "src/main/java/com/tho/enterpriseai" / f"{rel}.java"
     for root in JAVA_ROOTS:
         path = root / f"{rel}.java"
         if path.exists():

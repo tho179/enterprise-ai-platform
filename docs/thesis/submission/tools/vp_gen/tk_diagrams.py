@@ -15,7 +15,7 @@ from __future__ import annotations
 import sys
 
 import classgen
-from classgen import Band, ClassDiagram, around, down, layout_bands, no_types
+from classgen import Band, ClassDiagram, around, down, estimate, layout_bands, no_types
 from code_model import ClassModel, Member, cypher_file, java_class, py_class, py_module
 from vpgen import Project
 
@@ -423,8 +423,10 @@ def view_entity_diagram(p: Project, name: str, rows, links, gap=36, row_gap=90):
             x += w + gap
             tallest = max(tallest, h)
         y += tallest + row_gap
-    for a, b in links:
+    for a, b, *mult in links:
         cd.link("Association", a, b)
+        if mult:
+            cd.p.relations[-1].mult = tuple(mult)
     return cd
 
 
@@ -486,9 +488,212 @@ def pt_kb_admin(p: Project):
     ])
 
 
+def pt_entities(p: Project):
+    """Every entity class of the analysis in one picture, with multiplicities; members
+    follow the data dictionary (Bảng 2.27 - 2.30), the methods are in Bảng 2.24."""
+    return view_entity_diagram(p, "PT_4_lop_thuc_the", [
+        [("sug", "DeXuatHoiDap", ["cauHoi", "cauTraLoi", "trangThai"], [], 10),
+         ("msg", "TinNhan", ["cauHoi", "cauTraLoi", "trangThai", "danhGia"], [], 0),
+         ("cite", "TrichDan", ["soThuTu", "trang", "doanTrich"], [], 0),
+         ("chunk", "DoanTaiLieu", ["maDoan", "noiDung", "trang", "duongDanMuc"], [], 0),
+         ("task", "NhiemVuNap", ["loai", "trangThai", "buoc"], [], 0)],
+        [("ses", "PhienHoiThoai", ["tieuDe", "phamVi"], [], 200),
+         ("user", "NguoiDung", ["email", "hoTen", "vaiTro", "phongBan", "trangThai"], [], 0),
+         ("doc", "TaiLieu", ["maTaiLieu", "tieuDe", "vaiTroDuocDoc", "doNhayCam", "vongDoi"], [], 0),
+         ("ver", "PhienBan", ["soPhienBan", "trangThai", "trangThaiDuyet", "maBam"], [], 0)],
+        [("reset", "YeuCauDatLaiMatKhau", ["ghiChu", "trangThai"], [], 10),
+         ("log", "NhatKyAI", ["cauHoi", "trangThai", "doTre"], [], 0),
+         ("leave", "DonNghiPhep", ["tuNgay", "denNgay", "soNgay", "trangThai"], [], 0),
+         ("appr", "QuyetDinh", ["loaiYeuCau", "quyetDinh", "ghiChu"], [], 0),
+         ("ticket", "YeuCauIT", ["maYeuCau", "nhom", "mucUuTien", "trangThai"], [], 0),
+         ("note", "ThongBao", ["tieuDe", "daDoc"], [], 0)],
+    ], [
+        ("msg", "sug", "1", "0..1"), ("msg", "cite", "1", "0..*"), ("chunk", "cite", "1", "0..*"),
+        ("ses", "msg", "1", "0..*"), ("user", "ses", "1", "0..*"), ("user", "doc", "1", "0..*"),
+        ("doc", "ver", "1", "1..*"), ("ver", "chunk", "1", "0..*"), ("ver", "task", "1", "0..*"),
+        ("user", "reset", "1", "0..*"), ("user", "log", "1", "0..*"), ("user", "leave", "1", "0..*"),
+        ("user", "appr", "1", "0..*"), ("user", "ticket", "1", "0..*"), ("user", "note", "1", "0..*"),
+        ("leave", "appr", "1", "0..*"), ("ticket", "appr", "1", "0..*"),
+    ])
+
+
+def pt_login(p: Project):
+    return view_entity_diagram(p, "PT_5_bce_dang_nhap", [
+        [("login", "GDDangNhap", ["inEmail", "inMatKhau", "subDangNhap", "subQuenMatKhau", "outThongBaoLoi"], [], 10),
+         ("change", "GDDoiMatKhau", ["inMatKhauCu", "inMatKhauMoi", "inNhapLai", "subLuu"], [], 0),
+         ("forgot", "GDQuenMatKhau", ["inEmail", "inGhiChu", "subGuiYeuCau"], [], 0)],
+        [("user", "NguoiDung", ["email", "matKhau", "hoTen", "vaiTro", "trangThai", "phaiDoiMatKhau",
+                                "thoiDiemDoiMatKhau"],
+          ["timTheoEmail", "kiemTraMatKhau", "kiemTraHoatDong", "doiMatKhau"], 10),
+         ("token", "PhienDangNhap", ["maTruyCap", "vaiTro", "hetHan"], ["capMaTruyCap", "xacMinh"], 0),
+         ("reset", "YeuCauDatLaiMatKhau", ["ghiChu", "trangThai", "thoiDiemYeuCau"], ["taoYeuCau"], 0)],
+    ], [
+        ("login", "user"), ("login", "token"), ("change", "user"), ("forgot", "reset"),
+        ("user", "token", "1", "0..*"), ("user", "reset", "1", "0..*"),
+    ])
+
+
+def pt_leave(p: Project):
+    return view_entity_diagram(p, "PT_6_bce_nghi_phep", [
+        [("form", "GDTaoDonNghi", ["inNgayBatDau", "inNgayKetThuc", "inLyDo", "outSoNgayLamViec", "outSoDu",
+                                   "subGui", "subHuyDon"], [], 220),
+         ("review", "GDPheDuyetNghiPhep", ["outDanhSachDon", "outLichSuDon", "inGhiChu", "subDuyet", "subTuChoi"], [], 0)],
+        [("note", "ThongBao", ["tieuDe", "noiDung", "daDoc"], ["guiThongBao"], 10),
+         ("user", "NguoiDung", ["hoTen", "vaiTro", "quanLyTrucTiep", "trangThai"],
+          ["layNguoiDuyet", "kiemTraQuyenDuyet"], 0),
+         ("leave", "DonNghiPhep", ["tuNgay", "denNgay", "soNgay", "soNgayKhongLuong", "lyDo", "trangThai"],
+          ["demNgayLamViec", "kiemTraTrung", "tinhSoDu", "luuDon", "duyet", "tuChoi", "huy"], 0),
+         ("appr", "QuyetDinh", ["loaiYeuCau", "quyetDinh", "ghiChu", "thoiDiem"], ["ghiQuyetDinh"], 0)],
+    ], [
+        ("form", "leave"), ("form", "user"), ("review", "leave"), ("review", "appr"),
+        ("user", "leave", "1", "0..*"), ("leave", "appr", "1", "0..*"), ("user", "note", "1", "0..*"),
+    ])
+
+
+def pt_it_request(p: Project):
+    return view_entity_diagram(p, "PT_7_bce_yeu_cau_it", [
+        [("form", "GDTaoYeuCauIT", ["inTieuDe", "inMoTa", "inTepDinhKem", "subPhanTichAI", "outDeXuatAI",
+                                    "inNhom", "inMucUuTien", "subGui", "subXacNhanDong", "subMoLai"], [], 10),
+         ("work", "GDXuLyYeuCauIT", ["outDanhSach", "outChiTiet", "subTiepNhan", "subGoiYXuLy", "outGoiY",
+                                     "inCachXuLy", "subXuLyXong"], [], 0)],
+        [("file", "TepDinhKem", ["tenTep", "kichThuoc", "loaiTep"], ["kiemTraKichThuoc", "luuTep"], 10),
+         ("ticket", "YeuCauIT", ["maYeuCau", "tieuDe", "moTa", "nhom", "mucUuTien", "deXuatAI", "doTinCayAI",
+                                 "trangThai", "cachXuLy"],
+          ["deXuatPhanLoai", "taoMa", "luuYeuCau", "tiepNhan", "xuLyXong", "dong", "moLai"], 0),
+         ("chunk", "DoanTaiLieu", ["noiDung", "trang", "duongDanMuc"], ["timCachXuLy"], 0)],
+        [("appr", "QuyetDinh", ["loaiYeuCau", "quyetDinh", "ghiChu"], ["ghiQuyetDinh"], 10),
+         ("user", "NguoiDung", ["hoTen", "vaiTro", "trangThai"], ["layNhomHoTroIT"], 290),
+         ("note", "ThongBao", ["tieuDe", "noiDung", "daDoc"], ["guiThongBao"], 0)],
+    ], [
+        ("form", "ticket"), ("form", "file"), ("work", "ticket"), ("work", "chunk"),
+        ("user", "ticket", "1", "0..*"), ("ticket", "file", "1", "0..1"), ("ticket", "appr", "1", "0..*"),
+        ("user", "note", "1", "0..*"),
+    ])
+
+
+# ===================================================================== TK3_*
+# Design-phase entity classes: the JPA entities of each service with their Java
+# types (code_model.java_class), «Entity» stereotype, one package per service.
+E = {
+    "user": "identity-service:user/User", "reset": "identity-service:reset/PasswordResetRequestEntity",
+    "doc": "document-service:document/DocumentEntity", "ver": "document-service:document/DocumentVersionEntity",
+    "chunk": "document-service:document/DocumentChunkEntity", "task": "document-service:document/IngestionTaskEntity",
+    "ses": "assistant-service:chat/ChatSessionEntity", "msg": "assistant-service:chat/ChatMessageEntity",
+    "cite": "assistant-service:chat/ChatCitationEntity", "sug": "assistant-service:chat/QaSuggestionEntity",
+    "audit": "assistant-service:ai/AiAuditLogEntity", "wuser": "workplace-service:user/User",
+    "leave": "workplace-service:leave/LeaveRequestEntity", "ticket": "workplace-service:ticket/TicketEntity",
+    "appr": "workplace-service:approval/ApprovalEntity", "note": "workplace-service:notification/NotificationEntity",
+    "outbox": "platform-common:messaging/OutboxEvent", "done": "platform-common:messaging/ProcessedEvent",
+}
+# Members shown on the whole-system picture: keys, references and the main fields.
+BRIEF = {
+    "user": ["id", "email", "role", "active", "managerId", "mustChangePassword"],
+    "reset": ["id", "userId", "status", "requestedAt"],
+    "doc": ["id", "documentCode", "title", "allowedRoles", "sensitivity", "lifecycleStatus"],
+    "ver": ["id", "documentId", "versionNumber", "current", "status", "reviewStatus"],
+    "chunk": ["id", "versionId", "chunkId", "pageStart", "pageEnd", "sectionPath"],
+    "task": ["id", "versionId", "kind", "status", "step"],
+    "ses": ["id", "userEmail", "title", "scope"],
+    "msg": ["id", "sessionId", "question", "answer", "status", "feedback"],
+    "cite": ["id", "messageId", "chunkId", "pages", "snippet"],
+    "sug": ["id", "messageId", "status"],
+    "audit": ["id", "userEmail", "action", "status", "latencyMs"],
+    "wuser": ["id", "email", "role", "managerId"],
+    "leave": ["id", "user", "startDate", "endDate", "totalDays", "status", "approver"],
+    "ticket": ["id", "ticketCode", "requester", "assignee", "category", "priority", "status"],
+    "appr": ["id", "requestType", "requestId", "actor", "decision"],
+    "note": ["id", "userId", "title", "read"],
+    "outbox": ["id", "eventType", "publishedAt"],
+    "done": ["eventId", "processedAt"],
+}
+ENTITY_LINKS = [
+    ("user", "reset", "1", "0..*"), ("doc", "ver", "1", "1..*"), ("ver", "chunk", "1", "0..*"),
+    ("ver", "task", "1", "0..*"), ("ses", "msg", "1", "0..*"), ("msg", "cite", "1", "0..*"),
+    ("msg", "sug", "1", "0..1"), ("wuser", "leave", "1", "0..*"), ("wuser", "ticket", "1", "0..*"),
+    ("wuser", "appr", "1", "0..*"), ("wuser", "note", "1", "0..*"), ("leave", "appr", "1", "0..*"),
+    ("ticket", "appr", "1", "0..*"),
+]
+
+
+def entity_view(p: Project, name, pkg_rows, links, brief=False, gap=30, row_gap=60, pad=18, title_h=50, pkg_gap=44):
+    """pkg_rows: [[(package key, label, [[class key, ...], ...]), ...], ...]."""
+    cd = ClassDiagram(p, name, font=13)
+    models = {}
+    y = 10
+    for prow in pkg_rows:
+        x, tallest = 10, 0
+        for pkey, label, rows in prow:
+            sizes = {}
+            for row in rows:
+                for key in row:
+                    model = J(E[key])
+                    models[key] = model.keep(BRIEF[key], []) if brief else model
+                    sizes[key] = estimate(models[key], models[key].stereotype, True, 13)
+            row_w = [sum(sizes[k][0] for k in row) + gap * (len(row) - 1) for row in rows]
+            row_h = [max(sizes[k][1] for k in row) for row in rows]
+            inner_w = max(row_w)
+            pw, ph = inner_w + 2 * pad, title_h + sum(row_h) + row_gap * (len(rows) - 1) + pad
+            pkg = cd.package(pkey, label, x, y, pw, ph)
+            cy = y + title_h
+            for row, rw, rh in zip(rows, row_w, row_h):
+                cx = x + pad + (inner_w - rw) // 2
+                for key in row:
+                    w, h = sizes[key]
+                    cd.cls(key, models[key], cx, cy, w, h, parent=pkg)
+                    cx += w + gap
+                cy += rh + row_gap
+            x += pw + pkg_gap
+            tallest = max(tallest, ph)
+        y += tallest + pkg_gap
+    for a, b, *rest in links:
+        if a not in cd.shapes or b not in cd.shapes:
+            continue
+        if rest and rest[0] == "dep":
+            cd.link("Dependency", a, b, rest[1])
+            continue
+        cd.link("Association", a, b)
+        if rest:
+            cd.p.relations[-1].mult = tuple(rest)
+    return cd
+
+
+COMMON = ("common", "platform-common", [["outbox"], ["done"]])
+
+
+def tk_entities_system(p: Project):
+    return entity_view(p, "TK3_1_lop_thuc_the_he_thong", [
+        [("doc_s", "document-service", [["doc", "ver"], ["task", "chunk"]]),
+         ("ast_s", "assistant-service", [["ses", "msg", "audit"], ["cite", "sug"]])],
+        [("id_s", "identity-service", [["user"], ["reset"]]),
+         ("wp_s", "workplace-service", [["wuser"], ["leave", "appr", "ticket", "note"]]),
+         ("common", "platform-common", [["outbox"], ["done"]])],
+    ], ENTITY_LINKS + [("user", "wuser", "dep", "user.upserted"), ("cite", "chunk", "dep", "chunkId")], brief=True, pkg_gap=30)
+
+
+def tk_entities_identity(p: Project):
+    return entity_view(p, "TK3_2_lop_thuc_the_identity", [
+        [("svc", "identity-service", [["user", "reset"]]), COMMON]], ENTITY_LINKS)
+
+
+def tk_entities_document(p: Project):
+    return entity_view(p, "TK3_3_lop_thuc_the_document", [
+        [("svc", "document-service", [["doc", "ver", "chunk"], ["task"]]), COMMON]], ENTITY_LINKS)
+
+
+def tk_entities_assistant(p: Project):
+    return entity_view(p, "TK3_4_lop_thuc_the_assistant", [
+        [("svc", "assistant-service", [["ses", "msg", "cite"], ["sug", "audit"]]), COMMON]], ENTITY_LINKS)
+
+
+def tk_entities_workplace(p: Project):
+    return entity_view(p, "TK3_5_lop_thuc_the_workplace", [
+        [("svc", "workplace-service", [["wuser"], ["leave", "appr", "ticket", "note"]]), COMMON]], ENTITY_LINKS)
+
+
 # ------------------------------------------------------------------ main
-DIAGRAMS = [layered_architecture, backend_document, backend_ingestion, backend_gateway, backend_auth,
-            ai_question_answering, ai_knowledge_base, pt_question_answering, pt_ingestion, pt_kb_admin]
+DIAGRAMS = [layered_architecture, pt_question_answering, pt_ingestion, pt_login, pt_leave, pt_it_request, pt_entities,
+            tk_entities_system, tk_entities_identity, tk_entities_document, tk_entities_assistant,
+            tk_entities_workplace]
 
 
 def main() -> None:

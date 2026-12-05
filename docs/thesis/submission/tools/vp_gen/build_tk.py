@@ -1,4 +1,5 @@
-"""Build the section 2.10 diagrams: tk_diagrams.py -> XML -> fresh .vpp -> SVG -> PNG.
+"""Build the class diagrams: tk_diagrams.py -> XML -> fresh .vpp -> SVG -> PNG, and the
+editable project assets/vp/du_an/EAKWP_lop_phan_tich_thiet_ke.vpp laid out as the PNGs.
 
     python build_tk.py                 # all PT_* and TK2_* figures into assets/vp
     python build_tk.py --only TK2_2    # one figure
@@ -19,7 +20,8 @@ HERE = Path(__file__).resolve().parent
 SUBMISSION = HERE.parents[1]
 # Any installed Visual Paradigm CE (18.0 and 18.1 both work), newest first.
 VP = max(Path(r"C:\Program Files").glob("Visual Paradigm CE *"), default=Path(r"C:\Program Files\Visual Paradigm CE 18.1"))
-PROJECT = SUBMISSION / "assets/vp/EAKWP_thiet_ke_lop.vpp"
+# Editable Visual Paradigm projects, laid out as the printed figures (vp_writeback.py).
+PROJECTS = SUBMISSION / "assets/vp/du_an"
 
 
 def vp(command: str, *args: str) -> None:
@@ -52,22 +54,23 @@ def main() -> None:
     subprocess.run([sys.executable, str(HERE / "tk_diagrams.py"), str(tmp / "tk.xml"), str(tmp / "names.txt")],
                    check=True)
     # A fresh project (class names must not clash with the Chapter 2 project), built
-    # in the temp folder: the committed .vpp is replaced only once the export worked.
-    fresh = tmp / PROJECT.name
+    # in the temp folder, only to export the figures.
+    fresh = tmp / "tk.vpp"
     vp("com.vp.cmd.ImportXML", "-project", str(fresh), "-file", str(tmp / "tk.xml"))
     vp("com.vp.cmd.ExportDiagramImage", "-project", str(fresh), "-out", str(tmp / "svg"),
        "-diagram", "@" + str(tmp / "names.txt"), "-type", "svg")
     if not any((tmp / "svg").glob("*.svg")):
         sys.exit("Visual Paradigm exported no diagram; the project and figures are unchanged.")
-    shutil.copy2(fresh, PROJECT)
 
     for svg in (tmp / "svg").glob("*.svg"):
         if svg.stem.startswith(args.only):
             shutil.copy2(svg, HERE / "vp_svg" / svg.name)
-    prefixes = [args.only] if args.only else ["TK2_", "PT_"]
-    subprocess.run([sys.executable, str(HERE / "fix_vp_svg.py"), str(tmp / "svg"), str(tmp / "fixed"), *prefixes],
-                   check=True)
+    prefixes = [args.only] if args.only else ["TK2_", "TK3_", "PT_"]
+    subprocess.run([sys.executable, str(HERE / "fix_vp_svg.py"), str(tmp / "svg"), str(tmp / "fixed"), *prefixes,
+                    "--record", str(tmp / "layout.json")], check=True)
     subprocess.run([sys.executable, str(HERE / "svg2png.py"), str(tmp / "fixed"), args.png], check=True)
+    from vp_writeback import save_projects
+    save_projects({"EAKWP_lop_phan_tich_thiet_ke": tmp / "tk.xml"}, tmp / "layout.json", PROJECTS, tmp / "editable")
 
 
 if __name__ == "__main__":
