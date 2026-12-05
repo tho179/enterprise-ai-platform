@@ -336,7 +336,7 @@ COMPACT_GRAPH_H = None      # max height (cm) of a Neo4j figure; 12.5 with --com
 TABLE_PT = 13               # table text size; 12 with --compact
 TABLE_KEEP_WHOLE = True     # keep every table on one page; off with --compact
 SHORT_CELL = 16             # a column whose cells are all at most this long is centred
-ROTATE_MIN_WIDTH_PX = 0     # --compact: turn only figures wider than this (VP exports 3400 px)
+ROTATE_BELOW_PT = 0.0       # --compact: turn a VP diagram whose text prints smaller than this upright
 PRINT_LONG_CM = 23.0        # long side of a rotated figure on the page
 
 
@@ -358,6 +358,22 @@ def _tc_field(paragraph, caption: str) -> None:
     end.set(qn("w:fldCharType"), "end")
     for el in (begin, instr, end):
         run._r.append(el)
+
+
+VP_SVG = Path(__file__).resolve().parent / "vp_gen" / "vp_svg"
+
+
+def _text_share(stem: str) -> float | None:
+    """Median font size of a Visual Paradigm diagram over its width, read from the SVG
+    it was exported as: times the printed width in pt, the size its text prints at."""
+    import statistics
+    svg = VP_SVG / f"{stem}.svg"
+    if not svg.exists():
+        return None
+    s = svg.read_text(encoding="utf-8", errors="ignore")
+    m = re.search(r'<svg[^>]*\swidth="([\d.]+)', s)
+    sizes = [float(x) for x in re.findall(r'font-size[=:]"?\s*([\d.]+)', s)]
+    return statistics.median(sizes) / float(m.group(1)) if m and sizes else None
 
 
 def rotate_wide_figures(body: str) -> str:
@@ -384,20 +400,23 @@ def rotate_wide_figures(body: str) -> str:
         always = src.name.startswith("neo4j_g")
         # "{xoay}" in the alt text turns a figure whatever its width (small text upright).
         if "{xoay}" not in m.group(1) and not always:
-            # A height hint "{h=…}" in the alt text asks for the figure upright.
-            if m.group(2).startswith("assets/neo4j/") or "{h=" in m.group(1):
+            if m.group(2).startswith("assets/neo4j/"):
                 return m.group(0)
             # Turn a VP diagram only when that prints it clearly larger (>= 30 %):
-            # upright it gets 15.8 x 21.5 cm, turned 23 x 15.8 cm.
-            upright = min(15.8 / im.width, 21.5 / im.height)
+            # upright it gets 15.8 x 21.5 cm (or the "{h=…}" height), turned 23 x 15.8 cm.
+            hint = re.search(r"\{h=([\d.]+)\}", m.group(1))
+            upright = min(15.8 / im.width, (float(hint.group(1)) if hint else 21.5) / im.height)
             turned = min(15.8 / im.height, PRINT_LONG_CM / im.width)
             if turned < ROTATE_GAIN * upright:
                 return m.group(0)
-            # Compact edition: only the diagrams larger than the usual export
-            # width (sequence and activity diagrams with many lifelines/lanes)
-            # are turned; each turned figure costs a page.
-            if ROTATE_MIN_WIDTH_PX and im.width <= ROTATE_MIN_WIDTH_PX:
-                return m.group(0)
+            if ROTATE_BELOW_PT:
+                # Compact edition: turn only the diagrams too small to read upright;
+                # each turned figure costs a page.
+                share = _text_share(src.stem)
+                if share is None or share * upright * im.width * 28.35 >= ROTATE_BELOW_PT:
+                    return m.group(0)
+            elif "{h=" in m.group(1):
+                return m.group(0)       # a height hint asks for the figure upright
         if always:
             # Neo4j's export keeps the whole canvas; trim the empty margin around the graph.
             from PIL import ImageChops
@@ -1392,14 +1411,15 @@ def main():
     parser.add_argument("--source", default=SOURCE_MD.name, help="Markdown source, e.g. in_chuong_2_5.md")
     parser.add_argument("--out", default=OUT_DOCX.stem, help="output stem, e.g. DO_AN_IN_CHUONG_2_5")
     parser.add_argument("--compact", action="store_true",
-                        help="turn wide figures 90° (>= 30 %% larger), let tables split, 12 pt tables; keep Neo4j graphs upright")
+                        help="turn diagrams whose text prints under 4 pt upright, 12 pt tables kept on one page; keep Neo4j graphs upright")
     args = parser.parse_args()
     if args.compact:
-        global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR, ROTATE_MIN_WIDTH_PX
+        global ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE, CODE_DIR, ROT_DIR, ROTATE_BELOW_PT
         # Own image folders, so the full edition's code and turned figures stay as they are.
         CODE_DIR, ROT_DIR = BASE / "assets" / "code_rut_gon", BASE / "assets" / "rot_rut_gon"
-        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, False
-        ROTATE_MIN_WIDTH_PX = 3600  # diagrams up to ~1440 SVG units stay upright
+        # Every table stays on one page with its caption, as in the full edition.
+        ROTATE_GAIN, ROTATE_GRAPHS, COMPACT_GRAPH_H, TABLE_PT, TABLE_KEEP_WHOLE = 1.3, False, 12.5, 12, True
+        ROTATE_BELOW_PT = 4.0       # text under 4 pt upright: turn the diagram (if >= 30 % larger)
     source_md = BASE / args.source
     out_docx = BASE / f"{args.out}.docx"
     out_md = BASE / f"{args.out}.md"

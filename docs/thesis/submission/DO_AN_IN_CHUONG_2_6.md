@@ -566,7 +566,7 @@ So với pha phân tích có ba thay đổi. `User` của pha phân tích tách 
 
 *Hình 2.23. Biểu đồ lớp thực thể pha thiết kế của toàn hệ thống.*
 
-Thao tác của lớp điều khiển ở pha phân tích được hiện thực ở tầng nghiệp vụ của pha thiết kế (Bảng 2.5, Bảng 2.7, Bảng 2.9); lớp thực thể JPA chỉ giữ dữ liệu và ràng buộc, còn repository đọc ghi chúng. Bảng B.2 (Phụ lục B.3) nối cả năm chức năng chính từ lớp phân tích sang lớp thiết kế, API và dữ liệu.
+Thao tác của lớp điều khiển ở pha phân tích được hiện thực ở tầng nghiệp vụ của pha thiết kế (Bảng 2.5, Bảng 2.7, Bảng 2.9); lớp thực thể JPA chỉ giữ dữ liệu và ràng buộc, còn repository đọc ghi chúng. Bảng B.2 và Bảng B.3 (Phụ lục B.3) nối cả năm chức năng chính từ lớp phân tích sang lớp thiết kế, API và dữ liệu.
 
 ## 2.10. Thiết kế cơ sở dữ liệu
 
@@ -605,7 +605,7 @@ Hệ thống không dùng giao dịch phân tán. Trong mỗi cơ sở dữ li�
 
 ## 2.11. Thiết kế giao diện lập trình (API)
 
-Mỗi dịch vụ công bố API REST qua api-gateway, gom thành các nhóm Xác thực, Tài khoản, Người dùng, Tài liệu, Quản trị tài liệu, Tiến trình nạp, AI, Lịch sử, Đề xuất, Nghỉ phép, Yêu cầu IT, Thông báo và thống kê; danh sách đầy đủ kèm quyền gọi ở Bảng B.5 (Phụ lục B.6).
+Mỗi dịch vụ công bố API REST qua api-gateway, gom thành các nhóm Xác thực, Tài khoản, Người dùng, Tài liệu, Quản trị tài liệu, Tiến trình nạp, AI, Lịch sử, Đề xuất, Nghỉ phép, Yêu cầu IT, Thông báo và thống kê; danh sách đầy đủ kèm quyền gọi ở Bảng B.6 và Bảng B.7 (Phụ lục B.6).
 
 Các dịch vụ gọi nhau qua `/internal/*` của identity-service và `/api/v1/*` của ai-service, đều đòi hỏi `X-Internal-Token`.
 
@@ -812,7 +812,7 @@ Bảng 3.7 là năm đoạn đầu của câu "Nhiệm kỳ của thành viên H
 
 ## 3.6. Tích hợp vào hệ thống
 
-Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng B.4, Phụ lục B.5). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
+Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng B.5, Phụ lục B.5). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
 
 ## 3.7. Hạn chế và hướng phát triển
 
@@ -2021,7 +2021,7 @@ Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 | Tầng | Lớp (dịch vụ Java / ai-service) | Phương thức chính | Phụ thuộc được phép |
 | :--- | :--- | :--- | :--- |
-| 1. Trình bày | `LoginPage`, `ChatPage`, `SearchPage`, `DocumentsPage`, `UploadPage`, `UsersPage`, `LeavePage`, `ApprovalsPage`, `TicketsPage`, `TicketQueuePage` (React); quyền theo vai trò ở một chỗ (`permissions.ts`) | `chatApi.ask`, `documentsApi.*`, `leaveApi.*`, `ticketsApi.*` | Chỉ REST và WebSocket qua api-gateway |
+| 1. Trình bày | `LoginPage`, `ChatPage`, `SearchPage`, `DocumentsPage`, `UploadPage`, `UsersPage`, `LeavePage`, `ApprovalsPage`, `TicketsPage`, `TicketQueuePage` (React) | `chatApi.ask`, `documentsApi.*`, `leaveApi.*`, `ticketsApi.*` | Chỉ REST và WebSocket qua api-gateway |
 | 2. API | api-gateway; `AuthController`, `UserController`, `DocumentController`, `AiGatewayController`, `LeaveController`, `TicketController`, `NotificationController` / router `chat`, `search`, `extract`, `ingest`, `tickets`, `knowledge_graph` | `login`, `upload`, `setCurrent`, `chat`, `approve`, `assign` / `ask_document_question`, `ingest_chunks`, `classify` | Tầng 3; quyền qua cấu hình bảo mật, `X-Internal-Token` |
 | 3. Nghiệp vụ | `AuthService`, `UserService`, `DocumentService`, `DocumentReviewService`, `IngestionQueue`, `IngestionService`, `AiGatewayService`, `LeaveService`, `TicketService`, `NotificationService` / `RuleBasedAgent`, `RAGService`, `answer_policy`, `tickets` | `upload`, `approve`, `process`, `chat`, `create`, `approversOf` / `ask`, `retrieve_hits`, `classify`, `suggest` | Tầng 4 |
 | 4. Truy cập dữ liệu, tích hợp | `*Repository`, `AiParseClient`, `AiIngestClient`, `AiGatewayClient`, `AiRateLimiter`, `PdfProcessor`, `EventPublisher`, `OutboxRelay`, `UserDirectorySync` / `VectorRetriever`, `EmbeddingService`, `RerankerService`, `QdrantService`, `Neo4jStore`, `llm_client` | `parse`, `ingest`, `allow`, `publish` / `search`, `rerank`, `graph_candidates`, `chat_completion` | Tầng 5 |
@@ -2051,13 +2051,18 @@ Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 | Chức năng | Lớp phân tích (biên; điều khiển; thực thể) | Lớp thiết kế (giao diện → controller → service → truy cập dữ liệu) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
-| Đăng nhập | `LoginPage`, `ChangePasswordForm`; `AuthService`, `JwtService`, `AccountCheckController`, `ProfileService`, `PasswordPolicy`, `PasswordResetService`; `User`, `PasswordResetRequestEntity` | `LoginPage`, `ChangePasswordPage` → `AuthController`, `MeController` → `AuthService`, `ProfileService`, `PasswordResetService`, `JwtService` → `UserRepository`, `PasswordResetRequestRepository` | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
-| Tải lên, nạp và duyệt tài liệu | `UploadPage`, `ReviewQueuePage`, `GovernancePanel`, `AiParseClient`, `AiIngestClient`; `DocumentService`, `DocumentReviewService`, `IngestionQueue`, `IngestionService`; `DocumentEntity`, `DocumentVersionEntity`, `DocumentChunkEntity`, `IngestionTaskEntity` | `UploadPage`, `ReviewQueuePage` → `DocumentController`, `DocumentReviewController`, `IngestionController` → `DocumentService`, `DocumentReviewService`, `IngestionService` → các repository tài liệu, `AiParseClient`, `AiIngestClient` | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
 | Hỏi đáp có trích dẫn | `ChatPage`, `CitationModal`, `llm_client`; `ChatHistoryService`, `AiGatewayService`, `RuleBasedAgent`, `RAGService`, `DocumentService`; `ChatSessionEntity`, `ChatMessageEntity`, `ChatCitationEntity`, `AiAuditLogEntity`, `Document`, `Chunk`, `Claim`, `AgentRule` | `ChatPage` → `AiGatewayController` → `AiGatewayService`, `ChatHistoryService` → `AiGatewayClient`, `AiAuditLogRepository`; ai-service: `RuleBasedAgent` → `RAGService` → `VectorRetriever`, `Neo4jStore` | `POST /api/ai/chat` → `/api/v1/chat/ask` | `chat_sessions`, `chat_messages`, `chat_citations`, `ai_audit_logs`; Qdrant, Neo4j |
+| Tải lên, nạp và duyệt tài liệu | `UploadPage`, `ReviewQueuePage`, `GovernancePanel`, `AiParseClient`, `AiIngestClient`; `DocumentService`, `DocumentReviewService`, `IngestionQueue`, `IngestionService`; `DocumentEntity`, `DocumentVersionEntity`, `DocumentChunkEntity`, `IngestionTaskEntity` | `UploadPage`, `ReviewQueuePage` → `DocumentController`, `DocumentReviewController`, `IngestionController` → `DocumentService`, `DocumentReviewService`, `IngestionService` → các repository tài liệu, `AiParseClient`, `AiIngestClient` | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
 | Gửi và duyệt đơn nghỉ phép | `LeavePage`, `ApprovalsPage`; `LeaveService`, `ApprovalLog`, `NotificationService`; `User`, `LeaveRequestEntity`, `ApprovalEntity`, `NotificationEntity` | `LeavePage`, `ApprovalsPage` → `LeaveController` → `LeaveService`, `NotificationService` → `LeaveRequestRepository`, `ApprovalRepository`, `NotificationRepository` | `POST /api/leave-requests`; `PATCH /{id}/approve`, `/reject`, `/cancel` | `leave_requests`, `approvals`, `notifications`, `user_directory` |
+
+*Bảng B.2. Truy vết ba chức năng chính của Chương 2 sang lớp phân tích, lớp thiết kế, API và dữ liệu.*
+
+| Chức năng | Lớp phân tích (biên; điều khiển; thực thể) | Lớp thiết kế (giao diện → controller → service → truy cập dữ liệu) | API | Dữ liệu |
+| :--- | :--- | :--- | :--- | :--- |
+| Đăng nhập | `LoginPage`, `ChangePasswordForm`; `AuthService`, `JwtService`, `AccountCheckController`, `ProfileService`, `PasswordPolicy`, `PasswordResetService`; `User`, `PasswordResetRequestEntity` | `LoginPage`, `ChangePasswordPage` → `AuthController`, `MeController` → `AuthService`, `ProfileService`, `PasswordResetService`, `JwtService` → `UserRepository`, `PasswordResetRequestRepository` | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
 | Gửi và xử lý yêu cầu IT | `TicketsPage`, `TicketQueuePage`, `AiGatewayClient`; `TicketService`, `TicketAttachmentStore`, `ApprovalLog`, `NotificationService`; `User`, `TicketEntity`, `ApprovalEntity`, `NotificationEntity` | `TicketsPage`, `TicketQueuePage` → `TicketController` → `TicketService`, `NotificationService` → `TicketRepository`, `ApprovalRepository`; ai-service phân loại và gợi ý xử lý | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
 
-*Bảng B.2. Truy vết từ chức năng chính sang lớp phân tích, lớp thiết kế, API và dữ liệu.*
+*Bảng B.3. Truy vết hai chức năng chính của Phụ lục A sang lớp phân tích, lớp thiết kế, API và dữ liệu.*
 
 ### B.4. Sơ đồ thực thể – quan hệ của từng dịch vụ
 
@@ -2095,7 +2100,7 @@ Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ c�
 | `leave_requests` | `CHECK end_date ≥ start_date`, `total_days > 0`, `0 ≤ unpaid_days ≤ total_days` | `status` ∈ {PENDING, APPROVED, REJECTED, CANCELLED}; `version` chống hai người quyết định cùng lúc |
 | `it_tickets` | `ticket_code` UNIQUE; `CHECK` mức ưu tiên, trạng thái | Mã `IT-<năm>-<số>` lấy từ sequence; `ai_*` giữ đề xuất của AI để so với lựa chọn cuối |
 
-*Bảng B.3. Ràng buộc và miền giá trị của các bảng.*
+*Bảng B.4. Ràng buộc và miền giá trị của các bảng.*
 
 #### Cấu trúc dữ liệu trong Qdrant, Redis và Neo4j
 
@@ -2107,7 +2112,7 @@ Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ c�
 | `allowed_roles`, `authority`, `domain`, `sensitivity` | `documents` | Lọc quyền, ưu tiên nội bộ, chọn nhà cung cấp LLM |
 | `file_format`, `page_start`, `page_end`, `chunk_index`, `section_path` | `document_versions`, `document_chunks` | Trích dẫn theo trang (PDF) hoặc theo mục (định dạng khác) |
 
-*Bảng B.4. Payload của một điểm trong Qdrant.*
+*Bảng B.5. Payload của một điểm trong Qdrant.*
 
 ![Cấu trúc Qdrant và Redis](assets/vp/CSDL_qdrant_redis.png)
 
@@ -2130,6 +2135,11 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 | Quản trị tài liệu | `GET /api/documents/reviews/pending`; `POST /versions/{id}/approve`, `/reject` | document | ADMIN |
 | | `PATCH /api/documents/{id}/labels`; `POST /{id}/retire`, `/restore` | document | ADMIN |
 | Tiến trình nạp | `GET /api/ai/status/{taskId}` | document | Đăng nhập |
+
+*Bảng B.6. API công khai qua api-gateway (1): identity-service và document-service.*
+
+| Nhóm | Phương thức và đường dẫn | Dịch vụ | Quyền |
+| :--- | :--- | :--- | :--- |
 | AI | `POST /api/ai/chat`, `/api/ai/search`; `GET /api/ai/scopes`, `/api/ai/health` | assistant | Đăng nhập, 30 lần/phút |
 | | `GET /api/ai/audit`, `/api/ai/monitoring` | assistant | ADMIN |
 | Lịch sử | `GET`, `DELETE /api/chat/sessions[/{id}]`; `POST /api/chat/messages/{id}/feedback` | assistant | Chủ hội thoại |
@@ -2140,7 +2150,7 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 | | `PATCH /api/it-requests/{id}/assign`, `/resolve`, `/classify`; `GET /{id}/suggestions` | workplace | IT_SUPPORT, ADMIN |
 | Thông báo, thống kê | `GET /api/notifications`, `PATCH /{id}/read`, `/read-all`, WebSocket `/ws/notifications`; `GET /api/reports/summary` | workplace | Đăng nhập; MANAGER, ADMIN |
 
-*Bảng B.5. API công khai qua api-gateway.*
+*Bảng B.7. API công khai qua api-gateway (2): assistant-service và workplace-service.*
 
 ## C. BỔ SUNG CHO CHƯƠNG 4
 
