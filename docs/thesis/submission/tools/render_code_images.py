@@ -133,9 +133,11 @@ def vscode_editor(code, name, crumb, lexer, color_fn):
 # --- "src" blocks: real lines of a repository file, with their real line numbers -----
 # A fenced block of language "src" holds "path:first-last", optionally followed by
 # "fold a-b": line a stays visible with VS Code's fold marker and lines a+1..b are
-# hidden, as when that region is folded in the editor.
+# hidden, as when that region is folded in the editor. An optional "| text" at the
+# end is a guard: line `first` must contain that text, so a file that has moved
+# under the range stops the build instead of printing the wrong lines.
 ROOT = Path(__file__).resolve().parents[4]
-SRC_SPEC = re.compile(r"^\s*([\w./\-]+):(\d+)-(\d+)((?:\s+fold\s+\d+-\d+)*)\s*$")
+SRC_SPEC = re.compile(r"^\s*([\w./\-]+):(\d+)-(\d+)((?:\s+fold\s+\d+-\d+)*)\s*(?:\|\s*(.+?))?\s*$")
 JAVA_FLOW = {"if", "else", "for", "while", "do", "return", "try", "catch", "finally", "throw",
              "switch", "case", "break", "continue", "yield"}
 CYPHER_KW = {"MATCH", "OPTIONAL", "WHERE", "AND", "OR", "XOR", "NOT", "IN", "IS", "NULL", "RETURN",
@@ -215,6 +217,10 @@ def source_editor(spec: str):
     assert m, f"bad src block: {spec!r}"
     path, first, last = m.group(1), int(m.group(2)), int(m.group(3))
     folds = {int(a): int(b) for a, b in re.findall(r"(\d+)-(\d+)", m.group(4) or "")}
+    expect = m.group(5)
+    actual = (ROOT / path).read_text(encoding="utf-8").splitlines()[first - 1]
+    assert not expect or expect in actual, (
+        f"{path}:{first} no longer starts the range: expected {expect!r}, found {actual.strip()!r}")
     lines = source_lines(path, first, last)
     rows, n, chars = [], first, 0
     while n <= last:

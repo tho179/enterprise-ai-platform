@@ -56,7 +56,8 @@ const SHOTS = [
   { name: 'neo4j_trung_lap_phien_ban', view: 'table', width: 1300,
     q: "MATCH (a:Document)-[r:DUPLICATE_OF|SIMILAR_TO|NEW_VERSION_OF]->(b:Document) " +
        "RETURN type(r) AS canh, a.title AS tai_lieu, b.title AS tai_lieu_kia, " +
-       "round(r.overlap, 2) AS do_chong_lap, a.is_current AS hien_hanh ORDER BY canh, tai_lieu" },
+       "round(r.overlap, 2) AS do_chong_lap, coalesce(a.is_current, true) AND a.duplicate_of IS NULL AS con_dung " +
+       "ORDER BY canh, tai_lieu" },
   { name: 'neo4j_ban_the_bang', view: 'table',
     q: "MATCH (c:Concept {gazetteer:false})-[:INSTANCE_OF]->(t:EntityType) " +
        "OPTIONAL MATCH (a:Alias)-[:ALIAS_OF]->(c) WITH c, t, a ORDER BY a.lang DESC, a.ord " +

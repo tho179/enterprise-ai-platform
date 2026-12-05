@@ -312,19 +312,19 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 Về vị trí vật lý, KB là cơ sở dữ liệu `neo4j` trong container `neo4j` (ảnh `neo4j:5.26.32-community`), dữ liệu nằm ở Docker volume `neo4j_data`; ai-service kết nối qua Bolt theo các biến `NEO4J_URI` (`bolt://neo4j:7687` trong Docker Compose), `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_DATABASE`. Mười tệp Cypher nằm ở `ai-service/app/knowledge_graph/cypher/`, bản xuất tự chứa ở `ai-service/data/kb/kb_export.cypher`. Ba hình mã dưới đây là chỗ nối giữa ai-service và KB: mỗi khối `// :name …` trong tệp Cypher thành một truy vấn có tên, và một driver Bolt dùng chung chạy các truy vấn đó.
 
 ```src
-ai-service/app/knowledge_graph/cypher_loader.py:43-51
+ai-service/app/knowledge_graph/cypher_loader.py:43-51 | @lru_cache(maxsize=1)
 ```
 
 *Hình C.1. Nạp các truy vấn có tên từ các tệp Cypher (cypher_loader.py, dòng 43–51); schema.py gọi hàm này một lần: QUERIES = load_queries().*
 
 ```src
-ai-service/app/knowledge_graph/store.py:9-38
+ai-service/app/knowledge_graph/store.py:9-38 | class Neo4jStore:
 ```
 
 *Hình C.2. Lớp Neo4jStore với một driver Bolt dùng chung (store.py, dòng 9–38).*
 
 ```src
-ai-service/app/knowledge_graph/service.py:30-48
+ai-service/app/knowledge_graph/service.py:30-48 | def get_store() -> Neo4jStore:
 ```
 
 *Hình C.3. get_store() tạo driver từ cấu hình NEO4J_* (service.py, dòng 30–48).*
@@ -396,7 +396,7 @@ Hình C.7 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSS
 Truy vấn `GRAPH_CANDIDATES` áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc (Hình C.8).
 
 ```src
-ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29
+ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29 | // :name GRAPH_CANDIDATES
 ```
 
 *Hình C.8. Điều kiện lọc của GRAPH_CANDIDATES (05_retrieval.cypher, dòng 16–29).*
@@ -404,13 +404,13 @@ ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29
 Phía Python, luồng này (Hình 4.12) nằm trong hai hàm: `RAGService.retrieve_hits` gọi Qdrant và KB rồi trộn, `graph_search` gom tên thực thể và gọi `GRAPH_CANDIDATES`. Năm đoạn đầu của Qdrant (`GRAPH_EXPAND_SEEDS`) làm hạt giống để đồ thị đi thêm một đến hai bước nhảy; cả hai phía nhận cùng bộ lọc quyền.
 
 ```src
-ai-service/app/rag_service.py:204-274 fold 223-243
+ai-service/app/rag_service.py:204-274 fold 223-243 | with timer.step("embed"):
 ```
 
 *Hình C.9. RAGService.retrieve_hits: nhúng câu hỏi, tìm trong Qdrant và KB, trộn RRF, xếp hạng lại (rag_service.py, dòng 204–274; khối tìm thêm trong tài liệu nội bộ, dòng 224–243, được thu gọn).*
 
 ```src
-ai-service/app/knowledge_graph/service.py:292-326 fold 298-308
+ai-service/app/knowledge_graph/service.py:296-330 fold 302-312 | names = {entity["name"]
 ```
 
-*Hình C.10. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 292–326; khối so tên thực thể với câu hỏi, dòng 299–308, được thu gọn).*
+*Hình C.10. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 296–330; khối so tên thực thể với câu hỏi, dòng 303–312, được thu gọn).*

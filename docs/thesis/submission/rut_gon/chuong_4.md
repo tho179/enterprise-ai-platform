@@ -189,7 +189,7 @@ Hình C.4 (Phụ lục C.3) là bản thể của lớp chức danh: tên gọi 
 Luật được ghi thành nút `Rule`. Năm luật giải quyết mâu thuẫn (Hình 4.8) xếp theo thứ tự ưu tiên; mỗi luật so sánh một thuộc tính của hai khẳng định.
 
 ```src
-ai-service/app/knowledge_graph/cypher/08_rules.cypher:26-40
+ai-service/app/knowledge_graph/cypher/08_rules.cypher:26-40 | // :name RULES_CONFLICT
 ```
 
 *Hình 4.8. Năm luật giải quyết mâu thuẫn (08_rules.cypher, dòng 26–40).*
@@ -235,7 +235,7 @@ Hai tài liệu có độ chồng lấp từ 0,95 trở lên được coi là tr
 
 ### 4.7.2. Nhiều phiên bản
 
-Khóa chuỗi văn bản là tên tài liệu đã bỏ năm và dấu câu ("Dieu le cong ty 2025" → "dieu le cong ty"). Các tài liệu cùng khóa được sắp theo ngày hiệu lực; bản sau nối `NEW_VERSION_OF` tới bản trước, bản trước có `is_current = false`. Hình 4.10 liệt kê các cạnh trùng lặp và phiên bản mà truy vấn suy diễn đã ghi: bản Quy trình xử lý vụ việc trong KB1 trùng hoàn toàn bản tải lên (độ chồng lấp 1,0), chuỗi Điều lệ 2021 → 2025 → 2026 chỉ còn bản 2026 hiện hành; đồ thị của các cạnh này ở Hình C.6 (Phụ lục C.3). Ngày hiệu lực lấy từ năm trong tên; nếu không có thì lấy ngày muộn nhất trong 5.000 ký tự đầu.
+Khóa chuỗi văn bản là tên tài liệu đã bỏ năm và dấu câu ("Dieu le cong ty 2025" → "dieu le cong ty"). Các tài liệu cùng khóa được sắp theo ngày hiệu lực; bản sau nối `NEW_VERSION_OF` tới bản trước, bản trước có `is_current = false`. Hình 4.10 liệt kê các cạnh trùng lặp và phiên bản mà truy vấn suy diễn đã ghi; cột `con_dung` là điều kiện mà truy xuất dùng (hiện hành và không phải bản trùng). Bản Quy trình xử lý vụ việc trong KB1 trùng hoàn toàn bản tải lên (độ chồng lấp 1,0) nên bị ẩn. Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên: bản KB1 là bản trùng, bản tải lên đứng đầu chuỗi 2021 → 2025 → 2026, và chỉ bản 2026 còn được dùng. Khi một bản cũ hơn là tài liệu tải lên, các đoạn của nó cũng được đánh dấu `superseded` trong Qdrant để tìm kiếm vector bỏ qua; đồ thị của các cạnh này ở Hình C.6 (Phụ lục C.3). Ngày hiệu lực lấy từ năm trong tên; nếu không có thì lấy ngày muộn nhất trong 5.000 ký tự đầu.
 
 ![Cạnh trùng lặp và phiên bản](assets/neo4j/neo4j_trung_lap_phien_ban.png)
 

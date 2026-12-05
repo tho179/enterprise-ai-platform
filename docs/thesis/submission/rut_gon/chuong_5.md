@@ -41,7 +41,7 @@ Giao diện gửi câu hỏi và mã phiên hội thoại tới `/api/ai/chat`; 
 Các hình mã dưới đây là các chỗ nối của luồng trên, gồm nguyên văn các dòng của tệp nguồn với số dòng thật. Ở bước 2, bộ lọc của api-gateway hỏi identity-service trước khi chuyển yêu cầu; tài khoản bị khóa hay đã đổi vai trò bị chặn ngay ở cửa vào.
 
 ```src
-backend/api-gateway/src/main/java/com/tho/enterpriseai/gateway/AccountCheckFilter.java:82-110
+backend/api-gateway/src/main/java/com/tho/enterpriseai/gateway/AccountCheckFilter.java:82-110 | String path = request.getURI().getPath()
 ```
 
 *Hình 5.1. Bộ lọc kiểm tra tài khoản của api-gateway (AccountCheckFilter.java, dòng 82–110).*
@@ -49,7 +49,7 @@ backend/api-gateway/src/main/java/com/tho/enterpriseai/gateway/AccountCheckFilte
 Ở bước 3 và 10, assistant-service giới hạn tần suất, tra bộ đệm, tự gắn quyền đọc theo vai trò rồi gọi ai-service bằng REST và ghi nhật ký.
 
 ```src
-backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService.java:192-232 fold 202-209
+backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService.java:192-232 fold 202-209 | if (!rateLimiter.allow(email)) {
 ```
 
 *Hình 5.2. assistant-service chuyển câu hỏi sang ai-service (AiGatewayService.java, phương thức forward, dòng 192–232; khối trả kết quả từ bộ đệm, dòng 203–209, được thu gọn).*
@@ -57,13 +57,13 @@ backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService
 Ở bước 4 đến 9, ai-service giao câu hỏi cho tác tử; tác tử chọn luật trong KB rồi gọi công cụ KB hoặc RAG (mục 5.5).
 
 ```src
-ai-service/app/api/v1/chat.py:71-82
+ai-service/app/api/v1/chat.py:71-82 | answerer = get_agent() if settings.AGENT
 ```
 
 *Hình 5.3. ai-service giao câu hỏi cho tác tử (chat.py, dòng 71–82).*
 
 ```src
-ai-service/app/agent/agent.py:63-100
+ai-service/app/agent/agent.py:63-100 | rule_store = self._rule_store() if graph
 ```
 
 *Hình 5.4. Vòng lặp chọn luật và gọi công cụ của tác tử (agent.py, RuleBasedAgent.ask, dòng 63–100).*
@@ -195,10 +195,10 @@ Bước nhận thức dùng bộ trích thực thể và bản thể của KB.
 Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, tác tử gửi quan sát và trạng thái làm tham số; truy vấn (Hình 5.9) trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
 
 ```src
-ai-service/app/knowledge_graph/cypher/09_inference.cypher:249-266
+ai-service/app/knowledge_graph/cypher/09_inference.cypher:252-269 | // :name SELECT_AGENT_RULE
 ```
 
-*Hình 5.9. Truy vấn chọn luật của tác tử (09_inference.cypher, SELECT_AGENT_RULE, dòng 249–266).*
+*Hình 5.9. Truy vấn chọn luật của tác tử (09_inference.cypher, SELECT_AGENT_RULE, dòng 252–269).*
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
