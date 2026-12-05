@@ -112,7 +112,7 @@ Mỗi dịch vụ được tổ chức theo kiến trúc phân tầng (Hình 2.3
 
 ### 2.5.2. Quy ước biểu đồ lớp
 
-Biểu đồ lớp phân tích theo mẫu Biên – Điều khiển – Thực thể (BCE) [@uml]. Lớp «Boundary» là một màn hình (tiền tố `GD`) hoặc chỗ giao tiếp với hệ thống ngoài (tiền tố `GiaoTiep`); lớp «Control» (tiền tố `DK`) điều phối một chức năng và giữ các quy tắc nghiệp vụ của nó; lớp «Entity» giữ dữ liệu bền. Tác nhân chỉ làm việc với lớp biên, lớp biên gọi lớp điều khiển, và chỉ lớp điều khiển đọc ghi lớp thực thể. Thuộc tính và tham số có kiểu; miền giá trị là lớp «enumeration», giá trị trả về không có định danh là «datatype». Liên kết giữa các lớp thực thể có tên và bội số ở hai đầu; hình thoi đặc (hợp thành) dùng khi phần không tồn tại tách khỏi toàn thể, như tin nhắn của một phiên hay đoạn của một phiên bản. Ràng buộc nghiệp vụ ghi trong ghi chú dạng `{...}`. Ở pha này tên lớp và tên thành phần là tiếng Việt không dấu, chưa gắn với công nghệ.
+Biểu đồ lớp phân tích theo mẫu Biên – Điều khiển – Thực thể (BCE) [@uml]. Lớp «Boundary» là một màn hình React hoặc một client gọi dịch vụ khác; lớp «Control» là lớp dịch vụ điều phối một chức năng và giữ các quy tắc nghiệp vụ của nó; lớp «Entity» là lớp thực thể JPA hoặc nhãn nút trong Neo4j. Lớp biên gọi lớp điều khiển, và chỉ lớp điều khiển đọc ghi lớp thực thể. Biểu đồ lớp chỉ gồm lớp và quan hệ giữa các lớp, không vẽ tác nhân; tác nhân đã có ở biểu đồ use case và biểu đồ tuần tự. Tên lớp, thuộc tính, thao tác và giá trị liệt kê lấy đúng theo mã nguồn, nên lớp ở pha phân tích là chính lớp sẽ hiện thực nó; pha phân tích chỉ giữ các thành phần thể hiện nghiệp vụ, pha thiết kế bổ sung controller, repository và phương thức private. Thuộc tính và tham số có kiểu; miền giá trị là lớp «enumeration» (như `LeaveStatus`, `Role`), giá trị trả về không có định danh là «datatype». Liên kết giữa các lớp thực thể mang tên trường hoặc quan hệ hiện thực nó và bội số ở hai đầu; hình thoi đặc (hợp thành) dùng khi phần không tồn tại tách khỏi toàn thể, như tin nhắn của một phiên hay đoạn của một phiên bản.
 
 Biểu đồ lớp thiết kế chi tiết dùng đúng tên lớp, thuộc tính và phương thức của mã nguồn: công cụ sinh biểu đồ đọc trực tiếp tệp Java và Python, và dừng lại nếu một thành phần được nêu không còn trong mã, nên biểu đồ luôn khớp với mã. Mỗi lớp mang stereotype theo annotation của Spring («RestController», «Service», «Component», «Repository», «Entity», «DTO»), hoặc «module» với một mô-đun Python. Tham số và giá trị trả về có kiểu; `+` là public, `-` private, `#` protected, `~` phạm vi gói. Phương thức private được giữ lại vì đó là nơi đặt quy tắc nghiệp vụ. Mũi tên nét đứt là phụ thuộc giữa các tầng của Hình 2.3; liên kết giữa các lớp thực thể mang tên trường hiện thực nó và bội số ở hai đầu. Phương thức có hơn ba tham số được rút gọn bằng "…", trừ biểu đồ nghỉ phép.
 
@@ -143,36 +143,32 @@ Biểu đồ hoạt động (Hình 2.5) chia bốn làn theo bên thực hiện:
 
 *Hình 2.5. Biểu đồ hoạt động chức năng Hỏi đáp có trích dẫn.*
 
-Trong biểu đồ lớp phân tích (Hình 2.6), Nhân viên làm việc với `GDHoiDap`. `DKHoiDap` kiểm tra câu hỏi, lượt còn lại trong phút và bộ đệm, lấy ngữ cảnh từ `PhienHoiThoai`, ghi `NhatKyAI`; `DKSuyLuanTraLoi` chọn `LuatTacTu`, truy xuất `DoanTrich` và `DuKien`, chọn bằng chứng rồi nhờ `GiaoTiepLLM` viết và kiểm chứng câu trả lời, hoặc từ chối khi không đủ căn cứ. Kết quả là giá trị `KetQuaHoiDap` mang `TrangThaiTraLoi`. Mỗi `TinNhan` thuộc một `PhienHoiThoai` và có các `TrichDan` dẫn tới `DoanTrich` của một `TaiLieu`; `DKXemNguon` mở tệp gốc và tô sáng đoạn được trích.
+Trong biểu đồ lớp phân tích (Hình 2.6), `ChatPage` gửi câu hỏi tới `ChatHistoryService`; lớp này lấy ngữ cảnh của phiên (`contextOf`) rồi chuyển cho `AiGatewayService`, nơi câu hỏi được làm sạch (`sanitize`), chuyển sang ai-service (`forward`) và ghi `AiAuditLogEntity` (`audit`). Ở ai-service, `RuleBasedAgent` chọn một `AgentRule`, đọc `Claim` hoặc giao cho `RAGService` truy xuất `Chunk` (`retrieve_hits`), viết câu trả lời và kiểm chứng nó qua `llm_client`, hoặc từ chối khi không đủ căn cứ; kết quả là giá trị `AskResponse`. Mỗi `ChatMessageEntity` thuộc một `ChatSessionEntity` (liên kết `sessionId`) và có các `ChatCitationEntity` trỏ tới đoạn bằng `chunkId`; `CitationModal` mở tệp gốc đã tô sáng đoạn được trích, do `DocumentService.renderChunkPdf` dựng.
 
 ![Biểu đồ lớp phân tích của chức năng Hỏi đáp có trích dẫn {xoay}](assets/vp/PT_1_bce_hoi_dap.png)
 
 *Hình 2.6. Biểu đồ lớp phân tích chức năng Hỏi đáp có trích dẫn.*
 
-Ở pha thiết kế, phần điều phối của `DKHoiDap` nằm ở assistant-service (`AiGatewayController`, `ChatHistoryService`, `AiGatewayService`, `AiRateLimiter`, `AiAnswerCache`, đã xuất hiện ở Hình 2.4); phần suy luận của `DKSuyLuanTraLoi` nằm ở ai-service (Hình 2.7). Router `chat` giao câu hỏi cho `RuleBasedAgent`; tác tử nhận diện câu hỏi (`perception`), chọn luật (`rules`) rồi gọi `RetrieveTool` hoặc `KBAttributeTool`; `RAGService` truy xuất qua `VectorRetriever` và `graph_service`, chọn bằng chứng bằng `answer_policy` và gọi LLM qua `llm_client`. Bảng 2.5 nối từng thao tác phân tích với phương thức hiện thực nó.
+Ở pha thiết kế, phần điều phối thêm `AiGatewayController`, `AiRateLimiter` và `AiAnswerCache` của assistant-service (đã xuất hiện ở Hình 2.4); phần suy luận ở ai-service được mở ra thành các mô-đun (Hình 2.7). Router `chat` giao câu hỏi cho `RuleBasedAgent`; tác tử nhận diện câu hỏi (`perception`), chọn luật (`rules`) rồi gọi `RetrieveTool` hoặc `KBAttributeTool`; `RAGService` truy xuất qua `VectorRetriever` và `graph_service`, chọn bằng chứng bằng `answer_policy` và gọi LLM qua `llm_client`. Bảng 2.5 nối từng thao tác trên Hình 2.6 với đường gọi hiện thực nó.
 
 ![Biểu đồ lớp thiết kế chi tiết của ai-service cho chức năng Hỏi đáp {xoay}](assets/vp/TK2_6_lop_ai_hoi_dap.png)
 
 *Hình 2.7. Biểu đồ lớp thiết kế chi tiết của ai-service cho chức năng Hỏi đáp có trích dẫn.*
 
-| Lớp phân tích | Thao tác | Hiện thực trong mã |
+| Lớp trên Hình 2.6 | Thao tác | Đường gọi trong mã |
 | :--- | :--- | :--- |
-| `GDHoiDap`, `GDXemNguon` | `guiCauHoi`, `hienCauTraLoi`, `hienTrichDan`, `danhGia`; `moTepNguon`, `hienDoanToSang` | `ChatPage`, `CitationList` (frontend) |
-| `DKHoiDap` | `hoi` | `AiGatewayController.chat` → `ChatHistoryService.ask` → `AiGatewayService.chat` |
-| | `kiemTraCauHoi` | `AiGatewayService.sanitize`; `guardrails.injection_flags` (ai-service) |
-| | `conLuot`; `traBoNhoDem` | `AiRateLimiter.allow` (Redis `INCR`); `AiAnswerCache.get`, `put` |
-| | `layNguCanh`; `ghiNhatKy` | `ChatHistoryService.contextOf`; `AiGatewayService.audit` |
-| | `danhGia` | `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
-| `DKSuyLuanTraLoi` | `chonLuat` | `rules.match` → `Neo4jStore.select_agent_rule` |
-| | `truyXuat` | `RAGService.retrieve_hits` → `VectorRetriever.search`, `graph_service.graph_search` |
-| | `docDuKien` | `KBAttributeTool.__call__` → `Neo4jStore.attribute_values` |
-| | `chonBangChung` | `answer_policy.select_evidence` |
-| | `traLoi`; `tuChoi` | `RAGService.ask`; `tools.refusal` |
-| `GiaoTiepLLM` | `sinhCauTraLoi`, `kiemChung` | `llm_client.chat_completion`; `RAGService._verify_answer` |
-| `DKXemNguon` | `moTepCoToSang` | `DocumentController.chunkHighlightedPdf` → `DocumentService.renderChunkPdf` |
-| Thực thể | `PhienHoiThoai`, `TinNhan`, `TrichDan`, `NhatKyAI`; `TaiLieu`, `DoanTrich`; `LuatTacTu`, `DuKien` | `ChatSessionEntity`, `ChatMessageEntity`, `ChatCitationEntity`, `AiAuditLogEntity`; `DocumentEntity`, `DocumentChunkEntity` và điểm Qdrant; nút `AgentRule` và giá trị thuộc tính trong KB Neo4j |
+| `ChatPage` | `handleSend`; `rate` | `POST` tới `AiGatewayController.chat` → `ChatHistoryService.ask`; `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
+| `ChatHistoryService` | `ask`; `contextOf` | gọi `AiGatewayService.chat` rồi lưu `ChatSessionEntity`, `ChatMessageEntity`, `ChatCitationEntity`; đọc các lượt trước của phiên |
+| `AiGatewayService` | `sanitize` | lọc trường của yêu cầu; `guardrails.injection_flags` (ai-service) |
+| | `forward` | `AiRateLimiter.allow` (Redis `INCR`) → `AiAnswerCache.get` → gọi `/api/v1/chat/ask` → `AiAnswerCache.put` |
+| | `audit` | ghi `AiAuditLogEntity` cho mọi kết quả (`OK`, `RATE_LIMITED`, `ERROR`) |
+| `RuleBasedAgent` | `ask` | `rules.match` → `Neo4jStore.select_agent_rule`; `KBAttributeTool.__call__` → `Neo4jStore.attribute_values`; `tools.refusal` |
+| `RAGService` | `retrieve_hits` | `VectorRetriever.search` (Qdrant), `graph_service.graph_search` (Neo4j) |
+| | `ask`; `_verify_answer` | `answer_policy.select_evidence` → `llm_client.chat_completion`; kiểm chứng bằng một lượt gọi LLM nữa |
+| `CitationModal`, `DocumentService` | `chunkPdfUrl`; `renderChunkPdf` | `DocumentController.chunkHighlightedPdf` → `DocumentService.renderChunkPdf` |
+| Thực thể | `ChatSessionEntity`, `ChatMessageEntity`, `ChatCitationEntity`, `AiAuditLogEntity`; `Document`, `Chunk`, `Claim`, `AgentRule` | bảng PostgreSQL của assistant-service; nút trong KB Neo4j, `Chunk` còn là điểm trong Qdrant |
 
-*Bảng 2.5. Truy vết chức năng Hỏi đáp có trích dẫn từ lớp phân tích tới mã nguồn.*
+*Bảng 2.5. Truy vết chức năng Hỏi đáp có trích dẫn từ biểu đồ lớp phân tích tới mã nguồn.*
 
 ## 2.7. Chức năng Tải lên, nạp và duyệt tài liệu
 
@@ -211,13 +207,13 @@ Phiên bản tài liệu (Hình 2.11) ở trạng thái Đã nạp có ba trạn
 
 *Hình 2.12. Biểu đồ trạng thái của nhiệm vụ nạp.*
 
-Biểu đồ lớp phân tích (Hình 2.13) có ba lớp điều khiển ứng với ba bên thực hiện: `DKTaiLenTaiLieu` kiểm tra tệp, tạo tài liệu, phiên bản và tác vụ nạp; `DKNapTaiLieu` nhận tác vụ, nhờ `GiaoTiepDichVuAI` phân tích tệp, chia đoạn và đăng lên kho tri thức; `DKDuyetTaiLieu` cho quản trị viên duyệt hoặc từ chối phiên bản và báo cho người liên quan. Một `TaiLieu` gồm các `PhienBanTaiLieu`, mỗi phiên bản chia thành các `DoanTrich` và được xử lý qua các `TacVuNap`; trạng thái xử lý, trạng thái duyệt và loại tác vụ là các lớp liệt kê.
+Biểu đồ lớp phân tích (Hình 2.13) có các lớp điều khiển ứng với ba bên thực hiện: `DocumentService` kiểm tra tệp (`store`), tạo tài liệu, phiên bản và tác vụ nạp (`upload`, `uploadVersion`); `IngestionQueue` và `IngestionService` nhận tác vụ, nhờ `AiParseClient` phân tích tệp, chia đoạn (`buildAiChunks`) và đăng lên kho tri thức qua `AiIngestClient` (`publish`); `DocumentReviewService` cho quản trị viên duyệt hoặc từ chối phiên bản và báo cho người tải lên (`tellUploader`). Một `DocumentEntity` gồm các `DocumentVersionEntity` (liên kết `documentId`), mỗi phiên bản chia thành các `DocumentChunkEntity` và được xử lý qua các `IngestionTaskEntity` (liên kết `versionId`); `DocumentStatus`, `ReviewStatus` và `Kind` là các lớp liệt kê.
 
 ![Biểu đồ lớp phân tích của chức năng Tải lên và nạp tài liệu {xoay}](assets/vp/PT_2_bce_nap_tai_lieu.png)
 
 *Hình 2.13. Biểu đồ lớp phân tích chức năng Tải lên, nạp và duyệt tài liệu.*
 
-Ở pha thiết kế, `DKTaiLenTaiLieu` và `DKDuyetTaiLieu` trở thành `DocumentService` và `DocumentReviewService` của document-service (Hình 2.14); `DKNapTaiLieu` trở thành hàng đợi `IngestionQueue`, `IngestionService` và hai client gọi ai-service (Hình 2.15). Quy tắc nghiệp vụ nằm ở phương thức private: `store` kiểm tra đuôi tệp, byte đầu và kích thước; `initialReviewStatus` đặt phiên bản vào trạng thái chờ duyệt; `requireReviewer` và `uploadedByCurrentUser` chặn người không có quyền và việc tự duyệt.
+Ở pha thiết kế, `DocumentService` và `DocumentReviewService` có thêm controller và repository của document-service (Hình 2.14); `IngestionQueue`, `IngestionService` và hai client gọi ai-service được trình bày ở Hình 2.15. Quy tắc nghiệp vụ nằm ở phương thức private: `store` kiểm tra đuôi tệp, byte đầu và kích thước; `initialReviewStatus` đặt phiên bản vào trạng thái chờ duyệt; `requireReviewer` và `uploadedByCurrentUser` chặn người không có quyền và việc tự duyệt.
 
 ![Biểu đồ lớp thiết kế chi tiết của tải lên và duyệt tài liệu](assets/vp/TK2_2_lop_backend_tai_lieu.png)
 
@@ -227,21 +223,19 @@ Biểu đồ lớp phân tích (Hình 2.13) có ba lớp điều khiển ứng v
 
 *Hình 2.15. Biểu đồ lớp thiết kế chi tiết của document-service: nạp tài liệu qua ai-service.*
 
-| Lớp phân tích | Thao tác | Hiện thực trong mã |
+| Lớp trên Hình 2.13 | Thao tác | Đường gọi trong mã |
 | :--- | :--- | :--- |
-| `GDTaiLenTaiLieu`, `GDDuyetTaiLieu` | `chonTep`, `taiLen`, `hienTienDo`; `hienPhienBanChoDuyet`, `duyet`, `tuChoi` | `UploadPage`, `ReviewQueuePage` (frontend) |
-| `DKTaiLenTaiLieu` | `kiemTraTep` | `DocumentService.store` → `DocumentFormats.checkHeader` |
-| | `taiLen`; `taiPhienBanMoi` | `DocumentController.upload` → `DocumentService.upload`; `DocumentService.uploadVersion` |
-| | `thuLai`; `xemTienDo` | `DocumentService.retry`; `IngestionController.status` → `DocumentService.status` |
-| `DKNapTaiLieu` | `nhanTacVu` | `IngestionQueue.submit`, `sweep` |
-| | `xuLy`; `chiaDoan` | `IngestionService.process`; `AiParseClient.parse` → `IngestionService.buildAiChunks` |
-| | `dangLen`; `datHienHanh` | `IngestionService.publish` → `AiIngestClient.ingest`; `IngestionService.markCurrent`, `dropSupersededVectors` |
-| `DKDuyetTaiLieu` | `layPhienBanChoDuyet`; `duyet`; `tuChoi` | `DocumentReviewService.pending`; `DocumentReviewController.approve` → `DocumentReviewService.approve`; `DocumentReviewService.reject` |
-| | `baoNguoiDuyet`; `baoNguoiTaiLen` | `DocumentReviewService.onVersionAwaitingReview`; `DocumentReviewService.tellUploader` |
-| `GiaoTiepDichVuAI` | `phanTich`; `napVaoKho`; `xoaVectorPhienBan` | `AiParseClient.parse` (`POST /api/v1/extract`); `AiIngestClient.ingest` (`POST /api/v1/ingest`); `AiIngestClient.deleteVersionVectors` |
-| Thực thể | `TaiLieu`, `PhienBanTaiLieu`, `DoanTrich`, `TacVuNap` | `DocumentEntity`, `DocumentVersionEntity`, `DocumentChunkEntity`, `IngestionTaskEntity` |
+| `UploadPage` | `upload`; `ingestionStatus` | `DocumentController.upload` → `DocumentService.upload`; `IngestionController.status` → `DocumentService.status` |
+| `ReviewQueuePage`, `GovernancePanel` | `approve`; `reject` | `DocumentReviewController.approve` → `DocumentReviewService.approve`; `DocumentReviewService.reject` |
+| `DocumentService` | `store` | `DocumentFormats.checkHeader` (đuôi tệp, byte đầu, kích thước) |
+| | `uploadVersion`; `retry` | `requireMayAddVersion` rồi tạo phiên bản mới; tạo lại tác vụ nạp cho phiên bản lỗi |
+| `IngestionQueue` | `submit`; `sweep` | giao `IngestionTaskEntity` cho một worker; mỗi phút nộp lại tác vụ `PROCESSING` chưa có worker giữ |
+| `IngestionService` | `process`; `buildAiChunks` | `AiParseClient.parse` (`POST /api/v1/extract`) → tạo `DocumentChunkEntity` |
+| | `publish`; `markCurrent`, `dropSupersededVectors` | `AiIngestClient.ingest` (`POST /api/v1/ingest`); đổi phiên bản hiện hành, `AiIngestClient.deleteVersionVectors` |
+| `DocumentReviewService` | `pending`; `onVersionAwaitingReview`; `tellUploader` | danh sách chờ duyệt; báo người duyệt khi có phiên bản mới; báo người tải lên kết quả |
+| Thực thể | `DocumentEntity`, `DocumentVersionEntity`, `DocumentChunkEntity`, `IngestionTaskEntity` | bảng PostgreSQL của document-service |
 
-*Bảng 2.7. Truy vết chức năng Tải lên, nạp và duyệt tài liệu từ lớp phân tích tới mã nguồn.*
+*Bảng 2.7. Truy vết chức năng Tải lên, nạp và duyệt tài liệu từ biểu đồ lớp phân tích tới mã nguồn.*
 
 ## 2.8. Chức năng Gửi và duyệt đơn nghỉ phép
 
@@ -278,35 +272,35 @@ Người duyệt đơn là quản lý trực tiếp nếu người đó còn ho�
 
 *Hình 2.19. Biểu đồ trạng thái của đơn nghỉ phép.*
 
-Biểu đồ lớp phân tích (Hình 2.20) có hai lớp điều khiển theo hai vai: `DKGuiDonNghi` đếm ngày làm việc, tính số dư, gửi và hủy đơn; `DKDuyetDonNghi` kiểm tra quyền duyệt, duyệt, từ chối và cho xem lịch sử. Mỗi quyết định để lại một `LuotQuyetDinh` và một `ThongBao` cho người liên quan.
+Biểu đồ lớp phân tích (Hình 2.20) có hai màn hình theo hai vai: nhân viên dùng `LeavePage` để xem số dư, gửi và hủy đơn; quản lý dùng `ApprovalsPage` để duyệt, từ chối và xem lịch sử. Cả hai gọi `LeaveService`, lớp đếm ngày làm việc (`countWorkingDays`), tính số dư (`balance`), kiểm tra quyền duyệt (`canDecide`) và đổi trạng thái đơn theo `LeaveStatus`. Mỗi `LeaveRequestEntity` nối với `User` hai lần, qua người gửi (`user`) và người duyệt (`approver`); mỗi quyết định để lại một `ApprovalEntity` do `ApprovalLog` ghi và một `NotificationEntity` do `NotificationService` gửi cho người liên quan.
 
 ![Biểu đồ lớp phân tích của chức năng Gửi và duyệt đơn nghỉ phép](assets/vp/PT_6_bce_nghi_phep.png)
 
 *Hình 2.20. Biểu đồ lớp phân tích chức năng Gửi và duyệt đơn nghỉ phép.*
 
-Ở pha thiết kế (Hình 2.21), hai lớp điều khiển gộp vào `LeaveService` của workplace-service, vì cả hai cùng đọc ghi `LeaveRequestEntity` trong một giao dịch. Quy tắc của kịch bản trở thành các phương thức: `countWorkingDays` (bước 3), `balanceOf` (bước 4), `mayDecide` (bước 7, ngoại lệ 7a), `requirePending` (ngoại lệ 7b); kiểm tra trùng đơn là truy vấn `overlaps` của `LeaveRequestRepository`. `ApprovalLog` và `NotificationService` là thành phần dùng chung với chức năng yêu cầu IT. Ghi chú trên hình liệt kê các ràng buộc đọc từ mã.
+Ở pha thiết kế (Hình 2.21), `LeaveService` của workplace-service có thêm `LeaveController` phía trên và các repository phía dưới; một lớp dịch vụ phục vụ cả hai vai vì cả hai cùng đọc ghi `LeaveRequestEntity` trong một giao dịch. Quy tắc của kịch bản là các phương thức: `countWorkingDays` (bước 3), `balanceOf` (bước 4), `mayDecide` (bước 7, ngoại lệ 7a), `requirePending` (ngoại lệ 7b); kiểm tra trùng đơn là truy vấn `overlaps` của `LeaveRequestRepository`. `ApprovalLog` và `NotificationService` là thành phần dùng chung với chức năng yêu cầu IT.
 
 ![Biểu đồ lớp thiết kế chi tiết của chức năng nghỉ phép](assets/vp/TK2_8_lop_backend_nghi_phep.png)
 
 *Hình 2.21. Biểu đồ lớp thiết kế chi tiết của workplace-service cho chức năng Gửi và duyệt đơn nghỉ phép.*
 
-| Lớp phân tích | Thao tác | Hiện thực trong mã |
+| Lớp trên Hình 2.20 | Thao tác | Đường gọi trong mã |
 | :--- | :--- | :--- |
-| `GDDonNghiPhep`, `GDPheDuyetNghiPhep` | `hienSoDuPhep`, `guiDon`, `huyDon`, `xemLichSu`; `hienDonChoDuyet`, `duyet`, `tuChoi` | `LeavePage`, `ApprovalsPage` (frontend) → `LeaveController` |
-| `DKGuiDonNghi` | `layDonCuaToi`; `tinhSoDu` | `LeaveService.list` (`mine = true`); `LeaveService.balance` → `balanceOf` → `LeaveRequestRepository.sumDays` |
-| | `demNgayLamViec` | `LeaveService.countWorkingDays` |
-| | `guiDon` | `LeaveService.create` → `LeaveRequestRepository.overlaps`, `NotificationService.approversOf`, `notifyUser` |
-| | `huyDon` | `LeaveService.cancel` → `requirePending`, `ApprovalLog.record` |
-| `DKDuyetDonNghi` | `layDonChoDuyet`; `coQuyenDuyet` | `LeaveService.list` (`mine = false`); `LeaveService.mayDecide` |
-| | `duyet`; `tuChoi` | `LeaveService.approve`, `reject` → `decide` → `ApprovalLog.record`, `NotificationService.notifyUser` |
-| | `xemLichSu` | `LeaveService.history` → `ApprovalLog.history` |
-| Thực thể | `DonNghiPhep`, `LuotQuyetDinh`, `ThongBao`, `NhanVien` | `LeaveRequestEntity`, `ApprovalEntity`, `NotificationEntity`, `User` (bản sao của workplace-service) |
+| `LeavePage`, `ApprovalsPage` | `handleSubmit`, `cancel`; `submitDecision` | `LeaveController.create`, `cancel`; `LeaveController.approve`, `reject` |
+| `LeaveService` | `list`; `balance` | `list` với `mine = true` (đơn của tôi) hoặc `false` (đơn chờ duyệt); `balanceOf` → `LeaveRequestRepository.sumDays` |
+| | `countWorkingDays` | đếm ngày từ `startDate` tới `endDate`, bỏ thứ Bảy và Chủ nhật |
+| | `create` | `LeaveRequestRepository.overlaps`, `NotificationService.approversOf`, `notifyUser` |
+| | `cancel` | `requirePending`, `ApprovalLog.record` |
+| | `canDecide` | qua `mayDecide`: người duyệt khác người gửi, là ADMIN hoặc là quản lý trực tiếp |
+| | `approve`; `reject` | `decide` → `requirePending`, `ApprovalLog.record`, `NotificationService.notifyUser` |
+| | `history` | `ApprovalLog.history` |
+| Thực thể | `LeaveRequestEntity`, `ApprovalEntity`, `NotificationEntity`, `User` | bảng PostgreSQL của workplace-service; `User` là bản sao của identity-service |
 
-*Bảng 2.9. Truy vết chức năng Gửi và duyệt đơn nghỉ phép từ lớp phân tích tới mã nguồn.*
+*Bảng 2.9. Truy vết chức năng Gửi và duyệt đơn nghỉ phép từ biểu đồ lớp phân tích tới mã nguồn.*
 
 ## 2.9. Lớp thực thể của toàn hệ thống
 
-Gộp các lớp thực thể của mọi chức năng được biểu đồ lớp thực thể pha phân tích của toàn hệ thống (Hình 2.22). `NhanVien` là trung tâm: mỗi nhân viên có nhiều phiên hỏi đáp, đơn nghỉ, yêu cầu IT, thông báo và dòng nhật ký AI, và có thể có một quản lý trực tiếp. Một tài liệu gồm ít nhất một phiên bản, mỗi phiên bản chia thành các đoạn và được xử lý qua các tác vụ nạp; trích dẫn nối một tin nhắn với đoạn được trích. `LuotQuyetDinh` ghi quyết định cho cả đơn nghỉ và yêu cầu IT.
+Gộp các lớp thực thể của mọi chức năng được biểu đồ lớp thực thể pha phân tích của toàn hệ thống (Hình 2.22). `User` là trung tâm: mỗi người dùng có nhiều phiên hỏi đáp, đơn nghỉ, yêu cầu IT, thông báo và dòng nhật ký AI, và có thể có một quản lý trực tiếp (`managerId`). Một `DocumentEntity` gồm ít nhất một `DocumentVersionEntity`, mỗi phiên bản chia thành các `DocumentChunkEntity` và được xử lý qua các `IngestionTaskEntity`; `ChatCitationEntity` nối một tin nhắn với đoạn được trích, và `Claim` trong KB được rút từ đoạn (`ASSERTS`). `ApprovalEntity` ghi quyết định cho cả đơn nghỉ và yêu cầu IT qua cặp `requestType`, `requestId`. Hình chỉ giữ các thuộc tính nghiệp vụ chính của mỗi lớp; danh sách đủ ở các biểu đồ lớp phân tích theo chức năng và ở pha thiết kế.
 
 ![Biểu đồ lớp thực thể](assets/vp/PT_4_lop_thuc_the.png)
 
@@ -314,7 +308,7 @@ Gộp các lớp thực thể của mọi chức năng được biểu đồ l�
 
 Ở pha thiết kế, mỗi lớp thực thể phân tích trở thành một lớp thực thể JPA của dịch vụ sở hữu dữ liệu đó; tên lớp, tên và kiểu thuộc tính lấy từ mã nguồn, `-` là private, `+` là public. Biểu đồ toàn hệ thống (Hình 2.23) xếp các lớp theo dịch vụ và chỉ hiện khóa, tham chiếu và các trường chính; biểu đồ của từng dịch vụ (Hình B.1 đến Hình B.4, Phụ lục B.2) hiện đủ thuộc tính.
 
-So với pha phân tích có ba thay đổi. `NhanVien` tách thành `User` của identity-service, giữ mật khẩu, và bản sao `User` của workplace-service, cập nhật bằng sự kiện `user.upserted`. Liên kết qua ranh giới dịch vụ là tham chiếu theo giá trị (email người dùng, mã đoạn), không phải khóa ngoại. Trong một dịch vụ, document-service và assistant-service giữ khóa của lớp cha dưới dạng `UUID`, còn workplace-service ánh xạ thẳng quan hệ tới `User`; `OutboxEvent` và `ProcessedEvent` thuộc thư viện dùng chung platform-common, mỗi dịch vụ có bảng riêng.
+So với pha phân tích có ba thay đổi. `User` của pha phân tích tách thành hai lớp cùng tên: `User` của identity-service, giữ mật khẩu, và bản sao của workplace-service, cập nhật bằng sự kiện `user.upserted`. Liên kết qua ranh giới dịch vụ là tham chiếu theo giá trị (email người dùng, mã đoạn), không phải khóa ngoại. Trong một dịch vụ, document-service và assistant-service giữ khóa của lớp cha dưới dạng `UUID`, còn workplace-service ánh xạ thẳng quan hệ tới `User`; `OutboxEvent` và `ProcessedEvent` thuộc thư viện dùng chung platform-common, mỗi dịch vụ có bảng riêng.
 
 ![Lớp thực thể pha thiết kế toàn hệ thống](assets/vp/TK3_1_lop_thuc_the_he_thong.png)
 

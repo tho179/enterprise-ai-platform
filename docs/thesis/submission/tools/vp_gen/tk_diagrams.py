@@ -17,7 +17,7 @@ import sys
 import classgen
 from classgen import Band, ClassDiagram, around, down, estimate, layout_bands, no_types
 from code_model import ClassModel, Member, cypher_file, java_class, java_record, py_class, py_module
-from vpgen import WHITE, Project, Shape
+from vpgen import Project
 
 import pt_bce
 
@@ -451,23 +451,10 @@ def _elbow(cd, a, b, af, bf, level):
     return cd.link("Dependency", a, b, points=pts)
 
 
-LEAVE_RULES = (
-    "Ràng buộc (LeaveService, LeaveRequestEntity):\n"
-    "{status ∈ PENDING, APPROVED, REJECTED, CANCELLED; đơn mới: PENDING}\n"
-    "{startDate ≤ endDate; startDate ≥ hôm nay; cùng một năm}\n"
-    "{totalDays = countWorkingDays(startDate, endDate) > 0, không tính thứ Bảy, Chủ nhật}\n"
-    "{overlaps(user, {PENDING, APPROVED}, startDate, endDate) = false}\n"
-    "{unpaidDays = max(0, totalDays − max(0, daysPerYear − used − pending)); unpaidDays > 0 ⇒ acceptUnpaid = true}\n"
-    "{approve, reject, cancel chỉ khi status = PENDING; reject cần comment; cancel chỉ do chính người gửi}\n"
-    "{mayDecide(approver, user): approver ≠ user và (approver là ADMIN hoặc MANAGER với user.managerId = approver.id)}\n"
-    "{mỗi quyết định ghi một ApprovalEntity: requestType = LEAVE, requestId = LeaveRequestEntity.id}")
-
-
 def backend_leave(p: Project):
     cd = ClassDiagram(p, "TK2_8_lop_backend_nghi_phep")
     dto = lambda name: (java_record(W("leave/LeaveDtos"), name), {})  # noqa: E731
-    note_w, pad = 480, 16
-    width, bottom = layout_bands(cd, [
+    layout_bands(cd, [
         Band("api", "Tầng API (Controller) và đối tượng truyền dữ liệu (LeaveDtos)", items(
             ("lc", K(JT(W("leave/LeaveController")), ["service"], [
                 "list", "balance", "create", "approve", "reject", "cancel", "history"])),
@@ -504,13 +491,9 @@ def backend_leave(p: Project):
     ])
     s = cd.shapes
     lc, ls = s["lc"], s["ls"]
-    # LeaveService stands under its controller; the constraints fill the rest of its layer.
+    # LeaveService stands under its controller. A class diagram carries no notes: the
+    # rules of the scenario are the methods named in the text (countWorkingDays, mayDecide…).
     ls.x = lc.x
-    room = 10 + width - pad - (ls.x + ls.w + 40)
-    if room < note_w:
-        print("TK2_8: note squeezed to", room)
-    cd.d.add(Shape(p.el("NOTE", LEAVE_RULES), ls.x + ls.w + 40, ls.y, min(note_w, room), 120, fill=WHITE, font=12),
-             s["svc"])                     # inside the layer: a package drawn later would cover it
     down(cd, "lc", "ls")
     ca, ns, al, lr, ur, ar = (s[k] for k in ("ca", "ns", "al", "lr", "ur", "ar"))
     # Horizontal runs lie in the 40 px gaps between the layers, one level each.
