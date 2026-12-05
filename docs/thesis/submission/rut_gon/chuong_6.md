@@ -93,13 +93,13 @@ Quản lý tải tài liệu mới lên ở dạng PDF, DOCX, XLSX, Markdown, HT
 
 ### 6.4.2. Hỏi đáp có trích dẫn
 
-Ở Hình 6.4, quản trị viên hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?". Câu trả lời đánh số các nguồn, danh sách trích dẫn nằm bên phải; vết xử lý của tác tử chỉ hiện với quản trị viên.
+Ở Hình 6.4, quản trị viên hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?". Câu trả lời đánh số các nguồn, danh sách trích dẫn nằm bên phải; ở đây chỉ có một nguồn là Điều 6 của Quy chế hoạt động Hội đồng Quản trị, trang 5. Vết xử lý của tác tử chỉ hiện với quản trị viên.
 
 ![Hỏi đáp có trích dẫn {h=7.6}](assets/ui/07_hoi_dap_trich_dan.png)
 
 *Hình 6.4. Hỏi đáp có trích dẫn.*
 
-Bấm một trích dẫn sẽ mở đúng trang của tệp PDF gốc, đoạn dẫn chứng được tô sáng theo tọa độ của từng từ trên trang (Hình 6.5).
+Bấm một trích dẫn sẽ mở đúng trang của tệp PDF gốc, các dòng của đoạn dẫn chứng được tô vàng theo tọa độ trên trang (Hình 6.5).
 
 ![Xem nguồn trên PDF {h=7.6}](assets/ui/08_xem_nguon_pdf.png)
 

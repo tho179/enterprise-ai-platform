@@ -76,11 +76,11 @@ Phân đoạn theo cấu trúc được so sánh với cách cắt cố định 
 
 Cắt cố định cho ít đoạn hơn nhưng khoảng một phần ba số đoạn trộn hai điều khoản, khiến LLM dễ trích sai điều. Phân đoạn theo cấu trúc tốn thêm 36% số vector nhưng không đoạn nào trộn mục, và mỗi trích dẫn truy ngược được tới phiên bản, trang và vị trí trên tệp gốc.
 
-Hình 4.3 lần theo một trích dẫn thật về tệp gốc. Với câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" (Hình 6.4), trích dẫn số 1 trỏ tới Điều lệ công ty 2021 do người dùng tải lên, trang 21 (b). Trang này là bản quét (a); sau OCR và phân đoạn theo cấu trúc, Điều 26 thành một đoạn mang đường dẫn mục Chương VII → Điều 26 và các thực thể được nhận ra trong đoạn (c). Cùng mã đoạn `doc-84202bc4-…-v6-c44` có trong bảng `document_chunks` của PostgreSQL (kèm tọa độ từng từ để tô sáng), trong Qdrant và trong Neo4j, nên bấm trích dẫn là mở đúng trang của tệp.
+Hình 4.3 lần theo một trích dẫn thật về tệp gốc. Với câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" (Hình 6.4), trích dẫn số 1 trỏ tới Quy chế hoạt động Hội đồng Quản trị do người dùng tải lên, trang 5 (b). Trang này là bản quét (a); sau OCR và phân đoạn theo cấu trúc, Điều 6 thành một đoạn mang đường dẫn mục Chương II → Điều 6 và các thực thể được nhận ra trong đoạn (c). Cùng mã đoạn `doc-1cb5c2d8-…-v1-c11` có trong bảng `document_chunks` của PostgreSQL (kèm tọa độ các dòng cần tô sáng, ghép từ tọa độ từng từ do OCR trả về), trong Qdrant và trong Neo4j, nên bấm trích dẫn là mở đúng trang của tệp. Tệp này cũng có trong KB1, nhưng bản KB1 được đánh dấu là trùng với bản tải lên (mục 4.7.2) nên chỉ được trích một lần.
 
 ![Từ trang PDF đến trích dẫn](assets/du_lieu/trang_doan_trich_dan.png)
 
-*Hình 4.3. Từ trang PDF đến đoạn và trích dẫn: Điều lệ công ty 2021, trang 21, Điều 26 (Neo4j Browser, 05/12/2026).*
+*Hình 4.3. Từ trang PDF đến đoạn và trích dẫn: Quy chế hoạt động Hội đồng Quản trị, trang 5, Điều 6 (Neo4j Browser, 05/12/2026).*
 
 ## 4.4. Truy xuất lai và chọn bằng chứng
 

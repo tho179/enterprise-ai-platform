@@ -48,9 +48,9 @@ const SHOTS = [
        "OPTIONAL MATCH (x)-[cf:CONFLICTS_WITH]->(:Claim) " +
        "RETURN d.title AS nguon, d.effective_date AS hieu_luc, x.value AS gia_tri, x.status AS trang_thai, " +
        "x.confidence AS do_tin_cay, cf.reason AS luat ORDER BY hieu_luc" },
-  // the chunk cited first in the answer of Hình 6.4 (Điều lệ 2021, trang 21, Điều 26)
+  // the chunk cited in the answer of Hình 6.4 (Quy chế hoạt động HĐQT, trang 5, Điều 6)
   { name: 'neo4j_doan_trich_dan', view: 'table', width: 1250,
-    q: "MATCH (d:Document)-[:HAS_CHUNK]->(c:Chunk {chunk_id: 'doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44'}) " +
+    q: "MATCH (d:Document)-[:HAS_CHUNK]->(c:Chunk {chunk_id: 'doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11'}) " +
        "RETURN d.title AS tai_lieu, c.chunk_id AS ma_doan, c.page_start AS trang, c.section_path AS duong_dan_muc, " +
        "[(c)-[:MENTIONS]->(e:Entity) | e.name] AS thuc_the" },
   { name: 'neo4j_trung_lap_phien_ban', view: 'table', width: 1300,

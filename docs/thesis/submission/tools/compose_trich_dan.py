@@ -1,6 +1,6 @@
 """Hình 'từ trang PDF đến trích dẫn': three real images side by side, nothing drawn on them.
 
-(a) page 21 of Dieu_le_cong_ty_2021.pdf (a scan; same file as upload 84202bc4, file_hash f2a6ee82…),
+(a) page 5 of Quy_che_hoat_dong_HDQT.pdf (a scan; same file as upload 1cb5c2d8, file_hash ddb89c97…),
 (c) its Chunk node in Neo4j Browser (tools/neo4j_capture/capture_kb_v3.cjs neo4j_doan_trich_dan),
 (b) citation 1 of the answer in assets/ui/07_hoi_dap_trich_dan.png (Hình 6.4).
     python tools/compose_trich_dan.py assets/neo4j/neo4j_doan_trich_dan.png
@@ -13,15 +13,15 @@ from PIL import Image, ImageDraw, ImageFont
 
 BASE = Path(__file__).resolve().parents[1]
 ROOT = BASE.parents[2]
-PDF = ROOT / "ai-service/data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2021.pdf"
+PDF = ROOT / "ai-service/data/documents/quy_che_va_quy_trinh/Quy_che_hoat_dong_HDQT.pdf"
 OUT = BASE / "assets/du_lieu/trang_doan_trich_dan.png"
 W = 2400   # composite width, px
 FONT = ImageFont.truetype("C:/Windows/Fonts/times.ttf", 40)
 
 
 def page_crop():
-    page = fitz.open(PDF)[20]                                  # page 21
-    clip = fitz.Rect(40, 432, 560, 590)                        # "CHƯƠNG VII" to the end of khoản 1
+    page = fitz.open(PDF)[4]                                   # page 5
+    clip = fitz.Rect(62, 203, 545, 356)                        # Điều 6, both khoản
     pix = page.get_pixmap(dpi=220, clip=clip)
     return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
@@ -50,7 +50,7 @@ def border(im):
 
 def main(neo_png):
     gap = 40
-    a = labelled(border(fit(page_crop(), 1420)), "(a) Trang 21 của tệp PDF (bản quét)")
+    a = labelled(border(fit(page_crop(), 1420)), "(a) Trang 5 của tệp PDF (bản quét)")
     c = labelled(border(fit(card_crop(), W - 1420 - gap)), "(b) Trích dẫn số 1 trong câu trả lời")
     b = labelled(border(fit(Image.open(neo_png).convert("RGB"), W)), "(c) Đoạn được trích dẫn: nút Chunk trong Neo4j")
     top_h = max(a.height, c.height)
