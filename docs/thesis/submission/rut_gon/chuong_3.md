@@ -79,13 +79,13 @@ Hai bước này nằm trong hai lớp của ai-service. `EmbeddingService` gắ
 ai-service/app/embedding_service.py:58-75 | def _prepare(self, text: str, prefix: st
 ```
 
-*Hình 3.2. Nhúng câu hỏi: tiền tố `query:` và giữ dấu (embedding_service.py, dòng 58–75).*
+*Hình 3.2. Nhúng câu hỏi với tiền tố `query:`.*
 
 ```src
 ai-service/app/reranker_service.py:57-66 | def rerank(self, query: str, hits: List[
 ```
 
-*Hình 3.3. Chấm lại bằng cross-encoder (reranker_service.py, dòng 57–66).*
+*Hình 3.3. Chấm lại bằng cross-encoder.*
 
 ## 3.4. Thiết kế thực nghiệm
 
@@ -106,7 +106,7 @@ Thực nghiệm chạy bằng script `scripts/21_benchmark_models_ab.py`; kết 
 ai-service/scripts/21_benchmark_models_ab.py:76-93 | ranks_a, ranks_ab, ms_a, ms_ab = [], [],
 ```
 
-*Hình 3.4. Vòng đo mô hình A và AB cho mỗi câu hỏi (21_benchmark_models_ab.py, dòng 76–93).*
+*Hình 3.4. Vòng đo mô hình A và AB cho mỗi câu hỏi.*
 
 Hai chỉ số Recall@k và MRR được tính theo Công thức 3.6 và 3.7, trong đó $Q$ là tập câu hỏi, $\text{rank}_i$ là hạng của đoạn đúng đầu tiên với câu hỏi thứ $i$, và $1/\text{rank}_i = 0$ khi không tìm thấy đoạn đúng.
 
@@ -127,13 +127,15 @@ MRR là chỉ số chính: đáp án ở hạng 1 được 1 điểm, ở hạng
 | **Multilingual-E5-Small** | 384 | 118 M | **0,806** | **0,722** | **0,889** | **1,000** | **59** | 38,0 |
 | Multilingual-E5-Base | 768 | 278 M | 0,787 | 0,722 | 0,833 | 0,944 | 152 | 118,9 |
 
-*Bảng 3.4. Bốn mô hình nhúng trên 321 đoạn, 18 câu hỏi (R@k là Recall@k; Truy vấn là thời gian mỗi câu, Nhúng là thời gian nhúng 321 đoạn).*
+*Bảng 3.4. So sánh bốn mô hình nhúng.*
+
+Trong Bảng 3.4, R@k là Recall@k; cột Truy vấn là thời gian cho mỗi câu, cột Nhúng là thời gian nhúng cả 321 đoạn; đo trên 321 đoạn và 18 câu hỏi.
 
 Hình 3.5 đặt chất lượng cạnh chi phí của bốn mô hình, vẽ từ `models_ab.json`.
 
 ![Chất lượng và thời gian truy vấn của bốn mô hình nhúng](assets/charts/H3_chon_mo_hinh.png)
 
-*Hình 3.5. Recall@1, Recall@10 và thời gian truy vấn của bốn mô hình nhúng (mô hình A).*
+*Hình 3.5. Recall@k và thời gian truy vấn của bốn mô hình.*
 
 E5-Small dẫn đầu mọi chỉ số chất lượng và nhanh nhất khi truy vấn; Recall@10 = 1 nên đáp án luôn nằm trong 10 ứng viên đưa sang bước chấm lại. Chênh lệch với E5-Base (0,019 MRR) nhỏ hơn mức một câu đổi hạng, nên chi phí quyết định lựa chọn: trọng số khoảng 0,5 GB so với 1,1 GB, truy vấn 59 so với 152 ms, vector 384 chiều chiếm một nửa dung lượng Qdrant so với 768 chiều. Điểm của BKAI có thể thấp hơn khả năng thật vì mô hình dựa trên PhoBERT cần văn bản đã tách từ, còn thí nghiệm đưa văn bản thô như với các mô hình khác.
 
@@ -179,7 +181,7 @@ Bảng 3.7 là năm đoạn đầu của câu "Nhiệm kỳ của thành viên H
 | 4 | Nghị định 155/2020, Điều 109 (niêm yết cổ phiếu) | 0,839 | Quy chế hoạt động HĐQT, Điều 16 (cuộc họp HĐQT) (6) | −1,15 |
 | 5 | **Luật Doanh nghiệp 2020, Điều 154 (nhiệm kỳ và số lượng thành viên HĐQT)** | **0,909** | Quy chế hoạt động HĐQT, Điều 16, phần tiếp (8) | −2,15 |
 
-*Bảng 3.7. Năm đoạn đầu trước và sau chấm lại cho một câu hỏi (kho đang chạy, 05/12/2026).*
+*Bảng 3.7. Năm đoạn đầu trước và sau chấm lại.*
 
 ## 3.6. Tích hợp vào hệ thống
 

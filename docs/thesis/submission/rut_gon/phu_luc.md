@@ -115,7 +115,7 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 | Luồng chuẩn | 1. Nhập email, mật khẩu.<br>2. `POST /api/auth/login` qua gateway tới identity-service.<br>3. `AuthService` tìm người dùng theo email.<br>4. So khớp BCrypt.<br>5. Kiểm tra tài khoản còn hoạt động.<br>6. `JwtService` sinh JWT.<br>7. Trả `token`, `role`, `fullName`, `mustChangePassword`.<br>8. Giao diện lưu phiên và mở trang Tổng quan, không quay lại trang của phiên trước (phiên đó có thể thuộc vai trò khác). |
 | Ngoại lệ | 3a/4a. Sai email hoặc mật khẩu: `401` "Email hoặc mật khẩu không đúng."<br>5a. Tài khoản bị khóa: `403` "Tài khoản đã bị khóa."<br>8a. `mustChangePassword = true`: chuyển tới trang đổi mật khẩu; mọi API khác trả `403 PASSWORD_CHANGE_REQUIRED`.<br>8b. Token hết hạn hoặc cấp trước lần đổi mật khẩu gần nhất: `401`, về trang đăng nhập.<br>Quên mật khẩu: bấm "Quên mật khẩu?", gửi email (`POST /api/auth/forgot-password`, luôn `202`); quản trị viên xác minh và cấp mật khẩu tạm, người dùng đăng nhập theo nhánh 8a. |
 
-*Bảng A.3. Kịch bản Đăng nhập.*
+*Bảng A.3. Kịch bản chức năng đăng nhập.*
 
 #### Kịch bản Gửi và xử lý yêu cầu IT
 
@@ -126,7 +126,7 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 | Luồng chuẩn | 1. Mở Yêu cầu IT, tab Tạo yêu cầu; nhập tiêu đề, mô tả, có thể đính kèm tệp.<br>2. Bấm Phân tích bằng AI: `POST /api/it-requests/classify-preview`; ai-service chấm theo từ khóa, độ tin cậy dưới 0,6 thì hỏi LLM; trả nhóm, mức ưu tiên, độ tin cậy.<br>3. Người gửi áp dụng hoặc sửa đề xuất, bấm Gửi (`POST /api/it-requests`); đề xuất của AI được lưu kèm để đo độ chính xác.<br>4. Lưu yêu cầu `OPEN`, báo nhóm Hỗ trợ IT.<br>5. Hỗ trợ IT bấm Tiếp nhận (`PATCH .../assign`): `IN_PROGRESS`, người gửi được báo.<br>6. Bấm Gợi ý xử lý: Agent hỏi đáp tìm các bước trong kho tri thức, có trích dẫn.<br>7. Ghi cách xử lý, bấm Xử lý xong (`.../resolve`): `RESOLVED`, người gửi được báo.<br>8. Người gửi xác nhận đóng (`CLOSED`) hoặc mở lại (`REOPENED`). |
 | Ngoại lệ | 2a. AI không phản hồi: trả `UNCLASSIFIED`, người gửi tự chọn.<br>3a. Thiếu tiêu đề, mô tả hoặc nhóm sai: `400`.<br>3b. Tệp đính kèm quá 10 MB: yêu cầu vẫn được tạo, giao diện báo chưa tải được tệp.<br>5a. Yêu cầu đã có người khác nhận: `409`.<br>6a. Kho tri thức không có nội dung phù hợp: danh sách kiểm tra theo nhóm, ghi rõ không có trích dẫn.<br>7a. Người xử lý không phải người đã nhận: `403`. |
 
-*Bảng A.4. Kịch bản Gửi và xử lý yêu cầu IT.*
+*Bảng A.4. Kịch bản chức năng yêu cầu IT.*
 
 ### A.6. Biểu đồ tuần tự của hai chức năng chính còn lại
 
@@ -134,17 +134,17 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
 
-*Hình A.9. Biểu đồ tuần tự chức năng Đăng nhập.*
+*Hình A.9. Biểu đồ tuần tự chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
 
-*Hình A.10. Biểu đồ tuần tự chức năng Gửi và xử lý yêu cầu IT (1): gửi yêu cầu.*
+*Hình A.10. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
 
 ![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
 
-*Hình A.11. Biểu đồ tuần tự chức năng Gửi và xử lý yêu cầu IT (2): tiếp nhận và xử lý.*
+*Hình A.11. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
 
 ### A.7. Biểu đồ hoạt động và biểu đồ trạng thái của hai chức năng chính còn lại
 
@@ -152,13 +152,13 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Hoạt động đăng nhập](assets/vp/HD_dang_nhap.png)
 
-*Hình A.12. Biểu đồ hoạt động chức năng Đăng nhập.*
+*Hình A.12. Biểu đồ hoạt động chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Hoạt động yêu cầu IT](assets/vp/HD_yeu_cau_it.png)
 
-*Hình A.13. Biểu đồ hoạt động chức năng Gửi và xử lý yêu cầu IT.*
+*Hình A.13. Biểu đồ hoạt động chức năng yêu cầu IT.*
 
 Đề xuất của AI chỉ là gợi ý: người gửi quyết định nhóm và mức ưu tiên cuối cùng, đề xuất được lưu kèm yêu cầu để đo độ chính xác.
 
@@ -172,11 +172,11 @@ Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ![Biểu đồ lớp phân tích của chức năng Đăng nhập {h=11}](assets/vp/PT_5_bce_dang_nhap.png)
 
-*Hình A.15. Biểu đồ lớp phân tích chức năng Đăng nhập.*
+*Hình A.15. Biểu đồ lớp phân tích chức năng đăng nhập.*
 
 ![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT {xoay}](assets/vp/PT_7_bce_yeu_cau_it.png)
 
-*Hình A.16. Biểu đồ lớp phân tích chức năng Gửi và xử lý yêu cầu IT.*
+*Hình A.16. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
 
 ## B. BỔ SUNG CHO PHẦN THIẾT KẾ
 
@@ -218,14 +218,14 @@ Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc
 | Tải lên, nạp và duyệt tài liệu | `UploadPage`, `ReviewQueuePage`, `GovernancePanel`, `AiParseClient`, `AiIngestClient`; `DocumentService`, `DocumentReviewService`, `IngestionQueue`, `IngestionService`; `DocumentEntity`, `DocumentVersionEntity`, `DocumentChunkEntity`, `IngestionTaskEntity` | `UploadPage`, `ReviewQueuePage` → `DocumentController`, `DocumentReviewController`, `IngestionController` → `DocumentService`, `DocumentReviewService`, `IngestionService` → các repository tài liệu, `AiParseClient`, `AiIngestClient` | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
 | Gửi và duyệt đơn nghỉ phép | `LeavePage`, `ApprovalsPage`; `LeaveService`, `ApprovalLog`, `NotificationService`; `User`, `LeaveRequestEntity`, `ApprovalEntity`, `NotificationEntity` | `LeavePage`, `ApprovalsPage` → `LeaveController` → `LeaveService`, `NotificationService` → `LeaveRequestRepository`, `ApprovalRepository`, `NotificationRepository` | `POST /api/leave-requests`; `PATCH /{id}/approve`, `/reject`, `/cancel` | `leave_requests`, `approvals`, `notifications`, `user_directory` |
 
-*Bảng B.2. Truy vết ba chức năng chính của Chương 2 sang lớp phân tích, lớp thiết kế, API và dữ liệu.*
+*Bảng B.2. Truy vết ba chức năng của Chương 2.*
 
 | Chức năng | Lớp phân tích (biên; điều khiển; thực thể) | Lớp thiết kế (giao diện → controller → service → truy cập dữ liệu) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
 | Đăng nhập | `LoginPage`, `ChangePasswordForm`; `AuthService`, `JwtService`, `AccountCheckController`, `ProfileService`, `PasswordPolicy`, `PasswordResetService`; `User`, `PasswordResetRequestEntity` | `LoginPage`, `ChangePasswordPage` → `AuthController`, `MeController` → `AuthService`, `ProfileService`, `PasswordResetService`, `JwtService` → `UserRepository`, `PasswordResetRequestRepository` | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
 | Gửi và xử lý yêu cầu IT | `TicketsPage`, `TicketQueuePage`, `AiGatewayClient`; `TicketService`, `TicketAttachmentStore`, `ApprovalLog`, `NotificationService`; `User`, `TicketEntity`, `ApprovalEntity`, `NotificationEntity` | `TicketsPage`, `TicketQueuePage` → `TicketController` → `TicketService`, `NotificationService` → `TicketRepository`, `ApprovalRepository`; ai-service phân loại và gợi ý xử lý | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
 
-*Bảng B.3. Truy vết hai chức năng chính của Phụ lục A sang lớp phân tích, lớp thiết kế, API và dữ liệu.*
+*Bảng B.3. Truy vết hai chức năng ở Phụ lục A.*
 
 ### B.4. Sơ đồ thực thể – quan hệ của từng dịch vụ
 
@@ -335,19 +335,21 @@ Về vị trí vật lý, KB là cơ sở dữ liệu `neo4j` trong container `n
 ai-service/app/knowledge_graph/cypher_loader.py:43-51 | @lru_cache(maxsize=1)
 ```
 
-*Hình C.1. Nạp các truy vấn có tên từ các tệp Cypher (cypher_loader.py, dòng 43–51); schema.py gọi hàm này một lần: QUERIES = load_queries().*
+*Hình C.1. Nạp các truy vấn có tên từ tệp Cypher.*
+
+`schema.py` gọi hàm này một lần: `QUERIES = load_queries()`.
 
 ```src
 ai-service/app/knowledge_graph/store.py:9-38 | class Neo4jStore:
 ```
 
-*Hình C.2. Lớp Neo4jStore với một driver Bolt dùng chung (store.py, dòng 9–38).*
+*Hình C.2. Lớp Neo4jStore dùng chung một driver Bolt.*
 
 ```src
 ai-service/app/knowledge_graph/service.py:30-48 | def get_store() -> Neo4jStore:
 ```
 
-*Hình C.3. get_store() tạo driver từ cấu hình NEO4J_* (service.py, dòng 30–48).*
+*Hình C.3. Hàm get_store() tạo driver từ cấu hình.*
 
 ### C.2. Các tệp Cypher, kiểu cạnh và truy vấn suy diễn
 
@@ -419,7 +421,7 @@ Truy vấn `GRAPH_CANDIDATES` áp dụng các kết quả xử lý tích hợp n
 ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29 | // :name GRAPH_CANDIDATES
 ```
 
-*Hình C.8. Điều kiện lọc của GRAPH_CANDIDATES (05_retrieval.cypher, dòng 16–29).*
+*Hình C.8. Điều kiện lọc của GRAPH_CANDIDATES.*
 
 Phía Python, luồng này (Hình 4.12) nằm trong hai hàm: `RAGService.retrieve_hits` gọi Qdrant và KB rồi trộn, `graph_search` gom tên thực thể và gọi `GRAPH_CANDIDATES`. Năm đoạn đầu của Qdrant (`GRAPH_EXPAND_SEEDS`) làm hạt giống để đồ thị đi thêm một đến hai bước nhảy; cả hai phía nhận cùng bộ lọc quyền.
 
@@ -427,13 +429,17 @@ Phía Python, luồng này (Hình 4.12) nằm trong hai hàm: `RAGService.retrie
 ai-service/app/rag_service.py:204-274 fold 223-243 | with timer.step("embed"):
 ```
 
-*Hình C.9. RAGService.retrieve_hits: nhúng câu hỏi, tìm trong Qdrant và KB, trộn RRF, xếp hạng lại (rag_service.py, dòng 204–274; khối tìm thêm trong tài liệu nội bộ, dòng 224–243, được thu gọn).*
+*Hình C.9. Hàm retrieve_hits: truy xuất và trộn kết quả.*
+
+Trong Hình C.9, khối tìm thêm trong tài liệu nội bộ được thu gọn.
 
 ```src
 ai-service/app/knowledge_graph/service.py:296-330 fold 302-312 | names = {entity["name"]
 ```
 
-*Hình C.10. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 296–330; khối so tên thực thể với câu hỏi, dòng 303–312, được thu gọn).*
+*Hình C.10. Hàm graph_search gom thực thể rồi gọi GRAPH_CANDIDATES.*
+
+Trong Hình C.10, khối so tên thực thể với câu hỏi được thu gọn.
 
 ### C.5. Ví dụ hợp nhất mờ và mâu thuẫn vốn điều lệ
 
@@ -480,7 +486,7 @@ Hai bảng dưới đây là số liệu chi tiết của mục 4.5.5 và 4.5.6.
 
 ![Hàng đợi đề xuất từ người dùng {h=8.6}](assets/ui/16_hang_doi_goi_y.png)
 
-*Hình D.2. Hàng đợi đề xuất câu hỏi kiểm thử từ đánh giá của người dùng.*
+*Hình D.2. Hàng đợi đề xuất câu hỏi kiểm thử.*
 
 ### D.2. Đánh giá đầu–cuối và kiểm thử
 
@@ -507,7 +513,7 @@ Hai bảng dưới đây là số liệu chi tiết của mục 4.5.5 và 4.5.6.
 | frontend | Vitest, Testing Library | 70 | Đạt |
 | Toàn hệ thống | Bộ 100 câu | 100 lượt | Đạt ngưỡng sàn mọi nhóm |
 
-*Bảng D.3. Kiểm thử tự động trên bản microservice (04/12/2026).*
+*Bảng D.3. Kiểm thử tự động theo thành phần.*
 
 ### D.3. Ảnh màn hình bổ sung
 

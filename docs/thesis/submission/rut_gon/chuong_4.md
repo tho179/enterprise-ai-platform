@@ -78,11 +78,11 @@ Phân đoạn theo cấu trúc được so sánh với cách cắt cố định 
 
 Cắt cố định cho ít đoạn hơn nhưng khoảng một phần ba số đoạn trộn hai điều khoản, khiến LLM dễ trích sai điều. Phân đoạn theo cấu trúc tốn thêm 36% số vector nhưng không đoạn nào trộn mục, và mỗi trích dẫn truy ngược được tới phiên bản, trang và vị trí trên tệp gốc.
 
-Hình 4.3 lần theo một trích dẫn thật về tệp gốc. Với câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" (Hình 6.3), trích dẫn số 1 trỏ tới Quy chế hoạt động Hội đồng Quản trị do người dùng tải lên, trang 5 (b). Trang này là bản quét (a); sau OCR và phân đoạn theo cấu trúc, Điều 6 thành một đoạn mang đường dẫn mục Chương II → Điều 6 và các thực thể được nhận ra trong đoạn (c). Cùng mã đoạn `doc-1cb5c2d8-…-v1-c11` có trong bảng `document_chunks` của PostgreSQL (kèm tọa độ các dòng cần tô sáng, ghép từ tọa độ từng từ do OCR trả về), trong Qdrant và trong Neo4j, nên bấm trích dẫn là mở đúng trang của tệp. Tệp này cũng có trong KB1, nhưng bản KB1 được đánh dấu là trùng với bản tải lên (mục 4.5.2) nên chỉ được trích một lần.
+Hình 4.3 (chụp ngày 05/12/2026) lần theo một trích dẫn thật về tệp gốc. Với câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" (Hình 6.3), trích dẫn số 1 trỏ tới Quy chế hoạt động Hội đồng Quản trị do người dùng tải lên, trang 5 (b). Trang này là bản quét (a); sau OCR và phân đoạn theo cấu trúc, Điều 6 thành một đoạn mang đường dẫn mục Chương II → Điều 6 và các thực thể được nhận ra trong đoạn (c). Cùng mã đoạn `doc-1cb5c2d8-…-v1-c11` có trong bảng `document_chunks` của PostgreSQL (kèm tọa độ các dòng cần tô sáng, ghép từ tọa độ từng từ do OCR trả về), trong Qdrant và trong Neo4j, nên bấm trích dẫn là mở đúng trang của tệp. Tệp này cũng có trong KB1, nhưng bản KB1 được đánh dấu là trùng với bản tải lên (mục 4.5.2) nên chỉ được trích một lần.
 
 ![Từ trang PDF đến trích dẫn](assets/du_lieu/trang_doan_trich_dan.png)
 
-*Hình 4.3. Từ trang PDF đến đoạn và trích dẫn: Quy chế hoạt động Hội đồng Quản trị, trang 5, Điều 6 (Neo4j Browser, 05/12/2026).*
+*Hình 4.3. Từ trang PDF đến đoạn và trích dẫn.*
 
 ### 4.3.2. Hybrid retrieval và chọn bằng chứng
 
@@ -137,11 +137,11 @@ KB1 gồm 35 PDF nghiệp vụ (3 bản Điều lệ, 22 phụ lục sửa đổ
 
 KB1 và KB2 không phải hai cơ sở dữ liệu riêng mà là hai phân vùng logic theo nguồn trong cùng một Neo4j; truy xuất luôn chạy trên KB hợp nhất. Ranh giới nguồn được giữ vì bốn lý do: độ tin cậy khác nhau (PDF nội bộ 1,0, web công khai 0,6 vì có thể lỗi thời; nút `SourceType`, Bảng 4.8); cách nạp khác nhau, nên mỗi nguồn được nạp lại riêng; trích dẫn khác nhau (đoạn KB2 mở trang web gốc, đoạn tải lên mở PDF có tô vàng); và các vấn đề ở mục 4.5 chỉ phát hiện được khi biết tài liệu đến từ nguồn nào, ví dụ Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên, vốn điều lệ trên web khác Điều lệ 2026.
 
-Trong Neo4j Browser, toàn cảnh ba KB gồm 3 nút `KnowledgeBase`, 52 nút `Document` và 99 cạnh (Hình 4.6).
+Trong Neo4j Browser, toàn cảnh ba KB gồm 3 nút `KnowledgeBase`, 52 nút `Document` và 99 cạnh (Hình 4.6, chụp ngày 28/11/2026).
 
 ![Toàn cảnh KB1, KB2 và KB hợp nhất](assets/neo4j/neo4j_g1_kb_toan_canh.png)
 
-*Hình 4.6. Toàn cảnh KB1, KB2 và KB hợp nhất trong Neo4j Browser (28/11/2026).*
+*Hình 4.6. Toàn cảnh KB1, KB2 và KB hợp nhất trong Neo4j.*
 
 | Thành phần | Tài liệu | Đoạn | Ghi chú |
 | :--- | ---: | ---: | :--- |
@@ -150,7 +150,9 @@ Trong Neo4j Browser, toàn cảnh ba KB gồm 3 nút `KnowledgeBase`, 52 nút `D
 | Tài liệu tải lên | 15 | 651 | 14 bản đang dùng; quy chế, chính sách, hướng dẫn IT, tài liệu tham khảo marketing |
 | KB hợp nhất | 60 | 1.995 | 52 tài liệu đang dùng (28 + 10 + 14); 396 thực thể; 2.723 nút, 10.188 cạnh |
 
-*Bảng 4.7. Quy mô KB trong Neo4j, đo ngày 28/11/2026.*
+*Bảng 4.7. Quy mô KB trong Neo4j.*
+
+Các số ở Bảng 4.7 đo ngày 28/11/2026.
 
 Mã của các nút Document, Chunk và Entity được băm từ nội dung; một tài liệu thuộc cả KB1 lẫn KB chỉ có một nút.
 
@@ -192,7 +194,7 @@ Luật được ghi thành nút `Rule`. Năm luật giải quyết mâu thuẫn 
 ai-service/app/knowledge_graph/cypher/08_rules.cypher:26-40 | // :name RULES_CONFLICT
 ```
 
-*Hình 4.8. Năm luật giải quyết mâu thuẫn (08_rules.cypher, dòng 26–40).*
+*Hình 4.8. Năm luật giải quyết mâu thuẫn.*
 
 Trong Neo4j Browser, mỗi nút `Rule` hiện loại luật, thứ tự ưu tiên, thuộc tính được so sánh và mô tả (Hình 4.9).
 
@@ -235,11 +237,11 @@ Hai tài liệu có độ chồng lấp từ 0,95 trở lên được coi là tr
 
 ### 4.5.2. Nhiều phiên bản
 
-Khóa chuỗi văn bản là tên tài liệu đã bỏ năm và dấu câu ("Dieu le cong ty 2025" → "dieu le cong ty"). Các tài liệu cùng khóa được sắp theo ngày hiệu lực; bản sau nối `NEW_VERSION_OF` tới bản trước, bản trước có `is_current = false`. Hình 4.10 liệt kê các cạnh trùng lặp và phiên bản mà truy vấn suy diễn đã ghi; cột `con_dung` là điều kiện mà truy xuất dùng (hiện hành và không phải bản trùng). Bản Quy trình xử lý vụ việc trong KB1 trùng hoàn toàn bản tải lên (độ chồng lấp 1,0) nên bị ẩn. Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên: bản KB1 là bản trùng, bản tải lên đứng đầu chuỗi 2021 → 2025 → 2026, và chỉ bản 2026 còn được dùng. Khi một bản cũ hơn là tài liệu tải lên, các đoạn của nó cũng được đánh dấu `superseded` trong Qdrant để tìm kiếm vector bỏ qua; đồ thị của các cạnh này ở Hình C.6 (Phụ lục C.3). Ngày hiệu lực lấy từ năm trong tên; nếu không có thì lấy ngày muộn nhất trong 5.000 ký tự đầu.
+Khóa chuỗi văn bản là tên tài liệu đã bỏ năm và dấu câu ("Dieu le cong ty 2025" → "dieu le cong ty"). Các tài liệu cùng khóa được sắp theo ngày hiệu lực; bản sau nối `NEW_VERSION_OF` tới bản trước, bản trước có `is_current = false`. Hình 4.10 (chụp ngày 05/12/2026) liệt kê các cạnh trùng lặp và phiên bản mà truy vấn suy diễn đã ghi; cột `con_dung` là điều kiện mà truy xuất dùng (hiện hành và không phải bản trùng). Bản Quy trình xử lý vụ việc trong KB1 trùng hoàn toàn bản tải lên (độ chồng lấp 1,0) nên bị ẩn. Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên: bản KB1 là bản trùng, bản tải lên đứng đầu chuỗi 2021 → 2025 → 2026, và chỉ bản 2026 còn được dùng. Khi một bản cũ hơn là tài liệu tải lên, các đoạn của nó cũng được đánh dấu `superseded` trong Qdrant để tìm kiếm vector bỏ qua; đồ thị của các cạnh này ở Hình C.6 (Phụ lục C.3). Ngày hiệu lực lấy từ năm trong tên; nếu không có thì lấy ngày muộn nhất trong 5.000 ký tự đầu.
 
 ![Cạnh trùng lặp và phiên bản](assets/neo4j/neo4j_trung_lap_phien_ban.png)
 
-*Hình 4.10. Các cạnh trùng lặp và phiên bản giữa các tài liệu (Neo4j Browser, 05/12/2026).*
+*Hình 4.10. Cạnh trùng lặp và phiên bản giữa các tài liệu.*
 
 ### 4.5.3. Song ngữ và biến thể tên gọi
 
@@ -313,7 +315,7 @@ Phía Cypher, bước mở rộng theo dẫn chiếu là truy vấn `EXPAND_REFE
 ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:48-58 | // :name EXPAND_REFERENCES
 ```
 
-*Hình 4.13. Truy vấn mở rộng theo cạnh dẫn chiếu (05_retrieval.cypher, EXPAND_REFERENCES, dòng 48–58).*
+*Hình 4.13. Truy vấn mở rộng theo cạnh dẫn chiếu.*
 
 Mỗi trích dẫn mang loại nguồn và địa chỉ nguồn (PDF có tô sáng hoặc liên kết trang web gốc). Khi Neo4j không chạy hoặc câu hỏi không có thực thể, RAG chạy bằng vector; đoạn từ đồ thị qua cùng cổng bằng chứng như đoạn từ vector.
 
@@ -348,9 +350,11 @@ Hash được tính trên văn bản đã trích; mỗi lần nạp ghi một n�
 | Độ chính xác | Precision trích xuất | 0,976 (Bảng 4.10) |
 | Hữu ích | Tỷ lệ trả lời đúng có và không có KB | Bảng 4.13 |
 
-*Bảng 4.12. Khung và kết quả đánh giá KB (28/11/2026).*
+*Bảng 4.12. Khung và kết quả đánh giá KB.*
 
-Để đo tác dụng của KB, thí nghiệm loại bỏ (ablation) được chạy trên bộ 100 câu của Bảng 5.12: 26 câu gốc gán nhãn thủ công (18 câu có đáp án, 8 câu ngoài phạm vi) và 74 câu sinh từ cấu trúc KB (30 câu về điều khoản của tài liệu tải lên, 20 câu về điều khoản của PDF trong KB1, 15 câu về mốc thời gian trên web KB2, 2 câu về thuộc tính một giá trị, 7 câu ngoài phạm vi). Các lần chạy không dùng LLM. Bốn cấu hình chỉ khác nhau ở nguồn ứng viên: Không KB (`flat_rag`) chỉ tìm vector trong Qdrant, nơi chỉ có đoạn của tài liệu tải lên, nên không thấy 35 PDF của KB1 và 10 trang web của KB2; Chỉ KB (`graph_rag`) chỉ truy xuất qua đồ thị Neo4j (mục 4.4, bước 2); Hybrid (`hybrid_rag`) trộn hai nguồn bằng RRF; Agent chọn một trong ba chiến lược cho từng câu hỏi bằng luật (Chương 5).
+Các chỉ số ở Bảng 4.12 đo ngày 28/11/2026.
+
+Để đo tác dụng của KB, thí nghiệm loại bỏ (ablation) được chạy ngày 28/11/2026 trên bộ 100 câu của Bảng 5.12: 26 câu gốc gán nhãn thủ công (18 câu có đáp án, 8 câu ngoài phạm vi) và 74 câu sinh từ cấu trúc KB (30 câu về điều khoản của tài liệu tải lên, 20 câu về điều khoản của PDF trong KB1, 15 câu về mốc thời gian trên web KB2, 2 câu về thuộc tính một giá trị, 7 câu ngoài phạm vi). Các lần chạy không dùng LLM. Bốn cấu hình chỉ khác nhau ở nguồn ứng viên: Không KB (`flat_rag`) chỉ tìm vector trong Qdrant, nơi chỉ có đoạn của tài liệu tải lên, nên không thấy 35 PDF của KB1 và 10 trang web của KB2; Chỉ KB (`graph_rag`) chỉ truy xuất qua đồ thị Neo4j (mục 4.3.2, bước 2); Hybrid (`hybrid_rag`) trộn hai nguồn bằng RRF; Agent chọn một trong ba chiến lược cho từng câu hỏi bằng luật (Chương 5).
 
 | Nhóm câu hỏi | Số câu | Không KB | Chỉ KB | Hybrid | Agent |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -362,13 +366,13 @@ Hash được tính trên văn bản đã trích; mỗi lần nạp ghi một n�
 | Ngoài phạm vi (phải từ chối) | 15 | – / 87% | – / 87% | – / 87% | – / 80% |
 | Toàn bộ | 100 | 0,53 / 57% | 0,92 / 86% | 0,95 / 86% | 0,93 / 93% |
 
-*Bảng 4.13. So sánh có và không có KB: Recall@5 / tỷ lệ đạt (28/11/2026).*
+*Bảng 4.13. So sánh có và không có KB.*
 
 Một câu đạt khi trích dẫn đúng đoạn và đủ dữ kiện, hoặc từ chối đúng câu ngoài phạm vi. Ở nhóm thuộc tính một giá trị, Agent có Recall@5 = 0 nhưng đạt 100% vì nó trả lời từ dữ kiện đã phân định (nút `Claim`, luật R3 → R4) mà không truy xuất đoạn văn nào. Ở hai nhóm KB1 và KB2 (35 câu), cấu hình Không KB đạt 0% vì đáp án nằm trong tài liệu mà Qdrant không chứa. Con số này đo việc KB đưa thêm nguồn tri thức, chưa đo giá trị của cấu trúc đồ thị (phép đo công bằng ở cuối mục).
 
 Trên 18 câu gốc (câu hỏi tự nhiên), Hybrid và Chỉ KB chỉ đạt 39% so với 72% của Không KB, dù Recall@5 của Hybrid cao hơn. Sáu câu chênh lệch trượt vì trích một đoạn cùng nội dung trong KB (như Quy chế quản trị của KB1) thay cho đoạn vàng của tài liệu tải lên (Điều lệ). Agent chọn chiến lược theo từng câu hỏi nên đạt 78% (14/18), hơn Không KB một câu; 3/15 câu ngoài phạm vi vẫn được nó trả lời từ đoạn gần chủ đề (mục 5.7.4).
 
-Phép đo công bằng nhúng cả 45 nguồn của KB1 và KB2 cùng tài liệu tải lên vào một collection Qdrant riêng rồi chạy lại bộ 100 câu, để mọi cấu hình thấy cùng dữ liệu (Bảng 4.14).
+Phép đo công bằng nhúng cả 45 nguồn của KB1 và KB2 cùng tài liệu tải lên vào một collection Qdrant riêng rồi chạy lại bộ 100 câu, để mọi cấu hình thấy cùng dữ liệu (Bảng 4.14, đo ngày 04/12/2026).
 
 | Chỉ số | Vector (cả 45 nguồn) | Chỉ KB | Hybrid | Agent |
 | :--- | ---: | ---: | ---: | ---: |
@@ -377,7 +381,7 @@ Phép đo công bằng nhúng cả 45 nguồn của KB1 và KB2 cùng tài liệ
 | Recall@5 / MRR | 0,87 / 0,80 | 0,95 / 0,87 | 0,92 / 0,82 | 0,87 / 0,80 |
 | Độ trễ trung bình (ms) | 1.791 | 821 | 979 | 1.172 |
 
-*Bảng 4.14. Phép đo công bằng: mọi nguồn cùng có trong Qdrant (04/12/2026).*
+*Bảng 4.14. Phép đo khi mọi nguồn cùng có trong Qdrant.*
 
 Khi có cùng dữ liệu, cấu trúc đồ thị không làm tăng tỷ lệ đạt (85%, ngang Chỉ KB) nhưng xếp hạng tốt hơn (Recall@5 0,95 so với 0,87; MRR 0,87 so với 0,80) với độ trễ khoảng một nửa. Có bản sao KB1 trong Qdrant thì nhánh vector trích bản sao thay cho tài liệu tải lên (18 câu gốc giảm từ 72% xuống 39%, Agent còn 88%), nên Qdrant chỉ chứa tài liệu tải lên, KB1 và KB2 chỉ nằm trong Neo4j.
 

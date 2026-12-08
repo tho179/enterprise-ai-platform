@@ -44,15 +44,15 @@ Các hình mã dưới đây là các chỗ nối của luồng trên, gồm ngu
 backend/api-gateway/src/main/java/com/tho/enterpriseai/gateway/AccountCheckFilter.java:82-110 | String path = request.getURI().getPath()
 ```
 
-*Hình 5.1. Bộ lọc kiểm tra tài khoản của api-gateway (AccountCheckFilter.java, dòng 82–110).*
+*Hình 5.1. Bộ lọc kiểm tra tài khoản của api-gateway.*
 
-Ở bước 3 và 10, assistant-service giới hạn tần suất, tra bộ đệm, tự gắn quyền đọc theo vai trò rồi gọi ai-service bằng REST và ghi nhật ký.
+Ở bước 3 và 10, assistant-service giới hạn tần suất, tra bộ đệm, tự gắn quyền đọc theo vai trò rồi gọi ai-service bằng REST và ghi nhật ký (Hình 5.2; khối trả kết quả từ bộ đệm được thu gọn trong hình).
 
 ```src
 backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService.java:192-232 fold 202-209 | if (!rateLimiter.allow(email)) {
 ```
 
-*Hình 5.2. assistant-service chuyển câu hỏi sang ai-service (AiGatewayService.java, phương thức forward, dòng 192–232; khối trả kết quả từ bộ đệm, dòng 203–209, được thu gọn).*
+*Hình 5.2. assistant-service chuyển câu hỏi sang ai-service.*
 
 Ở bước 4 đến 9, ai-service giao câu hỏi cho Agent; Agent chọn luật trong KB rồi gọi công cụ KB hoặc RAG (mục 5.5).
 
@@ -60,13 +60,13 @@ backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService
 ai-service/app/api/v1/chat.py:71-82 | answerer = get_agent() if settings.AGENT
 ```
 
-*Hình 5.3. ai-service giao câu hỏi cho Agent (chat.py, dòng 71–82).*
+*Hình 5.3. ai-service giao câu hỏi cho Agent.*
 
 ```src
 ai-service/app/agent/agent.py:63-100 | rule_store = self._rule_store() if graph
 ```
 
-*Hình 5.4. Vòng lặp chọn luật và gọi công cụ của Agent (agent.py, RuleBasedAgent.ask, dòng 63–100).*
+*Hình 5.4. Vòng lặp chọn luật và gọi công cụ của Agent.*
 
 Ở chiều nạp, document-service gọi ai-service để trích xuất văn bản, lưu các đoạn vào PostgreSQL, rồi khi phiên bản được duyệt thì gửi các đoạn kèm metadata (quyền đọc, nhãn quản trị, định dạng tệp) để ai-service nhúng và ghi vào Qdrant, Neo4j với cùng mã đoạn. Sau mỗi lần ghi hoặc xóa vector, document-service phát sự kiện thay đổi chỉ mục; assistant-service nhận sự kiện và làm mới bộ đệm câu trả lời.
 
@@ -120,7 +120,7 @@ Sửa nhãn và cho hết hiệu lực tác động lên cả ba kho (Bảng 5.5
 | Khôi phục | `lifecycle_status = ACTIVE` | Nạp lại bản đã duyệt | Nạp lại |
 | Xóa tài liệu | Xóa mọi bản ghi và tệp gốc | Xóa mọi điểm | Xóa đồ thị |
 
-*Bảng 5.5. Tác động của các thao tác quản trị tài liệu lên ba kho.*
+*Bảng 5.5. Tác động của thao tác quản trị lên ba kho.*
 
 Trước khi gửi đoạn cho LLM, hệ thống lấy nhãn độ mật nghiêm nhất trong các đoạn được chọn và chỉ giữ các nhà cung cấp mà nhãn đó cho phép. Tài liệu mật chỉ được mô hình cục bộ (Ollama) đọc; không có mô hình cục bộ thì hệ thống trả trích đoạn nguyên văn. Các gói miễn phí và các nhà cung cấp chưa được đánh giá về việc chuyển dữ liệu ra nước ngoài chỉ được đọc tài liệu công khai.
 
@@ -193,7 +193,7 @@ Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc 
 ai-service/app/knowledge_graph/cypher/09_inference.cypher:252-269 | // :name SELECT_AGENT_RULE
 ```
 
-*Hình 5.7. Truy vấn chọn luật của Agent (09_inference.cypher, SELECT_AGENT_RULE, dòng 252–269).*
+*Hình 5.7. Truy vấn chọn luật của Agent.*
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
@@ -288,7 +288,7 @@ Bộ câu này không hoàn toàn độc lập với quá trình xây dựng. C�
 
 ### 5.7.2. Kết quả trên bộ 100 câu
 
-Bảng 5.13 nêu chỉ số của cấu hình đang triển khai là Agent; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.13.
+Bảng 5.13 nêu chỉ số, đo ngày 28/11/2026, của cấu hình đang triển khai là Agent; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.13.
 
 | Chỉ số | Giá trị |
 | :--- | ---: |
@@ -301,7 +301,7 @@ Bảng 5.13 nêu chỉ số của cấu hình đang triển khai là Agent; so s
 | Từ chối nhầm câu có đáp án | 1,2% (1/85) |
 | Thời gian trung bình mỗi câu (không LLM) | 0,78 s |
 
-*Bảng 5.13. Agent trên bộ 100 câu (28/11/2026).*
+*Bảng 5.13. Kết quả của Agent trên bộ 100 câu.*
 
 Hình 5.10 so tỷ lệ đạt của từng nhóm với ngưỡng sàn (vạch đen). Ba nhóm sinh từ cấu trúc KB và nhóm thuộc tính đạt tuyệt đối; câu gốc đạt 14/18 (0,78, sàn 0,70), câu ngoài phạm vi đạt 12/15 (0,80), đúng bằng sàn; toàn bộ đạt 93/100, trên sàn 0,90. Con số 93/100 cần được đọc cùng thành phần của bộ câu: 67 câu có đáp án sinh theo mẫu đều đạt, còn trên 18 câu tự nhiên có đáp án, hệ thống đạt 14 câu.
 

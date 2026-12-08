@@ -99,19 +99,19 @@ Tài liệu nội bộ của doanh nghiệp thường không được công bố
 | Cộng (PDF) | 35 | 395 | 352 trang (89%) là ảnh quét, không có lớp chữ |
 | Trang web công khai | 10 | – | Giới thiệu chung, quan hệ cổ đông, công bố thông tin, báo cáo thường niên, đại hội đồng cổ đông, thông tin tài chính, tài liệu doanh nghiệp, tài liệu, phát triển bền vững, thông cáo báo chí |
 
-*Bảng 1.1. Nguồn dữ liệu của đề tài: tài liệu công bố công khai của Masan Consumer.*
+*Bảng 1.1. Nguồn dữ liệu của đề tài.*
 
 Hình 1.1 là mục Tài liệu doanh nghiệp – Điều lệ công ty trên trang web đó, nơi lấy ba bản điều lệ. Riêng năm 2026, công ty đã công bố ba lần cập nhật điều lệ (21/01, 10/02 và 26/06), mỗi lần một tệp PDF. Đề tài lấy mỗi năm một bản; bản 2026 là bản cập nhật ngày 26/06/2026, sau đợt phát hành cổ phiếu cho người lao động. Trang Tài liệu doanh nghiệp cũng là một trong 10 trang web của KB2.
 
 ![Trang điều lệ công ty trên masanconsumer.com {h=6.5}](assets/du_lieu/trang_web_masan_dieu_le.png)
 
-*Hình 1.1. Mục Điều lệ công ty trong Quan hệ cổ đông – Tài liệu doanh nghiệp trên masanconsumer.com.*
+*Hình 1.1. Mục Điều lệ công ty trên masanconsumer.com.*
 
-Dữ liệu này đặt ra đúng những khó khăn của tài liệu doanh nghiệp thật (Hình 1.2). Chỉ 2 trong 35 tệp có lớp chữ trên mọi trang; các tệp còn lại là bản quét toàn bộ hoặc gần như toàn bộ, phải nhận dạng ký tự (OCR) trước khi dùng. Văn bản chia Chương – Điều – Khoản, có tiêu đề và mã hiệu lặp lại ở đầu mỗi trang. Cùng một điều lệ có ba bản theo năm và hơn hai mươi phụ lục sửa đổi, nên hệ thống phải biết bản nào đang có hiệu lực. 35 tệp PDF được nạp vào kho tài liệu và cơ sở tri thức KB1; 10 trang web tạo thành KB2 (mục 4.4.1).
+Dữ liệu này đặt ra đúng những khó khăn của tài liệu doanh nghiệp thật (Hình 1.2: bên trái là bản dự thảo điều lệ có lớp chữ, trang 4; bên phải là nội quy lao động dạng ảnh quét, trang 6). Chỉ 2 trong 35 tệp có lớp chữ trên mọi trang; các tệp còn lại là bản quét toàn bộ hoặc gần như toàn bộ, phải nhận dạng ký tự (OCR) trước khi dùng. Văn bản chia Chương – Điều – Khoản, có tiêu đề và mã hiệu lặp lại ở đầu mỗi trang. Cùng một điều lệ có ba bản theo năm và hơn hai mươi phụ lục sửa đổi, nên hệ thống phải biết bản nào đang có hiệu lực. 35 tệp PDF được nạp vào kho tài liệu và cơ sở tri thức KB1; 10 trang web tạo thành KB2 (mục 4.4.1).
 
 ![Hai trang tài liệu thật {h=10.5}](assets/du_lieu/trang_tai_lieu_masan.png)
 
-*Hình 1.2. Trang tài liệu thật: bên trái là bản dự thảo điều lệ có lớp chữ (trang 4), bên phải là nội quy lao động dạng ảnh quét (trang 6).*
+*Hình 1.2. Trang có lớp chữ và trang ảnh quét.*
 
 ## 1.3. Bài toán cần giải quyết
 
@@ -149,7 +149,7 @@ Các nền tảng mã nguồn mở như Dify và AnythingLLM cho phép tự tri�
 | Dify, AnythingLLM | Tự triển khai; tìm kiếm lai, chấm lại, trích dẫn | Công cụ chung, chưa có tri thức về văn bản pháp quy và quy trình duyệt |
 | EAKWP | Chạy tại chỗ; trích dẫn tới trang; KB luật Cypher; duyệt trước khi nạp | Quy mô một máy; bộ đánh giá còn nhỏ (mục Kết luận) |
 
-*Bảng 1.2. So sánh các hướng giải pháp hỏi đáp trên tài liệu doanh nghiệp.*
+*Bảng 1.2. So sánh các hướng giải pháp.*
 
 ## 1.6. Giải pháp đề xuất và điểm mới
 
