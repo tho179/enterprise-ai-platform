@@ -434,7 +434,16 @@ def rotate_wide_figures(body: str) -> str:
                 im.save(out, optimize=True)
                 return f"![{m.group(1)}]({out.relative_to(BASE).as_posix()})\n\n{m.group(3)}\n"
         caption = m.group(3).strip("*").strip()
-        px_per_cm = im.width / PRINT_LONG_CM
+        # "{dai=19}": print the turned figure 19 cm long instead of a full page, so that the
+        # short text after it fits on the same page; never with text under 4 pt.
+        long_cm = PRINT_LONG_CM
+        short = re.search(r"\{dai=([\d.]+)\}", m.group(1))
+        if short and not always:
+            long_cm = float(short.group(1))
+            share = _text_share(src.stem)
+            if share is not None and share * long_cm * 28.35 < 4.0:
+                sys.exit(f"{src.stem}: {{dai={short.group(1)}}} prints its text under 4 pt")
+        px_per_cm = im.width / long_cm
         font = ImageFont.truetype(r"C:\Windows\Fonts\timesi.ttf", int(round(0.4233 * px_per_cm)))
         draw = ImageDraw.Draw(im)
         words, lines, cur = caption.split(), [], ""
@@ -458,7 +467,7 @@ def rotate_wide_figures(body: str) -> str:
         out = ROT_DIR / src.name
         canvas.rotate(90, expand=True).save(out, optimize=True)
         ROT_CAPTIONS[out.relative_to(BASE).as_posix()] = caption
-        return f"![rot]({out.relative_to(BASE).as_posix()})\n"
+        return f"![rot|{long_cm}]({out.relative_to(BASE).as_posix()})\n"
 
     return pattern.sub(repl, body)
 
@@ -789,11 +798,12 @@ class FormDocx(bd.ThesisDocx):
         bd.add_inline(self._new_para("Normal"), text)
 
     def _image(self, alt, rel_path):
-        if alt == "rot":
+        if alt == "rot" or alt.startswith("rot|"):
             from PIL import Image as _Img
             path = (self.base_dir / rel_path).resolve()
             w, h = _Img.open(path).size
-            width_cm = min(15.8, PRINT_LONG_CM * w / h)
+            long_cm = float(alt.split("|")[1]) if "|" in alt else PRINT_LONG_CM
+            width_cm = min(15.8, long_cm * w / h)
             p = self._new_para()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.first_line_indent = Cm(0)
@@ -819,6 +829,7 @@ class FormDocx(bd.ThesisDocx):
         saved = self._max_img_h
         # "![alt {h=9.5}](...)": cap this figure at 9.5 cm high, so that it fits
         # the space left on the page before it instead of leaving that space blank.
+        alt = re.sub(r"\s*\{dai=[\d.]+\}", "", alt)
         hint = re.search(r"\s*\{h=([\d.]+)\}\s*$", alt)
         if hint:
             alt = alt[:hint.start()]

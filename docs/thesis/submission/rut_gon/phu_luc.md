@@ -128,23 +128,19 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 *Bảng A.4. Kịch bản chức năng yêu cầu IT.*
 
-### A.6. Biểu đồ tuần tự của hai chức năng chính còn lại
+### A.6. Biểu đồ lớp phân tích của hai chức năng chính còn lại
 
-#### Đăng nhập
+Ở chức năng đăng nhập, `LoginPage` có ô nhập email, mật khẩu và ghi chú khi quên mật khẩu (`inEmail`, `inPassword`, `inNote`); tài khoản còn mật khẩu tạm được chuyển sang `ChangePasswordForm`. Đăng nhập, tạo và kiểm tra token, kiểm tra mật khẩu và đổi mật khẩu là phương thức của `User`; yêu cầu khi quên mật khẩu là `PasswordResetRequestEntity.request()`.
 
-![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
+![Biểu đồ lớp phân tích của chức năng Đăng nhập](assets/vp/PT_5_bce_dang_nhap.png)
 
-*Hình A.9. Biểu đồ tuần tự chức năng đăng nhập.*
+*Hình A.9. Biểu đồ lớp phân tích chức năng đăng nhập.*
 
-#### Gửi và xử lý yêu cầu IT
+Ở chức năng yêu cầu IT, người dùng tạo và theo dõi yêu cầu ở `TicketsPage`, nơi AI đề xuất nhóm và mức ưu tiên (`outClassification`); nhân viên hỗ trợ IT tiếp nhận, phân loại lại, giải quyết và đóng yêu cầu ở `TicketQueuePage`. Các phương thức về yêu cầu nằm ở `TicketEntity`; mỗi quyết định được ghi bằng `ApprovalEntity.record()` và báo bằng `NotificationEntity.notifyUser()`.
 
-![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
+![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT](assets/vp/PT_7_bce_yeu_cau_it.png)
 
-*Hình A.10. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
-
-![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
-
-*Hình A.11. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
+*Hình A.10. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
 
 ### A.7. Biểu đồ hoạt động và biểu đồ trạng thái của hai chức năng chính còn lại
 
@@ -152,31 +148,39 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Hoạt động đăng nhập](assets/vp/HD_dang_nhap.png)
 
-*Hình A.12. Biểu đồ hoạt động chức năng đăng nhập.*
+*Hình A.11. Biểu đồ hoạt động chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Hoạt động yêu cầu IT](assets/vp/HD_yeu_cau_it.png)
 
-*Hình A.13. Biểu đồ hoạt động chức năng yêu cầu IT.*
+*Hình A.12. Biểu đồ hoạt động chức năng yêu cầu IT.*
 
 Đề xuất của AI chỉ là gợi ý: người gửi quyết định nhóm và mức ưu tiên cuối cùng, đề xuất được lưu kèm yêu cầu để đo độ chính xác.
 
-Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
+Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
 
 ![Trạng thái yêu cầu IT](assets/vp/TT_yeu_cau_it.png)
 
-*Hình A.14. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
+*Hình A.13. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
 
-### A.8. Biểu đồ lớp phân tích của hai chức năng chính còn lại
+### A.8. Biểu đồ tuần tự của hai chức năng chính còn lại
 
-![Biểu đồ lớp phân tích của chức năng Đăng nhập {h=11}](assets/vp/PT_5_bce_dang_nhap.png)
+#### Đăng nhập
 
-*Hình A.15. Biểu đồ lớp phân tích chức năng đăng nhập.*
+![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
 
-![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT {xoay}](assets/vp/PT_7_bce_yeu_cau_it.png)
+*Hình A.14. Biểu đồ tuần tự chức năng đăng nhập.*
 
-*Hình A.16. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
+#### Gửi và xử lý yêu cầu IT
+
+![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
+
+*Hình A.15. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
+
+![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
+
+*Hình A.16. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
 
 ## B. BỔ SUNG CHO PHẦN THIẾT KẾ
 
@@ -324,6 +328,23 @@ Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điề
 *Hình B.10. Bố cục chung của giao diện.*
 
 Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RULES` trong `permissions.ts`) và dùng chung cho bộ định tuyến, thanh điều hướng và các nút; dịch vụ phía sau vẫn kiểm tra vai trò ở mỗi yêu cầu.
+
+### B.8. Đối chiếu biểu đồ với mã nguồn
+
+Bảng B.8 là kết quả lần chạy `verify_diagrams.py` (mục 2.3.6) trên bản mã nộp kèm đồ án. Biểu đồ lớp thiết kế chi tiết không có trong bảng vì công cụ sinh chúng đọc thẳng tệp Java, Python và dừng lại khi một thành phần không còn trong mã.
+
+| Biểu đồ | Đối chiếu với | Số mục | Lệch |
+| :--- | :--- | ---: | ---: |
+| Lớp phân tích: màn hình, thuộc tính, phương thức | Tệp React; trường JPA, thuộc tính Neo4j; phương thức Java, Python | 215 | 0 |
+| Lớp phân tích: quan hệ giữa lớp thực thể | Trường, quan hệ Neo4j; biểu đồ lớp thực thể toàn hệ thống | 62 | 0 |
+| Biểu đồ gói | Tuyến api-gateway, client REST, hàng đợi, import | 18 | 0 |
+| Kiến trúc phân tầng (Hình 2.3) | Lớp Java, mô-đun Python | 50 | 0 |
+| Tuần tự (8 biểu đồ) | Phương thức của lớp nhận thông điệp | 27 | 0 |
+| Trạng thái | Hằng trạng thái trong mã | 18 | 0 |
+| Thực thể – quan hệ | Bảng, cột sau các migration Flyway | 200 | 0 |
+| Bảng truy vết 2.5, 2.7, 2.9 | Phương thức trên đường gọi | 66 | 0 |
+
+*Bảng B.8. Kết quả đối chiếu biểu đồ với mã nguồn.*
 
 ## C. BỔ SUNG CHO CHƯƠNG 4
 

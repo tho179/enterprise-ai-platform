@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from build_tk import HERE, PROJECTS, SUBMISSION, vp
+from build_tk import HERE, PROJECTS, SUBMISSION, verify_or_stop, vp
 
 # generator, its output, and the diagrams of it that this build exports
 CH2 = ["H2_1_kien_truc_microservice", "H2_2_phan_ra_chuc_nang", "H2_3_use_case_tong_quan",
@@ -51,6 +51,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--png", default=str(SUBMISSION / "assets/vp"))
     args = parser.parse_args()
+    verify_or_stop()
 
     tmp = Path(tempfile.gettempdir()) / "eakwp_ch2"
     shutil.rmtree(tmp, ignore_errors=True)

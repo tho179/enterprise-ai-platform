@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 from build_ch2 import export
-from build_tk import HERE, PROJECTS, SUBMISSION
+from build_tk import HERE, PROJECTS, SUBMISSION, verify_or_stop
 
 CH34 = ["H3_1_bi_encoder", "H4_1_nam_lop_tri_thuc", "H4_2_kien_truc_kb", "H4_2_pipeline_xay_kb", "H4_4_truy_xuat_lai"]
 CH5 = ["H5_1_kien_truc_tac_tu", "H5_2_vong_lap_tac_tu"]
@@ -30,6 +30,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--png", default=str(SUBMISSION / "assets/vp"))
     args = parser.parse_args()
+    verify_or_stop()
 
     tmp = Path(tempfile.gettempdir()) / "eakwp_ch345"
     shutil.rmtree(tmp, ignore_errors=True)

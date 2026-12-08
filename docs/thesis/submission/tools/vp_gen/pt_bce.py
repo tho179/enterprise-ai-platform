@@ -1,24 +1,21 @@
-"""Analysis class diagrams (Boundary - Control - Entity) of the main functions.
+"""Analysis class diagrams, drawn as the course method asks (softwaredesign.home.blog,
+"Biểu đồ lớp modul phân tích" and "Lớp thực thể phân tích"):
 
-Each diagram follows the robustness rules: a boundary talks only to a control, a
-control to entities and other controls; entities are linked by associations with
-multiplicities, composition where a part cannot exist without its whole. A class
-diagram has no actors and no notes. Every name is the code's own: a boundary is the
-React page or the client class that talks to another service, a control is the
-service class, an entity is the JPA entity (or the Neo4j label in the knowledge base);
-attributes, operations and their parameters are the fields and methods of those
-classes, an association is named by the field or the relationship that holds it, and
-the enumerations are the code's types (api/types.ts, IngestionTaskEntity.Kind). The
-docstring of each diagram cites the files.
+* one diagram per function, with only boundary classes and entity classes, no control
+  class, no actor, no stereotype, no note;
+* a boundary class is one screen (a React page, panel or dialog); its attributes are the
+  screen's components, prefixed in (typed in), out (shown) or sub (submits), named as the
+  code names them; a boundary class has no method;
+* a method sits on the entity class its result (else its input) concerns, named as the
+  code method that carries it out (a Service, Repository or ai-service function: OPS
+  below records which), written as name() only;
+* attributes have no type and no id; an association is named by the field or relation
+  that holds it and carries its multiplicities;
+* the relations among entities come from one list (RELS), so each function's diagram
+  shows exactly the relations of the whole-system entity diagram (PT_4) among its classes.
 
-Types are UML primitive types (String, Integer, Real, Boolean) plus Date, DateTime
-and UUID; the code's own classes keep their names (LeaveBalance, MultipartFile).
-
-Connectors are routed here (fix_vp_svg.ROUTED_BY_HAND leaves them alone):
-  * dep()   control/boundary bottom -> target top, one elbow at a chosen level;
-  * under() two classes of one row: down, along the gap under the row, up
-            (VP moves a horizontal link between fitted classes to their top edge);
-  * loop()  self association over the top edge.
+Everything is data (SCREENS, ENT, RELS, MODULES) so that verify_diagrams.py can check each
+name against the code. Connectors are routed here (fix_vp_svg.ROUTED_BY_HAND).
 """
 from __future__ import annotations
 
@@ -31,35 +28,181 @@ from code_model import ClassModel, Member
 
 FONT = 13
 
+# --------------------------------------------------------------------------- screens
+# name: (file under frontend/src, components). A component is (prefix, code name):
+# the code name is a form field, a state or query variable, or the action behind a
+# button (its handler, its mutation or the function it calls).
+SCREENS = {
+    "LeavePage": ("pages/LeavePage.tsx", [("in", "range"), ("in", "reason"), ("in", "statusFilter"),
+                                          ("out", "balance"), ("out", "filteredLeaves"),
+                                          ("sub", "create"), ("sub", "cancel")]),
+    "ApprovalsPage": ("pages/ApprovalsPage.tsx", [("out", "pending"), ("out", "history"),
+                                                  ("in", "comment"), ("sub", "decision")]),
+    "UploadPage": ("pages/UploadPage.tsx", [("in", "documentCode"), ("in", "title"), ("in", "category"),
+                                            ("in", "authority"), ("in", "sensitivity"), ("in", "allowedRoles"),
+                                            ("in", "ownerEmail"), ("in", "file"), ("out", "task"),
+                                            ("sub", "upload")]),
+    "ReviewQueuePage": ("pages/ReviewQueuePage.tsx", [("out", "pending"), ("sub", "approve")]),
+    "GovernancePanel": ("components/documents/GovernancePanel.tsx", [("in", "reason"), ("sub", "approve"),
+                                                                     ("sub", "reject")]),
+    "ChatPage": ("pages/ChatPage.tsx", [("in", "input"), ("out", "messages"), ("out", "sessions"),
+                                        ("sub", "send"), ("sub", "rate"), ("sub", "startNewChat"),
+                                        ("sub", "selectSession"), ("sub", "openCitation")]),
+    "CitationModal": ("components/citations/CitationList.tsx", [("in", "citation"), ("out", "pdf"),
+                                                                ("sub", "onClose")]),
+    "LoginPage": ("pages/LoginPage.tsx", [("in", "email"), ("in", "password"), ("in", "note"),
+                                          ("out", "error"), ("sub", "submit"), ("sub", "sendForgot")]),
+    "ChangePasswordForm": ("components/account/ChangePasswordForm.tsx",
+                           [("in", "currentPassword"), ("in", "newPassword"), ("in", "confirmPassword"),
+                            ("out", "error"), ("sub", "submit")]),
+    "TicketsPage": ("pages/TicketsPage.tsx", [("in", "title"), ("in", "description"), ("in", "category"),
+                                              ("in", "priority"), ("in", "attachment"), ("out", "classification"),
+                                              ("out", "filtered"), ("sub", "create"), ("sub", "classify"),
+                                              ("sub", "reopen")]),
+    "TicketQueuePage": ("pages/TicketQueuePage.tsx", [("in", "query"), ("in", "priorityFilter"),
+                                                      ("in", "category"), ("in", "priority"), ("in", "comment"),
+                                                      ("in", "note"), ("out", "filtered"), ("sub", "assign"),
+                                                      ("sub", "reclassify"), ("sub", "resolve"), ("sub", "close")]),
+}
 
-def model(name: str, stereotype: str, attrs=(), ops=()) -> ClassModel:
-    """attrs: "name: Type"; ops: "name(p: T, q: T): Return" (return optional)."""
-    attributes = []
-    for a in attrs:
-        n, _, t = (s.strip() for s in a.partition(":"))
-        attributes.append(Member(n, t, "public" if stereotype == "enumeration" else "private"))
-    operations = []
-    for o in ops:
-        head, close, ret = o.rpartition(")")
-        sig = head + close if close else o
-        operations.append(Member(sig, ret.lstrip(": ").strip() if close else "", "public"))
-    return ClassModel(name, stereotype, attributes, operations)
+# --------------------------------------------------------------------------- entities
+# The fields of the JPA entities (the Neo4j node for Claim and AgentRule), without ids;
+# the same list in every diagram.
+ENT = {
+    "User": ["fullName", "email", "password", "role", "department", "manager", "active", "mustChangePassword"],
+    "PasswordResetRequestEntity": ["note", "status", "requestedAt", "resolutionNote"],
+    "DocumentEntity": ["documentCode", "title", "category", "authority", "sensitivity", "allowedRoles",
+                       "lifecycleStatus"],
+    "DocumentVersionEntity": ["versionNumber", "fileName", "fileHash", "status", "reviewStatus", "reviewNote",
+                              "current"],
+    "DocumentChunkEntity": ["chunkIndex", "content", "pageStart", "pageEnd", "sectionPath", "highlightJson"],
+    "IngestionTaskEntity": ["kind", "status", "step", "message"],
+    "ChatSessionEntity": ["title", "scope", "updatedAt"],
+    "ChatMessageEntity": ["question", "answer", "status", "modelUsed", "verified", "feedback"],
+    "ChatCitationEntity": ["citationIndex", "title", "pages", "snippet", "sourceUri"],
+    "AiAuditLogEntity": ["action", "queryText", "status", "modelUsed", "latencyMs"],
+    "QaSuggestionEntity": ["question", "answer", "status"],
+    "Claim": ["attribute", "value", "status", "confidence"],
+    "AgentRule": ["priority", "action", "description"],
+    "LeaveRequestEntity": ["startDate", "endDate", "totalDays", "unpaidDays", "reason", "status",
+                           "decisionComment"],
+    "ApprovalEntity": ["requestType", "decision", "comment", "createdAt"],
+    "NotificationEntity": ["title", "body", "href", "read"],
+    "TicketEntity": ["ticketCode", "title", "description", "category", "priority", "aiCategory", "status",
+                     "resolutionNote", "attachmentName"],
+}
+
+# Analysis attribute -> the code field holding it, where the names differ: the direct
+# manager is a reference to a User, kept in managerId.
+CODE_FIELD = {("User", "manager"): "managerId"}
+
+# (whole or source, target, its multiplicity, target multiplicity, name, aggregation on the first)
+RELS = [
+    ("QaSuggestionEntity", "ChatMessageEntity", "0..1", "1", "messageId", ""),
+    ("ChatMessageEntity", "ChatCitationEntity", "1", "0..*", "messageId", "Composited"),
+    ("ChatCitationEntity", "DocumentChunkEntity", "0..*", "1", "chunkId", ""),
+    ("DocumentChunkEntity", "Claim", "1", "0..*", "ASSERTS", ""),
+    ("ChatSessionEntity", "ChatMessageEntity", "1", "0..*", "sessionId", "Composited"),
+    ("DocumentVersionEntity", "DocumentChunkEntity", "1", "0..*", "versionId", "Composited"),
+    ("DocumentVersionEntity", "IngestionTaskEntity", "1", "0..*", "versionId", ""),
+    ("DocumentEntity", "DocumentVersionEntity", "1", "1..*", "documentId", "Composited"),
+    ("User", "ChatSessionEntity", "1", "0..*", "userEmail", ""),
+    ("User", "DocumentEntity", "0..1", "0..*", "ownerEmail", ""),
+    ("User", "DocumentVersionEntity", "1", "0..*", "createdById", ""),
+    ("User", "DocumentVersionEntity", "0..1", "0..*", "reviewedBy", ""),
+    ("User", "PasswordResetRequestEntity", "1", "0..*", "userId", ""),
+    ("User", "AiAuditLogEntity", "1", "0..*", "userEmail", ""),
+    ("User", "NotificationEntity", "1", "0..*", "userId", ""),
+    ("User", "LeaveRequestEntity", "1", "0..*", "user", ""),
+    ("User", "LeaveRequestEntity", "0..1", "0..*", "approver", ""),
+    ("User", "ApprovalEntity", "1", "0..*", "actor", ""),
+    ("User", "TicketEntity", "1", "0..*", "requester", ""),
+    ("User", "TicketEntity", "0..1", "0..*", "assignee", ""),
+    ("LeaveRequestEntity", "ApprovalEntity", "1", "0..*", "requestId", "Composited"),
+    ("TicketEntity", "ApprovalEntity", "1", "0..*", "requestId", "Composited"),
+]
+
+# --------------------------------------------------------------------------- functions
+# screens, the screen links (one screen opens the other), which entities each screen
+# shows or changes, and the methods: entity -> [(method, Class.method carrying it out)].
+MODULES = {
+    "PT_6_bce_nghi_phep": dict(
+        screens=["LeavePage", "ApprovalsPage"], nav=[],
+        uses={"LeavePage": ["LeaveRequestEntity"], "ApprovalsPage": ["LeaveRequestEntity", "ApprovalEntity"]},
+        entities=["NotificationEntity", "User", "LeaveRequestEntity", "ApprovalEntity"],
+        ops={"LeaveRequestEntity": [("list", "LeaveService.list"), ("balance", "LeaveService.balance"),
+                                    ("countWorkingDays", "LeaveService.countWorkingDays"),
+                                    ("overlaps", "LeaveRequestRepository.overlaps"),
+                                    ("create", "LeaveService.create"), ("cancel", "LeaveService.cancel"),
+                                    ("approve", "LeaveService.approve"), ("reject", "LeaveService.reject")],
+             "User": [("canDecide", "LeaveService.canDecide"), ("approversOf", "NotificationService.approversOf")],
+             "ApprovalEntity": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
+             "NotificationEntity": [("notifyUser", "NotificationService.notifyUser")]}),
+    "PT_2_bce_nap_tai_lieu": dict(
+        screens=["UploadPage", "ReviewQueuePage", "GovernancePanel"], nav=[("ReviewQueuePage", "GovernancePanel")],
+        uses={"UploadPage": ["DocumentEntity", "IngestionTaskEntity"], "ReviewQueuePage": ["DocumentVersionEntity"],
+              "GovernancePanel": ["DocumentVersionEntity"]},
+        entities=["DocumentEntity", "DocumentVersionEntity", "DocumentChunkEntity", "IngestionTaskEntity"],
+        ops={"DocumentEntity": [("upload", "DocumentService.upload")],
+             "DocumentVersionEntity": [("store", "DocumentService.store"),
+                                       ("uploadVersion", "DocumentService.uploadVersion"),
+                                       ("retry", "DocumentService.retry"), ("pending", "DocumentReviewService.pending"),
+                                       ("approve", "DocumentReviewService.approve"),
+                                       ("reject", "DocumentReviewService.reject"),
+                                       ("markCurrent", "IngestionService.markCurrent")],
+             "DocumentChunkEntity": [("buildAiChunks", "IngestionService.buildAiChunks"),
+                                     ("dropSupersededVectors", "IngestionService.dropSupersededVectors")],
+             "IngestionTaskEntity": [("status", "DocumentService.status"), ("submit", "IngestionQueue.submit"),
+                                     ("sweep", "IngestionQueue.sweep"), ("process", "IngestionService.process"),
+                                     ("publish", "IngestionService.publish")]}),
+    "PT_1_bce_hoi_dap": dict(
+        screens=["ChatPage", "CitationModal"], nav=[("ChatPage", "CitationModal")],
+        uses={"ChatPage": ["ChatSessionEntity", "ChatMessageEntity", "ChatCitationEntity"],
+              "CitationModal": ["DocumentChunkEntity"]},
+        entities=["AiAuditLogEntity", "ChatSessionEntity", "ChatMessageEntity", "ChatCitationEntity",
+                  "DocumentChunkEntity", "Claim", "AgentRule"],
+        ops={"ChatSessionEntity": [("mySessions", "ChatHistoryService.mySessions"),
+                                   ("session", "ChatHistoryService.session")],
+             "ChatMessageEntity": [("ask", "ChatHistoryService.ask"), ("contextOf", "ChatHistoryService.contextOf"),
+                                   ("feedback", "ChatHistoryService.feedback")],
+             "DocumentChunkEntity": [("retrieve_hits", "RAGService.retrieve_hits"),
+                                     ("renderChunkPdf", "DocumentService.renderChunkPdf")],
+             "Claim": [("attribute_values", "Neo4jStore.attribute_values")],
+             "AgentRule": [("select_agent_rule", "Neo4jStore.select_agent_rule")],
+             "AiAuditLogEntity": [("audit", "AiGatewayService.audit")]}),
+    "PT_5_bce_dang_nhap": dict(
+        screens=["LoginPage", "ChangePasswordForm"], nav=[("LoginPage", "ChangePasswordForm")],
+        uses={"LoginPage": ["User", "PasswordResetRequestEntity"], "ChangePasswordForm": ["User"]},
+        entities=["User", "PasswordResetRequestEntity"],
+        ops={"User": [("login", "AuthService.login"), ("generateToken", "JwtService.generateToken"),
+                      ("verify", "JwtService.verify"), ("check", "PasswordPolicy.check"),
+                      ("changePassword", "ProfileService.changePassword")],
+             "PasswordResetRequestEntity": [("request", "PasswordResetService.request")]}),
+    "PT_7_bce_yeu_cau_it": dict(
+        screens=["TicketsPage", "TicketQueuePage"], nav=[],
+        uses={"TicketsPage": ["TicketEntity"], "TicketQueuePage": ["TicketEntity", "ApprovalEntity"]},
+        entities=["NotificationEntity", "User", "TicketEntity", "ApprovalEntity"],
+        ops={"TicketEntity": [(m, f"TicketService.{m}") for m in
+                              ("list", "classify", "create", "attach", "assign", "suggestions", "reclassify",
+                               "resolve", "close", "reopen")],
+             "ApprovalEntity": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
+             "NotificationEntity": [("notifyUser", "NotificationService.notifyUser")]}),
+}
 
 
-def B(name, attrs=(), ops=()):
-    return model(name, "Boundary", attrs, ops)
+def boundary(name: str) -> ClassModel:
+    comps = [Member(f"{pre}{code[0].upper()}{code[1:]}", "", "private") for pre, code in SCREENS[name][1]]
+    return ClassModel(name, "", comps, [])
 
 
-def C(name, ops=()):
-    return model(name, "Control", (), ops)
+def entity(name: str, ops=()) -> ClassModel:
+    return ClassModel(name, "", [Member(a, "", "private") for a in ENT[name]],
+                      [Member(op, "", "public") for op, _ in ops])
 
 
-def E(name, attrs=(), ops=()):
-    return model(name, "Entity", attrs, ops)
-
-
-def enum(name, values):
-    return model(name, "enumeration", values)
+def E(name, *_):
+    """The whole-system diagram (PT_4) shows each entity with its attributes only."""
+    return entity(name)
 
 
 class Analysis:
@@ -76,7 +219,7 @@ class Analysis:
     # link ends at a fraction of the estimate fall off the box. Other boxes keep the
     # estimate: a narrower «enumeration» box wraps its title and spills its last
     # literal, and a boundary drawn narrower than VP's box moves its actor link.
-    FIT_W = {"Entity": 0.85}
+    FIT_W = {"Entity": 0.85, "": 0.80}
 
     def size(self, m: ClassModel):
         w, h = estimate(m, m.stereotype, True, FONT)
@@ -102,9 +245,13 @@ class Analysis:
     def bottom(self, *keys):
         return max(self.s[k].y + self.s[k].h for k in keys)
 
+    # Visual Paradigm fits each box to its text, often narrower than our width: an
+    # anchor near the right edge would fall outside the box and the line would slant.
+    ANCHOR_SCALE = 0.85
+
     def x(self, key, frac):
         s = self.s[key]
-        return int(s.x + s.w * frac)
+        return int(s.x + s.w * frac * self.ANCHOR_SCALE)
 
     # ------------------------------------------------------------- connectors
     def _assoc(self, conn, a_end, b_end, agg):
@@ -242,484 +389,76 @@ class Analysis:
 
 
 # ------------------------------------------------------------------ Nghỉ phép
-def pt_leave(p):
-    """Gửi và duyệt đơn nghỉ phép. frontend: pages/LeavePage.tsx (handleSubmit,
-    confirmUnpaid), pages/ApprovalsPage.tsx (openDecision, submitDecision), api/leave.ts
-    leaveApi; workplace-service: leave/LeaveService.java, approval/ApprovalLog.java,
-    notification/NotificationService.java, leave/LeaveRequestEntity.java (PENDING,
-    APPROVED, REJECTED, CANCELLED), approval/ApprovalEntity.java, user/User.java,
-    notification/NotificationEntity.java, leave/LeaveDtos.LeaveBalance."""
-    a = Analysis(p, "PT_6_bce_nghi_phep")
-    gd_don = B("LeavePage", ["range: Date[2]", "reason: String"],
-               ["balance(): LeaveBalance", "list(mine: Boolean): LeaveRequest[*]",
-                "handleSubmit(values: LeaveFormValues)", "confirmUnpaid(warning: String, onAccept)",
-                "cancel(id: UUID): LeaveRequest"])
-    gd_duyet = B("ApprovalsPage", ["comment: String"],
-                 ["list(): LeaveRequest[*]", "openDecision(request: LeaveRequest, mode: DecisionMode)",
-                  "submitDecision(values: DecisionFormValues)", "history(id: UUID): DecisionEntry[*]"])
-    svc = C("LeaveService",
-            ["list(mine: Boolean, status: String, userId: UUID): LeaveResponse[*]",
-             "balance(): LeaveBalance",
-             "countWorkingDays(start: Date, end: Date): Real",
-             "create(request: CreateLeaveRequest): LeaveResponse",
-             "cancel(id: UUID): LeaveResponse",
-             "canDecide(decider: User, employee: User): Boolean",
-             "approve(id: UUID, comment: String): LeaveResponse",
-             "reject(id: UUID, comment: String): LeaveResponse",
-             "history(id: UUID): Entry[*]"])
-    log = C("ApprovalLog",
-            ["record(requestType: String, requestId: UUID, actor: User, decision: String, comment: String)",
-             "history(requestType: String, requestId: UUID): Entry[*]"])
-    noti = C("NotificationService",
-             ["notifyUser(userId: UUID, title: String, body: String, href: String)",
-              "approversOf(employee: User): User[*]"])
-    # row 2: the controls; row 1: a boundary over the service, one to its right
-    y2 = 10 + max(a.size(m)[1] for m in (gd_don, gd_duyet)) + 90
-    end2 = a.row(y2, [("svc", svc), ("log", log), ("noti", noti)], gap=90)
-    a.at("gd_don", gd_don, 10, 10)
-    a.at("gd_duyet", gd_duyet, max(a.s["gd_don"].x + a.s["gd_don"].w + 120, a.s["log"].x), 10)
-    # row 3: entities
-    y3 = a.bottom("svc", "log", "noti") + 170
-    a.row(y3, [
-        ("tb", E("NotificationEntity", ["title: String", "body: String", "href: String", "read: Boolean",
-                                        "createdAt: DateTime"])),
-        ("nv_e", E("User", ["fullName: String", "email: String", "role: Role", "position: String",
-                            "department: String", "active: Boolean", "managerId: UUID [0..1]"]), 40),
-        ("don", E("LeaveRequestEntity", ["startDate: Date", "endDate: Date", "totalDays: Real",
-                                         "unpaidDays: Real", "reason: String", "status: LeaveStatus",
-                                         "decisionComment: String", "decidedAt: DateTime",
-                                         "createdAt: DateTime"]), 110),
-        ("luot", E("ApprovalEntity", ["requestType: String", "decision: String", "comment: String",
-                                      "createdAt: DateTime"]), 110),
-    ], gap=60)
-    # row 4: value types
-    y4 = a.bottom("tb", "nv_e", "don", "luot") + 170
-    a.row(y4, [
-        ("sodu", model("LeaveBalance", "datatype",
-                       ["total: Real", "used: Real", "pending: Real", "remaining: Real"])),
-        ("tt", enum("LeaveStatus", ["PENDING", "APPROVED", "REJECTED", "CANCELLED"])),
-        ("vt", enum("Role", ["EMPLOYEE", "MANAGER", "ADMIN", "IT_SUPPORT"])),
-    ], gap=40)
 
-    for gd in ("gd_don", "gd_duyet"):
-        a.dep(gd, "svc", y2 - 40 if gd == "gd_don" else y2 - 25, 0.4,
-              0.3 if gd == "gd_don" else 0.7)
-    # the service records each decision and notifies: under row 2
-    b2 = a.bottom("svc", "log", "noti")
-    a.under("svc", "log", b2 + 30, 0.6, 0.3, kind="Dependency")
-    a.under("svc", "noti", b2 + 60, 0.7, 0.3, kind="Dependency")
-    # controls -> entities, one level each in the gap above row 3
-    a.bus("svc", ["nv_e", "don"], y3 - 60, 0.4, 0.35)
-    a.bus("log", ["luot"], y3 - 40, 0.6, 0.6)
-    a.bus("noti", ["tb", "nv_e"], y3 - 20, 0.6, 0.7)
-    # associations between entities, under row 3 (named by the field that holds them)
-    b3 = a.bottom("tb", "nv_e", "don", "luot")
-    a.under("nv_e", "tb", b3 + 30, 0.15, 0.6, ("", "1"), ("", "0..*"), "userId")
-    a.under("nv_e", "don", b3 + 30, 0.85, 0.15, ("", "1"), ("", "0..*"), "user")
-    a.under("nv_e", "don", b3 + 75, 0.7, 0.3, ("", "0..1"), ("", "0..*"), "approver")
-    a.under("don", "luot", b3 + 30, 0.85, 0.15, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
-    a.under("nv_e", "luot", b3 + 120, 0.5, 0.5, ("", "1"), ("", "0..*"), "actor")
+def spread(n, lo=0.2, hi=0.8):
+    return [0.5] if n == 1 else [lo + (hi - lo) * i / (n - 1) for i in range(n)]
+
+
+def function_diagram(p, name):
+    """Row 1: the screens; row 2: the entities. Screen links run over row 1, screen-to-
+    entity links in the gap between the rows (one level each, shortest highest), entity
+    relations under row 2 (one level each, shortest highest)."""
+    spec = MODULES[name]
+    a = Analysis(p, name)
+    screens, ents = spec["screens"], spec["entities"]
+    y1 = 10
+    a.row(y1, [(s, boundary(s)) for s in screens], gap=90)
+    b1 = a.bottom(*screens)
+    links = [(s, e) for s in screens for e in spec["uses"].get(s, [])]
+    y2 = b1 + 60 + 24 * len(links)
+    a.row(y2, [(e, entity(e, spec["ops"].get(e, []))) for e in ents], gap=80)
+    b2 = a.bottom(*ents)
+    cx = lambda k: a.x(k, 0.5)
+    # screen links, just under row 1, above the screen-to-entity runs
+    for i, (s1, s2) in enumerate(spec["nav"]):
+        a.under(s1, s2, b1 + 14 + 8 * i, 0.9, 0.1)
+    # screen -> entity
+    out = {s: sorted([e for s2, e in links if s2 == s], key=cx) for s in screens}
+    inc = {e: sorted([s for s, e2 in links if e2 == e], key=cx) for e in ents}
+    sfrac = {(s, e): f for s in screens for e, f in zip(out[s], spread(len(out[s]), 0.15, 0.85))}
+    efrac = {(s, e): f for e in ents for s, f in zip(inc[e], spread(len(inc[e]), 0.15, 0.5))}
+    order = sorted(links, key=lambda l: abs(a.x(l[0], sfrac[l]) - a.x(l[1], efrac[l])))
+    for k, (s, e) in enumerate(order):
+        sx, ex = a.x(s, sfrac[(s, e)]), a.x(e, efrac[(s, e)])
+        ss, se = a.s[s], a.s[e]
+        if abs(sx - ex) < 4:
+            pts = [(sx, ss.y + ss.h), (sx, (ss.y + ss.h + se.y) // 2), (sx, se.y)]
+        else:
+            lvl = b1 + 40 + 24 * k
+            pts = [(sx, ss.y + ss.h), (sx, lvl), (ex, lvl), (ex, se.y)]
+        a.path(s, e, pts)
+    # entity relations among this function's entities, exactly as in RELS
+    rels = [r for r in RELS if r[0] in ents and r[1] in ents]
+    ends = {}
+    for r in rels:
+        if r[0] == r[1]:
+            continue
+        ends.setdefault(r[0], []).append((r, 0, cx(r[1])))
+        ends.setdefault(r[1], []).append((r, 1, cx(r[0])))
+    frac = {}
+    for e, lst in ends.items():
+        lst.sort(key=lambda t: t[2])
+        for (r, side, _), f in zip(lst, spread(len(lst), 0.1, 0.65)):
+            frac[(id(r), side)] = f
+    pairs = [r for r in rels if r[0] != r[1]]
+    pairs.sort(key=lambda r: abs(a.x(r[0], frac[(id(r), 0)]) - a.x(r[1], frac[(id(r), 1)])))
+    for k, r in enumerate(pairs):
+        a.under(r[0], r[1], b2 + 30 + 34 * k, frac[(id(r), 0)], frac[(id(r), 1)],
+                ("", r[2]), ("", r[3]), r[4], agg=r[5])
+    for r in rels:
+        if r[0] == r[1]:
+            # Visual Paradigm draws its own loop for a self association: no route given
+            a._assoc(a.cd.link("Association", r[0], r[0], r[4], points=None), ("", r[2]), ("", r[3]), "")
     return a.cd
 
 
-# ------------------------------------------------------- Tải lên, nạp, duyệt
-def pt_document(p):
-    """Tải lên, nạp và duyệt tài liệu. frontend: pages/UploadPage.tsx (handleSubmit),
-    pages/ReviewQueuePage.tsx (approveRow), components/documents/GovernancePanel.tsx
-    (reject), api/documents.ts documentsApi; document-service: DocumentService.upload,
-    uploadVersion, retry, status, store, requireMayAddVersion; DocumentReviewService.pending,
-    approve, reject, onVersionAwaitingReview, tellUploader; IngestionQueue.submit, sweep;
-    IngestionService.process, buildAiChunks, publish, markCurrent, dropSupersededVectors;
-    AiParseClient.parse; AiIngestClient.ingest, deleteVersionVectors; entities
-    DocumentEntity, DocumentVersionEntity, DocumentChunkEntity, IngestionTaskEntity
-    (Kind); frontend api/types.ts DocumentStatus, ReviewStatus."""
-    a = Analysis(p, "PT_2_bce_nap_tai_lieu")
-    svc = C("DocumentService",
-            ["upload(documentCode: String, title: String, category: String, allowedRoles: String, file: MultipartFile): UploadTicketDto",
-             "uploadVersion(documentId: UUID, file: MultipartFile): UploadTicketDto",
-             "retry(versionId: UUID): UploadTicketDto",
-             "status(taskId: String): IngestionStatusDto",
-             "store(file: MultipartFile): StoredFile",
-             "requireMayAddVersion(document: DocumentEntity)"])
-    rev = C("DocumentReviewService",
-            ["pending(): PendingReviewDto[*]",
-             "approve(versionId: UUID, note: String): UploadTicketDto",
-             "reject(versionId: UUID, note: String)",
-             "onVersionAwaitingReview(event: VersionAwaitingReview)",
-             "tellUploader(version: DocumentVersionEntity, document: DocumentEntity, title: String, body: String)"])
-    queue = C("IngestionQueue", ["submit(task: IngestionTaskEntity)", "sweep()"])
-    ing = C("IngestionService",
-            ["process(taskId: String, replaceExisting: Boolean)",
-             "buildAiChunks(document: DocumentEntity, version: DocumentVersionEntity, parsed: ParseResponse): DocumentChunkEntity[*]",
-             "publish(taskId: String)",
-             "markCurrent(document: DocumentEntity, target: DocumentVersionEntity)",
-             "dropSupersededVectors(documentId: UUID, currentVersionId: UUID)"])
-    gd_tai = B("UploadPage",
-               ["documentCode: String", "title: String", "category: String", "authority: String",
-                "sensitivity: String", "allowedRoles: String[*]", "ownerEmail: String", "file: File"],
-               ["handleSubmit(values: UploadFormValues)", "upload(formData: FormData): UploadTicket",
-                "ingestionStatus(taskId: String): IngestionStatus"])
-    gd_duyet = B("ReviewQueuePage", [],
-                 ["pendingReviews(): PendingReview[*]", "approveRow(row: PendingReview, ownUpload: Boolean)",
-                  "approve(versionId: UUID)"])
-    gd_gov = B("GovernancePanel", ["note: String"], ["reject(versionId: UUID, note: String)"])
-    gd_parse = B("AiParseClient", [], ["parse(file: Path): ParseResponse"])
-    gd_ingest = B("AiIngestClient", [],
-                  ["ingest(document: DocumentEntity, version: DocumentVersionEntity, chunks: DocumentChunkEntity[*])",
-                   "deleteVersionVectors(documentId: UUID, versionId: UUID)"])
-
-    # row 2 first (the controls are the widest); row 1: boundaries over their controls
-    h1 = max(a.size(m)[1] for m in (gd_tai, gd_duyet, gd_gov, gd_parse, gd_ingest))
-    y2 = 10 + h1 + 90
-    a.row(y2, [("dk_tai", svc), ("dk_duyet", rev), ("dk_q", queue), ("dk_nap", ing)], gap=70)
-    a.at("gd_tai", gd_tai, a.s["dk_tai"].x + 10, 10)
-    a.at("gd_duyet", gd_duyet, a.s["dk_duyet"].x + 10, 10)
-    a.at("gd_gov", gd_gov, a.s["gd_duyet"].x + a.s["gd_duyet"].w + 40, 10)
-    a.at("gd_parse", gd_parse, max(a.s["dk_nap"].x + 10, a.s["gd_gov"].x + a.s["gd_gov"].w + 60), 10)
-    a.at("gd_ingest", gd_ingest, a.s["gd_parse"].x, 10 + a.size(gd_parse)[1] + 30)
-
-    # row 3: entities
-    y3 = a.bottom("dk_tai", "dk_duyet", "dk_q", "dk_nap") + 190
-    a.row(y3, [
-        ("tl", E("DocumentEntity", ["documentCode: String", "title: String", "category: String",
-                                    "allowedRoles: String", "authority: String", "domain: String",
-                                    "sensitivity: String", "ownerEmail: String", "lifecycleStatus: String",
-                                    "nextReviewDate: Date", "createdBy: String", "createdAt: DateTime"])),
-        ("pb", E("DocumentVersionEntity", ["versionNumber: Integer", "fileName: String", "fileHash: String",
-                                           "pageCount: Integer", "chunkCount: Integer",
-                                           "status: DocumentStatus", "reviewStatus: ReviewStatus",
-                                           "current: Boolean", "createdBy: String", "reviewedBy: String",
-                                           "reviewedAt: DateTime", "reviewNote: String",
-                                           "errorMessage: String", "createdAt: DateTime"]), 70),
-        ("dt", E("DocumentChunkEntity", ["chunkId: String", "chunkIndex: Integer", "pageStart: Integer",
-                                         "pageEnd: Integer", "headingLevel: Integer", "sectionPath: String",
-                                         "content: String", "highlightJson: String"]), 70),
-        ("tv", E("IngestionTaskEntity", ["kind: Kind", "status: String", "step: Integer",
-                                         "chunkCount: Integer", "message: String", "updatedAt: DateTime"]), 30),
-    ], x0=60, gap=60)
-
-    # row 4: value types, enumerations
-    y4 = a.bottom("tl", "pb", "dt", "tv") + 170
-    a.row(y4, [
-        ("kq", model("ParseResponse", "datatype",
-                     ["success: Boolean", "pageCount: Integer", "nativePages: Integer", "ocrPages: Integer",
-                      "pages: Page[*]", "chunks: Chunk[*]"])),
-        ("ut", model("UploadTicketDto", "datatype", ["taskId: String", "versionId: UUID", "documentId: UUID"])),
-        ("e_xl", enum("DocumentStatus", ["UPLOADED", "PROCESSING", "INGESTED", "FAILED"])),
-        ("e_dy", enum("ReviewStatus", ["PENDING_REVIEW", "APPROVED", "REJECTED"])),
-        ("e_tv", enum("Kind", ["PROCESS", "REINDEX", "PUBLISH"])),
-    ], x0=60, gap=30)
-
-    a.dep("gd_tai", "dk_tai", y2 - 40, 0.4, (a.x("gd_tai", 0.4) - a.s["dk_tai"].x) / a.s["dk_tai"].w)
-    a.dep("gd_duyet", "dk_duyet", y2 - 40, 0.4, (a.x("gd_duyet", 0.4) - a.s["dk_duyet"].x) / a.s["dk_duyet"].w)
-    a.dep("gd_gov", "dk_duyet", y2 - 25, 0.5, 0.85)
-    # the ingestion service calls the AI service: up into the two client boundaries
-    a.up("dk_nap", "gd_ingest", (a.x("gd_ingest", 0.3) - a.s["dk_nap"].x) / a.s["dk_nap"].w, 0.3)
-    # services hand tasks to the queue, the queue runs the ingestion: under row 2
-    b2 = a.bottom("dk_tai", "dk_duyet", "dk_q", "dk_nap")
-    a.under("dk_tai", "dk_q", b2 + 30, 0.7, 0.2, kind="Dependency")
-    a.under("dk_duyet", "dk_q", b2 + 55, 0.7, 0.5, kind="Dependency")
-    a.under("dk_q", "dk_nap", b2 + 30, 0.7, 0.2, kind="Dependency")
-
-    # controls -> entities, one level each in the gap above row 3
-    a.bus("dk_tai", ["tl", "pb", "tv"], y3 - 100, 0.4, 0.3)
-    a.bus("dk_duyet", ["tl", "pb", "tv"], y3 - 75, 0.4, 0.5)
-    a.bus("dk_nap", ["tl", "pb", "dt", "tv"], y3 - 50, 0.5, 0.7)
-
-    # associations under row 3
-    b3 = a.bottom("tl", "pb", "dt", "tv")
-    a.under("tl", "pb", b3 + 30, 0.7, 0.15, ("", "1"), ("", "1..*"), "documentId", agg="Composited")
-    a.under("pb", "dt", b3 + 30, 0.8, 0.15, ("", "1"), ("", "0..*"), "versionId", agg="Composited")
-    a.under("pb", "tv", b3 + 75, 0.6, 0.4, ("", "1"), ("", "0..*"), "versionId")
-    return a.cd
+def _fn(name):
+    def build(p):
+        return function_diagram(p, name)
+    build.__name__ = name
+    return build
 
 
-# ------------------------------------------------------------------- Hỏi đáp
-def pt_question(p):
-    """Hỏi đáp có trích dẫn. frontend: pages/ChatPage.tsx (handleSend, openCitation, rate,
-    startNewChat, selectSession), components/citations/CitationList.tsx CitationModal,
-    api/documents.ts chunkPdfUrl; assistant-service: chat/ChatHistoryService.ask, contextOf,
-    feedback; ai/AiGatewayService.chat, sanitize, forward, audit; ChatSessionEntity,
-    ChatMessageEntity (ANSWERED, REFUSED), ChatCitationEntity, AiAuditLogEntity.
-    ai-service: agent/agent.py RuleBasedAgent.ask, rag_service.py RAGService.retrieve_hits,
-    ask, _verify_answer, llm_client.py chat_completion, schemas.AskResponse; Neo4j labels
-    AgentRule, Document, Chunk, Claim (05_retrieval.cypher, 09_inference.cypher).
-    document-service: DocumentService.renderChunkPdf."""
-    a = Analysis(p, "PT_1_bce_hoi_dap")
-    gd_nguon = B("CitationModal", ["citation: Citation", "open: Boolean"],
-                 ["chunkPdfUrl(id: UUID, chunkId: String): String", "onClose()"])
-    gd_hoi = B("ChatPage", ["input: String", "activeId: UUID"],
-               ["handleSend()", "openCitation(citation: Citation)", "rate(message: ChatMessage, value: Integer)",
-                "startNewChat()", "selectSession(id: UUID)"])
-    gd_llm = B("llm_client", [],
-               ["chat_completion(llm: LLM, messages: Map[*], temperature: Real, max_tokens: Integer): String"])
-    dk_nguon = C("DocumentService", ["renderChunkPdf(documentId: UUID, chunkId: String): byte[*]"])
-    dk_hist = C("ChatHistoryService",
-                ["ask(request: Map): Map",
-                 "contextOf(sessionId: UUID): Map[*]",
-                 "feedback(messageId: UUID, value: Integer, note: String)"])
-    dk_gw = C("AiGatewayService",
-              ["chat(request: Map): Map",
-               "sanitize(request: Map, allowed: String[*]): Map",
-               "forward(action: String, path: String, request: Map, resultField: String, cached: Boolean): Map",
-               "audit(email: String, role: String, action: String, query: String, status: String)"])
-    dk_ag = C("RuleBasedAgent", ["ask(query: String, retrieval_mode: String): AskResponse"])
-    dk_rag = C("RAGService",
-               ["retrieve_hits(query: String, top_k: Integer, retrieval_mode: String, allowed_roles: String[*]): Map[*]",
-                "ask(query: String, top_k: Integer, history: ChatMessage[*], allowed_roles: String[*]): AskResponse",
-                "_verify_answer(llm: LLM, query: String, context: String, answer: String): Boolean"])
-
-    # row 2: the controls left to right in call order; row 1: boundaries over them
-    h1 = max(a.size(m)[1] for m in (gd_nguon, gd_hoi, gd_llm))
-    y2 = 40 + h1 + 90
-    a.row(y2, [("dk_nguon", dk_nguon), ("dk_hist", dk_hist), ("dk_gw", dk_gw), ("dk_ag", dk_ag),
-               ("dk_rag", dk_rag)], gap=60)
-    a.at("gd_nguon", gd_nguon, 10, 40)
-    a.at("gd_hoi", gd_hoi, max(a.s["dk_hist"].x, a.s["gd_nguon"].x + a.s["gd_nguon"].w + 120), 40)
-    a.at("gd_llm", gd_llm, a.s["dk_rag"].x + 10, 40)
-
-    # row 3: the conversation (assistant-service)
-    y3 = a.bottom("dk_nguon", "dk_hist", "dk_gw", "dk_ag", "dk_rag") + 150
-    conv = ["nk", "ph", "tn", "td"]
-    a.row(y3, [
-        ("nk", E("AiAuditLogEntity", ["userEmail: String", "userRole: String", "action: String",
-                                      "queryText: String", "status: String", "modelUsed: String",
-                                      "resultCount: Integer", "latencyMs: Integer", "guardrailFlags: String",
-                                      "createdAt: DateTime"])),
-        ("ph", E("ChatSessionEntity", ["userEmail: String", "title: String", "scope: String",
-                                       "createdAt: DateTime", "updatedAt: DateTime"])),
-        ("tn", E("ChatMessageEntity", ["question: String", "answer: String", "status: String",
-                                       "modelUsed: String", "verified: Boolean [0..1]", "latencyMs: Integer",
-                                       "guardrailFlags: String", "feedback: Integer [0..1]",
-                                       "feedbackNote: String", "createdAt: DateTime"])),
-        ("td", E("ChatCitationEntity", ["citationIndex: Integer", "chunkId: String", "title: String",
-                                        "pages: String", "sectionPath: String", "snippet: String",
-                                        "sourceType: String", "sourceUri: String", "authority: String"])),
-    ], x0=70, gap=60)
-    b3 = a.bottom(*conv)
-
-    # row 4: the knowledge base (ai-service, Neo4j labels); Chunk right under ChatCitationEntity
-    y4 = b3 + 130
-    td = a.s["td"]
-    dt_m = E("Chunk", ["chunk_id: String", "content: String", "page_start: Integer", "page_end: Integer",
-                       "section_path: String[*]"])
-    tl_m = E("Document", ["title: String", "allowed_roles: String[*]", "authority: String",
-                          "sensitivity: String", "effective_date: Date"])
-    lt_m = E("AgentRule", ["id: String", "priority: Integer", "action: String", "description: String"])
-    dk_m = E("Claim", ["attribute: String", "value: String", "unit: String", "status: String",
-                       "confidence: Real"])
-    a.at("dt", dt_m, td.x, y4)
-    x = td.x - 45 - a.size(tl_m)[0]
-    a.at("tl", tl_m, x, y4)
-    a.at("lt", lt_m, x - 45 - a.size(lt_m)[0], y4)
-    a.at("dk", dk_m, td.x + a.s["dt"].w + 45, y4)
-    kb = ["lt", "tl", "dt", "dk"]
-    b4 = a.bottom(*kb)
-
-    # row 5: the answer the ai-service returns
-    a.row(b4 + 120, [
-        ("kq", model("AskResponse", "datatype",
-                     ["answer: String", "citations: CitationItem[*]", "model_used: String",
-                      "verified: Boolean [0..1]", "execution_time_ms: Real"])),
-    ], x0=a.s["lt"].x)
-
-    # a citation opens the source: under row 1, into the bottom of CitationModal
-    a.under("gd_hoi", "gd_nguon", a.bottom("gd_hoi", "gd_nguon") + 25, 0.12, 0.8, kind="Dependency")
-    a.dep("gd_nguon", "dk_nguon", y2 - 40, 0.4, (a.x("gd_nguon", 0.4) - a.s["dk_nguon"].x) / a.s["dk_nguon"].w)
-    a.dep("gd_hoi", "dk_hist", y2 - 40, 0.4, (a.x("gd_hoi", 0.4) - a.s["dk_hist"].x) / a.s["dk_hist"].w)
-    a.up("dk_rag", "gd_llm", (a.x("gd_llm", 0.4) - a.s["dk_rag"].x) / a.s["dk_rag"].w, 0.4)
-    # the call chain, under row 2
-    b2 = a.bottom("dk_nguon", "dk_hist", "dk_gw", "dk_ag", "dk_rag")
-    for s, t in (("dk_hist", "dk_gw"), ("dk_gw", "dk_ag"), ("dk_ag", "dk_rag")):
-        a.under(s, t, b2 + 30, 0.7, 0.15, kind="Dependency")
-
-    # controls -> entities: the assistant services above row 3; DocumentService down the
-    # left margin and the ai-service controls down the right of row 3, into row 4
-    a.bus("dk_hist", ["ph", "tn", "td"], y3 - 70, 0.5, 0.5)
-    a.bus("dk_gw", ["nk"], y3 - 45, 0.5, 0.5)
-    a.drop("dk_nguon", "dt", 30, b3 + 60, 0.85)
-    a.drop("dk_ag", "lt", a.x("dk_ag", 0.5), b3 + 90, 0.4)
-    for t in ("tl", "dt", "dk"):
-        a.drop("dk_rag", t, a.x("dk_rag", 0.7), b3 + 90, 0.2 if t == "dt" else 0.4)
-
-    # associations (named by the field or the Neo4j relationship that holds them)
-    a.under("ph", "tn", b3 + 30, 0.7, 0.2, ("", "1"), ("", "0..*"), "sessionId", agg="Composited")
-    a.under("tn", "td", b3 + 30, 0.7, 0.2, ("", "1"), ("", "0..*"), "messageId", agg="Composited")
-    a.vertical("td", "dt", 0.5, ("", "0..*"), ("", "1"), "chunkId")
-    a.under("tl", "dt", b4 + 30, 0.6, 0.2, ("", "1"), ("", "1..*"), "HAS_CHUNK", agg="Composited")
-    a.under("dt", "dk", b4 + 30, 0.75, 0.3, ("", "1"), ("", "0..*"), "ASSERTS")
-    return a.cd
-
-
-# ---------------------------------------------------------------- Đăng nhập
-def pt_login(p):
-    """Đăng nhập. frontend: pages/LoginPage.tsx (handleSubmit, openForgot, sendForgot),
-    components/account/ChangePasswordForm.tsx (submit); identity-service:
-    auth/AuthService.login, security/JwtService.generateToken, verify,
-    user/AccountCheckController.check (called by api-gateway AccountCheckFilter for every
-    request), user/ProfileService.changePassword, user/PasswordPolicy.check,
-    reset/PasswordResetService.request, reset/PasswordResetRequestEntity (PENDING, DONE,
-    REJECTED), user/User.java, auth/dto/AuthResponse, JwtService.TokenClaims."""
-    a = Analysis(p, "PT_5_bce_dang_nhap")
-    gd_doi = B("ChangePasswordForm", ["currentPassword: String", "newPassword: String",
-                                      "confirmPassword: String"], ["submit(values: Values)"])
-    gd_dn = B("LoginPage", ["email: String", "password: String", "note: String"],
-              ["handleSubmit(values: LoginFormValues)", "openForgot()",
-               "sendForgot(values: Map)"])
-    prof = C("ProfileService", ["changePassword(request: ChangePasswordRequest): AuthResponse"])
-    pol = C("PasswordPolicy", ["check(password: String)"])
-    auth = C("AuthService", ["login(request: LoginRequest): AuthResponse"])
-    jwt = C("JwtService", ["generateToken(userId: UUID, email: String, fullName: String, role: String): String",
-                           "verify(token: String): TokenClaims"])
-    chk = C("AccountCheckController", ["check(token: String, path: String): Map"])
-    rst = C("PasswordResetService", ["request(email: String, note: String)"])
-
-    # row 2: the controls; row 1: each form over the service it calls
-    y2 = 10 + max(a.size(m)[1] for m in (gd_doi, gd_dn)) + 100
-    a.row(y2, [("prof", prof), ("pol", pol), ("auth", auth), ("jwt", jwt), ("chk", chk), ("rst", rst)], gap=50)
-    a.at("gd_doi", gd_doi, a.s["prof"].x + 10, 10)
-    a.at("gd_dn", gd_dn, max(a.s["auth"].x + 10, a.s["gd_doi"].x + a.s["gd_doi"].w + 120), 10)
-    # row 3
-    y3 = a.bottom("prof", "pol", "auth", "jwt", "chk", "rst") + 150
-    a.row(y3, [
-        ("nv_e", E("User", ["fullName: String", "email: String", "password: String", "role: Role",
-                            "active: Boolean", "mustChangePassword: Boolean",
-                            "passwordChangedAt: DateTime [0..1]"])),
-        ("yc", E("PasswordResetRequestEntity", ["note: String", "status: String", "requestedAt: DateTime",
-                                                "handledBy: String", "handledAt: DateTime",
-                                                "resolutionNote: String"])),
-    ], x0=a.s["auth"].x, gap=110)
-    b3 = a.bottom("nv_e", "yc")
-    # row 4
-    a.row(b3 + 130, [
-        ("ma", model("AuthResponse", "datatype", ["id: UUID", "fullName: String", "email: String",
-                                                  "role: String", "accessToken: String",
-                                                  "mustChangePassword: Boolean"])),
-        ("tc", model("TokenClaims", "datatype", ["userId: UUID", "email: String", "fullName: String",
-                                                 "role: String", "issuedAt: DateTime"])),
-        ("e_vt", enum("Role", ["EMPLOYEE", "MANAGER", "ADMIN", "IT_SUPPORT"])),
-    ], x0=a.s["auth"].x, gap=35)
-
-    # must change password: the sign-in page opens the change-password form (under row 1)
-    a.under("gd_dn", "gd_doi", a.bottom("gd_dn", "gd_doi") + 25, 0.12, 0.8, kind="Dependency")
-    a.dep("gd_doi", "prof", y2 - 40, 0.4, (a.x("gd_doi", 0.4) - a.s["prof"].x) / a.s["prof"].w)
-    a.dep("gd_dn", "auth", y2 - 40, 0.3, 0.5)
-    a.dep("gd_dn", "rst", y2 - 25, 0.7, 0.5)
-    b2 = a.bottom("prof", "pol", "auth", "jwt", "chk", "rst")
-    a.under("prof", "pol", b2 + 25, 0.8, 0.3, kind="Dependency")
-    a.under("auth", "jwt", b2 + 25, 0.8, 0.3, kind="Dependency")
-    a.under("chk", "jwt", b2 + 45, 0.3, 0.7, kind="Dependency")
-    a.bus("prof", ["nv_e"], y3 - 90, 0.5, 0.2)
-    a.bus("auth", ["nv_e"], y3 - 70, 0.5, 0.4)
-    a.bus("chk", ["nv_e"], y3 - 50, 0.5, 0.6)
-    a.bus("rst", ["nv_e", "yc"], y3 - 30, 0.5, 0.8)
-    a.under("nv_e", "yc", b3 + 30, 0.7, 0.2, ("", "1"), ("", "0..*"), "userId")
-    return a.cd
-
-
-# ------------------------------------------------------------- Yêu cầu IT
-def pt_it_request(p):
-    """Gửi và xử lý yêu cầu IT. frontend: pages/TicketsPage.tsx (ensureClassification,
-    applyClassification, handleCreate), pages/TicketQueuePage.tsx (setStatusFilter),
-    api/tickets.ts ticketsApi; workplace-service: ticket/TicketService.classify, create,
-    attach, assign, suggestions, reclassify, resolve, close, reopen, history;
-    ticket/TicketAttachmentStore.save, open; ai/AiGatewayClient.post (ai-service
-    /api/v1/tickets/classify, /api/v1/tickets/suggest); approval/ApprovalLog;
-    notification/NotificationService; TicketEntity (OPEN, IN_PROGRESS, RESOLVED, CLOSED,
-    REOPENED); TicketDtos.Classification, Suggestion; frontend api/types.ts TicketStatus,
-    TicketCategory, TicketPriority."""
-    a = Analysis(p, "PT_7_bce_yeu_cau_it")
-    gd_yc = B("TicketsPage", ["title: String", "description: String", "category: TicketCategory",
-                              "priority: TicketPriority", "attachment: File"],
-              ["ensureClassification(): Classification", "applyClassification()",
-               "handleCreate(values: TicketFormValues)", "uploadAttachment(id: UUID, file: File): Ticket",
-               "reopen(id: UUID): Ticket", "history(id: UUID): DecisionEntry[*]"])
-    gd_ai = B("AiGatewayClient", [], ["post(path: String, body: Map): Map", "get(path: String): Map"])
-    gd_xl = B("TicketQueuePage", ["note: String", "category: TicketCategory", "priority: TicketPriority",
-                                  "comment: String"],
-              ["setStatusFilter(value: String)", "assign(id: UUID): Ticket", "suggestions(id: UUID): TicketSuggestion",
-               "reclassify(id: UUID, input: Map): Ticket", "resolve(id: UUID, resolutionNote: String): Ticket",
-               "close(id: UUID): Ticket"])
-    svc = C("TicketService",
-            ["list(mine: Boolean, status: String, priority: String, q: String): TicketResponse[*]",
-             "classify(title: String, description: String): Classification",
-             "create(request: CreateTicketRequest): TicketResponse",
-             "attach(id: UUID, file: MultipartFile): TicketResponse",
-             "assign(id: UUID): TicketResponse",
-             "suggestions(id: UUID): Suggestion",
-             "reclassify(id: UUID, category: String, priority: String, comment: String): TicketResponse",
-             "resolve(id: UUID, note: String): TicketResponse",
-             "close(id: UUID): TicketResponse",
-             "reopen(id: UUID): TicketResponse",
-             "history(id: UUID): Entry[*]"])
-    store = C("TicketAttachmentStore", ["save(ticketId: UUID, file: MultipartFile): Stored",
-                                        "open(storedPath: String): Path"])
-    log = C("ApprovalLog",
-            ["record(requestType: String, requestId: UUID, actor: User, decision: String, comment: String)",
-             "history(requestType: String, requestId: UUID): Entry[*]"])
-    noti = C("NotificationService",
-             ["notifyUser(userId: UUID, title: String, body: String, href: String)",
-              "notifyRole(role: String, except: UUID, title: String, body: String, href: String)"])
-
-    # row 2: the controls; row 1: the two pages over the service, the AI client between
-    y2 = 10 + max(a.size(m)[1] for m in (gd_yc, gd_ai, gd_xl)) + 100
-    a.row(y2, [("svc", svc), ("store", store), ("log", log), ("noti", noti)], gap=70)
-    a.at("gd_yc", gd_yc, 20, 10)
-    a.at("gd_ai", gd_ai, a.s["gd_yc"].x + a.s["gd_yc"].w + 90, 10)
-    a.at("gd_xl", gd_xl, a.s["gd_ai"].x + a.s["gd_ai"].w + 90, 10)
-
-    # row 3: entities
-    y3 = a.bottom("svc", "store", "log", "noti") + 170
-    ents = ["tb", "nv_e", "yc", "luot"]
-    a.row(y3, [
-        ("tb", E("NotificationEntity", ["title: String", "body: String", "href: String", "read: Boolean"])),
-        ("nv_e", E("User", ["fullName: String", "email: String", "role: Role", "department: String",
-                            "active: Boolean"])),
-        ("yc", E("TicketEntity", ["ticketCode: String", "title: String", "description: String",
-                                  "category: TicketCategory", "priority: TicketPriority",
-                                  "aiCategory: TicketCategory", "aiPriority: TicketPriority",
-                                  "aiConfidence: Real", "status: TicketStatus", "resolutionNote: String",
-                                  "attachmentName: String", "attachmentPath: String",
-                                  "attachmentSize: Integer", "attachmentType: String",
-                                  "createdAt: DateTime", "assignedAt: DateTime",
-                                  "resolvedAt: DateTime", "closedAt: DateTime"])),
-        ("luot", E("ApprovalEntity", ["requestType: String", "decision: String", "comment: String",
-                                      "createdAt: DateTime"])),
-    ], x0=30, gap=90)
-    b3 = a.bottom(*ents)
-
-    # row 4: value types, enumerations
-    a.row(b3 + 170, [
-        ("kq", model("Classification", "datatype", ["category: String", "priority: String",
-                                                    "confidence: Real", "source: String"])),
-        ("gy", model("Suggestion", "datatype", ["steps: String[*]", "citations: Map[*]", "source: String"])),
-        ("e_tt", enum("TicketStatus", ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "REOPENED"])),
-        ("e_nh", enum("TicketCategory", ["NETWORK", "HARDWARE", "SOFTWARE", "ACCOUNT", "OTHER", "UNCLASSIFIED"])),
-        ("e_mu", enum("TicketPriority", ["LOW", "MEDIUM", "HIGH", "URGENT"])),
-        ("e_vt", enum("Role", ["EMPLOYEE", "MANAGER", "ADMIN", "IT_SUPPORT"])),
-    ], x0=30, gap=30)
-
-    for gd, f in (("gd_yc", 0.3), ("gd_xl", 0.7)):
-        a.dep(gd, "svc", y2 - 40 if gd == "gd_yc" else y2 - 25, 0.4, f)
-    # the service asks the AI client (row 1) for a classification and for steps
-    a.up("svc", "gd_ai", 0.72, 0.3)
-    b2 = a.bottom("svc", "store", "log", "noti")
-    a.under("svc", "store", b2 + 25, 0.55, 0.3, kind="Dependency")
-    a.under("svc", "log", b2 + 45, 0.62, 0.3, kind="Dependency")
-    a.under("svc", "noti", b2 + 65, 0.69, 0.3, kind="Dependency")
-
-    a.bus("svc", ["nv_e", "yc"], y3 - 60, 0.5, 0.35)
-    a.bus("log", ["luot"], y3 - 40, 0.6, 0.6)
-    a.bus("noti", ["tb", "nv_e"], y3 - 20, 0.6, 0.7)
-    a.under("nv_e", "tb", b3 + 30, 0.15, 0.6, ("", "1"), ("", "0..*"), "userId")
-    a.under("nv_e", "yc", b3 + 30, 0.8, 0.15, ("", "1"), ("", "0..*"), "requester")
-    a.under("nv_e", "yc", b3 + 75, 0.6, 0.3, ("", "0..1"), ("", "0..*"), "assignee")
-    a.under("yc", "luot", b3 + 30, 0.8, 0.3, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
-    a.under("nv_e", "luot", b3 + 120, 0.4, 0.6, ("", "1"), ("", "0..*"), "actor")
-    return a.cd
-
-
-# ------------------------------------------------ entities of the whole system
 def pt_entities(p):
     """Every entity class of the five analysis diagrams in one picture: key attributes
     only (the full lists are in PT_1, PT_2, PT_5, PT_6, PT_7), every association named by
@@ -738,8 +477,9 @@ def pt_entities(p):
                                          "sectionPath: String"])),
         ("dk", E("Claim", ["attribute: String", "value: String", "status: String"])),
         ("tv", E("IngestionTaskEntity", ["kind: Kind", "status: String", "step: Integer"])),
+        ("ar", E("AgentRule")),
     ], x0=10, gap=70)
-    r1 = ["dx", "tn", "td", "dt", "dk", "tv"]
+    r1 = ["dx", "tn", "td", "dt", "dk", "tv", "ar"]
     b1 = a.bottom(*r1)
 
     # row 2: the hub; ChatSessionEntity under ChatMessageEntity, the version under the task
@@ -747,8 +487,7 @@ def pt_entities(p):
     tn = a.s["tn"]
     ph_m = E("ChatSessionEntity", ["title: String", "scope: String", "createdAt: DateTime"])
     a.at("ph", ph_m, tn.x + tn.w // 2 - int(a.size(ph_m)[0] * 0.4), y2)
-    a.at("nv_e", E("User", ["fullName: String", "email: String", "role: Role", "department: String",
-                            "active: Boolean", "managerId: UUID [0..1]"]),
+    a.at("nv_e", E("User"),
          a.s["ph"].x + a.s["ph"].w + 90, y2)
     a.at("tl", E("DocumentEntity", ["documentCode: String", "title: String", "allowedRoles: String",
                                     "sensitivity: String", "lifecycleStatus: String"]),
@@ -813,9 +552,10 @@ def pt_entities(p):
     return a.cd
 
 
+
 def _all_params(build):
-    """Analysis operations show all their parameters (at most 5); the design diagrams
-    built after them keep classgen's shorter default."""
+    """Operations show all their parameters (at most 5): used by the leave design
+    diagram (tk_diagrams.backend_leave); the others keep classgen's shorter default."""
     @functools.wraps(build)
     def run(p):
         old, classgen.MAX_PARAMS = classgen.MAX_PARAMS, 5
@@ -826,4 +566,5 @@ def _all_params(build):
     return run
 
 
-DIAGRAMS = [_all_params(f) for f in (pt_question, pt_document, pt_entities, pt_login, pt_leave, pt_it_request)]
+DIAGRAMS = [_fn("PT_1_bce_hoi_dap"), _fn("PT_2_bce_nap_tai_lieu"), pt_entities, _fn("PT_5_bce_dang_nhap"),
+            _fn("PT_6_bce_nghi_phep"), _fn("PT_7_bce_yeu_cau_it")]

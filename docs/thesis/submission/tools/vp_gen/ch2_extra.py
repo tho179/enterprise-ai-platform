@@ -463,40 +463,6 @@ link("ai", "hf", "mô hình nhúng")
 
 
 # ---------------------------------------------------------------------------
-# packages (backend com.tho.enterpriseai, ai-service app)
-# ---------------------------------------------------------------------------
-d = p.diagram("TK_goi", "ClassDiagram")
-be_pkg = p.el("Package", "backend: com.tho.enterpriseai")
-ai_pkg = p.el("Package", "ai-service: app")
-BE = d.add(Shape(be_pkg, 10, 10, 640, 420))
-AI = d.add(Shape(ai_pkg, 700, 10, 640, 420))
-P = {}
-
-
-def pkg(key, label, parent_el, parent_shape, x, y, w=170, h=80):
-    P[key] = d.add(Shape(p.el("Package", label, parent=parent_el), x, y, w, h), parent_shape)
-
-
-pkg("auth", "auth", be_pkg, BE, 40, 60)
-pkg("user", "user", be_pkg, BE, 40, 300)
-pkg("security", "security", be_pkg, BE, 250, 180)
-pkg("document", "document", be_pkg, BE, 460, 60)
-pkg("ai", "ai", be_pkg, BE, 460, 300)
-pkg("config", "config", be_pkg, BE, 250, 330)
-pkg("api", "api.v1", ai_pkg, AI, 730, 50, 180)
-pkg("agent", "agent", ai_pkg, AI, 1130, 50, 180)
-pkg("rag", "truy xuất: rag_service, retriever, reranker", ai_pkg, AI, 900, 190, 270)
-pkg("kg", "knowledge_graph", ai_pkg, AI, 1130, 330, 180)
-pkg("doc", "xử lý tài liệu: parser, chunker", ai_pkg, AI, 715, 330, 210)
-for a, b in [("auth", "security"), ("auth", "user"), ("security", "user"), ("config", "security"), ("config", "user"),
-             ("document", "security"), ("ai", "security"), ("api", "agent"), ("api", "rag"), ("api", "doc"),
-             ("agent", "rag"), ("agent", "kg"), ("rag", "kg"), ("kg", "doc")]:
-    d.connect(p.rel("Dependency", P[a].el, P[b].el), P[a], P[b])
-# api.v1 -> knowledge_graph goes under the retrieval box instead of through it
-d.connect(p.rel("Dependency", P["api"].el, P["kg"].el), P["api"], P["kg"], points=[(880, 130), (880, 300), (1130, 345)])
-
-
-# ---------------------------------------------------------------------------
 # NoSQL storage design (orange): Neo4j graph schema, Qdrant collection, Redis key
 # ---------------------------------------------------------------------------
 def nosql_table(d, name, cols, x, y, w=260):

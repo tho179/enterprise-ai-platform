@@ -169,7 +169,7 @@ Chương 1 đã nêu bối cảnh, nguồn dữ liệu, bài toán, người dù
 
 # CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG EAKWP THEO KIẾN TRÚC MICROSERVICE
 
-Chương này phân tích yêu cầu và thiết kế EAKWP bằng UML. Trước hết chương xác định tác nhân, yêu cầu và kiến trúc microservice của hệ thống; tiếp đó mô hình hóa chức năng bằng biểu đồ use case; ba chức năng chính (Hỏi đáp có trích dẫn; Tải lên, nạp và duyệt tài liệu; Gửi và duyệt đơn nghỉ phép) được trình bày đủ từ kịch bản, biểu đồ tuần tự, hoạt động, trạng thái tới biểu đồ lớp phân tích, biểu đồ lớp thiết kế chi tiết và bảng truy vết tới mã nguồn; sau cùng là lớp thực thể toàn hệ thống, cơ sở dữ liệu và API. Hai chức năng chính còn lại, các biểu đồ của từng dịch vụ và bố cục giao diện được đặt ở Phụ lục A và B.
+Chương này phân tích yêu cầu và thiết kế EAKWP bằng UML. Trước hết chương xác định tác nhân, yêu cầu và kiến trúc microservice của hệ thống; tiếp đó mô hình hóa chức năng bằng biểu đồ use case; ba chức năng chính (Hỏi đáp có trích dẫn; Tải lên, nạp và duyệt tài liệu; Gửi và duyệt đơn nghỉ phép) được trình bày đủ từ kịch bản, biểu đồ lớp phân tích, trạng thái, lớp thiết kế chi tiết, hoạt động tới biểu đồ tuần tự và bảng truy vết tới mã nguồn, sau biểu đồ gói và biểu đồ lớp thực thể của toàn hệ thống; sau cùng là cơ sở dữ liệu và API. Hai chức năng chính còn lại, các biểu đồ của từng dịch vụ và bố cục giao diện được đặt ở Phụ lục A và B.
 
 ## 2.1. Vấn đề đặt ra và phạm vi giải quyết
 
@@ -182,7 +182,7 @@ EAKWP (Enterprise AI Knowledge Workspace Platform) là trợ lý tri thức nộ
 | P3 | Luồng chuẩn và luồng ngoại lệ của từng chức năng chính? | 2.4–2.6; Phụ lục A.5 |
 | P4 | Các lớp và dịch vụ phối hợp theo trình tự nào; tác vụ chạy lâu được xử lý thế nào? | 2.3–2.7; Phụ lục A.6–A.8 |
 | P5 | Dữ liệu nghiệp vụ, vector và đồ thị lưu ở đâu; giữ nhất quán giữa các kho bằng cách nào? | 2.7 |
-| P6 | Mỗi dịch vụ công bố API nào, ai được gọi, lỗi trả về theo quy ước nào? | 2.7.5 |
+| P6 | Mỗi dịch vụ công bố API nào, ai được gọi, lỗi trả về theo quy ước nào? | 2.7.4 |
 
 *Bảng 2.1. Sáu vấn đề thiết kế của chương.*
 
@@ -277,13 +277,41 @@ Sự kiện được gửi theo mẫu transactional outbox [3]: sự kiện đư
 
 Mỗi dịch vụ được tổ chức theo kiến trúc phân tầng (Hình 2.3): mỗi tầng chỉ gọi tầng ngay dưới; dịch vụ Java gọi ai-service qua các lớp client ở tầng 4; frontend chỉ gọi api-gateway. Lớp và phương thức chính của từng tầng ở Bảng B.1 (Phụ lục B.1).
 
-### 2.3.5. Quy ước biểu đồ lớp
+### 2.3.5. Biểu đồ gói
 
-Biểu đồ lớp phân tích theo mẫu Biên – Điều khiển – Thực thể (BCE) [7]. Lớp «Boundary» là một màn hình React hoặc một client gọi dịch vụ khác; lớp «Control» là lớp dịch vụ điều phối một chức năng và giữ các quy tắc nghiệp vụ của nó; lớp «Entity» là lớp thực thể JPA hoặc nhãn nút trong Neo4j. Lớp biên gọi lớp điều khiển, và chỉ lớp điều khiển đọc ghi lớp thực thể. Biểu đồ lớp chỉ gồm lớp và quan hệ giữa các lớp, không vẽ tác nhân; tác nhân đã có ở biểu đồ use case và biểu đồ tuần tự. Tên lớp, thuộc tính, thao tác và giá trị liệt kê lấy đúng theo mã nguồn, nên lớp ở pha phân tích là chính lớp sẽ hiện thực nó; pha phân tích chỉ giữ các thành phần thể hiện nghiệp vụ, pha thiết kế bổ sung controller, repository và phương thức private. Thuộc tính và tham số có kiểu; miền giá trị là lớp «enumeration» (như `LeaveStatus`, `Role`), giá trị trả về không có định danh là «datatype». Liên kết giữa các lớp thực thể mang tên trường hoặc quan hệ hiện thực nó và bội số ở hai đầu; hình thoi đặc (hợp thành) dùng khi phần không tồn tại tách khỏi toàn thể, như tin nhắn của một phiên hay đoạn của một phiên bản.
+Biểu đồ gói (Hình 2.4) cho thấy mã nguồn được tổ chức thế nào. Mỗi gói ngoài là một thành phần triển khai: frontend, api-gateway, bốn dịch vụ Java, thư viện dùng chung platform-common và ai-service; bên trong là các gói thật của nó: gói Java dưới `com.tho.enterpriseai` (ví dụ `leave`, `ticket`, `approval` của workplace-service), thư mục của `frontend/src` và gói Python của `ai-service/app`. Trong mỗi dịch vụ, mã được chia gói theo nghiệp vụ; controller, service, repository và lớp thực thể của một nghiệp vụ nằm chung một gói, nên các tầng ở Hình 2.3 nằm bên trong từng gói. Mũi tên nét đứt là phụ thuộc: REST giữa frontend, api-gateway, các dịch vụ và ai-service; AMQP khi một dịch vụ nhận sự kiện của dịch vụ khác, tên sự kiện ghi trên mũi tên (Bảng 2.3); import khi dịch vụ dùng lớp của platform-common. Gói và phụ thuộc được lấy từ cây thư mục và mã nguồn; cách các thành phần được đặt lên máy chủ ở biểu đồ triển khai (Hình A.1, Phụ lục A.2).
+
+![Biểu đồ gói](assets/vp/TK2_0_bieu_do_goi.png)
+
+*Hình 2.4. Biểu đồ gói của EAKWP.*
+
+### 2.3.6. Quy ước biểu đồ lớp
+
+Biểu đồ lớp phân tích của mỗi chức năng chỉ gồm lớp biên và lớp thực thể. Mỗi màn hình (trang, khung hoặc hộp thoại của giao diện React) là một lớp biên; thuộc tính của nó là các thành phần trên màn hình, có tiền tố `in` (ô nhập), `out` (vùng hiển thị) hoặc `sub` (nút gửi); lớp biên không có phương thức. Phương thức đặt ở lớp thực thể mà kết quả của nó liên quan; nếu kết quả không thuộc một thực thể thì đặt ở thực thể của tham số vào. Lớp thực thể là lớp thực thể JPA hoặc nhãn nút trong Neo4j; thuộc tính chưa ghi kiểu, không có thuộc tính id. Liên kết giữa các lớp thực thể mang tên trường hoặc quan hệ hiện thực nó và bội số ở hai đầu; hình thoi đặc (hợp thành) dùng khi phần không tồn tại tách khỏi toàn thể, như tin nhắn của một phiên hay đoạn của một phiên bản. Quan hệ giữa các lớp thực thể trong biểu đồ của từng chức năng trùng với biểu đồ lớp thực thể toàn hệ thống (mục 2.3.7). Biểu đồ lớp không vẽ tác nhân, không có stereotype và ghi chú; lớp biên nối với lớp thực thể nó dùng và với màn hình nó mở bằng đường liên kết. Tên lớp, thuộc tính, thành phần giao diện và phương thức lấy đúng theo mã nguồn: tên phương thức là tên phương thức hiện thực nó ở pha thiết kế.
 
 Biểu đồ lớp thiết kế chi tiết dùng đúng tên lớp, thuộc tính và phương thức của mã nguồn: công cụ sinh biểu đồ đọc trực tiếp tệp Java và Python, và dừng lại nếu một thành phần được nêu không còn trong mã, nên biểu đồ luôn khớp với mã. Mỗi lớp mang stereotype theo annotation của Spring («RestController», «Service», «Component», «Repository», «Entity», «DTO»), hoặc «module» với một mô-đun Python. Tham số và giá trị trả về có kiểu; `+` là public, `-` private, `#` protected, `~` phạm vi gói. Phương thức private được giữ lại vì đó là nơi đặt quy tắc nghiệp vụ. Mũi tên nét đứt là phụ thuộc giữa các tầng của Hình 2.3; liên kết giữa các lớp thực thể mang tên trường hiện thực nó và bội số ở hai đầu. Phương thức có hơn ba tham số được rút gọn bằng “…”, trừ biểu đồ nghỉ phép.
 
-Mục 2.4 đến 2.6 trình bày đủ ba chức năng chính theo cùng thứ tự: kịch bản, biểu đồ tuần tự, biểu đồ hoạt động và trạng thái, biểu đồ lớp phân tích, biểu đồ lớp thiết kế chi tiết và bảng truy vết từ thao tác của lớp điều khiển tới phương thức trong mã. Hai chức năng chính còn lại, Đăng nhập và Gửi, xử lý yêu cầu IT, được trình bày theo cùng cách ở Phụ lục A.5 đến A.8.
+Độ chính xác của các biểu đồ được kiểm tra tự động: mỗi lần dựng, công cụ `verify_diagrams.py` đối chiếu mọi tên trên biểu đồ với mã nguồn và dừng lại nếu có chỗ lệch. Thành phần màn hình được so với tệp React; thuộc tính và phương thức với lớp Java, Python; tên quan hệ với trường hoặc quan hệ Neo4j; phụ thuộc trong biểu đồ gói với tuyến của api-gateway, client và hàng đợi; bảng và cột của sơ đồ thực thể – quan hệ với migration Flyway. Khi biểu đồ và mã khác nhau, mã được coi là đúng. Kết quả ở Bảng B.8.
+
+Mục 2.4 đến 2.6 trình bày đủ ba chức năng chính theo cùng thứ tự: kịch bản, biểu đồ lớp phân tích, biểu đồ trạng thái, biểu đồ lớp thiết kế chi tiết, biểu đồ hoạt động, biểu đồ tuần tự và bảng truy vết từ phương thức trên lớp thực thể tới mã. Hai chức năng chính còn lại, Đăng nhập và Gửi, xử lý yêu cầu IT, được trình bày theo cùng cách ở Phụ lục A.5 đến A.8.
+
+### 2.3.7. Lớp thực thể của toàn hệ thống
+
+Trước khi đi vào từng chức năng, biểu đồ lớp thực thể pha phân tích của toàn hệ thống (Hình 2.5) cho mô hình chung mà biểu đồ lớp phân tích của mọi chức năng ở mục 2.4 đến 2.6 dùng lại. `User` là trung tâm: mỗi người dùng có nhiều phiên hỏi đáp, đơn nghỉ, yêu cầu IT, thông báo và dòng nhật ký AI, và có thể có một quản lý trực tiếp (thuộc tính `manager`). Một `DocumentEntity` gồm ít nhất một `DocumentVersionEntity`, mỗi phiên bản chia thành các `DocumentChunkEntity` và được xử lý qua các `IngestionTaskEntity`; `ChatCitationEntity` nối một tin nhắn với đoạn được trích, và `Claim` trong KB được rút từ đoạn (`ASSERTS`). `ApprovalEntity` ghi quyết định cho cả đơn nghỉ và yêu cầu IT qua cặp `requestType`, `requestId`. `AgentRule` là luật của Agent lưu trong KB. Mỗi lớp có cùng danh sách thuộc tính ở mọi biểu đồ lớp phân tích; đủ các trường ở pha thiết kế (Hình B.1 đến Hình B.4).
+
+![Biểu đồ lớp thực thể](assets/vp/PT_4_lop_thuc_the.png)
+
+*Hình 2.5. Biểu đồ lớp thực thể pha phân tích của toàn hệ thống.*
+
+Ở pha thiết kế, mỗi lớp thực thể phân tích trở thành một lớp thực thể JPA của dịch vụ sở hữu dữ liệu đó; tên lớp, tên và kiểu thuộc tính lấy từ mã nguồn, `-` là private, `+` là public. Biểu đồ toàn hệ thống (Hình 2.6) xếp các lớp theo dịch vụ và chỉ hiện khóa, tham chiếu và các trường chính; biểu đồ của từng dịch vụ (Hình B.1 đến Hình B.4, Phụ lục B.2) hiện đủ thuộc tính.
+
+So với pha phân tích có ba thay đổi. `User` của pha phân tích tách thành hai lớp cùng tên: `User` của identity-service, giữ mật khẩu, và bản sao của workplace-service, cập nhật bằng sự kiện `user.upserted`. Liên kết qua ranh giới dịch vụ là tham chiếu theo giá trị (email người dùng, mã đoạn), không phải khóa ngoại. Trong một dịch vụ, document-service và assistant-service giữ khóa của lớp cha dưới dạng `UUID`, còn workplace-service ánh xạ thẳng quan hệ tới `User`; `OutboxEvent` và `ProcessedEvent` thuộc thư viện dùng chung platform-common, mỗi dịch vụ có bảng riêng.
+
+![Lớp thực thể pha thiết kế toàn hệ thống](assets/vp/TK3_1_lop_thuc_the_he_thong.png)
+
+*Hình 2.6. Biểu đồ lớp thực thể pha thiết kế của toàn hệ thống.*
+
+Phương thức trên lớp thực thể ở pha phân tích được hiện thực ở tầng nghiệp vụ (service) và tầng truy cập dữ liệu (repository) của pha thiết kế (Bảng 2.5, Bảng 2.7, Bảng 2.9); lớp thực thể JPA chỉ giữ dữ liệu và ràng buộc. Bảng B.2 và Bảng B.3 (Phụ lục B.3) nối cả năm chức năng chính từ lớp phân tích sang lớp thiết kế, API và dữ liệu.
 
 ## 2.4. Chức năng Hỏi đáp có trích dẫn
 
@@ -298,44 +326,45 @@ Hỏi đáp có trích dẫn là chức năng cốt lõi: người dùng hỏi b
 
 *Bảng 2.4. Kịch bản chức năng hỏi đáp.*
 
-Hình 2.4 là biểu đồ tuần tự đi theo các bước của Bảng 2.4: từ trang ChatPage qua api-gateway (kiểm tra tài khoản ở identity-service) tới ChatHistoryService và AiGatewayService của assistant-service, dùng Redis cho bộ đếm và bộ đệm, gọi ai-service rồi lưu lượt hỏi–đáp vào assistant_db. Trang giao diện là lớp biên, controller và service là lớp điều khiển, repository là lớp thực thể; thông điệp trả về vẽ nét đứt, nhánh rẽ đặt trong khối `alt`, vòng lặp trong khối `loop`.
+Biểu đồ lớp phân tích (Hình 2.7) gồm hai lớp biên và bảy lớp thực thể. `ChatPage` là màn hình hỏi đáp: ô nhập câu hỏi (`inInput`), danh sách tin nhắn và phiên (`outMessages`, `outSessions`), các nút gửi, đánh giá, mở cuộc trò chuyện mới, chọn phiên và mở trích dẫn (`sub…`); bấm một trích dẫn mở `CitationModal`, nơi hiện tệp gốc đã tô sáng (`outPdf`). Phương thức đặt ở lớp thực thể mà kết quả của nó thuộc về: `ChatMessageEntity.ask()` trả câu trả lời kèm trích dẫn, `contextOf()` lấy các lượt trước của phiên, `feedback()` ghi đánh giá; `ChatSessionEntity` cho danh sách phiên (`mySessions()`, `session()`); `DocumentChunkEntity.retrieve_hits()` truy xuất đoạn và `renderChunkPdf()` dựng trang PDF có tô sáng; `AgentRule.select_agent_rule()` chọn luật cho Agent, `Claim.attribute_values()` đọc dữ kiện, `AiAuditLogEntity.audit()` ghi nhật ký. Mỗi `ChatMessageEntity` thuộc một `ChatSessionEntity` (`sessionId`) và có các `ChatCitationEntity` (`messageId`) trỏ tới đoạn (`chunkId`); mỗi đoạn khẳng định các `Claim` (`ASSERTS`).
 
-![Tuần tự hỏi đáp](assets/vp/H2_11_tuan_tu_hoi_dap.png)
+![Biểu đồ lớp phân tích của chức năng Hỏi đáp có trích dẫn {dai=19.5}](assets/vp/PT_1_bce_hoi_dap.png)
 
-*Hình 2.4. Biểu đồ tuần tự chức năng hỏi đáp.*
+*Hình 2.7. Biểu đồ lớp phân tích chức năng hỏi đáp.*
 
-Biểu đồ hoạt động (Hình 2.5) chia bốn làn theo bên thực hiện: Người dùng, Frontend, Backend (api-gateway và assistant-service) và ai-service.
-
-![Hoạt động hỏi đáp {h=13.6}](assets/vp/HD_hoi_dap.png)
-
-*Hình 2.5. Biểu đồ hoạt động chức năng hỏi đáp.*
-
-Trong biểu đồ lớp phân tích (Hình 2.6), `ChatPage` gửi câu hỏi tới `ChatHistoryService`; lớp này lấy ngữ cảnh của phiên (`contextOf`) rồi chuyển cho `AiGatewayService`, nơi câu hỏi được làm sạch (`sanitize`), chuyển sang ai-service (`forward`) và ghi `AiAuditLogEntity` (`audit`). Ở ai-service, `RuleBasedAgent` chọn một `AgentRule`, đọc `Claim` hoặc giao cho `RAGService` truy xuất `Chunk` (`retrieve_hits`), viết câu trả lời và kiểm chứng nó qua `llm_client`, hoặc từ chối khi không đủ căn cứ; kết quả là giá trị `AskResponse`. Mỗi `ChatMessageEntity` thuộc một `ChatSessionEntity` (liên kết `sessionId`) và có các `ChatCitationEntity` trỏ tới đoạn bằng `chunkId`; `CitationModal` mở tệp gốc đã tô sáng đoạn được trích, do `DocumentService.renderChunkPdf` dựng.
-
-![Biểu đồ lớp phân tích của chức năng Hỏi đáp có trích dẫn {xoay}](assets/vp/PT_1_bce_hoi_dap.png)
-
-*Hình 2.6. Biểu đồ lớp phân tích chức năng hỏi đáp.*
-
-Ở pha thiết kế, phần điều phối thêm `AiGatewayController`, `AiRateLimiter` và `AiAnswerCache` của assistant-service (đã xuất hiện ở Hình 2.4); phần suy luận ở ai-service được mở ra thành các mô-đun (Hình 2.7). Router `chat` giao câu hỏi cho `RuleBasedAgent`; Agent nhận diện câu hỏi (`perception`), chọn luật (`rules`) rồi gọi `RetrieveTool` hoặc `KBAttributeTool`; `RAGService` truy xuất qua `VectorRetriever` và `graph_service`, chọn bằng chứng bằng `answer_policy` và gọi LLM qua `llm_client`. Bảng 2.5 nối từng thao tác trên Hình 2.6 với đường gọi hiện thực nó.
-
-| Lớp trên Hình 2.6 | Thao tác | Đường gọi trong mã |
-| :--- | :--- | :--- |
-| `ChatPage` | `handleSend`; `rate` | `POST` tới `AiGatewayController.chat` → `ChatHistoryService.ask`; `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
-| `ChatHistoryService` | `ask`; `contextOf` | gọi `AiGatewayService.chat` rồi lưu `ChatSessionEntity`, `ChatMessageEntity`, `ChatCitationEntity`; đọc các lượt trước của phiên |
-| `AiGatewayService` | `sanitize` | lọc trường của yêu cầu; `guardrails.injection_flags` (ai-service) |
-| | `forward` | `AiRateLimiter.allow` (Redis `INCR`) → `AiAnswerCache.get` → gọi `/api/v1/chat/ask` → `AiAnswerCache.put` |
-| | `audit` | ghi `AiAuditLogEntity` cho mọi kết quả (`OK`, `RATE_LIMITED`, `ERROR`) |
-| `RuleBasedAgent` | `ask` | `rules.match` → `Neo4jStore.select_agent_rule`; `KBAttributeTool.__call__` → `Neo4jStore.attribute_values`; `tools.refusal` |
-| `RAGService` | `retrieve_hits` | `VectorRetriever.search` (Qdrant), `graph_service.graph_search` (Neo4j) |
-| | `ask`; `_verify_answer` | `answer_policy.select_evidence` → `llm_client.chat_completion`; kiểm chứng bằng một lượt gọi LLM nữa |
-| `CitationModal`, `DocumentService` | `chunkPdfUrl`; `renderChunkPdf` | `DocumentController.chunkHighlightedPdf` → `DocumentService.renderChunkPdf` |
-| Thực thể | `ChatSessionEntity`, `ChatMessageEntity`, `ChatCitationEntity`, `AiAuditLogEntity`; `Document`, `Chunk`, `Claim`, `AgentRule` | bảng PostgreSQL của assistant-service; nút trong KB Neo4j, `Chunk` còn là điểm trong Qdrant |
-
-*Bảng 2.5. Truy vết chức năng hỏi đáp.*
+Ở pha thiết kế, các phương thức trên thuộc các lớp dịch vụ: phần điều phối ở assistant-service (`ChatHistoryService`, `AiGatewayService`, cùng `AiGatewayController`, `AiRateLimiter`, `AiAnswerCache`); phần suy luận ở ai-service được mở ra thành các mô-đun (Hình 2.8). Router `chat` giao câu hỏi cho `RuleBasedAgent`; Agent nhận diện câu hỏi (`perception`), chọn luật (`rules`) rồi gọi `RetrieveTool` hoặc `KBAttributeTool`; `RAGService` truy xuất qua `VectorRetriever` và `graph_service`, chọn bằng chứng bằng `answer_policy` và gọi LLM qua `llm_client`. 
 
 ![Biểu đồ lớp thiết kế chi tiết của ai-service cho chức năng Hỏi đáp {xoay}](assets/vp/TK2_6_lop_ai_hoi_dap.png)
 
-*Hình 2.7. Biểu đồ lớp thiết kế chức năng hỏi đáp.*
+*Hình 2.8. Biểu đồ lớp thiết kế chức năng hỏi đáp.*
+
+Biểu đồ hoạt động (Hình 2.9) chia bốn làn theo bên thực hiện: Người dùng, Frontend, Backend (api-gateway và assistant-service) và ai-service.
+
+![Hoạt động hỏi đáp {h=13.6}](assets/vp/HD_hoi_dap.png)
+
+*Hình 2.9. Biểu đồ hoạt động chức năng hỏi đáp.*
+
+Hình 2.10 là biểu đồ tuần tự đi theo các bước của Bảng 2.4: từ trang ChatPage qua api-gateway (kiểm tra tài khoản ở identity-service) tới ChatHistoryService và AiGatewayService của assistant-service, dùng Redis cho bộ đếm và bộ đệm, gọi ai-service rồi lưu lượt hỏi–đáp vào assistant_db. Thông điệp trả về vẽ nét đứt, nhánh rẽ đặt trong khối `alt`, vòng lặp trong khối `loop`.
+
+![Tuần tự hỏi đáp](assets/vp/H2_11_tuan_tu_hoi_dap.png)
+
+*Hình 2.10. Biểu đồ tuần tự chức năng hỏi đáp.*
+
+Bảng 2.5 nối từng phương thức trên Hình 2.7 với lớp và đường gọi hiện thực nó.
+
+| Lớp trên Hình 2.7 | Phương thức | Hiện thực trong mã |
+| :--- | :--- | :--- |
+| `ChatMessageEntity` | `ask` | `AiGatewayController.chat` → `ChatHistoryService.ask` → `AiGatewayService.chat`: `sanitize`, rồi `forward` (`AiRateLimiter.allow`, `AiAnswerCache.get`, gọi `/api/v1/chat/ask`, `AiAnswerCache.put`) |
+| | `contextOf`; `feedback` | `ChatHistoryService.contextOf`; `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
+| `ChatSessionEntity` | `mySessions`; `session` | `ChatHistoryService.mySessions`; `ChatHistoryService.session` |
+| `DocumentChunkEntity` | `retrieve_hits` | `RAGService.retrieve_hits` → `VectorRetriever.search` (Qdrant), `graph_service.graph_search` (Neo4j); `RAGService.ask` → `answer_policy.select_evidence` → `llm_client.chat_completion` |
+| | `renderChunkPdf` | `DocumentController.chunkHighlightedPdf` → `DocumentService.renderChunkPdf` |
+| `AgentRule` | `select_agent_rule` | `RuleBasedAgent.ask` → `rules.match` → `Neo4jStore.select_agent_rule` |
+| `Claim` | `attribute_values` | `KBAttributeTool.__call__` → `Neo4jStore.attribute_values` |
+| `AiAuditLogEntity` | `audit` | `AiGatewayService.audit` cho mọi kết quả (`OK`, `RATE_LIMITED`, `ERROR`) |
+| `ChatPage`, `CitationModal` | thành phần `in`/`out`/`sub` | `pages/ChatPage.tsx`; `components/citations/CitationList.tsx` |
+
+*Bảng 2.5. Truy vết chức năng hỏi đáp.*
 
 ## 2.5. Chức năng Tải lên, nạp và duyệt tài liệu
 
@@ -350,37 +379,23 @@ Chức năng này đưa tri thức vào hệ thống: quản lý tải tài li�
 
 *Bảng 2.6. Kịch bản chức năng nạp tài liệu.*
 
-Biểu đồ tuần tự được tách làm hai: tải lên trả ngay mã nhiệm vụ (Hình 2.8), còn nạp, duyệt và công bố chạy nền (Hình 2.9).
+Biểu đồ lớp phân tích (Hình 2.11) gồm ba lớp biên và bốn lớp thực thể. `UploadPage` có các ô nhập mã, tiêu đề, danh mục, mức ràng buộc, độ mật, vai trò được đọc, người phụ trách và tệp (`in…`), vùng tiến trình nạp (`outTask`) và nút tải lên (`subUpload`). `ReviewQueuePage` hiện các phiên bản chờ duyệt (`outPending`) và nút duyệt; từ đó mở `GovernancePanel` của tài liệu để duyệt hoặc từ chối kèm lý do (`inReason`). `DocumentEntity.upload()` tạo tài liệu; các phương thức về một phiên bản (lưu tệp `store`, thêm phiên bản `uploadVersion`, nạp lại `retry`, lấy danh sách chờ duyệt `pending`, duyệt `approve`, từ chối `reject`, đặt hiện hành `markCurrent`) nằm ở `DocumentVersionEntity`; nhiệm vụ nạp (`status`, `submit`, `sweep`, `process`, `publish`) ở `IngestionTaskEntity`; tạo đoạn (`buildAiChunks`) và xóa vector của phiên bản cũ (`dropSupersededVectors`) ở `DocumentChunkEntity`. Một `DocumentEntity` gồm các `DocumentVersionEntity` (`documentId`); mỗi phiên bản chia thành các `DocumentChunkEntity` và được xử lý qua các `IngestionTaskEntity` (`versionId`).
 
-![Tuần tự tải lên](assets/vp/SQ_tai_len.png)
+![Biểu đồ lớp phân tích của chức năng Tải lên và nạp tài liệu](assets/vp/PT_2_bce_nap_tai_lieu.png)
 
-*Hình 2.8. Biểu đồ tuần tự chức năng nạp tài liệu (1): tải lên.*
+*Hình 2.11. Biểu đồ lớp phân tích chức năng nạp tài liệu.*
 
-![Tuần tự nạp và duyệt](assets/vp/SQ_nap_duyet.png)
-
-*Hình 2.9. Biểu đồ tuần tự chức năng nạp tài liệu (2): nạp và duyệt.*
-
-![Hoạt động tải lên và nạp](assets/vp/HD_tai_len_nap.png)
-
-*Hình 2.10. Biểu đồ hoạt động chức năng nạp tài liệu.*
-
-Phiên bản tài liệu (Hình 2.11) ở trạng thái Đã nạp có ba trạng thái con: chờ duyệt, hiện hành và không hiện hành; phiên bản chờ duyệt chỉ có thể được duyệt hoặc từ chối, chỉ phiên bản hiện hành được nạp lại. Nhiệm vụ nạp (Hình 2.12) được lưu bền trong cơ sở dữ liệu; nhiệm vụ đang xử lý dở khi dịch vụ khởi động lại được giao lại, nhiệm vụ công bố tạo ra khi phiên bản được duyệt bắt đầu từ bước 4.
+Phiên bản tài liệu (Hình 2.12) ở trạng thái Đã nạp có ba trạng thái con: chờ duyệt, hiện hành và không hiện hành; phiên bản chờ duyệt chỉ có thể được duyệt hoặc từ chối, chỉ phiên bản hiện hành được nạp lại. Nhiệm vụ nạp (Hình 2.13) được lưu bền trong cơ sở dữ liệu; nhiệm vụ đang xử lý dở khi dịch vụ khởi động lại được giao lại, nhiệm vụ công bố tạo ra khi phiên bản được duyệt bắt đầu từ bước 4.
 
 ![Trạng thái phiên bản {h=5.6}](assets/vp/TT_phien_ban.png)
 
-*Hình 2.11. Biểu đồ trạng thái của một phiên bản tài liệu.*
+*Hình 2.12. Biểu đồ trạng thái của một phiên bản tài liệu.*
 
 ![Trạng thái nhiệm vụ nạp](assets/vp/TT_nhiem_vu_nap.png)
 
-*Hình 2.12. Biểu đồ trạng thái của nhiệm vụ nạp.*
+*Hình 2.13. Biểu đồ trạng thái của nhiệm vụ nạp.*
 
-Biểu đồ lớp phân tích (Hình 2.13) có các lớp điều khiển ứng với ba bên thực hiện: `DocumentService` kiểm tra tệp (`store`), tạo tài liệu, phiên bản và tác vụ nạp (`upload`, `uploadVersion`); `IngestionQueue` và `IngestionService` nhận tác vụ, nhờ `AiParseClient` phân tích tệp, chia đoạn (`buildAiChunks`) và đăng lên kho tri thức qua `AiIngestClient` (`publish`); `DocumentReviewService` cho quản trị viên duyệt hoặc từ chối phiên bản và báo cho người tải lên (`tellUploader`). Một `DocumentEntity` gồm các `DocumentVersionEntity` (liên kết `documentId`), mỗi phiên bản chia thành các `DocumentChunkEntity` và được xử lý qua các `IngestionTaskEntity` (liên kết `versionId`); `DocumentStatus`, `ReviewStatus` và `Kind` là các lớp liệt kê.
-
-![Biểu đồ lớp phân tích của chức năng Tải lên và nạp tài liệu {xoay}](assets/vp/PT_2_bce_nap_tai_lieu.png)
-
-*Hình 2.13. Biểu đồ lớp phân tích chức năng nạp tài liệu.*
-
-Ở pha thiết kế, `DocumentService` và `DocumentReviewService` có thêm controller và repository của document-service (Hình 2.14); `IngestionQueue`, `IngestionService` và hai client gọi ai-service được trình bày ở Hình 2.15. Quy tắc nghiệp vụ nằm ở phương thức private: `store` kiểm tra đuôi tệp, byte đầu và kích thước; `initialReviewStatus` đặt phiên bản vào trạng thái chờ duyệt; `requireReviewer` và `uploadedByCurrentUser` chặn người không có quyền và việc tự duyệt.
+Ở pha thiết kế, các phương thức trên thuộc `DocumentService` và `DocumentReviewService` của document-service, có thêm controller và repository (Hình 2.14); `IngestionQueue`, `IngestionService` và hai client gọi ai-service được trình bày ở Hình 2.15. Quy tắc nghiệp vụ nằm ở phương thức private: `store` kiểm tra đuôi tệp, byte đầu và kích thước; `initialReviewStatus` đặt phiên bản vào trạng thái chờ duyệt; `requireReviewer` và `uploadedByCurrentUser` chặn người không có quyền và việc tự duyệt.
 
 ![Biểu đồ lớp thiết kế chi tiết của tải lên và duyệt tài liệu](assets/vp/TK2_2_lop_backend_tai_lieu.png)
 
@@ -390,17 +405,34 @@ Biểu đồ lớp phân tích (Hình 2.13) có các lớp điều khiển ứng
 
 *Hình 2.15. Biểu đồ lớp thiết kế nạp tài liệu.*
 
-| Lớp trên Hình 2.13 | Thao tác | Đường gọi trong mã |
+Biểu đồ hoạt động (Hình 2.16) đi theo các bước của Bảng 2.6, từ lúc chọn tệp tới khi phiên bản được duyệt.
+
+![Hoạt động tải lên và nạp](assets/vp/HD_tai_len_nap.png)
+
+*Hình 2.16. Biểu đồ hoạt động chức năng nạp tài liệu.*
+
+Biểu đồ tuần tự được tách làm hai: tải lên trả ngay mã nhiệm vụ (Hình 2.17), còn nạp, duyệt và công bố chạy nền (Hình 2.18).
+
+![Tuần tự tải lên](assets/vp/SQ_tai_len.png)
+
+*Hình 2.17. Biểu đồ tuần tự chức năng nạp tài liệu (1): tải lên.*
+
+![Tuần tự nạp và duyệt](assets/vp/SQ_nap_duyet.png)
+
+*Hình 2.18. Biểu đồ tuần tự chức năng nạp tài liệu (2): nạp và duyệt.*
+
+| Lớp trên Hình 2.11 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
-| `UploadPage` | `upload`; `ingestionStatus` | `DocumentController.upload` → `DocumentService.upload`; `IngestionController.status` → `DocumentService.status` |
-| `ReviewQueuePage`, `GovernancePanel` | `approve`; `reject` | `DocumentReviewController.approve` → `DocumentReviewService.approve`; `DocumentReviewService.reject` |
-| `DocumentService` | `store` | `DocumentFormats.checkHeader` (đuôi tệp, byte đầu, kích thước) |
-| | `uploadVersion`; `retry` | `requireMayAddVersion` rồi tạo phiên bản mới; tạo lại tác vụ nạp cho phiên bản lỗi |
-| `IngestionQueue` | `submit`; `sweep` | giao `IngestionTaskEntity` cho một worker; mỗi phút nộp lại tác vụ `PROCESSING` chưa có worker giữ |
-| `IngestionService` | `process`; `buildAiChunks` | `AiParseClient.parse` (`POST /api/v1/extract`) → tạo `DocumentChunkEntity` |
-| | `publish`; `markCurrent`, `dropSupersededVectors` | `AiIngestClient.ingest` (`POST /api/v1/ingest`); đổi phiên bản hiện hành, `AiIngestClient.deleteVersionVectors` |
-| `DocumentReviewService` | `pending`; `onVersionAwaitingReview`; `tellUploader` | danh sách chờ duyệt; báo người duyệt khi có phiên bản mới; báo người tải lên kết quả |
-| Thực thể | `DocumentEntity`, `DocumentVersionEntity`, `DocumentChunkEntity`, `IngestionTaskEntity` | bảng PostgreSQL của document-service |
+| `DocumentEntity` | `upload` | `DocumentController.upload` → `DocumentService.upload`: tài liệu, phiên bản 1 và nhiệm vụ nạp trong một giao dịch |
+| `DocumentVersionEntity` | `store` | `DocumentService.store` → `DocumentFormats.checkHeader` (đuôi tệp, byte đầu, kích thước) |
+| | `uploadVersion`; `retry` | `DocumentService.uploadVersion` (sau `requireMayAddVersion`); `DocumentService.retry` |
+| | `pending`; `approve`; `reject` | `DocumentReviewService.pending`; `DocumentReviewController.approve` → `DocumentReviewService.approve`; `DocumentReviewService.reject`, rồi `tellUploader` |
+| | `markCurrent` | `IngestionService.markCurrent` |
+| `IngestionTaskEntity` | `status` | `IngestionController.status` → `DocumentService.status` |
+| | `submit`; `sweep` | `IngestionQueue.submit`; `IngestionQueue.sweep` (mỗi phút nộp lại nhiệm vụ `PROCESSING` chưa có worker giữ) |
+| | `process`; `publish` | `IngestionService.process` → `AiParseClient.parse` (`POST /api/v1/extract`); `IngestionService.publish` → `AiIngestClient.ingest` (`POST /api/v1/ingest`) |
+| `DocumentChunkEntity` | `buildAiChunks`; `dropSupersededVectors` | `IngestionService.buildAiChunks`; `IngestionService.dropSupersededVectors` → `AiIngestClient.deleteVersionVectors` |
+| `UploadPage`, `ReviewQueuePage`, `GovernancePanel` | thành phần `in`/`out`/`sub` | `pages/UploadPage.tsx`; `pages/ReviewQueuePage.tsx`; `components/documents/GovernancePanel.tsx` |
 
 *Bảng 2.7. Truy vết chức năng nạp tài liệu.*
 
@@ -417,33 +449,17 @@ Biểu đồ lớp phân tích (Hình 2.13) có các lớp điều khiển ứng
 
 *Bảng 2.8. Kịch bản chức năng nghỉ phép.*
 
-Việc gửi đơn (Hình 2.16) và việc duyệt đơn (Hình 2.17) là hai biểu đồ tuần tự riêng vì do hai người thực hiện vào hai thời điểm khác nhau.
-
-![Tuần tự gửi đơn nghỉ](assets/vp/SQ_nghi_phep_gui.png)
-
-*Hình 2.16. Biểu đồ tuần tự chức năng nghỉ phép (1): gửi đơn.*
-
-![Tuần tự duyệt đơn nghỉ](assets/vp/SQ_nghi_phep_duyet.png)
-
-*Hình 2.17. Biểu đồ tuần tự chức năng nghỉ phép (2): duyệt đơn.*
-
-![Hoạt động nghỉ phép](assets/vp/HD_nghi_phep.png)
-
-*Hình 2.18. Biểu đồ hoạt động chức năng nghỉ phép.*
-
-Người duyệt đơn là quản lý trực tiếp nếu người đó còn hoạt động và còn vai trò Quản lý; nếu không thì là các quản trị viên. Cùng một quy tắc được dùng khi gửi thông báo, khi duyệt, khi liệt kê đơn chờ và khi xem lịch sử, nên người được báo cũng là người được duyệt.
-
-Đơn vượt số dư không bị chặn mà được hỏi lại: nhân viên đồng ý nghỉ không lương phần vượt thì đơn được gửi lại kèm xác nhận. Đơn nghỉ (Hình 2.19) từ Chờ duyệt chuyển sang Đã duyệt, Bị từ chối (người duyệt) hoặc Đã hủy (nhân viên hủy), đều là trạng thái cuối.
-
-![Trạng thái đơn nghỉ phép](assets/vp/TT_don_nghi.png)
-
-*Hình 2.19. Biểu đồ trạng thái của đơn nghỉ phép.*
-
-Biểu đồ lớp phân tích (Hình 2.20) có hai màn hình theo hai vai: nhân viên dùng `LeavePage` để xem số dư, gửi và hủy đơn; quản lý dùng `ApprovalsPage` để duyệt, từ chối và xem lịch sử. Cả hai gọi `LeaveService`, lớp đếm ngày làm việc (`countWorkingDays`), tính số dư (`balance`), kiểm tra quyền duyệt (`canDecide`) và đổi trạng thái đơn theo `LeaveStatus`. Mỗi `LeaveRequestEntity` nối với `User` hai lần, qua người gửi (`user`) và người duyệt (`approver`); mỗi quyết định để lại một `ApprovalEntity` do `ApprovalLog` ghi và một `NotificationEntity` do `NotificationService` gửi cho người liên quan.
+Biểu đồ lớp phân tích (Hình 2.19) gồm hai lớp biên theo hai vai và bốn lớp thực thể. Nhân viên dùng `LeavePage`: chọn khoảng ngày và nhập lý do (`inRange`, `inReason`), lọc theo trạng thái (`inStatusFilter`), xem số dư và danh sách đơn (`outBalance`, `outFilteredLeaves`), gửi hoặc hủy đơn (`subCreate`, `subCancel`). Quản lý dùng `ApprovalsPage`: xem đơn chờ duyệt và lịch sử (`outPending`, `outHistory`), nhập nhận xét (`inComment`) rồi quyết định (`subDecision`). Các phương thức về đơn nằm ở `LeaveRequestEntity` (`list`, `balance`, `countWorkingDays`, `overlaps`, `create`, `cancel`, `approve`, `reject`); việc ai được duyệt (`canDecide`) và ai nhận thông báo (`approversOf`) nằm ở `User` vì đều xét trên người dùng; mỗi quyết định được ghi bằng `ApprovalEntity.record()` và báo bằng `NotificationEntity.notifyUser()`. Mỗi `LeaveRequestEntity` nối với `User` hai lần, qua người gửi (`user`) và người duyệt (`approver`); thuộc tính `manager` của `User` là quản lý trực tiếp.
 
 ![Biểu đồ lớp phân tích của chức năng Gửi và duyệt đơn nghỉ phép](assets/vp/PT_6_bce_nghi_phep.png)
 
-*Hình 2.20. Biểu đồ lớp phân tích chức năng nghỉ phép.*
+*Hình 2.19. Biểu đồ lớp phân tích chức năng nghỉ phép.*
+
+Đơn vượt số dư không bị chặn mà được hỏi lại: nhân viên đồng ý nghỉ không lương phần vượt thì đơn được gửi lại kèm xác nhận. Đơn nghỉ (Hình 2.20) từ Chờ duyệt chuyển sang Đã duyệt, Bị từ chối (người duyệt) hoặc Đã hủy (nhân viên hủy), đều là trạng thái cuối.
+
+![Trạng thái đơn nghỉ phép](assets/vp/TT_don_nghi.png)
+
+*Hình 2.20. Biểu đồ trạng thái của đơn nghỉ phép.*
 
 Ở pha thiết kế (Hình 2.21), `LeaveService` của workplace-service có thêm `LeaveController` phía trên và các repository phía dưới; một lớp dịch vụ phục vụ cả hai vai vì cả hai cùng đọc ghi `LeaveRequestEntity` trong một giao dịch. Quy tắc của kịch bản là các phương thức: `countWorkingDays` (bước 3), `balanceOf` (bước 4), `mayDecide` (bước 7, ngoại lệ 7a), `requirePending` (ngoại lệ 7b); kiểm tra trùng đơn là truy vấn `overlaps` của `LeaveRequestRepository`. `ApprovalLog` và `NotificationService` là thành phần dùng chung với chức năng yêu cầu IT.
 
@@ -451,41 +467,40 @@ Biểu đồ lớp phân tích (Hình 2.20) có hai màn hình theo hai vai: nh�
 
 *Hình 2.21. Biểu đồ lớp thiết kế chức năng nghỉ phép.*
 
-| Lớp trên Hình 2.20 | Thao tác | Đường gọi trong mã |
+Biểu đồ hoạt động (Hình 2.22) đi theo các bước của Bảng 2.8, cả nhánh hỏi lại khi đơn vượt số dư.
+
+![Hoạt động nghỉ phép {dai=18}](assets/vp/HD_nghi_phep.png)
+
+*Hình 2.22. Biểu đồ hoạt động chức năng nghỉ phép.*
+
+Người duyệt đơn là quản lý trực tiếp nếu người đó còn hoạt động và còn vai trò Quản lý; nếu không thì là các quản trị viên. Cùng một quy tắc được dùng khi gửi thông báo, khi duyệt, khi liệt kê đơn chờ và khi xem lịch sử, nên người được báo cũng là người được duyệt.
+
+Việc gửi đơn (Hình 2.23) và việc duyệt đơn (Hình 2.24) là hai biểu đồ tuần tự riêng vì do hai người thực hiện vào hai thời điểm khác nhau.
+
+![Tuần tự gửi đơn nghỉ](assets/vp/SQ_nghi_phep_gui.png)
+
+*Hình 2.23. Biểu đồ tuần tự chức năng nghỉ phép (1): gửi đơn.*
+
+![Tuần tự duyệt đơn nghỉ](assets/vp/SQ_nghi_phep_duyet.png)
+
+*Hình 2.24. Biểu đồ tuần tự chức năng nghỉ phép (2): duyệt đơn.*
+
+| Lớp trên Hình 2.19 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
-| `LeavePage`, `ApprovalsPage` | `handleSubmit`, `cancel`; `submitDecision` | `LeaveController.create`, `cancel`; `LeaveController.approve`, `reject` |
-| `LeaveService` | `list`; `balance` | `list` với `mine = true` (đơn của tôi) hoặc `false` (đơn chờ duyệt); `balanceOf` → `LeaveRequestRepository.sumDays` |
-| | `countWorkingDays` | đếm ngày từ `startDate` tới `endDate`, bỏ thứ Bảy và Chủ nhật |
-| | `create` | `LeaveRequestRepository.overlaps`, `NotificationService.approversOf`, `notifyUser` |
-| | `cancel` | `requirePending`, `ApprovalLog.record` |
-| | `canDecide` | qua `mayDecide`: người duyệt khác người gửi, là ADMIN hoặc là quản lý trực tiếp |
-| | `approve`; `reject` | `decide` → `requirePending`, `ApprovalLog.record`, `NotificationService.notifyUser` |
-| | `history` | `ApprovalLog.history` |
-| Thực thể | `LeaveRequestEntity`, `ApprovalEntity`, `NotificationEntity`, `User` | bảng PostgreSQL của workplace-service; `User` là bản sao của identity-service |
+| `LeaveRequestEntity` | `list`; `balance` | `LeaveController.list` → `LeaveService.list` (`mine = true`: đơn của tôi; `false`: đơn chờ duyệt); `LeaveService.balance` → `balanceOf` → `LeaveRequestRepository.sumDays` |
+| | `countWorkingDays`; `overlaps` | `LeaveService.countWorkingDays` (bỏ thứ Bảy, Chủ nhật); `LeaveRequestRepository.overlaps` |
+| | `create`; `cancel` | `LeaveController.create` → `LeaveService.create`; `LeaveService.cancel` → `requirePending`, `ApprovalLog.record` |
+| | `approve`; `reject` | `LeaveController.approve`, `reject` → `LeaveService.decide` → `requirePending`, `ApprovalLog.record`, `NotificationService.notifyUser` |
+| `User` | `canDecide`; `approversOf` | `LeaveService.canDecide`, qua `mayDecide` (khác người gửi, là ADMIN hoặc quản lý trực tiếp); `NotificationService.approversOf` |
+| `ApprovalEntity` | `record`; `history` | `ApprovalLog.record`; `LeaveService.history` → `ApprovalLog.history` |
+| `NotificationEntity` | `notifyUser` | `NotificationService.notifyUser` |
+| `LeavePage`, `ApprovalsPage` | thành phần `in`/`out`/`sub` | `pages/LeavePage.tsx`; `pages/ApprovalsPage.tsx` |
 
 *Bảng 2.9. Truy vết chức năng nghỉ phép.*
 
-## 2.7. Thiết kế dữ liệu và giao diện lập trình
+## 2.7. Thiết kế cơ sở dữ liệu và API
 
-### 2.7.1. Lớp thực thể của toàn hệ thống
-
-Gộp các lớp thực thể của mọi chức năng được biểu đồ lớp thực thể pha phân tích của toàn hệ thống (Hình 2.22). `User` là trung tâm: mỗi người dùng có nhiều phiên hỏi đáp, đơn nghỉ, yêu cầu IT, thông báo và dòng nhật ký AI, và có thể có một quản lý trực tiếp (`managerId`). Một `DocumentEntity` gồm ít nhất một `DocumentVersionEntity`, mỗi phiên bản chia thành các `DocumentChunkEntity` và được xử lý qua các `IngestionTaskEntity`; `ChatCitationEntity` nối một tin nhắn với đoạn được trích, và `Claim` trong KB được rút từ đoạn (`ASSERTS`). `ApprovalEntity` ghi quyết định cho cả đơn nghỉ và yêu cầu IT qua cặp `requestType`, `requestId`. Hình chỉ giữ các thuộc tính nghiệp vụ chính của mỗi lớp; danh sách đủ ở các biểu đồ lớp phân tích theo chức năng và ở pha thiết kế.
-
-![Biểu đồ lớp thực thể](assets/vp/PT_4_lop_thuc_the.png)
-
-*Hình 2.22. Biểu đồ lớp thực thể pha phân tích của toàn hệ thống.*
-
-Ở pha thiết kế, mỗi lớp thực thể phân tích trở thành một lớp thực thể JPA của dịch vụ sở hữu dữ liệu đó; tên lớp, tên và kiểu thuộc tính lấy từ mã nguồn, `-` là private, `+` là public. Biểu đồ toàn hệ thống (Hình 2.23) xếp các lớp theo dịch vụ và chỉ hiện khóa, tham chiếu và các trường chính; biểu đồ của từng dịch vụ (Hình B.1 đến Hình B.4, Phụ lục B.2) hiện đủ thuộc tính.
-
-So với pha phân tích có ba thay đổi. `User` của pha phân tích tách thành hai lớp cùng tên: `User` của identity-service, giữ mật khẩu, và bản sao của workplace-service, cập nhật bằng sự kiện `user.upserted`. Liên kết qua ranh giới dịch vụ là tham chiếu theo giá trị (email người dùng, mã đoạn), không phải khóa ngoại. Trong một dịch vụ, document-service và assistant-service giữ khóa của lớp cha dưới dạng `UUID`, còn workplace-service ánh xạ thẳng quan hệ tới `User`; `OutboxEvent` và `ProcessedEvent` thuộc thư viện dùng chung platform-common, mỗi dịch vụ có bảng riêng.
-
-![Lớp thực thể pha thiết kế toàn hệ thống](assets/vp/TK3_1_lop_thuc_the_he_thong.png)
-
-*Hình 2.23. Biểu đồ lớp thực thể pha thiết kế của toàn hệ thống.*
-
-Thao tác của lớp điều khiển ở pha phân tích được hiện thực ở tầng nghiệp vụ của pha thiết kế (Bảng 2.5, Bảng 2.7, Bảng 2.9); lớp thực thể JPA chỉ giữ dữ liệu và ràng buộc, còn repository đọc ghi chúng. Bảng B.2 và Bảng B.3 (Phụ lục B.3) nối cả năm chức năng chính từ lớp phân tích sang lớp thiết kế, API và dữ liệu.
-
-### 2.7.2. Lựa chọn SQL và NoSQL
+### 2.7.1. Lựa chọn SQL và NoSQL
 
 | Kho | Loại | Mô hình | Dữ liệu | Đặc điểm sử dụng |
 | :--- | :--- | :--- | :--- | :--- |
@@ -498,17 +513,17 @@ Thao tác của lớp điều khiển ở pha phân tích được hiện thực
 
 PostgreSQL là nguồn dữ liệu gốc; Qdrant và Neo4j dựng lại được từ `document_chunks` và tệp gốc, Redis chỉ chứa dữ liệu tạm. Mỗi đoạn có một `chunk_id` dùng chung ở cả ba kho.
 
-### 2.7.3. Sơ đồ thực thể – quan hệ
+### 2.7.2. Sơ đồ thực thể – quan hệ
 
-Sơ đồ tổng thể (Hình 2.24) gồm các bảng nghiệp vụ của bốn cơ sở dữ liệu, mỗi bảng chỉ hiện khóa và cột tham chiếu; bảng thuộc cơ sở dữ liệu nào xem ở sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8, Phụ lục B.4). Quan hệ không nhãn là khóa ngoại trong cùng một cơ sở dữ liệu, xóa theo dây chuyền (`ON DELETE CASCADE`). Bốn quan hệ có nhãn là tham chiếu theo giá trị giữa hai cơ sở dữ liệu, không có khóa ngoại: `user_directory` là bản sao chỉ đọc của `users`; tài liệu, phiên hỏi đáp và trích dẫn trỏ tới người dùng hoặc đoạn qua `owner_email`, `user_email`, `chunk_id`.
+Sơ đồ tổng thể (Hình 2.25) gồm các bảng nghiệp vụ của bốn cơ sở dữ liệu, mỗi bảng chỉ hiện khóa và cột tham chiếu; bảng thuộc cơ sở dữ liệu nào xem ở sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8, Phụ lục B.4). Quan hệ không nhãn là khóa ngoại trong cùng một cơ sở dữ liệu, xóa theo dây chuyền (`ON DELETE CASCADE`). Bốn quan hệ có nhãn là tham chiếu theo giá trị giữa hai cơ sở dữ liệu, không có khóa ngoại: `user_directory` là bản sao chỉ đọc của `users`; tài liệu, phiên hỏi đáp và trích dẫn trỏ tới người dùng hoặc đoạn qua `owner_email`, `user_email`, `chunk_id`.
 
 ![ERD tổng thể](assets/vp/H2_14_erd_tong_the.png)
 
-*Hình 2.24. Sơ đồ thực thể – quan hệ tổng thể.*
+*Hình 2.25. Sơ đồ thực thể – quan hệ tổng thể.*
 
 Ràng buộc và miền giá trị của các bảng, payload của Qdrant và các khóa Redis ở Phụ lục B.5; lược đồ đồ thị của Neo4j ở mục 4.4.2.
 
-### 2.7.4. Nhất quán giữa các kho
+### 2.7.3. Nhất quán giữa các kho
 
 Hệ thống không dùng giao dịch phân tán. Trong mỗi cơ sở dữ liệu, giao dịch cục bộ đảm bảo nhất quán; giữa các dịch vụ và các kho, dữ liệu nhất quán sau một khoảng trễ ngắn (eventual consistency) theo năm quy tắc:
 
@@ -518,7 +533,7 @@ Hệ thống không dùng giao dịch phân tán. Trong mỗi cơ sở dữ li�
 4. Bản cũ chỉ rời chỉ mục khi bản mới sẵn sàng: vector bản cũ chỉ bị xóa sau khi bản mới đã `INGESTED` và được duyệt; quay về bản cũ thì ghi lại vector trước rồi mới đổi cờ.
 5. Dựng lại được: Qdrant và Neo4j được dựng lại từ PostgreSQL và tệp gốc bằng cách nạp lại.
 
-### 2.7.5. Thiết kế giao diện lập trình (API)
+### 2.7.4. Thiết kế giao diện lập trình (API)
 
 Mỗi dịch vụ công bố API REST qua api-gateway, gom thành các nhóm Xác thực, Tài khoản, Người dùng, Tài liệu, Quản trị tài liệu, Tiến trình nạp, AI, Lịch sử, Đề xuất, Nghỉ phép, Yêu cầu IT, Thông báo và thống kê; danh sách đầy đủ kèm quyền gọi ở Bảng B.6 và Bảng B.7 (Phụ lục B.6).
 
@@ -530,7 +545,7 @@ Bố cục giao diện và cách giao diện áp quyền theo vai trò ở Phụ
 
 ## 2.8. KẾT LUẬN
 
-Chương đã thiết kế EAKWP theo microservice: api-gateway, bốn dịch vụ Java và ai-service, mỗi dịch vụ một cơ sở dữ liệu, trao đổi qua REST và RabbitMQ. Sáu module, 47 chức năng được mô tả bằng use case; ba chức năng chính được trình bày đủ kịch bản, biểu đồ tuần tự, hoạt động, trạng thái, lớp phân tích theo BCE và lớp thiết kế chi tiết sinh từ mã nguồn, kèm bảng truy vết từ thao tác phân tích tới phương thức; hai chức năng còn lại ở Phụ lục A. Biểu đồ lớp thực thể pha phân tích và pha thiết kế của toàn hệ thống nối kết quả phân tích với mã nguồn. PostgreSQL giữ dữ liệu gốc; Qdrant, Neo4j, Redis giữ dữ liệu dẫn xuất.
+Chương đã thiết kế EAKWP theo microservice: api-gateway, bốn dịch vụ Java và ai-service, mỗi dịch vụ một cơ sở dữ liệu, trao đổi qua REST và RabbitMQ. Sáu module, 47 chức năng được mô tả bằng use case; mã nguồn được tổ chức theo biểu đồ gói; ba chức năng chính được trình bày đủ kịch bản, lớp phân tích (lớp biên là màn hình, phương thức đặt trên lớp thực thể), trạng thái, lớp thiết kế chi tiết sinh từ mã nguồn, hoạt động và tuần tự, kèm bảng truy vết từ phương thức trên lớp thực thể tới mã; hai chức năng còn lại ở Phụ lục A. Biểu đồ lớp thực thể pha phân tích và pha thiết kế của toàn hệ thống nối kết quả phân tích với mã nguồn. PostgreSQL giữ dữ liệu gốc; Qdrant, Neo4j, Redis giữ dữ liệu dẫn xuất.
 
 <!-- PAGEBREAK -->
 
@@ -1800,23 +1815,19 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 *Bảng A.4. Kịch bản chức năng yêu cầu IT.*
 
-### A.6. Biểu đồ tuần tự của hai chức năng chính còn lại
+### A.6. Biểu đồ lớp phân tích của hai chức năng chính còn lại
 
-#### Đăng nhập
+Ở chức năng đăng nhập, `LoginPage` có ô nhập email, mật khẩu và ghi chú khi quên mật khẩu (`inEmail`, `inPassword`, `inNote`); tài khoản còn mật khẩu tạm được chuyển sang `ChangePasswordForm`. Đăng nhập, tạo và kiểm tra token, kiểm tra mật khẩu và đổi mật khẩu là phương thức của `User`; yêu cầu khi quên mật khẩu là `PasswordResetRequestEntity.request()`.
 
-![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
+![Biểu đồ lớp phân tích của chức năng Đăng nhập](assets/vp/PT_5_bce_dang_nhap.png)
 
-*Hình A.9. Biểu đồ tuần tự chức năng đăng nhập.*
+*Hình A.9. Biểu đồ lớp phân tích chức năng đăng nhập.*
 
-#### Gửi và xử lý yêu cầu IT
+Ở chức năng yêu cầu IT, người dùng tạo và theo dõi yêu cầu ở `TicketsPage`, nơi AI đề xuất nhóm và mức ưu tiên (`outClassification`); nhân viên hỗ trợ IT tiếp nhận, phân loại lại, giải quyết và đóng yêu cầu ở `TicketQueuePage`. Các phương thức về yêu cầu nằm ở `TicketEntity`; mỗi quyết định được ghi bằng `ApprovalEntity.record()` và báo bằng `NotificationEntity.notifyUser()`.
 
-![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
+![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT](assets/vp/PT_7_bce_yeu_cau_it.png)
 
-*Hình A.10. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
-
-![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
-
-*Hình A.11. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
+*Hình A.10. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
 
 ### A.7. Biểu đồ hoạt động và biểu đồ trạng thái của hai chức năng chính còn lại
 
@@ -1824,31 +1835,39 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Hoạt động đăng nhập](assets/vp/HD_dang_nhap.png)
 
-*Hình A.12. Biểu đồ hoạt động chức năng đăng nhập.*
+*Hình A.11. Biểu đồ hoạt động chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Hoạt động yêu cầu IT](assets/vp/HD_yeu_cau_it.png)
 
-*Hình A.13. Biểu đồ hoạt động chức năng yêu cầu IT.*
+*Hình A.12. Biểu đồ hoạt động chức năng yêu cầu IT.*
 
 Đề xuất của AI chỉ là gợi ý: người gửi quyết định nhóm và mức ưu tiên cuối cùng, đề xuất được lưu kèm yêu cầu để đo độ chính xác.
 
-Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
+Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
 
 ![Trạng thái yêu cầu IT](assets/vp/TT_yeu_cau_it.png)
 
-*Hình A.14. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
+*Hình A.13. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
 
-### A.8. Biểu đồ lớp phân tích của hai chức năng chính còn lại
+### A.8. Biểu đồ tuần tự của hai chức năng chính còn lại
 
-![Biểu đồ lớp phân tích của chức năng Đăng nhập {h=11}](assets/vp/PT_5_bce_dang_nhap.png)
+#### Đăng nhập
 
-*Hình A.15. Biểu đồ lớp phân tích chức năng đăng nhập.*
+![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
 
-![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT {xoay}](assets/vp/PT_7_bce_yeu_cau_it.png)
+*Hình A.14. Biểu đồ tuần tự chức năng đăng nhập.*
 
-*Hình A.16. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
+#### Gửi và xử lý yêu cầu IT
+
+![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
+
+*Hình A.15. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
+
+![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
+
+*Hình A.16. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
 
 ## B. BỔ SUNG CHO PHẦN THIẾT KẾ
 
@@ -1996,6 +2015,23 @@ Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điề
 *Hình B.10. Bố cục chung của giao diện.*
 
 Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RULES` trong `permissions.ts`) và dùng chung cho bộ định tuyến, thanh điều hướng và các nút; dịch vụ phía sau vẫn kiểm tra vai trò ở mỗi yêu cầu.
+
+### B.8. Đối chiếu biểu đồ với mã nguồn
+
+Bảng B.8 là kết quả lần chạy `verify_diagrams.py` (mục 2.3.6) trên bản mã nộp kèm đồ án. Biểu đồ lớp thiết kế chi tiết không có trong bảng vì công cụ sinh chúng đọc thẳng tệp Java, Python và dừng lại khi một thành phần không còn trong mã.
+
+| Biểu đồ | Đối chiếu với | Số mục | Lệch |
+| :--- | :--- | ---: | ---: |
+| Lớp phân tích: màn hình, thuộc tính, phương thức | Tệp React; trường JPA, thuộc tính Neo4j; phương thức Java, Python | 215 | 0 |
+| Lớp phân tích: quan hệ giữa lớp thực thể | Trường, quan hệ Neo4j; biểu đồ lớp thực thể toàn hệ thống | 62 | 0 |
+| Biểu đồ gói | Tuyến api-gateway, client REST, hàng đợi, import | 18 | 0 |
+| Kiến trúc phân tầng (Hình 2.3) | Lớp Java, mô-đun Python | 50 | 0 |
+| Tuần tự (8 biểu đồ) | Phương thức của lớp nhận thông điệp | 27 | 0 |
+| Trạng thái | Hằng trạng thái trong mã | 18 | 0 |
+| Thực thể – quan hệ | Bảng, cột sau các migration Flyway | 200 | 0 |
+| Bảng truy vết 2.5, 2.7, 2.9 | Phương thức trên đường gọi | 66 | 0 |
+
+*Bảng B.8. Kết quả đối chiếu biểu đồ với mã nguồn.*
 
 ## C. BỔ SUNG CHO CHƯƠNG 4
 

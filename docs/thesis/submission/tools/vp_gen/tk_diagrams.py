@@ -20,6 +20,7 @@ from code_model import ClassModel, Member, cypher_file, java_class, java_record,
 from vpgen import Project
 
 import pt_bce
+from pathlib import Path
 
 J = java_class
 
@@ -639,10 +640,121 @@ def tk_entities_workplace(p: Project):
         [("svc", "workplace-service", [["wuser"], ["leave", "appr", "ticket", "note"]]), COMMON]], ENTITY_LINKS)
 
 
+
+# ------------------------------------------------------------------ package diagram
+# The packages are read from the source tree at build time: one package per deployable
+# unit, holding its real sub-packages (Java packages under com.tho.enterpriseai, the
+# folders of frontend/src, the packages of ai-service/app; tests, mocks, styles and static
+# assets are left out). Dependencies between units are listed with the code that makes
+# each one; verify_diagrams.py checks every entry against that code.
+PKG_ROOT = Path(__file__).resolve().parents[5]
+JAVA_UNITS = ["api-gateway", "identity-service", "document-service", "assistant-service",
+              "workplace-service", "platform-common"]
+FRONTEND_SKIP = {"assets", "styles", "test", "mocks"}
+
+# (dependent, supplier, label, evidence in the code)
+UNIT_DEPS = [
+    ("frontend", "api-gateway", "REST", "frontend/src/api/client.ts"),
+    ("api-gateway", "identity-service", "REST", "api-gateway application.yml /api/auth/**; AccountCheckFilter"),
+    ("api-gateway", "document-service", "REST", "api-gateway application.yml /api/documents/**"),
+    ("api-gateway", "assistant-service", "REST", "api-gateway application.yml /api/ai/**"),
+    ("api-gateway", "workplace-service", "REST", "api-gateway application.yml /api/leave-requests/**"),
+    ("document-service", "identity-service", "AMQP user.email-changed", "DocumentOwnerEmailChanges"),
+    ("assistant-service", "identity-service", "AMQP user.email-changed", "ChatOwnerEmailChanges"),
+    ("assistant-service", "document-service", "AMQP document.index-changed", "AnswerCacheInvalidation"),
+    ("workplace-service", "identity-service", "REST; AMQP user.upserted, notification.requested",
+     "UserDirectorySync; NotificationRequests"),
+    ("workplace-service", "document-service", "AMQP notification.requested", "NotificationRequests"),
+    ("identity-service", "platform-common", "import", "com.tho.enterpriseai.messaging, .security"),
+    ("document-service", "platform-common", "import", "com.tho.enterpriseai.messaging, .security"),
+    ("assistant-service", "platform-common", "import", "com.tho.enterpriseai.messaging, .security"),
+    ("workplace-service", "platform-common", "import", "com.tho.enterpriseai.config, .messaging, .security"),
+    ("document-service", "ai-service", "REST", "AiParseClient, AiIngestClient"),
+    ("assistant-service", "ai-service", "REST", "ai/AiGatewayClient"),
+    ("workplace-service", "ai-service", "REST", "ai/AiGatewayClient"),
+]
+
+
+def unit_packages() -> dict[str, list[str]]:
+    units = {}
+    fe = PKG_ROOT / "frontend" / "src"
+    units["frontend"] = sorted(d.name for d in fe.iterdir() if d.is_dir() and d.name not in FRONTEND_SKIP)
+    for u in JAVA_UNITS:
+        root = PKG_ROOT / "backend" / u / "src" / "main" / "java" / "com" / "tho" / "enterpriseai"
+        units[u] = sorted(d.name for d in root.iterdir() if d.is_dir())
+    app = PKG_ROOT / "ai-service" / "app"
+    units["ai-service"] = ["app"] + sorted(d.parent.name for d in app.glob("*/__init__.py"))
+    return units
+
+
+def package_diagram(p: Project):
+    a = pt_bce.Analysis(p, "TK2_0_bieu_do_goi")
+    a.ANCHOR_SCALE = 1.0                                  # package boxes keep their size
+    cd, units = a.cd, unit_packages()
+
+    def unit(key, x, y, per_row=None):
+        """A unit with its top-level packages, per_row of them on a line (all on one line by default)."""
+        subs = units[key]
+        per_row = per_row or len(subs)
+        ws = [max(78, int(7.4 * len(n)) + 24) for n in subs]
+        cols = [max(ws[i] for i in range(j, len(subs), per_row)) for j in range(min(per_row, len(subs)))]
+        rows = (len(subs) + per_row - 1) // per_row
+        w = max(sum(cols) + 12 * (len(cols) - 1) + 24, int(8 * len(key)) + 40)
+        parent = cd.package(key, key, x, y, w, 66 + rows * 46 + (rows - 1) * 10)
+        for i, n in enumerate(subs):
+            r, c = divmod(i, per_row)
+            cx = x + 12 + sum(cols[:c]) + 12 * c
+            cd.package(f"{key}.{n}", n, cx, y + 54 + r * 56, cols[c], 46, parent=parent)
+        return parent
+
+    # the four services put two packages on a line, so that the figure stands upright on the page
+    gap = 70
+    row3 = ["identity-service", "document-service", "assistant-service", "workplace-service"]
+    fe = unit("frontend", 10, 10)
+    gw = unit("api-gateway", 10, fe.y + fe.h + 50)
+    y3 = gw.y + gw.h + 70
+    x = 10
+    for k in row3:
+        x = unit(k, x, y3, per_row=2).x + a.s[k].w + gap
+    total = x - gap
+    for k in ("frontend", "api-gateway"):                 # centre them, moving the children with the parent
+        dx = 10 + (total - a.s[k].w) // 2 - a.s[k].x
+        a.s[k].x += dx
+        for c in a.s[k].children:
+            c.x += dx
+    y4 = a.bottom(*row3) + 330
+    pc = unit("platform-common", 10, y4)
+    ai = unit("ai-service", 10, y4)
+    ai.x = total - ai.w
+    for c in ai.children:
+        c.x += ai.x - 10
+
+    b3 = a.bottom(*row3)
+    a.vertical("frontend", "api-gateway", kind="Dependency", name="REST")
+    for i, k in enumerate(row3):
+        gb = a.s["api-gateway"].y + a.s["api-gateway"].h
+        a.dep("api-gateway", k, gb + 22, 0.2 + 0.2 * i, 0.5, label="REST" if i == 0 else "")
+    # between the services: under row 3, shortest highest
+    lane = {("document-service", "identity-service"): (0.25, 0.55, 30),
+            ("assistant-service", "document-service"): (0.25, 0.55, 30),
+            ("assistant-service", "identity-service"): (0.4, 0.7, 64),
+            ("workplace-service", "document-service"): (0.2, 0.75, 98),
+            ("workplace-service", "identity-service"): (0.3, 0.85, 132)}
+    for src, dst, label, _ in UNIT_DEPS:
+        if (src, dst) in lane:
+            af, bf, d = lane[(src, dst)]
+            a.under(src, dst, b3 + d, af, bf, name=label, kind="Dependency")
+    # down to row 4
+    downs = [(s_, d_, l_) for s_, d_, l_, _ in UNIT_DEPS if d_ in ("platform-common", "ai-service")]
+    for i, (src, dst, label) in enumerate(downs):
+        a.dep(src, dst, b3 + 170 + 18 * i, 0.1 + 0.12 * (i % 3), 0.15 + 0.12 * i if dst == "platform-common"
+              else 0.25 + 0.2 * (i - 4), label=label)
+    return cd
+
 # ------------------------------------------------------------------ main
-# The analysis class diagrams (PT_*) are drawn by pt_bce.py: Boundary, Control and
-# Entity classes with typed members, named associations and constraints.
-DIAGRAMS = [layered_architecture, *pt_bce.DIAGRAMS,
+# The analysis class diagrams (PT_*) are drawn by pt_bce.py: screens (boundary classes)
+# and entity classes as the course method draws them, no control class.
+DIAGRAMS = [layered_architecture, package_diagram, *pt_bce.DIAGRAMS,
             # detailed design of the three functions of chapter 2
             backend_document, backend_ingestion, ai_question_answering, pt_bce._all_params(backend_leave),
             tk_entities_system, tk_entities_identity, tk_entities_document, tk_entities_assistant,

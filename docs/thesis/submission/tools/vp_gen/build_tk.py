@@ -40,11 +40,18 @@ def vp(command: str, *args: str) -> None:
         print("VP warning:", *bad[:3], sep="\n  ", file=sys.stderr)
 
 
+def verify_or_stop() -> None:
+    """Every build first checks the diagrams against the code (verify_diagrams.py) and stops on a mismatch."""
+    if subprocess.run([sys.executable, str(HERE / "verify_diagrams.py")]).returncode != 0:
+        sys.exit("diagrams differ from the code: fix them (the code is right) before building")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--only", default="")
     parser.add_argument("--png", default=str(SUBMISSION / "assets/vp"))
     args = parser.parse_args()
+    verify_or_stop()
 
     tmp = Path(tempfile.gettempdir()) / "eakwp_tk"
     shutil.rmtree(tmp, ignore_errors=True)

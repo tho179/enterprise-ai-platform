@@ -1,0 +1,422 @@
+"""Check the thesis diagrams against the code: every name a diagram shows must exist there.
+
+    python verify_diagrams.py            # prints a report, exit code 1 if anything fails
+    python verify_diagrams.py --md out   # also writes the summary table (Markdown) to out
+
+Checked, per kind of diagram (the data each generator draws from):
+  analysis classes (pt_bce)   screen components in the React file; entity fields in the JPA
+                              class (Neo4j properties in the Cypher files); each method in the
+                              class that carries it out; association names in an entity's
+                              fields or a Neo4j relationship; each function's entity relations
+                              equal to those of the whole-system entity diagram
+  package diagram             unit dependencies recomputed from routes, clients, listeners
+                              and imports
+  layered architecture        every class named exists
+  sequence diagrams           every message naming a method exists in the receiving class
+  state diagrams              every upper-case state value is a constant in the code
+  entity-relationship         tables and columns equal the schema: the live PostgreSQL when
+                              Docker runs, else the Flyway migrations
+  traceability tables         every `Class.method` in tables 2.5, 2.7 and 2.9 exists
+"""
+from __future__ import annotations
+
+import ast
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+ROOT = HERE.parents[4]
+SUB = HERE.parents[1]
+
+import pt_bce  # noqa: E402
+import tk_diagrams  # noqa: E402
+import vpgen  # noqa: E402
+
+JAVA = sorted((ROOT / "backend").glob("*/src/main/java/**/*.java"))
+PY = sorted((ROOT / "ai-service" / "app").rglob("*.py"))
+TS = sorted(p for p in (ROOT / "frontend" / "src").rglob("*.ts*") if ".test." not in p.name)
+CYPHER = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "ai-service/app/knowledge_graph/cypher").glob("*.cypher"))
+TEXT = {p: p.read_text(encoding="utf-8", errors="ignore") for p in JAVA + PY + TS}
+
+results: list[tuple[str, int, list[str]]] = []      # (check, items checked, failures)
+
+
+def report(check, n, fails):
+    results.append((check, n, fails))
+
+
+# ----------------------------------------------------------------------------- code index
+def java_files(cls):
+    return [p for p in JAVA if p.stem == cls]
+
+
+def py_classes():
+    out = {}
+    for p in PY:
+        try:
+            tree = ast.parse(TEXT[p])
+        except SyntaxError:
+            continue
+        out.setdefault(p.stem, {"__module__": set()})
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                out[p.stem]["__module__"].add(node.name)
+            if isinstance(node, ast.ClassDef):
+                out.setdefault(node.name, {})
+                out[node.name].setdefault("__methods__", set()).update(
+                    n.name for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))
+    return out
+
+
+PYIDX = py_classes()
+METHOD_DECL = r"^\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:(?:public|private|protected|static|final|synchronized|default)\s+)*" \
+              r"(?:<[^>]+>\s+)?[\w<>\[\], ?.]+\s+{name}\s*\("
+
+
+JPA_INHERITED = {"save", "saveAll", "findById", "findAll", "delete", "deleteById", "existsById", "count", "flush",
+                 "saveAndFlush"}
+
+
+def has_method(owner: str, method: str) -> bool:
+    for p in java_files(owner):
+        if method in JPA_INHERITED and re.search(r"extends\s+JpaRepository<", TEXT[p]):
+            return True
+        if re.search(METHOD_DECL.format(name=re.escape(method)), TEXT[p], re.M):
+            return True
+    info = PYIDX.get(owner, {})
+    if method in info.get("__methods__", set()) or method in info.get("__module__", set()):
+        return True
+    for p in TS:                                            # a TS module or component
+        if p.stem == owner and re.search(rf"\b{re.escape(method)}\b\s*[(:=]", TEXT[p]):
+            return True
+    return False
+
+
+def class_exists(name: str) -> bool:
+    return bool(java_files(name)) or name in PYIDX or any(p.stem == name for p in TS)
+
+
+def java_field(cls, field) -> bool:
+    pat = rf"^\s*(?:@[\w.]+(?:\([^)]*\))?\s*)*(?:(?:private|protected|public|final|static)\s+)+[\w<>\[\], ?.]+\s+{re.escape(field)}\s*[;=]"
+    return any(re.search(pat, TEXT[p], re.M) for p in java_files(cls))
+
+
+def neo4j_property(label, prop) -> bool:
+    return bool(re.search(rf"\b{re.escape(prop)}\s*:|\.\s*{re.escape(prop)}\b", CYPHER)) and label in CYPHER
+
+
+# ----------------------------------------------------------------------------- analysis classes
+def check_analysis():
+    fails, n = [], 0
+    for screen, (rel, comps) in pt_bce.SCREENS.items():
+        path = ROOT / "frontend" / "src" / rel
+        if not path.exists():
+            fails.append(f"{screen}: no file {rel}")
+            continue
+        src = path.read_text(encoding="utf-8")
+        for pre, code in comps:
+            n += 1
+            cap = code[0].upper() + code[1:]
+            if not re.search(rf"\b({re.escape(code)}|{re.escape(code)}(?:Mutation|Query)|handle{re.escape(cap)})\b", src):
+                fails.append(f"{screen}.{pre}{cap}: '{code}' not in {rel}")
+    neo4j = {"Claim", "AgentRule"}
+    for ent, attrs in pt_bce.ENT.items():
+        for a in attrs:
+            n += 1
+            field = pt_bce.CODE_FIELD.get((ent, a), a)
+            ok = neo4j_property(ent, field) if ent in neo4j else java_field(ent, field)
+            if not ok:
+                fails.append(f"{ent}.{a}: no field '{field}'")
+    for name, spec in pt_bce.MODULES.items():
+        for ent, ops in spec["ops"].items():
+            for op, real in ops:
+                n += 1
+                owner, method = real.split(".")
+                if not has_method(owner, method):
+                    fails.append(f"{name} {ent}.{op}(): {real} not found")
+    report("Lớp phân tích: thành phần màn hình, thuộc tính, phương thức", n, fails)
+
+
+def drawn_relations(build):
+    p = vpgen.Project()
+    cd = build(p)
+    names = {s.el.name for s in cd.shapes.values()}
+    rels = {(r.src.name, r.dst.name, r.name) for r in p.relations
+            if r.kind == "Association" and r.name and r.src.name in names and r.dst.name in names}
+    return rels, names
+
+
+def check_relations():
+    fails, n = [], 0
+    spec = {(a, b, name) for a, b, _, _, name, _ in pt_bce.RELS}
+    norm = lambda s: {(min(a, b), max(a, b), nm) for a, b, nm in s}      # noqa: E731
+    for build in pt_bce.DIAGRAMS:
+        rels, names = drawn_relations(build)
+        ents = names & set(pt_bce.ENT)
+        expected = {r for r in spec if r[0] in ents and r[1] in ents}
+        n += len(expected)
+        missing, extra = norm(expected) - norm(rels), norm(rels) - norm(expected)
+        label = getattr(build, "__name__", "")
+        for m in sorted(missing):
+            fails.append(f"{label}: relation {m} of the entity diagram not drawn")
+        for e in sorted(extra):
+            fails.append(f"{label}: relation {e} not in the entity diagram")
+    neo4j_rel = {"ASSERTS"}
+    for a, b, _, _, name, _ in pt_bce.RELS:
+        n += 1
+        if name in neo4j_rel:
+            ok = re.search(rf"\[:{name}\]|:{name}\b", CYPHER) is not None
+        else:
+            ok = any(java_field(c, name) or java_field(c, name + "Id") for c in (a, b))
+        if not ok:
+            fails.append(f"relation '{name}' ({a}-{b}): no field or Neo4j relationship")
+    report("Lớp phân tích: quan hệ thực thể, thống nhất với biểu đồ toàn hệ thống", n, fails)
+
+
+# ----------------------------------------------------------------------------- package diagram
+def computed_unit_deps():
+    deps = set()
+    yml = (ROOT / "backend/api-gateway/src/main/resources/application.yml").read_text(encoding="utf-8")
+    for env, unit in [("IDENTITY", "identity-service"), ("DOCUMENT", "document-service"),
+                      ("ASSISTANT", "assistant-service"), ("WORKPLACE", "workplace-service")]:
+        if f"{env}_SERVICE_URL" in yml:
+            deps.add(("api-gateway", unit, "REST"))
+    if "/api" in (ROOT / "frontend/src/api/client.ts").read_text(encoding="utf-8"):
+        deps.add(("frontend", "api-gateway", "REST"))
+    units = ["identity-service", "document-service", "assistant-service", "workplace-service"]
+    unit_of = lambda p: next((u for u in units + ["api-gateway", "platform-common"] if f"/{u}/" in p.as_posix()), None)  # noqa: E731
+    pc_classes = {p.stem for p in JAVA if unit_of(p) == "platform-common"}
+    listen, publish = {}, {}
+    for p in JAVA:
+        u, src = unit_of(p), TEXT[p]
+        if u not in units:
+            continue
+        if re.search(r"ai-service-url|AI_SERVICE_URL", src):
+            deps.add((u, "ai-service", "REST"))
+        if re.search(r"identity(-service)?[-_]?url|IDENTITY_SERVICE_URL", src, re.I) and "RestClient" in src:
+            deps.add((u, "identity-service", "REST"))
+        for imp in re.findall(r"^import com\.tho\.enterpriseai\.\w+\.(\w+);", src, re.M):
+            if imp in pc_classes and not any(q.stem == imp and unit_of(q) == u for q in JAVA):
+                deps.add((u, "platform-common", "import"))
+        events = set(re.findall(r"Events\.([A-Z_]+)", src))
+        target = listen if "@RabbitListener" in src else publish
+        for e in events:
+            target.setdefault(e, set()).add(u)
+    for e, consumers in listen.items():
+        for c in consumers:
+            for pub in publish.get(e, ()):
+                if pub != c:
+                    deps.add((c, pub, "AMQP"))
+    return deps
+
+
+def check_packages():
+    fails = []
+    drawn = set()
+    for src, dst, label, _ in tk_diagrams.UNIT_DEPS:
+        for kind in ("REST", "AMQP", "import"):
+            if kind in label:
+                drawn.add((src, dst, kind))
+    code = computed_unit_deps()
+    for d in sorted(code - drawn):
+        fails.append(f"dependency in the code, not drawn: {d}")
+    for d in sorted(drawn - code):
+        fails.append(f"dependency drawn, not found in the code: {d}")
+    report("Biểu đồ gói: phụ thuộc giữa các thành phần", len(drawn | code), fails)
+
+
+# ----------------------------------------------------------------------------- layered architecture
+INFRA = {"PostgreSQL (4 CSDL)", "Redis", "RabbitMQ", "Tệp gốc", "Qdrant", "Neo4j (KB Cypher)", "LLM API", "api-gateway",
+         "*Repository"}
+
+
+def check_layers():
+    fails, n = [], 0
+    for members in tk_diagrams.CELLS.values():
+        for name, _ in members:
+            n += 1
+            if name in INFRA or class_exists(name) or any(p.stem == name for p in PY):
+                continue
+            fails.append(f"Hình 2.3: no class or module '{name}'")
+    report("Kiến trúc phân tầng: lớp và mô-đun", n, fails)
+
+
+# ----------------------------------------------------------------------------- sequence diagrams
+def printed(prefixes=("H2_", "SQ_", "TT_", "HD_", "H4_7")):
+    md = (SUB / "rut_gon_chuong_2_6.md").read_text(encoding="utf-8")
+    return set(re.findall(r"assets/vp/((?:%s)[\w]+)\.png" % "|".join(prefixes), md))
+
+
+def check_sequences():
+    import seq_specs
+    fails, n = [], 0
+    wanted = printed()
+    builders = [f for name, f in vars(seq_specs).items() if callable(f) and name[0].islower() and name != "main"]
+    seen = set()
+    for f in builders:
+        try:
+            seq = f()
+        except Exception:                                  # helpers that are not builders
+            continue
+        if not hasattr(seq, "msgs") or seq.name not in wanted or seq.name in seen:
+            continue
+        seen.add(seq.name)
+        parts = [n for n, _ in seq.parts]
+        for m in seq.msgs:
+            if m["kind"] not in ("call", "self"):
+                continue
+            mm = re.match(r"^(\w+)\(", m["text"])
+            receiver = parts[m["b"]]
+            if not mm or not class_exists(receiver):
+                continue
+            n += 1
+            if not has_method(receiver, mm.group(1)):
+                fails.append(f"{seq.name}: {receiver}.{mm.group(1)}() not found")
+    report(f"Tuần tự: thông điệp gọi phương thức ({len(seen)} biểu đồ)", n, fails)
+
+
+# ----------------------------------------------------------------------------- state diagrams
+def check_states():
+    src = (HERE / "ch2_extra.py").read_text(encoding="utf-8")
+    code = "\n".join(TEXT[p] for p in JAVA + PY)
+    fails, n = [], 0
+    for name in sorted(printed(("TT_",))):
+        block = src[src.index(f'state_diagram("{name}"'):]
+        block = block[:block.index("\n}, [")]
+        for label in re.findall(r'"state", "([^"]+)"', block):
+            for tok in re.findall(r"\b[A-Z][A-Z_]{3,}\b", label):
+                n += 1
+                if not re.search(rf'"{tok}"|\b{tok}\b\s*[,;(]', code):
+                    fails.append(f"{name}: state value {tok} not in the code")
+    report("Trạng thái: giá trị trạng thái", n, fails)
+
+
+# ----------------------------------------------------------------------------- entity-relationship
+def migration_schema():
+    """Replay each service's Flyway migrations in version order; the four databases are kept apart."""
+    merged = {}
+    for svc in sorted({f.parts[-7] for f in (ROOT / "backend").glob("*/src/main/resources/db/migration/V*.sql")}):
+        for t, cols in migration_schema_of(svc).items():
+            merged.setdefault(t, []).extend(c for c in cols if c not in merged.get(t, []))
+    return merged
+
+
+def migration_schema_of(svc):
+    schema = {}
+    for f in sorted((ROOT / "backend" / svc).glob("src/main/resources/db/migration/V*.sql"),
+                    key=lambda p: (int(re.match(r"V(\d+)", p.name).group(1)),)):
+        sql = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
+        for stmt in sql.split(";"):
+            s = " ".join(stmt.split())
+            m = re.match(r"(?i)CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?(\w+) \((.*)\)", s)
+            if m:
+                cols = []
+                for part in re.split(r",(?![^(]*\))", m.group(2)):
+                    w = part.strip().split()
+                    if w and w[0].upper() not in ("CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK"):
+                        cols.append(w[0].strip('"'))
+                schema[m.group(1)] = cols
+                continue
+            m = re.match(r"(?i)ALTER TABLE (?:ONLY )?(?:public\.)?(\w+) (.*)", s)
+            if not m or m.group(1) not in schema:
+                continue
+            t, rest = m.group(1), m.group(2)
+            for col in re.findall(r"(?i)ADD COLUMN (?:IF NOT EXISTS )?(\w+)", rest):
+                schema[t].append(col)
+            for col in re.findall(r"(?i)DROP COLUMN (?:IF EXISTS )?(\w+)", rest):
+                schema[t] = [c for c in schema[t] if c != col]
+            for a, b in re.findall(r"(?i)RENAME COLUMN (\w+) TO (\w+)", rest):
+                schema[t] = [b if c == a else c for c in schema[t]]
+            r = re.match(r"(?i)RENAME TO (\w+)", rest)
+            if r:
+                schema[r.group(1)] = schema.pop(t)
+    return schema
+
+
+def live_schema():
+    try:
+        out = subprocess.run(["docker", "exec", "enterprise-ai-platform-postgres-1", "sh", "-c",
+                              'for d in identity_db document_db assistant_db workplace_db; do psql -U "$POSTGRES_USER" -d $d '
+                              '-Atc "select table_name, column_name from information_schema.columns where table_schema=\'public\'"; done'],
+                             capture_output=True, text=True, timeout=60)
+    except Exception:
+        return None
+    if out.returncode != 0 or not out.stdout.strip():
+        return None
+    schema = {}
+    for line in out.stdout.splitlines():
+        t, _, c = line.partition("|")
+        schema.setdefault(t, []).append(c)
+    return schema
+
+
+def erd_tables():
+    """The drawn tables: COLS (key -> column tuples) and TABLE (key -> name) of ch2_diagrams.py."""
+    tree = ast.parse((HERE / "ch2_diagrams.py").read_text(encoding="utf-8"))
+    cols, names = {}, {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            target = node.targets[0].id
+            if target == "COLS":
+                for k, v in zip(node.value.keys, node.value.values):
+                    cols[k.value] = [t.elts[0].value for t in v.elts]
+            elif target == "TABLE":
+                names = ast.literal_eval(node.value)
+    cols["directory"] = [c for c in cols["users"] if c != "password"]    # as ch2_diagrams derives it
+    return {names[k]: v for k, v in cols.items() if k in names}
+
+
+def check_erd():
+    live = live_schema()
+    schema, source = (live, "PostgreSQL đang chạy") if live else (migration_schema(), "migration Flyway")
+    fails, n = [], 0
+    for table, cols in erd_tables().items():
+        if table not in schema:
+            fails.append(f"table {table} not in the schema")
+            continue
+        for c in cols:
+            n += 1
+            if c not in schema[table]:
+                fails.append(f"{table}.{c} not in the schema")
+    report(f"Thực thể – quan hệ: bảng và cột (đối chiếu {source})", n, fails)
+
+
+# ----------------------------------------------------------------------------- traceability tables
+def check_trace_tables():
+    md = (SUB / "rut_gon" / "chuong_2.md").read_text(encoding="utf-8")
+    fails, n = [], 0
+    for cap in ("Bảng 2.5.", "Bảng 2.7.", "Bảng 2.9."):
+        end = md.index("*" + cap)
+        start = md.rfind("\n\n", 0, md.rfind("| :---", 0, end) - 200)
+        for owner, method in re.findall(r"`(\w+)\.(\w+)`", md[start:end]):
+            if owner[0].isupper() or owner in PYIDX:
+                n += 1
+                if not (has_method(owner, method) or (owner in PYIDX and method in PYIDX[owner].get("__module__", ()))):
+                    fails.append(f"{cap} {owner}.{method} not found")
+    report("Bảng truy vết 2.5, 2.7, 2.9: đường gọi", n, fails)
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    for check in (check_analysis, check_relations, check_packages, check_layers, check_sequences, check_states,
+                  check_erd, check_trace_tables):
+        check()
+    bad = 0
+    for name, n, fails in results:
+        print(f"{'OK ' if not fails else 'FAIL'} {name}: {n} mục, {len(fails)} lệch")
+        for f in fails:
+            print("     -", f)
+        bad += len(fails)
+    if "--md" in sys.argv:
+        out = Path(sys.argv[sys.argv.index("--md") + 1])
+        rows = ["| Kiểm tra | Số mục | Lệch |", "| :--- | ---: | ---: |"]
+        rows += [f"| {name} | {n} | {len(fails)} |" for name, n, fails in results]
+        out.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
