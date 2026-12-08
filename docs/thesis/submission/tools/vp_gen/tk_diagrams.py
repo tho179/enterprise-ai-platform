@@ -733,8 +733,9 @@ def package_diagram(p: Project):
     a.vertical("frontend", "api-gateway", kind="Dependency", name="REST")
     for i, k in enumerate(row3):
         gb = a.s["api-gateway"].y + a.s["api-gateway"].h
-        a.dep("api-gateway", k, gb + 22, 0.2 + 0.2 * i, 0.5, label="REST" if i == 0 else "")
+        a.dep("api-gateway", k, gb + 22, 0.2 + 0.2 * i, 0.5, label="REST" if i == 0 else "", label_at_end=True)
     # between the services: under row 3, shortest highest
+    lanes = []
     lane = {("document-service", "identity-service"): (0.25, 0.55, 30),
             ("assistant-service", "document-service"): (0.25, 0.55, 30),
             ("assistant-service", "identity-service"): (0.4, 0.7, 64),
@@ -743,13 +744,37 @@ def package_diagram(p: Project):
     for src, dst, label, _ in UNIT_DEPS:
         if (src, dst) in lane:
             af, bf, d = lane[(src, dst)]
-            a.under(src, dst, b3 + d, af, bf, name=label, kind="Dependency")
+            lanes.append(a.under(src, dst, b3 + d, af, bf, name=label, kind="Dependency"))
     # down to row 4
     downs = [(s_, d_, l_) for s_, d_, l_, _ in UNIT_DEPS if d_ in ("platform-common", "ai-service")]
     for i, (src, dst, label) in enumerate(downs):
-        a.dep(src, dst, b3 + 170 + 18 * i, 0.1 + 0.12 * (i % 3), 0.15 + 0.12 * i if dst == "platform-common"
-              else 0.25 + 0.2 * (i - 4), label=label)
+        a.dep(src, dst, b3 + 170 + 18 * i, 0.1 + 0.12 * (i % 3), 0.12 + 0.22 * i if dst == "platform-common"
+              else 0.25 + 0.2 * (i - 4), label=label, label_at_end=True)
+    for c in lanes:
+        free_label_spot(c, cd.d.conns)
     return cd
+
+
+def free_label_spot(c, conns, h=20, pad=10):
+    """Put the name of c above its horizontal run, at the place nearest the middle of the run
+    where no vertical line of another connector passes through the text."""
+    (x0, y), (x1, _) = c.points[1], c.points[2]
+    lo, hi = min(x0, x1), max(x0, x1)
+    box = int(7.4 * len(c.rel.name)) + 16             # the label box VP gets; the text is centred in it
+    t = int(2.65 * len(c.rel.name)) + 2                 # half the width of the text as drawn
+    crossing = [p[0] for k in conns if k is not c and k.points
+                for p, q in zip(k.points, k.points[1:])
+                if p[0] == q[0] and min(p[1], q[1]) <= y and max(p[1], q[1]) >= y - h]
+    mid = (lo + hi) // 2
+    for pad in (pad, 6, 3):                             # a smaller margin where the gap is narrow
+        spots = [cx for cx in range(lo + t + pad, hi - t - pad + 1, 2)
+                 if not any(cx - t - pad <= x <= cx + t + pad for x in crossing)]
+        if spots:
+            break
+    if spots:
+        c.label_xy = (min(spots, key=lambda cx: abs(cx - mid)) - box // 2 + 6, y - 19)   # VP draws it 6 px left
+    else:
+        print("no free spot for", c.rel.name)
 
 # ------------------------------------------------------------------ main
 # The analysis class diagrams (PT_*) are drawn by pt_bce.py: screens (boundary classes)

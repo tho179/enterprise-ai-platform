@@ -1420,7 +1420,7 @@ def spread_vertical_links(d: Diagram):
 MULT = re.compile(r"^(\d+|\*|\d+\.\.(\d+|\*))$")
 
 
-def take_multiplicities(d: Diagram):
+def take_multiplicities(d: Diagram, named_only=False):
     """Association-end multiplicities: VP emits them as text pairs (from end, to end)
     before the connectors, so the loader takes them for class text. Detach them and
     pair each with the connector whose original ends lie nearest; returns
@@ -1431,7 +1431,9 @@ def take_multiplicities(d: Diagram):
         s.extras = [g for g in s.extras if g not in groups]
     d.labels = [g for g in d.labels if g not in groups]
     pairs = list(zip(groups[0::2], groups[1::2]))
-    conns = [(c, c.segments()[0][0], c.segments()[-1][1]) for c in d.conns if c.kind == "Association"]
+    # named_only: links without a name carry no multiplicity (a screen's link to an entity)
+    conns = [(c, c.segments()[0][0], c.segments()[-1][1]) for c in d.conns if c.kind == "Association"
+             and (c.name or not named_only)]
 
     def centre(g):
         b = d.group_box(g)
@@ -1520,6 +1522,56 @@ def place_multiplicities(d: Diagram, ends, along=13.0, beside=8.0):
             set_tr(grp, tx + target[0] - b.cx, ty + target[1] - b.cy)
 
 
+def place_multiplicities_routed(d: Diagram, ends, gap=3.0):
+    """Multiplicities of connectors routed by the generator (orthogonal polylines): each
+    one beside the first segment of its own line, just past the edge of its class, on
+    a spot that touches no class, no line, no connector name and no other label. VP puts
+    some of them on a class header or on top of each other when links leave one edge."""
+    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
+    names = [d.group_box(c.label) for c in d.conns if c.label is not None]
+    segs = [(k, s0, s1) for k in d.conns for s0, s1 in k.segments()]
+    # the diamonds (and any other small filled mark) at the ends of the connectors
+    marks = [b for k in d.conns for el, ox, oy, _, _ in walk(k.g) if local(el.tag) in ("path", "polygon")
+             for b in [prim_box(el, ox, oy)] if b is not None and b.w < 30 and b.h < 30]
+    placed = []
+
+    def conflicts(lab, own):
+        n = sum(1 for s in classes if lab.overlaps(s.box.grow(2)))
+        n += sum(1 for o in placed + names + marks if lab.overlaps(o.grow(2)))
+        n += sum(1 for k, s0, s1 in segs if seg_hits_box(s0, s1, lab.grow(2)))
+        return n
+
+    for c, gf, gt, _, _ in ends:
+        segments = c.segments()
+        for grp, (e, o) in ((gf, segments[0]), (gt, segments[-1][::-1])):
+            b = d.group_box(grp)
+            length = math.dist(e, o) or 1.0
+            ux, uy = (o[0] - e[0]) / length, (o[1] - e[1]) / length
+            steep = abs(uy) >= abs(ux)
+            # past the class edge by half the label (along the line), beside the line by gap
+            first = (b.h if steep else b.w) / 2 + gap + 1
+            side = (b.w if steep else b.h) / 2 + gap + 1
+            # a diamond at this end: beside the diamond, not on it
+            mark = next((m for m in marks if m.grow(2).x0 <= e[0] <= m.grow(2).x1
+                         and m.grow(2).y0 <= e[1] <= m.grow(2).y1), None)
+            if mark is not None:
+                side += (mark.w if steep else mark.h) / 2
+            nx, ny = (1.0, 0.0) if steep else (0.0, -1.0)     # right of a steep line, above a flat one
+            spots = []
+            a = first
+            while a <= max(first, length - first):
+                for sgn in (1, -1):
+                    spots.append((e[0] + ux * a + sgn * nx * side, e[1] + uy * a + sgn * ny * side))
+                a += 4
+            best = min(spots, key=lambda t: (conflicts(Box(t[0] - b.w / 2, t[1] - b.h / 2,
+                                                            t[0] + b.w / 2, t[1] + b.h / 2), c),
+                                              spots.index(t)))
+            lab = Box(best[0] - b.w / 2, best[1] - b.h / 2, best[0] + b.w / 2, best[1] + b.h / 2)
+            placed.append(lab)
+            tx, ty = get_tr(grp) or (0.0, 0.0)
+            set_tr(grp, tx + best[0] - b.cx, ty + best[1] - b.cy)
+
+
 # Called with the finished diagram just before finalize() (vp_writeback.record uses it).
 AFTER_LAYOUT = []
 # Class diagrams whose connectors pt_bce.py routes itself (no re-layout here).
@@ -1540,6 +1592,8 @@ def process(src: Path, dst: Path):
     if name in ROUTED_BY_HAND:
         # pt_bce.py routes every connector itself: keep VP's drawing as it is
         print(name, "class diagram routed by the generator: clips stripped, notes rewritten")
+        if name.startswith("PT_"):
+            place_multiplicities_routed(d, take_multiplicities(d, named_only=True))
         for hook in AFTER_LAYOUT:
             hook(d)
         finalize(d)

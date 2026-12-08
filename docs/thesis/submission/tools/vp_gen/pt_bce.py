@@ -238,9 +238,12 @@ class Analysis:
             x += w + gap
         return x - gap
 
-    def at(self, key, m, x, y):
-        w, h = self.size(m)
-        return self.cd.cls(key, m, x, y, w, h, stereotype=m.stereotype)
+    def at(self, key, m, x, y, w=None):
+        """A class at (x, y); with w, that width kept (VP does not fit the box to its text)."""
+        fw, h = self.size(m)
+        if w is None:
+            return self.cd.cls(key, m, x, y, fw, h, stereotype=m.stereotype)
+        return self.cd.cls(key, m, x, y, w, h, stereotype=m.stereotype, fit=False)
 
     def bottom(self, *keys):
         return max(self.s[k].y + self.s[k].h for k in keys)
@@ -260,14 +263,20 @@ class Analysis:
         rel.ends = ({"role": a_end[0], **({"agg": agg} if agg else {})}, {"role": b_end[0]})
         return conn
 
-    def dep(self, a, b, level, af=0.5, bf=0.5, label=""):
-        """Dependency from the bottom of a to the top of b, horizontal run at y=level."""
+    def dep(self, a, b, level, af=0.5, bf=0.5, label="", label_at_end=False):
+        """Dependency from the bottom of a to the top of b, horizontal run at y=level; with
+        label_at_end the label stands beside the arrow, just above b."""
         sa, sb = self.s[a], self.s[b]
         ax, bx = self.x(a, af), self.x(b, bf)
         # a straight run keeps its bend point: VP re-anchors a two-point connector
         pts = [(ax, sa.y + sa.h), (ax, level), (bx, level), (bx, sb.y)] if ax != bx else \
             [(ax, sa.y + sa.h), (ax, level), (bx, sb.y)]
-        return self.cd.link("Dependency", a, b, label, points=pts)
+        conn = self.cd.link("Dependency", a, b, label, points=pts)
+        if label and label_at_end:
+            # VP centres the text in a box 7.4 px a letter wide: start the text just right of the arrow
+            box, half = int(7.4 * len(label)) + 16, int(2.7 * len(label))
+            conn.label_xy = (bx + 10 + half - box // 2, sb.y - 40)
+        return conn
 
     def up(self, a, b, af=0.5, bf=0.5):
         """Dependency from the top of a to the bottom of b (b above a)."""
@@ -436,9 +445,16 @@ def function_diagram(p, name):
         ends.setdefault(r[0], []).append((r, 0, cx(r[1])))
         ends.setdefault(r[1], []).append((r, 1, cx(r[0])))
     frac = {}
+    order = {id(r): i for i, r in enumerate(rels)}
     for e, lst in ends.items():
-        lst.sort(key=lambda t: t[2])
-        for (r, side, _), f in zip(lst, spread(len(lst), 0.1, 0.65)):
+        # Links are nested, never interleaved: on each side of a class the link to the
+        # nearest class leaves outermost (and, being shortest, runs highest); two links to
+        # one class take opposite orders at their two ends.
+        ecx = cx(e)
+        lst.sort(key=lambda t: (0, -t[2], order[id(t[0])]) if t[2] < ecx else (1, -t[2], -order[id(t[0])]))
+        # over most of the bottom edge (the multiplicity beside each line needs room), not
+        # so far right that the anchor falls off a box VP fits narrower than estimated
+        for (r, side, _), f in zip(lst, spread(len(lst), 0.08, 0.75)):
             frac[(id(r), side)] = f
     pairs = [r for r in rels if r[0] != r[1]]
     pairs.sort(key=lambda r: abs(a.x(r[0], frac[(id(r), 0)]) - a.x(r[1], frac[(id(r), 1)])))
@@ -482,38 +498,57 @@ def pt_entities(p):
     r1 = ["dx", "tn", "td", "dt", "dk", "tv", "ar"]
     b1 = a.bottom(*r1)
 
-    # row 2: the hub; ChatSessionEntity under ChatMessageEntity, the version under the task
+    # row 2: the classes that refer to User from above it; ChatSessionEntity under
+    # ChatMessageEntity, the version near its chunks and tasks
     y2 = b1 + 190
     tn = a.s["tn"]
-    ph_m = E("ChatSessionEntity", ["title: String", "scope: String", "createdAt: DateTime"])
-    a.at("ph", ph_m, tn.x + tn.w // 2 - int(a.size(ph_m)[0] * 0.4), y2)
-    a.at("nv_e", E("User"),
-         a.s["ph"].x + a.s["ph"].w + 90, y2)
-    a.at("tl", E("DocumentEntity", ["documentCode: String", "title: String", "allowedRoles: String",
-                                    "sensitivity: String", "lifecycleStatus: String"]),
-         a.s["nv_e"].x + a.s["nv_e"].w + 90, y2)
-    pb_m = E("DocumentVersionEntity", ["versionNumber: Integer", "status: DocumentStatus",
-                                       "reviewStatus: ReviewStatus", "current: Boolean", "fileHash: String"])
-    a.at("pb", pb_m, max(a.s["tl"].x + a.s["tl"].w + 90, a.s["dk"].x + a.s["dk"].w // 2), y2)
-    r2 = ["ph", "nv_e", "tl", "pb"]
+    ph_m = E("ChatSessionEntity")
+    x = tn.x + tn.w // 2 - int(a.size(ph_m)[0] * 0.4)
+    for key, name in (("ph", "ChatSessionEntity"), ("mk", "PasswordResetRequestEntity"),
+                      ("nk", "AiAuditLogEntity"), ("tl", "DocumentEntity")):
+        a.at(key, E(name), x, y2)
+        x += a.s[key].w + 60
+    a.at("pb", E("DocumentVersionEntity"), max(x, a.s["dt"].x + a.s["dt"].w // 2), y2)
+    r2 = ["ph", "mk", "nk", "tl", "pb"]
     b2 = a.bottom(*r2)
 
-    # row 3: workplace, sign-in and audit
-    y3 = b2 + 260
-    a.row(y3, [
-        ("mk", E("PasswordResetRequestEntity", ["note: String", "status: String", "requestedAt: DateTime"])),
-        ("nk", E("AiAuditLogEntity", ["action: String", "queryText: String", "status: String",
-                                      "latencyMs: Integer"])),
-        ("tb", E("NotificationEntity", ["title: String", "body: String", "read: Boolean"])),
-        ("don", E("LeaveRequestEntity", ["startDate: Date", "endDate: Date", "totalDays: Real",
-                                         "status: LeaveStatus"])),
-        ("luot", E("ApprovalEntity", ["requestType: String", "decision: String", "comment: String",
-                                      "createdAt: DateTime"])),
-        ("it", E("TicketEntity", ["ticketCode: String", "category: TicketCategory",
-                                  "priority: TicketPriority", "status: TicketStatus",
-                                  "attachmentName: String"])),
-    ], x0=10, gap=55)
-    b3 = a.bottom("mk", "nk", "tb", "don", "luot", "it")
+    # row 3: User alone, under the gap between its sources on the left and on the right.
+    # Twelve links on one edge of User left no room for the multiplicities: six come down
+    # into its top edge, six leave its bottom edge.
+    into_user = [("ph", 0.5, "0..*", "1", "userEmail"), ("mk", 0.5, "0..*", "1", "userId"),
+                 ("nk", 0.5, "0..*", "1", "userEmail"), ("tl", 0.25, "0..*", "0..1", "ownerEmail"),
+                 ("pb", 0.4, "0..*", "1", "createdById"), ("pb", 0.7, "0..*", "0..1", "reviewedBy")]
+    src_x = lambda l: a.x(l[0], l[1])                     # noqa: E731
+    into_user.sort(key=src_x)
+    centre = (a.s["nk"].x + a.s["nk"].w + a.s["tl"].x) // 2
+    user_m = E("User")
+    uw = a.size(user_m)[0]
+    left = [l for l in into_user if src_x(l) < centre]
+    right = [l for l in into_user if src_x(l) >= centre]
+    y3 = b2 + 30 + 26 * max(len(left), len(right)) + 30
+    a.at("nv_e", user_m, centre - uw // 2, y3)
+    u = a.s["nv_e"]
+    anchors = [int(u.x + u.w * f) for f in spread(len(into_user), 0.08, 0.85)]
+    # coming from the left, the further left the source the lower its run (and mirrored on
+    # the right), so that no run crosses another link's drop
+    level = {id(l): b2 + 30 + 26 * (len(left) - 1 - i) for i, l in enumerate(left)}
+    level.update({id(l): b2 + 30 + 26 * i for i, l in enumerate(right)})
+    for l, ux in zip(into_user, anchors):
+        key, f, m_src, m_user, name = l
+        sx, ss = src_x(l), a.s[key]
+        pts = [(sx, ss.y + ss.h), (sx, level[id(l)]), (ux, level[id(l)]), (ux, u.y)]
+        a.path(key, "nv_e", pts, ("", m_src), ("", m_user), name)
+    b3 = u.y + u.h
+
+    # row 4: workplace, under User
+    # LeaveRequestEntity first: its approver (0..1) and TicketEntity's assignee (0..1) are
+    # then the outermost links under User, with room for the longer multiplicity
+    row4 = [("don", E("LeaveRequestEntity")), ("tb", E("NotificationEntity")),
+            ("luot", E("ApprovalEntity")), ("it", E("TicketEntity"))]
+    width = sum(a.size(m)[0] for _, m in row4) + 55 * (len(row4) - 1)
+    y4 = b3 + 40 + 30 * 3 + 50
+    a.row(y4, row4, x0=max(10, u.x + u.w // 2 - width // 2), gap=55)
+    b4 = a.bottom("tb", "don", "luot", "it")
 
     # row 1, under the row
     a.under("dx", "tn", b1 + 30, 0.8, 0.15, ("", "0..1"), ("", "1"), "messageId")
@@ -525,30 +560,23 @@ def pt_entities(p):
     a.path("ph", "tn", [(x, y2), ((x, (y2 + b1) // 2)), (x, b1)], ("", "1"), ("", "0..*"), "sessionId",
            "Composited", label_at=(x + 8, b1 + 40))
     # IngestionTaskEntity runs higher than DocumentChunkEntity: its drop is right of the other one
-    for t, f, lvl, agg in (("dt", 0.62, b1 + 75, "Composited"), ("tv", 0.86, b1 + 45, "")):
+    for t, f, lvl, agg in (("dt", 0.25, b1 + 75, "Composited"), ("tv", 0.75, b1 + 45, "")):
         px, tx = a.x("pb", f), a.x(t, 0.5)
         a.path("pb", t, [(px, y2), (px, lvl), (tx, lvl), (tx, b1)], ("", "1"), ("", "0..*"), "versionId", agg)
-    # row 2: every link under the row (VP misplaces links routed over a row, and draws a
-    # link between the sides of two boxes along their tops); User's from the ends of its
-    # bottom edge, leaving the middle for the links to row 3
-    a.under("tl", "pb", b2 + 25, 0.8, 0.12, ("", "1"), ("", "1..*"), "documentId", agg="Composited")
-    a.under("nv_e", "ph", b2 + 25, 0.04, 0.8, ("", "1"), ("", "0..*"), "userEmail")
-    a.under("nv_e", "tl", b2 + 25, 0.9, 0.15, ("", "0..1"), ("", "0..*"), "ownerEmail")
-    a.under("nv_e", "pb", b2 + 50, 0.8, 0.3, ("", "1"), ("", "0..*"), "createdById")
-    a.under("nv_e", "pb", b2 + 75, 0.7, 0.45, ("", "0..1"), ("", "0..*"), "reviewedBy")
-    # User down to row 3
+    # DocumentEntity to its versions, just under row 2 (VP draws a link between the sides of
+    # two boxes along their tops); above every link into User
+    a.under("tl", "pb", b2 + 14, 0.75, 0.1, ("", "1"), ("", "1..*"), "documentId", agg="Composited")
+    # User down to row 4
     a.fan("nv_e", [(t, ("", se), ("", te), n, g, f) for t, se, te, n, g, f in [
-        ("mk", "1", "0..*", "userId", "", 0.5),
-        ("nk", "1", "0..*", "userEmail", "", 0.5),
-        ("tb", "1", "0..*", "userId", "", 0.25),
-        ("don", "1", "0..*", "user", "", 0.3),
-        ("don", "0..1", "0..*", "approver", "", 0.65),
+        ("tb", "1", "0..*", "userId", "", 0.5),
+        ("don", "1", "0..*", "user", "", 0.65),
+        ("don", "0..1", "0..*", "approver", "", 0.3),
         ("luot", "1", "0..*", "actor", "", 0.5),
         ("it", "1", "0..*", "requester", "", 0.3),
-        ("it", "0..1", "0..*", "assignee", "", 0.6)]], b2 + 105, lo=0.1, hi=0.6)
-    # row 3, under the row
-    a.under("don", "luot", b3 + 30, 0.85, 0.2, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
-    a.under("it", "luot", b3 + 30, 0.15, 0.8, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
+        ("it", "0..1", "0..*", "assignee", "", 0.6)]], b3 + 40, step=30, lo=0.08, hi=0.85)
+    # row 4, under the row
+    a.under("don", "luot", b4 + 30, 0.85, 0.2, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
+    a.under("it", "luot", b4 + 30, 0.15, 0.8, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
     return a.cd
 
 
