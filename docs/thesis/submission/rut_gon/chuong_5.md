@@ -1,6 +1,6 @@
-# CHƯƠNG 5. TÍCH HỢP HỆ THỐNG, TÁC TỬ HỎI ĐÁP VÀ ĐÁNH GIÁ
+# CHƯƠNG 5. TÍCH HỢP HỆ THỐNG, AGENT HỎI ĐÁP VÀ ĐÁNH GIÁ
 
-Chương này ghép mô hình học sâu (Chương 3) và cơ sở tri thức (Chương 4) vào hệ thống đã thiết kế ở Chương 2. Chương mô tả luồng hỏi đáp đầu–cuối, bảo mật và phân quyền, quản trị tài liệu khi vận hành AI, tác tử hỏi đáp dựa trên luật và phép so sánh với chính sách học bằng học tăng cường, cách chạy nhiều mô hình, rồi đánh giá toàn hệ thống trên bộ 100 câu hỏi có đáp án và bằng kiểm thử tự động.
+Chương này ghép mô hình học sâu (Chương 3) và cơ sở tri thức (Chương 4) vào hệ thống đã thiết kế ở Chương 2. Chương mô tả luồng hỏi đáp đầu–cuối, bảo mật và phân quyền, quản trị tài liệu khi vận hành AI, Agent hỏi đáp dựa trên luật và phép so sánh với chính sách học bằng học tăng cường, cách chạy nhiều mô hình, rồi đánh giá toàn hệ thống trên bộ 100 câu hỏi có đáp án và bằng kiểm thử tự động.
 
 ## 5.1. Vấn đề đặt ra và phạm vi giải quyết
 
@@ -28,13 +28,13 @@ Giao diện gửi câu hỏi và mã phiên hội thoại tới `/api/ai/chat`; 
 | 2 | api-gateway | Kiểm tra tài khoản với identity-service; gắn mã yêu cầu; chuyển tới assistant-service |
 | 3 | assistant-service | Dựng ngữ cảnh từ phiên; giới hạn tần suất; tra bộ đệm; gắn quyền |
 | 4 | ai-service: kiểm soát đầu vào | Kiểm tra độ dài, mẫu chèn lệnh |
-| 5 | ai-service: tác tử | Nhận diện câu hỏi; chọn luật trong KB |
+| 5 | ai-service: Agent | Nhận diện câu hỏi; chọn luật trong KB |
 | 6 | ai-service: công cụ KB | Với câu hỏi thuộc tính: đọc dữ kiện đã được chấp nhận |
 | 7 | ai-service: RAG | Nhúng câu hỏi; truy vấn Qdrant và Neo4j có lọc quyền, nhãn; trộn RRF; chấm lại |
 | 8 | ai-service: RAG | Cổng bằng chứng; chọn nhà cung cấp LLM theo độ mật; sinh và kiểm định |
-| 9 | ai-service: tác tử | Quan sát kết quả: trả lời, thử lại hay từ chối |
+| 9 | ai-service: Agent | Quan sát kết quả: trả lời, thử lại hay từ chối |
 | 10 | assistant-service | Ghi nhật ký, lưu bộ đệm; lưu câu hỏi, câu trả lời, trích dẫn |
-| 11 | Frontend | Hiện câu trả lời, trích dẫn, vết tác tử; mở tệp gốc tại vùng tô sáng |
+| 11 | Frontend | Hiện câu trả lời, trích dẫn, vết Agent; mở tệp gốc tại vùng tô sáng |
 
 *Bảng 5.2. Luồng hỏi đáp đầu–cuối.*
 
@@ -54,19 +54,19 @@ backend/assistant-service/src/main/java/com/tho/enterpriseai/ai/AiGatewayService
 
 *Hình 5.2. assistant-service chuyển câu hỏi sang ai-service (AiGatewayService.java, phương thức forward, dòng 192–232; khối trả kết quả từ bộ đệm, dòng 203–209, được thu gọn).*
 
-Ở bước 4 đến 9, ai-service giao câu hỏi cho tác tử; tác tử chọn luật trong KB rồi gọi công cụ KB hoặc RAG (mục 5.5).
+Ở bước 4 đến 9, ai-service giao câu hỏi cho Agent; Agent chọn luật trong KB rồi gọi công cụ KB hoặc RAG (mục 5.5).
 
 ```src
 ai-service/app/api/v1/chat.py:71-82 | answerer = get_agent() if settings.AGENT
 ```
 
-*Hình 5.3. ai-service giao câu hỏi cho tác tử (chat.py, dòng 71–82).*
+*Hình 5.3. ai-service giao câu hỏi cho Agent (chat.py, dòng 71–82).*
 
 ```src
 ai-service/app/agent/agent.py:63-100 | rule_store = self._rule_store() if graph
 ```
 
-*Hình 5.4. Vòng lặp chọn luật và gọi công cụ của tác tử (agent.py, RuleBasedAgent.ask, dòng 63–100).*
+*Hình 5.4. Vòng lặp chọn luật và gọi công cụ của Agent (agent.py, RuleBasedAgent.ask, dòng 63–100).*
 
 Ở chiều nạp, document-service gọi ai-service để trích xuất văn bản, lưu các đoạn vào PostgreSQL, rồi khi phiên bản được duyệt thì gửi các đoạn kèm metadata (quyền đọc, nhãn quản trị, định dạng tệp) để ai-service nhúng và ghi vào Qdrant, Neo4j với cùng mã đoạn. Sau mỗi lần ghi hoặc xóa vector, document-service phát sự kiện thay đổi chỉ mục; assistant-service nhận sự kiện và làm mới bộ đệm câu trả lời.
 
@@ -167,13 +167,13 @@ Câu trả lời được người dùng đánh giá tốt trở thành một đ
 
 *Hình 5.7. Hàng đợi đề xuất câu hỏi kiểm thử từ đánh giá của người dùng.*
 
-## 5.5. Tác tử hỏi đáp dựa trên luật
+## 5.5. Agent hỏi đáp dựa trên luật
 
-### 5.5.1. Tác tử trong EAKWP
+### 5.5.1. Agent trong EAKWP
 
-Tác tử chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ hiện nay là bao nhiêu?" được trả lời bằng dữ kiện đã phân định trong KB (mục 4.7.6); câu nêu "Điều N" dùng đồ thị dẫn chiếu; câu bị cổng bằng chứng từ chối ở đường vector được thử lại bằng truy xuất lai. Tác tử là thực thể cảm nhận môi trường, chọn hành động theo một chính sách và quan sát kết quả để quyết định bước tiếp theo. Ở đây môi trường là câu hỏi và KB, hành động là các công cụ truy xuất, còn chính sách là một bảng luật. Tác tử của EAKWP chọn công cụ bằng luật, không gọi LLM ở bước chọn.
+Agent chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ hiện nay là bao nhiêu?" được trả lời bằng dữ kiện đã phân định trong KB (mục 4.7.6); câu nêu "Điều N" dùng đồ thị dẫn chiếu; câu bị cổng bằng chứng từ chối ở đường vector được thử lại bằng truy xuất lai. Agent là thực thể cảm nhận môi trường, chọn hành động theo một chính sách và quan sát kết quả để quyết định bước tiếp theo. Ở đây môi trường là câu hỏi và KB, hành động là các công cụ truy xuất, còn chính sách là một bảng luật. Agent của EAKWP chọn công cụ bằng luật, không gọi LLM ở bước chọn.
 
-### 5.5.2. Kiến trúc tác tử
+### 5.5.2. Kiến trúc Agent
 
 | Thành phần | Vai trò |
 | :--- | :--- |
@@ -182,23 +182,23 @@ Tác tử chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ
 | Công cụ | Đọc dữ kiện trong KB, truy xuất vector, truy xuất lai, từ chối |
 | Vòng lặp | Nhận thức → chọn luật → hành động → quan sát, tối đa 4 bước, ghi vết từng bước |
 
-*Bảng 5.7. Thành phần của tác tử.*
+*Bảng 5.7. Thành phần của Agent.*
 
-![Kiến trúc tác tử hỏi đáp](assets/vp/H5_1_kien_truc_tac_tu.png)
+![Kiến trúc Agent hỏi đáp](assets/vp/H5_1_kien_truc_tac_tu.png)
 
-*Hình 5.8. Kiến trúc tác tử.*
+*Hình 5.8. Kiến trúc Agent.*
 
 Bước nhận thức dùng bộ trích thực thể và bản thể của KB.
 
 ### 5.5.3. Bảng luật trong KB
 
-Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, tác tử gửi quan sát và trạng thái làm tham số; truy vấn (Hình 5.9) trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
+Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, Agent gửi quan sát và trạng thái làm tham số; truy vấn (Hình 5.9) trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
 
 ```src
 ai-service/app/knowledge_graph/cypher/09_inference.cypher:252-269 | // :name SELECT_AGENT_RULE
 ```
 
-*Hình 5.9. Truy vấn chọn luật của tác tử (09_inference.cypher, SELECT_AGENT_RULE, dòng 252–269).*
+*Hình 5.9. Truy vấn chọn luật của Agent (09_inference.cypher, SELECT_AGENT_RULE, dòng 252–269).*
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
@@ -212,21 +212,21 @@ ai-service/app/knowledge_graph/cypher/09_inference.cypher:252-269 | // :name SEL
 | 8 | R8_thu_lai_mo_rong | Lần trước bị cổng từ chối, chưa thử truy xuất lai | truy xuất lai |
 | 9 | R9_tu_choi | Mọi trường hợp còn lại | từ chối |
 
-*Bảng 5.8. Chính sách của tác tử.*
+*Bảng 5.8. Chính sách của Agent.*
 
 Hình 5.10 là chín nút `AgentRule` truy vấn trực tiếp trong Neo4j Browser: độ ưu tiên, tên luật, các điều kiện và hành động khớp với Bảng 5.8, vì bảng được lập từ chính các nút này (tệp `08_rules.cypher`).
 
-![Luật tác tử trong Neo4j](assets/neo4j/neo4j_luat_tac_tu.png)
+![Luật Agent trong Neo4j](assets/neo4j/neo4j_luat_tac_tu.png)
 
-*Hình 5.10. Các luật của tác tử lưu thành nút AgentRule trong Neo4j.*
+*Hình 5.10. Các luật của Agent lưu thành nút AgentRule trong Neo4j.*
 
-Luật R9 áp dụng cho mọi trường hợp còn lại; khi Neo4j không khả dụng, tác tử không chọn công cụ cần đồ thị.
+Luật R9 áp dụng cho mọi trường hợp còn lại; khi Neo4j không khả dụng, Agent không chọn công cụ cần đồ thị.
 
 ### 5.5.4. Vòng lặp và ghi vết
 
-Mỗi bước được ghi vào vết xử lý. Vết được lưu cùng câu trả lời và hiện dưới câu trả lời trong mục "Cách hệ thống xử lý" cho quản trị viên; nhân viên không thấy mục này vì mã luật và thời gian từng bước chỉ có ý nghĩa khi vận hành, kiểm tra tác tử. Bảng 5.9 nêu ba vết điển hình.
+Mỗi bước được ghi vào vết xử lý. Vết được lưu cùng câu trả lời và hiện dưới câu trả lời trong mục "Cách hệ thống xử lý" cho quản trị viên; nhân viên không thấy mục này vì mã luật và thời gian từng bước chỉ có ý nghĩa khi vận hành, kiểm tra Agent. Bảng 5.9 nêu ba vết điển hình.
 
-![Vòng lặp của tác tử {h=9}](assets/vp/H5_2_vong_lap_tac_tu.png)
+![Vòng lặp của Agent {h=9}](assets/vp/H5_2_vong_lap_tac_tu.png)
 
 *Hình 5.11. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
 
@@ -234,11 +234,11 @@ Mỗi bước được ghi vào vết xử lý. Vết được lưu cùng câu t
 | :--- | :--- | :--- |
 | "Vốn điều lệ hiện nay của công ty là bao nhiêu?" | R3 → R4 | Không truy xuất văn bản; đọc dữ kiện được chấp nhận: 13.074.049.490.000 đồng theo Điều lệ 2026, kèm giá trị cũ đã bị thay thế |
 | "Ngày 10/6/2015 công ty đổi tên thành gì?" | R7 → R8 → R2 | Qdrant không có đoạn qua cổng; truy xuất lai tìm trang web của KB2 qua thực thể ngày (mục 4.8) |
-| "Giá vàng hôm nay là bao nhiêu?" | R7 → R8 → R9 | Cả hai lần đều bị cổng từ chối; tác tử từ chối thay vì đoán |
+| "Giá vàng hôm nay là bao nhiêu?" | R7 → R8 → R9 | Cả hai lần đều bị cổng từ chối; Agent từ chối thay vì đoán |
 
 *Bảng 5.9. Vết xử lý của ba câu hỏi.*
 
-Trên bộ 100 câu ở mục 5.8 (chạy không LLM), tác tử đi theo các chuỗi luật ở Bảng 5.10, trung bình 0,78 giây mỗi câu (Bảng 5.15).
+Trên bộ 100 câu ở mục 5.8 (chạy không LLM), Agent đi theo các chuỗi luật ở Bảng 5.10, trung bình 0,78 giây mỗi câu (Bảng 5.15).
 
 | Chuỗi luật | Số câu | Nhóm câu hỏi chủ yếu |
 | :--- | ---: | :--- |
@@ -248,7 +248,7 @@ Trên bộ 100 câu ở mục 5.8 (chạy không LLM), tác tử đi theo các c
 | R7 → R8 → R9 | 13 | 12 câu ngoài phạm vi; 1 câu gốc |
 | R3 → R4 | 2 | 2 câu thuộc tính một giá trị |
 
-*Bảng 5.10. Chuỗi luật của tác tử trên 100 câu.*
+*Bảng 5.10. Chuỗi luật của Agent trên 100 câu.*
 
 Cả 15 câu có đáp án chỉ nằm trên web KB2 được trả lời nhờ lần thử lại theo luật R8; đồng thời luật này cũng làm 1 câu ngoài phạm vi tìm được đoạn vượt cổng.
 
@@ -269,13 +269,13 @@ Công thức 5.1 là quy tắc UCB1 [@ucb], trong đó $\bar{r}_{x,a}$ là phầ
 | Luôn dùng vector | 0,595 |
 | Luôn dùng đồ thị | 0,458 |
 | Luôn dùng truy xuất lai | 0,599 |
-| Tác tử luật | 0,618 |
+| Agent luật | 0,618 |
 | Bandit UCB1, leave-one-out | 0,432 |
 | Cận trên: biết trước nhánh tốt nhất | 0,749 |
 
 *Bảng 5.11. Phần thưởng của các chính sách (26 câu, 200 lượt học).*
 
-Tác tử luật đạt phần thưởng cao nhất trong các chính sách áp dụng được thực tế. Bandit đạt 0,432 do 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu. Câu có thực thể không được lợi rõ từ truy xuất lai (bật R6 cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%); R6 được giữ trong bảng nhưng tắt mặc định.
+Agent luật đạt phần thưởng cao nhất trong các chính sách áp dụng được thực tế. Bandit đạt 0,432 do 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu. Câu có thực thể không được lợi rõ từ truy xuất lai (bật R6 cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%); R6 được giữ trong bảng nhưng tắt mặc định.
 
 ## 5.7. Triển khai nhiều mô hình
 
@@ -299,13 +299,13 @@ Mô hình ở cả ba tầng được chọn bằng cấu hình. Tầng sinh dù
 
 *Bảng 5.13. Bộ đánh giá.*
 
-Một câu được tính là đạt khi câu trả lời trích đúng đoạn chuẩn (đoạn vàng) và chứa đủ dữ kiện bắt buộc; với câu ngoài phạm vi, câu đạt khi hệ thống từ chối. Mọi lần đo chạy không có LLM, hệ thống trả trích đoạn nguyên văn; các con số phản ánh chất lượng truy xuất, tác tử và chính sách bằng chứng. Các chỉ số xếp hạng MRR và Recall@k được tính theo Công thức 3.6 và 3.7. Tỷ lệ đạt của từng nhóm được so với một ngưỡng sàn; có nhóm dưới sàn thì bản phát hành bị chặn. Ngưỡng sàn là chốt chống thụt lùi chứ không phải chỉ tiêu: các ngưỡng được đặt từ lần chạy ngày 27/11 (92/100) trừ đi một khoảng nhỏ, chỉ được nâng lên khi kết quả tốt hơn và không bao giờ hạ xuống để một thay đổi được đi qua.
+Một câu được tính là đạt khi câu trả lời trích đúng đoạn chuẩn (đoạn vàng) và chứa đủ dữ kiện bắt buộc; với câu ngoài phạm vi, câu đạt khi hệ thống từ chối. Mọi lần đo chạy không có LLM, hệ thống trả trích đoạn nguyên văn; các con số phản ánh chất lượng truy xuất, Agent và chính sách bằng chứng. Các chỉ số xếp hạng MRR và Recall@k được tính theo Công thức 3.6 và 3.7. Tỷ lệ đạt của từng nhóm được so với một ngưỡng sàn; có nhóm dưới sàn thì bản phát hành bị chặn. Ngưỡng sàn là chốt chống thụt lùi chứ không phải chỉ tiêu: các ngưỡng được đặt từ lần chạy ngày 27/11 (92/100) trừ đi một khoảng nhỏ, chỉ được nâng lên khi kết quả tốt hơn và không bao giờ hạ xuống để một thay đổi được đi qua.
 
 Bộ câu này không hoàn toàn độc lập với quá trình xây dựng. Cổng điểm mặc định −1,5 được đặt từ một bộ câu hỏi thử ban đầu và không dò lại trên bộ đánh giá. Ngược lại, cổng −1,0 cho tài liệu tham khảo bên ngoài và một số quyết định khác (giữ dấu, tắt luật chủ đề, áp ngưỡng từ chối) được đưa ra sau khi xem kết quả trên chính bộ này. Vì vậy, kết quả dưới đây là ước lượng lạc quan; muốn có số liệu tổng quát hóa cần một bộ câu hỏi độc lập (phần Kết luận).
 
 ### 5.8.2. Kết quả trên bộ 100 câu
 
-Bảng 5.14 nêu chỉ số của cấu hình đang triển khai là tác tử; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.15.
+Bảng 5.14 nêu chỉ số của cấu hình đang triển khai là Agent; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.15.
 
 | Chỉ số | Giá trị |
 | :--- | ---: |
@@ -318,7 +318,7 @@ Bảng 5.14 nêu chỉ số của cấu hình đang triển khai là tác tử; 
 | Từ chối nhầm câu có đáp án | 1,2% (1/85) |
 | Thời gian trung bình mỗi câu (không LLM) | 0,78 s |
 
-*Bảng 5.14. Tác tử trên bộ 100 câu (28/11/2026).*
+*Bảng 5.14. Agent trên bộ 100 câu (28/11/2026).*
 
 Hình 5.12 so tỷ lệ đạt của từng nhóm với ngưỡng sàn (vạch đen). Ba nhóm sinh từ cấu trúc KB và nhóm thuộc tính đạt tuyệt đối; câu gốc đạt 14/18 (0,78, sàn 0,70), câu ngoài phạm vi đạt 12/15 (0,80), đúng bằng sàn; toàn bộ đạt 93/100, trên sàn 0,90. Con số 93/100 cần được đọc cùng thành phần của bộ câu: 67 câu có đáp án sinh theo mẫu đều đạt, còn trên 18 câu tự nhiên có đáp án, hệ thống đạt 14 câu.
 
@@ -339,7 +339,7 @@ Yêu cầu phi chức năng của dự án là thời gian trả lời có trung
 
 *Bảng 5.15. Độ trễ đo được.*
 
-Phần lớn thời gian là chờ LLM; truy xuất, chấm lại và tác tử tốn dưới 1 giây. Các số đo lấy trên CPU của máy cá nhân.
+Phần lớn thời gian là chờ LLM; truy xuất, chấm lại và Agent tốn dưới 1 giây. Các số đo lấy trên CPU của máy cá nhân.
 
 ### 5.8.4. Phân tích bảy câu chưa đạt
 
@@ -376,13 +376,13 @@ Kiểm thử của các dịch vụ Java, ai-service và frontend chạy tự đ
 
 ## 5.9. Hạn chế và hướng phát triển
 
-- Tác tử đơn với luật viết tay. Hướng phát triển là hệ đa tác tử (truy xuất, kiểm định, cập nhật KB) giao tiếp qua RabbitMQ, và để chính sách học điều chỉnh độ ưu tiên của R5–R8 khi có đủ phản hồi thật.
+- Agent đơn với luật viết tay. Hướng phát triển là hệ đa Agent (truy xuất, kiểm định, cập nhật KB) giao tiếp qua RabbitMQ, và để chính sách học điều chỉnh độ ưu tiên của R5–R8 khi có đủ phản hồi thật.
 - Chưa chạy nhiều bản sao: document-service cần khóa nhiệm vụ nạp theo từng dòng và kho tệp dùng chung; workplace-service cần phát thông báo tới mọi bản sao.
 - Bộ đệm chỉ khớp nguyên văn; bộ đệm theo nghĩa cần một ngưỡng tương đồng đủ chặt mà hiện chưa có dữ liệu để đặt.
 - Bộ sửa dấu theo danh sách cụm chỉ sửa được lỗi đã gặp.
 
 ## 5.10. KẾT LUẬN
 
-Chương đã trình bày luồng hỏi đáp qua các thành phần của hệ thống, trong đó một mã đoạn dùng chung xuyên qua PostgreSQL, Qdrant và Neo4j (K1). Quyền được kiểm tra ở cửa vào, tài liệu được lọc ngay trong truy vấn, và phần lớn dịch vụ chạy được nhiều bản sao (K2). Chỉ tài liệu đã được duyệt mới làm căn cứ trả lời; nhãn quản trị quyết định thứ tự ưu tiên, cảnh báo nguồn bên ngoài và nhà cung cấp LLM; hệ thống nhận sáu định dạng tệp và sửa 3.284 lỗi dấu OCR (K3). Tác tử dùng 9 luật lưu trong KB và ghi vết từng quyết định (K4). Bandit UCB1 đạt 0,432 so với 0,618 của tác tử luật trên 26 câu (K5). Tầng sinh dùng chuỗi mô hình lọc theo độ mật và luôn có đường trả trích đoạn (K6). Trên bộ 100 câu, tác tử đạt 93/100, mọi nhóm qua ngưỡng sàn, trên 18 câu tự nhiên đạt 14 câu; 640 ca kiểm thử tự động chạy ở mỗi lần đẩy mã (K7).
+Chương đã trình bày luồng hỏi đáp qua các thành phần của hệ thống, trong đó một mã đoạn dùng chung xuyên qua PostgreSQL, Qdrant và Neo4j (K1). Quyền được kiểm tra ở cửa vào, tài liệu được lọc ngay trong truy vấn, và phần lớn dịch vụ chạy được nhiều bản sao (K2). Chỉ tài liệu đã được duyệt mới làm căn cứ trả lời; nhãn quản trị quyết định thứ tự ưu tiên, cảnh báo nguồn bên ngoài và nhà cung cấp LLM; hệ thống nhận sáu định dạng tệp và sửa 3.284 lỗi dấu OCR (K3). Agent dùng 9 luật lưu trong KB và ghi vết từng quyết định (K4). Bandit UCB1 đạt 0,432 so với 0,618 của Agent luật trên 26 câu (K5). Tầng sinh dùng chuỗi mô hình lọc theo độ mật và luôn có đường trả trích đoạn (K6). Trên bộ 100 câu, Agent đạt 93/100, mọi nhóm qua ngưỡng sàn, trên 18 câu tự nhiên đạt 14 câu; 640 ca kiểm thử tự động chạy ở mỗi lần đẩy mã (K7).
 
 <!-- PAGEBREAK -->

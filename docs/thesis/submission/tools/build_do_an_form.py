@@ -706,9 +706,9 @@ class FormDocx(bd.ThesisDocx):
                          "*(Ký, ghi rõ họ tên)*"], before=18)
 
     def _list_page(self, title, items):
-        brk = self.doc.add_paragraph()
-        brk.add_run().add_break(WD_BREAK.PAGE)
-        brk.paragraph_format.space_after = Pt(0)
+        # The title starts the page itself: a paragraph holding only the break left an
+        # empty page whenever the contents filled the page before it.
+        self._page_break()
         _in_toc(self._p(title, 14, True, after=12))
         kind = "h" if "HÌNH" in title else "b"
         lst = self.doc.add_paragraph()

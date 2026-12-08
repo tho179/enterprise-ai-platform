@@ -93,7 +93,7 @@ Quản lý tải tài liệu mới lên ở dạng PDF, DOCX, XLSX, Markdown, HT
 
 ### 6.4.2. Hỏi đáp có trích dẫn
 
-Ở Hình 6.4, quản trị viên hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?". Câu trả lời đánh số các nguồn, danh sách trích dẫn nằm bên phải; ở đây chỉ có một nguồn là Điều 6 của Quy chế hoạt động Hội đồng Quản trị, trang 5. Vết xử lý của tác tử chỉ hiện với quản trị viên.
+Ở Hình 6.4, quản trị viên hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?". Câu trả lời đánh số các nguồn, danh sách trích dẫn nằm bên phải; ở đây chỉ có một nguồn là Điều 6 của Quy chế hoạt động Hội đồng Quản trị, trang 5. Vết xử lý của Agent chỉ hiện với quản trị viên.
 
 ![Hỏi đáp có trích dẫn {h=7.6}](assets/ui/07_hoi_dap_trich_dan.png)
 
@@ -105,15 +105,15 @@ Bấm một trích dẫn sẽ mở đúng trang của tệp PDF gốc, các dòn
 
 *Hình 6.5. Xem nguồn trên PDF gốc.*
 
-### 6.4.3. Tác tử trả lời từ cơ sở tri thức
+### 6.4.3. Agent trả lời từ cơ sở tri thức
 
-Với câu "Vốn điều lệ hiện nay của công ty là bao nhiêu?" (Hình 6.6), luật R3 nhận ra đây là câu hỏi về thuộc tính một giá trị. Tác tử đọc giá trị đã được giải quyết mâu thuẫn trong KB (không qua LLM) và liệt kê các giá trị cũ đã bị thay thế.
+Với câu "Vốn điều lệ hiện nay của công ty là bao nhiêu?" (Hình 6.6), luật R3 nhận ra đây là câu hỏi về thuộc tính một giá trị. Agent đọc giá trị đã được giải quyết mâu thuẫn trong KB (không qua LLM) và liệt kê các giá trị cũ đã bị thay thế.
 
-![Tác tử trả lời vốn điều lệ {h=7.6}](assets/ui/09_tac_tu_von_dieu_le.png)
+![Agent trả lời vốn điều lệ {h=7.6}](assets/ui/09_tac_tu_von_dieu_le.png)
 
-*Hình 6.6. Tác tử trả lời vốn điều lệ từ KB.*
+*Hình 6.6. Agent trả lời vốn điều lệ từ KB.*
 
-Câu "Ngày 10/6/2015 công ty đổi tên thành gì?" chỉ có đáp án trên trang web "Giới thiệu chung" của KB2. Tác tử thử truy xuất vector, không qua cổng bằng chứng, rồi chuyển sang truy xuất lai (R7 → R8 → R2) và tìm được đáp án. Trích dẫn từ KB2 ghi nguồn "KB2 · Web" và mở trang gốc bằng liên kết.
+Câu "Ngày 10/6/2015 công ty đổi tên thành gì?" chỉ có đáp án trên trang web "Giới thiệu chung" của KB2. Agent thử truy xuất vector, không qua cổng bằng chứng, rồi chuyển sang truy xuất lai (R7 → R8 → R2) và tìm được đáp án. Trích dẫn từ KB2 ghi nguồn "KB2 · Web" và mở trang gốc bằng liên kết.
 
 ### 6.4.4. Từ chối khi không đủ căn cứ
 
@@ -159,7 +159,7 @@ Hệ thống cài được trên một máy mới bằng Docker Compose với m�
 
 ## Kết quả đạt được
 
-Đồ án xây dựng EAKWP, hệ thống hỏi đáp tiếng Việt chỉ trả lời khi có căn cứ trong tài liệu nội bộ đã được duyệt, chỉ ra trang và đoạn của căn cứ, tôn trọng quyền đọc và độ mật của từng tài liệu, và phục vụ hai nghiệp vụ văn phòng gắn với các quy định đó. Hệ thống gồm api-gateway, bốn dịch vụ Java, một dịch vụ AI và bốn kho dữ liệu chạy bằng Docker Compose; pipeline sáu tầng đọc cả PDF quét, giữ cấu trúc Chương – Điều – Khoản và lập chỉ mục trong Qdrant và Neo4j; tác tử dựa trên luật chọn chiến lược truy xuất, cổng bằng chứng chỉ giữ đoạn đúng dạng thông tin được hỏi, LLM được chọn theo độ mật, và trích dẫn mở được PDF gốc với đoạn được tô sáng.
+Đồ án xây dựng EAKWP, hệ thống hỏi đáp tiếng Việt chỉ trả lời khi có căn cứ trong tài liệu nội bộ đã được duyệt, chỉ ra trang và đoạn của căn cứ, tôn trọng quyền đọc và độ mật của từng tài liệu, và phục vụ hai nghiệp vụ văn phòng gắn với các quy định đó. Hệ thống gồm api-gateway, bốn dịch vụ Java, một dịch vụ AI và bốn kho dữ liệu chạy bằng Docker Compose; pipeline sáu tầng đọc cả PDF quét, giữ cấu trúc Chương – Điều – Khoản và lập chỉ mục trong Qdrant và Neo4j; Agent dựa trên luật chọn chiến lược truy xuất, cổng bằng chứng chỉ giữ đoạn đúng dạng thông tin được hỏi, LLM được chọn theo độ mật, và trích dẫn mở được PDF gốc với đoạn được tô sáng.
 
 Thực nghiệm cho thấy các lựa chọn này có cơ sở. Trên bộ 100 câu, cấu hình triển khai đạt 93 câu, trong đó 14/18 câu hỏi tự nhiên có đáp án, và chỉ từ chối nhầm 1/85 câu có đáp án; khi có LLM, p95 thời gian trả lời là 5,8 s, trong giới hạn 10 s của yêu cầu. Phép đo công bằng tách được nguồn gốc của kết quả: đưa KB1 và KB2 vào hệ thống giúp trả lời các câu chỉ có trong hai nguồn này, còn cấu trúc đồ thị không làm tăng tỷ lệ đạt mà cải thiện thứ hạng (Recall@5 0,95 so với 0,87) và giảm khoảng một nửa độ trễ truy xuất. Bảng KL.1 đối chiếu kết quả với các mục tiêu ở Bảng 1.2.
 
@@ -168,7 +168,7 @@ Thực nghiệm cho thấy các lựa chọn này có cơ sở. Trên bộ 100 c
 | Phân tích, thiết kế hệ thống microservice | Bốn dịch vụ Java theo ngữ cảnh nghiệp vụ và một dịch vụ AI, mỗi dịch vụ một cơ sở dữ liệu, sự kiện qua RabbitMQ với outbox; 6 module, 47 chức năng gồm cả nghiệp vụ văn phòng; use case, kịch bản, tuần tự, hoạt động, trạng thái, lớp phân tích, lớp thiết kế vẽ bằng Visual Paradigm | Chương 2, Phụ lục A, B |
 | Chọn mô hình học sâu bằng thực nghiệm | 4 mô hình nhúng trên 321 đoạn, 18 câu; E5-Small kết hợp cross-encoder; giữ dấu khi nhúng | Chương 3 |
 | Cơ sở tri thức đồ thị và GraphRAG | KB 3 tầng viết bằng Cypher (10 tệp), 11 luật suy diễn, 60 tài liệu từ PDF, web, tài liệu tải lên; 8 vấn đề tích hợp xử lý bằng luật trong KB; precision trích xuất 0,976; truy xuất lai vector và đồ thị | Chương 4 |
-| Tác tử hỏi đáp và vận hành | 9 luật tác tử trong KB; so sánh với học tăng cường; duyệt trước khi nạp (chỉ quản trị viên duyệt, tự duyệt có ghi vết), nhãn, chính sách LLM theo độ mật, một phạm vi hỏi đáp ưu tiên quy định nội bộ, lịch sử, bộ đệm, giám sát, vòng phản hồi | Chương 5 |
+| Agent hỏi đáp và vận hành | 9 luật Agent trong KB; so sánh với học tăng cường; duyệt trước khi nạp (chỉ quản trị viên duyệt, tự duyệt có ghi vết), nhãn, chính sách LLM theo độ mật, một phạm vi hỏi đáp ưu tiên quy định nội bộ, lịch sử, bộ đệm, giám sát, vòng phản hồi | Chương 5 |
 | Kiểm chứng | 93/100 câu (câu tự nhiên 14/18), p95 5,8 s; 640 ca kiểm thử tự động | Mục 5.8 |
 
 *Bảng KL.1. Đối chiếu mục tiêu và kết quả.*
@@ -185,6 +185,6 @@ Thực nghiệm cho thấy các lựa chọn này có cơ sở. Trên bộ 100 c
 1. Đo độ trung thực và mức liên quan của câu trả lời bằng khung Ragas với giám khảo là LLM chạy cục bộ, đối chiếu một mẫu với người chấm.
 2. Dùng các cặp câu hỏi – đoạn đúng từ vòng phản hồi có người duyệt (mục 5.4.4) làm bộ kiểm thử độc lập và dữ liệu tinh chỉnh mô hình nhúng.
 3. Phân quyền theo phòng ban, lọc ngay trong truy vấn Qdrant và Neo4j; đồng bộ tài khoản từ Active Directory/LDAP hoặc đăng nhập một lần (SSO).
-4. Chạy nhiều bản sao sau bộ cân bằng tải và tách tác tử thành các tác tử truy xuất, kiểm định và cập nhật KB.
+4. Chạy nhiều bản sao sau bộ cân bằng tải và tách Agent thành các Agent truy xuất, kiểm định và cập nhật KB.
 
 <!-- PAGEBREAK -->

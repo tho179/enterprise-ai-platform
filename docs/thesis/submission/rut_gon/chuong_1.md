@@ -20,7 +20,7 @@ Mục tiêu cụ thể:
 - Xây dựng pipeline biến tài liệu (PDF có lớp chữ, PDF quét qua OCR, DOCX, XLSX, Markdown, HTML, TXT) thành các đoạn giữ nguyên cấu trúc Chương – Điều – Khoản, có số trang để trích dẫn.
 - Chọn mô hình học sâu cho biểu diễn ngữ nghĩa văn bản tiếng Việt bằng thực nghiệm khi chỉ có CPU.
 - Xây dựng cơ sở tri thức đồ thị trên Neo4j, trong đó tri thức miền và luật suy diễn được viết bằng Cypher; kết hợp truy xuất vector và đồ thị (GraphRAG).
-- Xây dựng tác tử hỏi đáp chọn chiến lược truy xuất theo luật và từ chối khi không đủ căn cứ.
+- Xây dựng Agent hỏi đáp chọn chiến lược truy xuất theo luật và từ chối khi không đủ căn cứ.
 - Hỗ trợ hai nghiệp vụ văn phòng: đơn nghỉ phép do quản lý trực tiếp duyệt; yêu cầu hỗ trợ IT được AI đề xuất phân loại và gợi ý cách xử lý từ kho tri thức.
 - Đánh giá hệ thống bằng bộ câu hỏi có đáp án và kiểm thử tự động.
 
@@ -29,7 +29,7 @@ Mục tiêu cụ thể:
 Đối tượng nghiên cứu:
 
 - Tài liệu nội bộ doanh nghiệp bằng tiếng Việt: văn bản có lớp chữ và văn bản quét, văn bản pháp quy chia Chương, Điều, Khoản; một số trang web công khai làm nguồn tham khảo.
-- Các kỹ thuật trích xuất văn bản và OCR, mô hình nhúng văn bản (bi-encoder) và mô hình chấm lại (cross-encoder), cơ sở dữ liệu vector Qdrant, cơ sở dữ liệu đồ thị Neo4j, LLM, tác tử dựa trên luật.
+- Các kỹ thuật trích xuất văn bản và OCR, mô hình nhúng văn bản (bi-encoder) và mô hình chấm lại (cross-encoder), cơ sở dữ liệu vector Qdrant, cơ sở dữ liệu đồ thị Neo4j, LLM, Agent dựa trên luật.
 - Kiến trúc microservice và các quy trình nghiệp vụ nghỉ phép, hỗ trợ IT.
 
 Phạm vi nghiên cứu:
@@ -41,9 +41,9 @@ Phạm vi nghiên cứu:
 
 ## 4. Phương pháp nghiên cứu
 
-- Phương pháp lý thuyết: nghiên cứu kiến trúc microservice và các mẫu thiết kế của nó [@richardson], Transformer [@vaswani] và học tương phản cho biểu diễn câu [@sbert], RAG và đồ thị tri thức [@kgsurvey], tác tử và học tăng cường.
+- Phương pháp lý thuyết: nghiên cứu kiến trúc microservice và các mẫu thiết kế của nó [@richardson], Transformer [@vaswani] và học tương phản cho biểu diễn câu [@sbert], RAG và đồ thị tri thức [@kgsurvey], Agent và học tăng cường.
 - Phương pháp phân tích và thiết kế hướng đối tượng: dùng UML [@uml] với biểu đồ use case, kịch bản, biểu đồ tuần tự, hoạt động, trạng thái, biểu đồ lớp phân tích và thiết kế, sơ đồ thực thể – quan hệ.
-- Phương pháp thực nghiệm: so sánh các mô hình nhúng bằng Recall@k, MRR và độ trễ trên dữ liệu thật; đánh giá đầu–cuối trên bộ 100 câu hỏi có đáp án; so sánh tác tử luật với chính sách học bằng bandit.
+- Phương pháp thực nghiệm: so sánh các mô hình nhúng bằng Recall@k, MRR và độ trễ trên dữ liệu thật; đánh giá đầu–cuối trên bộ 100 câu hỏi có đáp án; so sánh Agent luật với chính sách học bằng bandit.
 - Phương pháp kỹ nghệ phần mềm: kiểm thử tự động cho từng dịch vụ, chạy trong quy trình tích hợp liên tục trước mỗi lần hợp nhất mã.
 
 ## 5. Đóng góp của đề tài
@@ -52,12 +52,12 @@ Phạm vi nghiên cứu:
 
 - Một hệ thống hoàn chỉnh theo kiến trúc microservice (bốn dịch vụ Spring Boot, một dịch vụ AI, cổng API, năm kho dữ liệu), chạy được bằng một lệnh Docker Compose, có kiểm thử tự động cho từng dịch vụ.
 - Một pipeline đưa tài liệu tiếng Việt nhiều định dạng (kể cả bản quét) thành các đoạn giữ cấu trúc Chương – Điều – Khoản, mỗi đoạn có số trang để trích dẫn mở tới đúng vùng trên tệp gốc.
-- Một cơ sở tri thức đồ thị trong Neo4j, trong đó bản thể, luật suy diễn và luật của tác tử là dữ liệu viết bằng Cypher; cơ sở tri thức gộp nhiều nguồn và xử lý trùng lặp, nhiều phiên bản, tên gọi khác nhau và mâu thuẫn dữ kiện.
-- Các lựa chọn mô hình được quyết định bằng số đo trên dữ liệu thật: chọn mô hình nhúng và mô hình chấm lại cho tiếng Việt khi chỉ có CPU, so sánh tác tử luật với chính sách học bằng bandit [@ucb].
+- Một cơ sở tri thức đồ thị trong Neo4j, trong đó bản thể, luật suy diễn và luật của Agent là dữ liệu viết bằng Cypher; cơ sở tri thức gộp nhiều nguồn và xử lý trùng lặp, nhiều phiên bản, tên gọi khác nhau và mâu thuẫn dữ kiện.
+- Các lựa chọn mô hình được quyết định bằng số đo trên dữ liệu thật: chọn mô hình nhúng và mô hình chấm lại cho tiếng Việt khi chỉ có CPU, so sánh Agent luật với chính sách học bằng bandit [@ucb].
 
-Về khoa học, đề tài cho thấy một cách tổ chức cơ sở tri thức trong đó bản thể, luật suy diễn và luật của tác tử là dữ liệu trong Neo4j và được truy vấn bằng Cypher, mỗi kết luận ghi lại luật đã đưa ra nó; đồng thời so sánh bằng số đo các lựa chọn mô hình cho văn bản tiếng Việt, kể cả các phương án bị loại (bỏ dấu khi nhúng, học tăng cường thay cho luật).
+Về khoa học, đề tài cho thấy một cách tổ chức cơ sở tri thức trong đó bản thể, luật suy diễn và luật của Agent là dữ liệu trong Neo4j và được truy vấn bằng Cypher, mỗi kết luận ghi lại luật đã đưa ra nó; đồng thời so sánh bằng số đo các lựa chọn mô hình cho văn bản tiếng Việt, kể cả các phương án bị loại (bỏ dấu khi nhúng, học tăng cường thay cho luật).
 
-Về thực tiễn, nhân viên hỏi bằng tiếng Việt và nhận câu trả lời kèm trích dẫn mở tới đúng vùng trên tệp gốc. Trên bộ 100 câu, hệ thống đạt 93 câu (14/18 câu hỏi tự nhiên có đáp án), phần truy xuất và tác tử mất trung bình 0,78 giây mỗi câu, trả lời có LLM có trung vị 3,6 giây (mục 5.8). Đơn nghỉ phép và yêu cầu IT được xử lý ngay trên cùng hệ thống, yêu cầu IT được gợi ý cách xử lý từ kho tri thức.
+Về thực tiễn, nhân viên hỏi bằng tiếng Việt và nhận câu trả lời kèm trích dẫn mở tới đúng vùng trên tệp gốc. Trên bộ 100 câu, hệ thống đạt 93 câu (14/18 câu hỏi tự nhiên có đáp án), phần truy xuất và Agent mất trung bình 0,78 giây mỗi câu, trả lời có LLM có trung vị 3,6 giây (mục 5.8). Đơn nghỉ phép và yêu cầu IT được xử lý ngay trên cùng hệ thống, yêu cầu IT được gợi ý cách xử lý từ kho tri thức.
 
 ## 6. Bố cục của quyển
 
@@ -67,14 +67,14 @@ Ngoài Mở đầu, Kết luận, Tài liệu tham khảo và Phụ lục, quy�
 - Chương 2. Phân tích, thiết kế microservice: UML, cơ sở dữ liệu, API và giao diện.
 - Chương 3. Học sâu cho biểu diễn ngữ nghĩa: chọn mô hình nhúng và chấm lại.
 - Chương 4. KB đồ thị và GraphRAG: pipeline tài liệu, KB Cypher, gộp nguồn.
-- Chương 5. Tích hợp hệ thống, tác tử hỏi đáp, học tăng cường; đánh giá đầu–cuối.
+- Chương 5. Tích hợp hệ thống, Agent hỏi đáp, học tăng cường; đánh giá đầu–cuối.
 - Chương 6. Cài đặt, triển khai và kết quả chạy hệ thống.
 
 Phụ lục chứa các biểu đồ và bảng chi tiết của Chương 2 và Chương 4 (use case chi tiết, kịch bản, biểu đồ hoạt động và trạng thái, biểu đồ thực thể theo từng dịch vụ, bảng ràng buộc dữ liệu và API).
 
 <!-- PAGEBREAK -->
 
-# CHƯƠNG 1. TỔNG QUAN VỀ BÀI TOÁN VÀ HỆ THỐNG
+# CHƯƠNG 1. TỔNG QUAN VỀ BÀI TOÁN QUẢN LÝ TRI THỨC DOANH NGHIỆP VÀ HỆ THỐNG EAKWP
 
 Chương này đặt bài toán mà EAKWP giải quyết: bối cảnh tài liệu nội bộ và nghiệp vụ văn phòng trong doanh nghiệp, mục tiêu và phạm vi của đề tài, các nhóm người dùng và yêu cầu chính. Tiếp đó chương khảo sát các hướng giải pháp hỏi đáp trên tài liệu hiện có, nêu điểm mới của đề tài và giới thiệu kiến trúc tổng thể, làm cơ sở cho phần phân tích và thiết kế ở Chương 2.
 
@@ -109,7 +109,7 @@ Hình 1.1 là mục Tài liệu doanh nghiệp – Điều lệ công ty trên t
 
 ![Trang điều lệ công ty trên masanconsumer.com {h=6.5}](assets/du_lieu/trang_web_masan_dieu_le.png)
 
-*Hình 1.1. Mục Điều lệ công ty trong Quan hệ cổ đông – Tài liệu doanh nghiệp trên masanconsumer.com (chụp ngày 05/12/2026).*
+*Hình 1.1. Mục Điều lệ công ty trong Quan hệ cổ đông – Tài liệu doanh nghiệp trên masanconsumer.com.*
 
 Dữ liệu này đặt ra đúng những khó khăn của tài liệu doanh nghiệp thật (Hình 1.2). Chỉ 2 trong 35 tệp có lớp chữ trên mọi trang; các tệp còn lại là bản quét toàn bộ hoặc gần như toàn bộ, phải nhận dạng ký tự (OCR) trước khi dùng. Văn bản chia Chương – Điều – Khoản, có tiêu đề và mã hiệu lặp lại ở đầu mỗi trang. Cùng một điều lệ có ba bản theo năm và hơn hai mươi phụ lục sửa đổi, nên hệ thống phải biết bản nào đang có hiệu lực. 35 tệp PDF được nạp vào kho tài liệu và cơ sở tri thức KB1; 10 trang web tạo thành KB2 (mục 4.5.1).
 
@@ -134,7 +134,7 @@ Mục tiêu tổng quát là xây dựng một nền tảng quản lý tri thứ
 | Phân tích, thiết kế hệ thống | Tác nhân, 6 module và 47 chức năng; kiến trúc microservice; UML; cơ sở dữ liệu; API | 2 |
 | Mô hình học sâu | Chọn mô hình nhúng và mô hình chấm lại cho tiếng Việt bằng thực nghiệm | 3 |
 | Cơ sở tri thức và GraphRAG | Pipeline tài liệu; KB đồ thị viết bằng Cypher; truy xuất lai vector và đồ thị | 4 |
-| Tích hợp và tác tử | Luồng hỏi đáp đầu–cuối, bảo mật, quản trị tài liệu, tác tử dựa trên luật | 5 |
+| Tích hợp và Agent | Luồng hỏi đáp đầu–cuối, bảo mật, quản trị tài liệu, Agent dựa trên luật | 5 |
 | Kiểm chứng | Chạy trên dữ liệu thật, đánh giá trên bộ 100 câu, kiểm thử tự động | 6 |
 
 *Bảng 1.2. Mục tiêu cụ thể và chương giải quyết.*
@@ -186,13 +186,13 @@ Các nền tảng mã nguồn mở như Dify và AnythingLLM cho phép tự tri�
 
 So với các hướng trên, đề tài đi thêm ba bước:
 
-- Tri thức và luật là dữ liệu trong cơ sở tri thức. Bản thể, luật giải quyết mâu thuẫn và luật của tác tử được lưu trong Neo4j và suy diễn bằng truy vấn Cypher, không nằm rải rác trong mã chương trình. Cơ sở tri thức gộp tài liệu PDF nội bộ, trang web và tài liệu tải lên, xử lý trùng lặp, nhiều phiên bản, song ngữ, tên gọi khác nhau và mâu thuẫn dữ kiện.
-- Câu trả lời phải có căn cứ. Truy xuất lai vector và đồ thị, chấm lại bằng cross-encoder, rồi tác tử dựa trên luật chọn chiến lược cho từng câu hỏi và từ chối khi bằng chứng không đạt ngưỡng. Pipeline chia đoạn theo cấu trúc Chương – Điều – Khoản thay vì theo độ dài cố định, nên đoạn trích không trộn hai điều khoản.
+- Tri thức và luật là dữ liệu trong cơ sở tri thức. Bản thể, luật giải quyết mâu thuẫn và luật của Agent được lưu trong Neo4j và suy diễn bằng truy vấn Cypher, không nằm rải rác trong mã chương trình. Cơ sở tri thức gộp tài liệu PDF nội bộ, trang web và tài liệu tải lên, xử lý trùng lặp, nhiều phiên bản, song ngữ, tên gọi khác nhau và mâu thuẫn dữ kiện.
+- Câu trả lời phải có căn cứ. Truy xuất lai vector và đồ thị, chấm lại bằng cross-encoder, rồi Agent dựa trên luật chọn chiến lược cho từng câu hỏi và từ chối khi bằng chứng không đạt ngưỡng. Pipeline chia đoạn theo cấu trúc Chương – Điều – Khoản thay vì theo độ dài cố định, nên đoạn trích không trộn hai điều khoản.
 - Kiến trúc microservice sát với vận hành thực tế: mỗi dịch vụ một cơ sở dữ liệu, sự kiện qua RabbitMQ theo mẫu outbox, phần AI tách thành dịch vụ Python riêng; mọi lựa chọn mô hình và chính sách được kiểm chứng bằng số đo.
 
 ## 1.11. Tổng quan giải pháp
 
-Giải pháp gồm bốn lớp (Hình 2.1): giao diện React 19; lớp nghiệp vụ gồm api-gateway và bốn dịch vụ Spring Boot (identity, document, assistant, workplace); lớp AI là ai-service (FastAPI) với pipeline tài liệu, mô hình nhúng E5-Small, cross-encoder, truy xuất lai, KB đồ thị và tác tử, LLM chọn theo độ mật của tài liệu; lớp lưu trữ gồm PostgreSQL, Redis, RabbitMQ, Qdrant và Neo4j, tất cả chạy bằng Docker Compose.
+Giải pháp gồm bốn lớp (Hình 2.1): giao diện React 19; lớp nghiệp vụ gồm api-gateway và bốn dịch vụ Spring Boot (identity, document, assistant, workplace); lớp AI là ai-service (FastAPI) với pipeline tài liệu, mô hình nhúng E5-Small, cross-encoder, truy xuất lai, KB đồ thị và Agent, LLM chọn theo độ mật của tài liệu; lớp lưu trữ gồm PostgreSQL, Redis, RabbitMQ, Qdrant và Neo4j, tất cả chạy bằng Docker Compose.
 
 ## 1.12. KẾT LUẬN
 
