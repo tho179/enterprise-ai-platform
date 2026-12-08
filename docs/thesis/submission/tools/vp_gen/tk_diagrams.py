@@ -20,6 +20,7 @@ from code_model import ClassModel, Member, cypher_file, java_class, java_record,
 from vpgen import Project
 
 import pt_bce
+import vpgen
 from pathlib import Path
 
 J = java_class
@@ -700,11 +701,11 @@ def package_diagram(p: Project):
         cols = [max(ws[i] for i in range(j, len(subs), per_row)) for j in range(min(per_row, len(subs)))]
         rows = (len(subs) + per_row - 1) // per_row
         w = max(sum(cols) + 12 * (len(cols) - 1) + 24, int(8 * len(key)) + 40)
-        parent = cd.package(key, key, x, y, w, 66 + rows * 46 + (rows - 1) * 10)
+        parent = cd.package(key, key, x, y, w, 66 + rows * 46 + (rows - 1) * 10, fill=vpgen.BLUE)
         for i, n in enumerate(subs):
             r, c = divmod(i, per_row)
             cx = x + 12 + sum(cols[:c]) + 12 * c
-            cd.package(f"{key}.{n}", n, cx, y + 54 + r * 56, cols[c], 46, parent=parent)
+            cd.package(f"{key}.{n}", n, cx, y + 54 + r * 56, cols[c], 46, fill=vpgen.BLUE, parent=parent)
         return parent
 
     # the four services put two packages on a line, so that the figure stands upright on the page
