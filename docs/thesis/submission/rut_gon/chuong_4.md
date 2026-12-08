@@ -1,6 +1,6 @@
 # CHƯƠNG 4. CƠ SỞ TRI THỨC ĐỒ THỊ VÀ GRAPHRAG
 
-Chương này trình bày cơ sở tri thức (KB) của EAKWP và cách nó được nối với RAG. Chương đi từ pipeline biến tài liệu thành đoạn trích dẫn được và luồng truy xuất lai, tới mô hình đồ thị ba tầng trong Neo4j, bản thể và luật suy diễn viết bằng Cypher, các vấn đề khi gộp nhiều nguồn (trùng lặp, phiên bản, tên gọi khác nhau, mâu thuẫn, văn bản sửa đổi) và cách giải quyết, rồi kết thúc bằng cơ chế cập nhật và đánh giá KB trên dữ liệu thật. Mã nguồn chi tiết và các đồ thị minh họa thêm ở Phụ lục C.
+Chương này trình bày cơ sở tri thức (KB) của EAKWP và cách nó được nối với RAG. Chương đi từ pipeline biến tài liệu thành đoạn trích dẫn được và luồng hybrid retrieval, tới mô hình đồ thị ba tầng trong Neo4j, bản thể và luật suy diễn viết bằng Cypher, các vấn đề khi gộp nhiều nguồn (trùng lặp, phiên bản, tên gọi khác nhau, mâu thuẫn, văn bản sửa đổi) và cách giải quyết, rồi kết thúc bằng cơ chế cập nhật và đánh giá KB trên dữ liệu thật. Mã nguồn chi tiết và các đồ thị minh họa thêm ở Phụ lục C.
 
 ## 4.1. Vấn đề đặt ra và phạm vi giải quyết
 
@@ -8,13 +8,13 @@ Chương này trình bày cơ sở tri thức (KB) của EAKWP và cách nó đ�
 
 | Mã | Câu hỏi | Mục |
 | :--- | :--- | :--- |
-| T1 | Biến PDF quét, văn bản pháp quy Chương/Điều/Khoản thành đoạn có ngữ cảnh và trích dẫn được thế nào? | 4.3 |
-| T2 | KB biểu diễn dưới dạng nào, tri thức miền và luật viết ở đâu, KB lưu ở đâu? | 4.5, 4.6 |
-| T3 | KB khai thác từ đâu, gộp nhiều nguồn gặp vấn đề gì: trùng lặp, phiên bản, văn bản sửa đổi một phần, song ngữ, nhiễu OCR, tên gọi khác nhau, mâu thuẫn? | 4.5, 4.7 |
-| T4 | Phép trích xuất nào đáng tin hơn; hai tên gần giống có phải một thực thể? | 4.7 |
-| T5 | KB nối với RAG thế nào? | 4.4, 4.8 |
-| T6 | Tài liệu thêm, sửa, xóa thì KB cập nhật ra sao? | 4.9 |
-| T7 | Đánh giá KB bằng chỉ số gì? | 4.10 |
+| T1 | Biến PDF quét, văn bản pháp quy Chương/Điều/Khoản thành đoạn có ngữ cảnh và trích dẫn được thế nào? | 4.3.1 |
+| T2 | KB biểu diễn dưới dạng nào, tri thức miền và luật viết ở đâu, KB lưu ở đâu? | 4.4 |
+| T3 | KB khai thác từ đâu, gộp nhiều nguồn gặp vấn đề gì: trùng lặp, phiên bản, văn bản sửa đổi một phần, song ngữ, nhiễu OCR, tên gọi khác nhau, mâu thuẫn? | 4.4, 4.5 |
+| T4 | Phép trích xuất nào đáng tin hơn; hai tên gần giống có phải một thực thể? | 4.5 |
+| T5 | KB nối với RAG thế nào? | 4.3.2, 4.6 |
+| T6 | Tài liệu thêm, sửa, xóa thì KB cập nhật ra sao? | 4.7.1 |
+| T7 | Đánh giá KB bằng chỉ số gì? | 4.7.2 |
 
 *Bảng 4.1. Bảy câu hỏi của chương.*
 
@@ -44,7 +44,9 @@ Một tệp PDF là dữ liệu; chuỗi ký tự, số trang và tọa độ d�
 
 RAG bổ sung cho LLM các đoạn văn bản truy xuất được, để câu trả lời dựa trên tài liệu thay vì trí nhớ của mô hình [@rag]. Kho vector trả lời tốt câu hỏi "đoạn nào nói về X", nhưng yếu ở bốn loại yêu cầu của văn bản quản trị: quan hệ giữa điều khoản ("Điều 27 dẫn chiếu điều nào"), thực thể xuyên tài liệu ("tài liệu nào quy định về Ủy ban Kiểm toán"), phiên bản ("vốn điều lệ hiện hành là bao nhiêu") và nguồn gốc ("thông tin từ văn bản chính thức hay trang web"). Đồ thị tri thức biểu diễn thực thể và quan hệ một cách tường minh [@kgsurvey], nên GraphRAG [@graphrag] kết hợp hai đường: vector tìm đoạn giống câu hỏi, đồ thị tìm đoạn có cùng thực thể, cùng quan hệ và biết đoạn nào còn hiệu lực. Trong EAKWP, cả hai đường đổ vào cùng một cổng bằng chứng trước khi gọi LLM.
 
-## 4.3. Pipeline từ tài liệu đến đoạn trích dẫn được
+## 4.3. Pipeline tài liệu và hybrid retrieval
+
+### 4.3.1. Pipeline từ tài liệu đến đoạn trích dẫn được
 
 ![Pipeline xây dựng cơ sở tri thức](assets/vp/H4_2_pipeline_xay_kb.png)
 
@@ -76,25 +78,21 @@ Phân đoạn theo cấu trúc được so sánh với cách cắt cố định 
 
 Cắt cố định cho ít đoạn hơn nhưng khoảng một phần ba số đoạn trộn hai điều khoản, khiến LLM dễ trích sai điều. Phân đoạn theo cấu trúc tốn thêm 36% số vector nhưng không đoạn nào trộn mục, và mỗi trích dẫn truy ngược được tới phiên bản, trang và vị trí trên tệp gốc.
 
-Hình 4.3 lần theo một trích dẫn thật về tệp gốc. Với câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" (Hình 6.4), trích dẫn số 1 trỏ tới Quy chế hoạt động Hội đồng Quản trị do người dùng tải lên, trang 5 (b). Trang này là bản quét (a); sau OCR và phân đoạn theo cấu trúc, Điều 6 thành một đoạn mang đường dẫn mục Chương II → Điều 6 và các thực thể được nhận ra trong đoạn (c). Cùng mã đoạn `doc-1cb5c2d8-…-v1-c11` có trong bảng `document_chunks` của PostgreSQL (kèm tọa độ các dòng cần tô sáng, ghép từ tọa độ từng từ do OCR trả về), trong Qdrant và trong Neo4j, nên bấm trích dẫn là mở đúng trang của tệp. Tệp này cũng có trong KB1, nhưng bản KB1 được đánh dấu là trùng với bản tải lên (mục 4.7.2) nên chỉ được trích một lần.
+Hình 4.3 lần theo một trích dẫn thật về tệp gốc. Với câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" (Hình 6.3), trích dẫn số 1 trỏ tới Quy chế hoạt động Hội đồng Quản trị do người dùng tải lên, trang 5 (b). Trang này là bản quét (a); sau OCR và phân đoạn theo cấu trúc, Điều 6 thành một đoạn mang đường dẫn mục Chương II → Điều 6 và các thực thể được nhận ra trong đoạn (c). Cùng mã đoạn `doc-1cb5c2d8-…-v1-c11` có trong bảng `document_chunks` của PostgreSQL (kèm tọa độ các dòng cần tô sáng, ghép từ tọa độ từng từ do OCR trả về), trong Qdrant và trong Neo4j, nên bấm trích dẫn là mở đúng trang của tệp. Tệp này cũng có trong KB1, nhưng bản KB1 được đánh dấu là trùng với bản tải lên (mục 4.5.2) nên chỉ được trích một lần.
 
 ![Từ trang PDF đến trích dẫn](assets/du_lieu/trang_doan_trich_dan.png)
 
 *Hình 4.3. Từ trang PDF đến đoạn và trích dẫn: Quy chế hoạt động Hội đồng Quản trị, trang 5, Điều 6 (Neo4j Browser, 05/12/2026).*
 
-## 4.4. Truy xuất lai và chọn bằng chứng
+### 4.3.2. Hybrid retrieval và chọn bằng chứng
 
-Luồng truy xuất gồm năm bước (Hình 4.4).
+Luồng hybrid retrieval (truy xuất kết hợp vector và đồ thị) gồm năm bước (Hình 4.4).
 
 1. Lấy ứng viên vector từ Qdrant, lọc quyền và nhãn ngay trong truy vấn; chỉ dùng đoạn của tài liệu đã được duyệt.
 2. Lấy ứng viên đồ thị: từ thực thể trong câu hỏi, tìm toàn văn có gấp dấu, tìm vector trên các nút `Chunk`, và mở rộng từ các đoạn vector tốt nhất theo cạnh dẫn chiếu và thực thể chung. PDF của KB1 và trang web của KB2 chỉ có trong Neo4j.
 3. Trộn hai danh sách bằng Reciprocal Rank Fusion (RRF); sau đó chấm lại 10 ứng viên đầu bằng cross-encoder.
 4. Chọn bằng chứng: mỗi đoạn được cắt thành các cửa sổ 1–4 câu; mỗi cửa sổ phải đúng dạng thông tin câu hỏi cần (Bảng 4.5) và qua cổng điểm (Bảng 4.6).
 5. Sinh và kiểm định: tối đa 5 đoạn được rào trong thẻ `<tai_lieu>` gửi cho LLM; một lời gọi thứ hai kiểm định câu trả lời với đoạn trích. Không có LLM thì hệ thống trả trích đoạn nguyên văn; không có bằng chứng thì từ chối.
-
-![Pipeline truy xuất lai nhiều tầng](assets/vp/H4_4_truy_xuat_lai.png)
-
-*Hình 4.4. Luồng truy xuất lai.*
 
 | Dạng | Khi câu hỏi có | Cửa sổ phải có |
 | :--- | :--- | :--- |
@@ -121,9 +119,15 @@ Luồng truy xuất gồm năm bước (Hình 4.4).
 
 Đi cùng các cổng là hai luật ưu tiên: nếu trong ba ứng viên đầu có đoạn nội bộ qua cổng thì đoạn tham khảo bên ngoài không được dùng; câu hỏi "Theo Quy chế X, …" chỉ tìm trong Quy chế X. Ví dụ với câu "Công ty có bao nhiêu thành viên HĐQT?", đoạn "cổ đông sở hữu 10% … ủy quyền tối đa 03 người đại diện" có nhiều từ khóa nhưng không có số đứng trước "thành viên" nên bị loại; đoạn "HĐQT có từ 03 đến 11 thành viên" đúng dạng `count` và được chọn.
 
-## 4.5. Đồ thị tri thức Neo4j: KB1, KB2 và KB hợp nhất
+![Pipeline hybrid retrieval nhiều tầng](assets/vp/H4_4_truy_xuat_lai.png)
 
-### 4.5.1. Kiến trúc và nguồn khai thác
+*Hình 4.4. Luồng hybrid retrieval.*
+
+## 4.4. Cơ sở tri thức trên Neo4j viết bằng Cypher
+
+Tri thức miền, luật và phép suy diễn được viết bằng ngôn ngữ truy vấn Cypher và trở thành nút trong Neo4j; phần Python đọc văn bản (OCR, biểu thức chính quy, chia đoạn) và đo đạc (độ chồng lấp, số tiền). Mã Cypher của KB chia thành mười tệp, từ `00_ontology` (bản thể) tới `09_inference` (suy diễn); nội dung từng tệp ở Bảng C.1 (Phụ lục C.2).
+
+### 4.4.1. Kiến trúc và nguồn khai thác
 
 ![Kiến trúc KB1, KB2 và KB hợp nhất](assets/vp/H4_2_kien_truc_kb.png)
 
@@ -131,7 +135,7 @@ Luồng truy xuất gồm năm bước (Hình 4.4).
 
 KB1 gồm 35 PDF nghiệp vụ (3 bản Điều lệ, 22 phụ lục sửa đổi 2012–2024, 3 tài liệu nhân sự, 7 quy chế và quy trình; 395 trang). KB2 gồm 10 trang web chính thức của doanh nghiệp (giới thiệu, quan hệ cổ đông, công bố thông tin, báo cáo thường niên, tài chính, phát triển bền vững). Tài liệu người dùng tải lên và đã được duyệt được đồng bộ vào KB khi nạp. KB hợp nhất gom tất cả dưới một nút `KnowledgeBase` bằng các cạnh `HAS_DOCUMENT`, không sao chép dữ liệu.
 
-KB1 và KB2 không phải hai cơ sở dữ liệu riêng mà là hai phân vùng logic theo nguồn trong cùng một Neo4j; truy xuất luôn chạy trên KB hợp nhất. Ranh giới nguồn được giữ vì bốn lý do: độ tin cậy khác nhau (PDF nội bộ 1,0, web công khai 0,6 vì có thể lỗi thời; nút `SourceType`, Bảng 4.8); cách nạp khác nhau, nên mỗi nguồn được nạp lại riêng; trích dẫn khác nhau (đoạn KB2 mở trang web gốc, đoạn tải lên mở PDF có tô vàng); và các vấn đề ở mục 4.7 chỉ phát hiện được khi biết tài liệu đến từ nguồn nào, ví dụ Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên, vốn điều lệ trên web khác Điều lệ 2026.
+KB1 và KB2 không phải hai cơ sở dữ liệu riêng mà là hai phân vùng logic theo nguồn trong cùng một Neo4j; truy xuất luôn chạy trên KB hợp nhất. Ranh giới nguồn được giữ vì bốn lý do: độ tin cậy khác nhau (PDF nội bộ 1,0, web công khai 0,6 vì có thể lỗi thời; nút `SourceType`, Bảng 4.8); cách nạp khác nhau, nên mỗi nguồn được nạp lại riêng; trích dẫn khác nhau (đoạn KB2 mở trang web gốc, đoạn tải lên mở PDF có tô vàng); và các vấn đề ở mục 4.5 chỉ phát hiện được khi biết tài liệu đến từ nguồn nào, ví dụ Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên, vốn điều lệ trên web khác Điều lệ 2026.
 
 Trong Neo4j Browser, toàn cảnh ba KB gồm 3 nút `KnowledgeBase`, 52 nút `Document` và 99 cạnh (Hình 4.6).
 
@@ -150,7 +154,7 @@ Trong Neo4j Browser, toàn cảnh ba KB gồm 3 nút `KnowledgeBase`, 52 nút `D
 
 Mã của các nút Document, Chunk và Entity được băm từ nội dung; một tài liệu thuộc cả KB1 lẫn KB chỉ có một nút.
 
-### 4.5.2. Mô hình đồ thị ba tầng
+### 4.4.2. Mô hình đồ thị ba tầng
 
 KB dùng mô hình đồ thị thuộc tính có nhãn (labeled property graph) [@kgsurvey]; cạnh cũng mang thuộc tính, ví dụ độ tin cậy của phép trích xuất hay luật đã giải quyết mâu thuẫn. Theo cách chia của logic mô tả, KB có tầng dữ liệu (ABox), tầng bản thể (TBox) và thêm tầng luật, cả ba trong cùng một cơ sở dữ liệu (Bảng 4.8).
 
@@ -170,21 +174,17 @@ Lược đồ đầy đủ của cơ sở tri thức có 15 nhãn nút và 20 ki
 
 Trên Quy chế hoạt động HĐQT (54 nút, 122 cạnh), các thực thể được nhiều đoạn cùng nhắc như "Hội đồng Quản trị", "Đại hội đồng cổ đông", "Luật Doanh nghiệp" nằm ở giữa đồ thị tài liệu, còn các nút "Điều N" nằm ở rìa.
 
-### 4.5.3. Lưu trữ cơ sở tri thức
+### 4.4.3. Lưu trữ cơ sở tri thức
 
 Toàn bộ nút và cạnh của KB (dữ liệu, bản thể, luật) nằm trong một cơ sở dữ liệu Neo4j 5.26. Bản thể, luật và các truy vấn được viết trong 10 tệp `.cypher` và được nạp lại trong một giao dịch mỗi khi ai-service khởi động. KB được xuất thành một tệp Cypher bằng thủ tục `apoc.export.cypher.all`; chạy tệp này trên một Neo4j trống dựng lại được đúng số nút và cạnh của KB gốc. Vector của các đoạn nằm ở Qdrant và ở thuộc tính `Chunk.embedding`, đóng vai trò chỉ mục phụ cho truy xuất. Vị trí vật lý của KB và đoạn mã nối ai-service với Neo4j ở Phụ lục C.1.
 
-## 4.6. Cơ sở tri thức viết bằng Cypher
-
-Tri thức miền, luật và phép suy diễn được viết bằng ngôn ngữ truy vấn Cypher và trở thành nút trong Neo4j; phần Python đọc văn bản (OCR, biểu thức chính quy, chia đoạn) và đo đạc (độ chồng lấp, số tiền). Mã Cypher của KB chia thành mười tệp, từ `00_ontology` (bản thể) tới `09_inference` (suy diễn); nội dung từng tệp ở Bảng C.1 (Phụ lục C.2).
-
-### 4.6.1. Bản thể (TBox)
+### 4.4.4. Bản thể (TBox)
 
 Mỗi khái niệm là một nút `Concept` nối với lớp thực thể (`INSTANCE_OF`) và với các tên gọi khác (`Alias`) bằng tiếng Việt, viết tắt và tiếng Anh. Ví dụ, khái niệm "Hội đồng Quản trị" có tên viết tắt "HĐQT" và tên tiếng Anh "Board of Directors". Thuộc tính `excluded_after` ghi một hiểu biết về miền: "Cổ phần" trong "Công ty Cổ phần" là loại hình doanh nghiệp, không phải chủ đề cổ phần. Bộ trích xuất dựng biểu thức chính quy từ các nút `Alias` trong Neo4j.
 
 Hình C.4 (Phụ lục C.3) là bản thể của lớp chức danh: tên gọi (`Alias`) trỏ tới khái niệm (`Concept`), khái niệm thuộc lớp `chuc_danh`; thực thể trong tài liệu nối với khái niệm bằng cạnh `REALIZES`.
 
-### 4.6.2. Luật là dữ liệu, suy diễn là truy vấn
+### 4.4.5. Luật là dữ liệu, suy diễn là truy vấn
 
 Luật được ghi thành nút `Rule`. Năm luật giải quyết mâu thuẫn (Hình 4.8) xếp theo thứ tự ưu tiên; mỗi luật so sánh một thuộc tính của hai khẳng định.
 
@@ -202,13 +202,13 @@ Trong Neo4j Browser, mỗi nút `Rule` hiện loại luật, thứ tự ưu tiê
 
 Sáu truy vấn suy diễn (độ tin cậy nguồn, trùng lặp, chuỗi phiên bản, hợp nhất thực thể, mâu thuẫn, chọn luật Agent) đọc các nút luật và ghi kết luận thành thuộc tính hoặc cạnh; cái đọc và cái ghi của từng truy vấn ở Bảng C.3 (Phụ lục C.2). Ngưỡng và thứ tự ưu tiên được đọc từ nút `Rule`, không viết cứng trong truy vấn. Suy diễn chạy lại được và không ghi đè quyết định của người duyệt.
 
-### 4.6.3. Nạp PDF vào KB1, trang web vào KB2 và gộp
+### 4.4.6. Nạp PDF vào KB1, trang web vào KB2 và gộp
 
 PDF và trang web đi qua cùng bộ phân đoạn và trích thực thể, chỉ khác bước lấy văn bản. Độ tin cậy và quyền đọc mặc định của tài liệu lấy từ nút `SourceType` của loại nguồn. KB2 dùng chung thực thể với KB1 ("Cổ phần", "Cổ tức", "Hội đồng Quản trị"); đồ thị của KB2 ở Hình C.5 (Phụ lục C.3).
 
 Khi gộp, mỗi KB nguồn được nối tới KB đích bằng cạnh `MERGED_INTO`, và mọi tài liệu của nguồn được thêm cạnh `HAS_DOCUMENT` tới KB đích. Tài liệu mới nạp vào KB1 hoặc KB2 về sau tự xuất hiện trong KB. Quan hệ giữa các thực thể được biểu diễn bằng hai loại cạnh: `RELATES_TO` nối hai thực thể cùng xuất hiện trong một đoạn, trọng số là số đoạn chung; `REFERENCES` nối đoạn "theo quy định tại Điều N" tới đoạn của Điều N trong cùng văn bản. "Hội đồng Quản trị" là thực thể trung tâm, với 25 láng giềng mạnh nhất trải trên cả KB1 và KB2.
 
-## 4.7. Các vấn đề khi gộp nhiều nguồn và cách giải quyết
+## 4.5. Gộp nhiều nguồn tri thức: vấn đề và cách giải quyết
 
 | Vấn đề | Ví dụ thật | Cơ chế | Kết quả (28/11) |
 | :--- | :--- | :--- | :--- |
@@ -223,9 +223,9 @@ Khi gộp, mỗi KB nguồn được nối tới KB đích bằng cạnh `MERGED
 
 *Bảng 4.9. Tám vấn đề tích hợp và cách xử lý.*
 
-Bảy vấn đề được trình bày ở các mục 4.7.1–4.7.7; nhiễu OCR được xử lý ngay ở bước đọc tài liệu nên trình bày ở mục 5.4.2.
+Bảy vấn đề được trình bày ở các mục 4.5.1–4.5.7; nhiễu OCR được xử lý ngay ở bước đọc tài liệu nên trình bày ở mục 5.4.2.
 
-### 4.7.1. Trùng lặp tài liệu
+### 4.5.1. Trùng lặp tài liệu
 
 Cùng một văn bản vào KB hai lần (qua KB1 và qua tải lên) có mã tài liệu khác nhau. Mỗi tài liệu được biểu diễn bằng tập shingle gồm các dãy 5 từ liên tiếp sau khi bỏ dấu; độ chồng lấp của hai tài liệu $A$, $B$ với tập shingle $S(A)$, $S(B)$ là tỉ lệ shingle của tài liệu ngắn hơn có mặt trong tài liệu kia (Công thức 4.1).
 
@@ -233,7 +233,7 @@ Cùng một văn bản vào KB hai lần (qua KB1 và qua tải lên) có mã t�
 
 Hai tài liệu có độ chồng lấp từ 0,95 trở lên được coi là trùng (`DUPLICATE_OF`) và bản thừa bị ẩn khỏi truy xuất; thứ tự giữ lại là bản tải lên, bản hiện hành, nguồn tin cậy hơn, bản dài hơn. Độ chồng lấp từ 0,8 đến dưới 0,95 chỉ được ghi `SIMILAR_TO`; các bản Điều lệ khác năm có độ chồng lấp 0,86–0,89.
 
-### 4.7.2. Nhiều phiên bản
+### 4.5.2. Nhiều phiên bản
 
 Khóa chuỗi văn bản là tên tài liệu đã bỏ năm và dấu câu ("Dieu le cong ty 2025" → "dieu le cong ty"). Các tài liệu cùng khóa được sắp theo ngày hiệu lực; bản sau nối `NEW_VERSION_OF` tới bản trước, bản trước có `is_current = false`. Hình 4.10 liệt kê các cạnh trùng lặp và phiên bản mà truy vấn suy diễn đã ghi; cột `con_dung` là điều kiện mà truy xuất dùng (hiện hành và không phải bản trùng). Bản Quy trình xử lý vụ việc trong KB1 trùng hoàn toàn bản tải lên (độ chồng lấp 1,0) nên bị ẩn. Điều lệ 2021 có ở cả KB1 lẫn tài liệu tải lên: bản KB1 là bản trùng, bản tải lên đứng đầu chuỗi 2021 → 2025 → 2026, và chỉ bản 2026 còn được dùng. Khi một bản cũ hơn là tài liệu tải lên, các đoạn của nó cũng được đánh dấu `superseded` trong Qdrant để tìm kiếm vector bỏ qua; đồ thị của các cạnh này ở Hình C.6 (Phụ lục C.3). Ngày hiệu lực lấy từ năm trong tên; nếu không có thì lấy ngày muộn nhất trong 5.000 ký tự đầu.
 
@@ -241,11 +241,11 @@ Khóa chuỗi văn bản là tên tài liệu đã bỏ năm và dấu câu ("Di
 
 *Hình 4.10. Các cạnh trùng lặp và phiên bản giữa các tài liệu (Neo4j Browser, 05/12/2026).*
 
-### 4.7.3. Song ngữ và biến thể tên gọi
+### 4.5.3. Song ngữ và biến thể tên gọi
 
 Mỗi tên tiếng Anh là một nút `Alias` trỏ về khái niệm tiếng Việt; "Board of Directors" và "Hội đồng Quản trị" dùng chung một nút. Tên gọi được khớp có ranh giới từ; chữ viết tắt, số có số 0 đầu ("Điều 07" → "Điều 7"), ngày ("05/03/2020" → "5/3/2020") và tên luật dài được chuẩn hóa về một dạng.
 
-### 4.7.4. Không chắc chắn: độ tin cậy theo phương pháp trích xuất
+### 4.5.4. Không chắc chắn: độ tin cậy theo phương pháp trích xuất
 
 | Phương pháp | Ví dụ | Độ tin cậy | Precision đo được |
 | :--- | :--- | ---: | ---: |
@@ -264,7 +264,7 @@ Mỗi tên tiếng Anh là một nút `Alias` trỏ về khái niệm tiếng Vi
 
 Ba lỗi trong mẫu cho thấy chỗ yếu của trích xuất. Hai lỗi thuộc tiêu đề mục: tiêu đề chung "Nội dung" không mang chủ đề nào, và câu "Nghị quyết này có hiệu lực kể từ ngày ký" bị OCR dính vào Điều 5 nên bị nhận là tiêu đề. Lỗi thứ ba thuộc tên luật ngoài danh mục: "Bộ luật Nhân quyền Quốc tế" bị cắt còn "Bộ luật Nhân quyền". Các phương pháp khớp mẫu cố định (biểu thức chính quy, danh mục, tên gọi khác) không sai lần nào vì chỉ nhận đúng chuỗi đã biết; cái giá là chúng bỏ sót mọi tên không có trong danh mục, và độ phủ (recall) này chưa được đo. Ngưỡng truy xuất 0,7 loại hai phương pháp yếu nhất (khớp không dấu và tiêu đề mục, 0,6) khỏi bước tìm theo thực thể, còn tên luật ngoài danh mục nằm đúng ngưỡng; con số 0,667 của nhóm này chỉ dựa trên 3 mẫu nên chưa đủ để kết luận. Nhãn đúng/sai do nhóm gán với công cụ hỗ trợ, chưa có người gán thứ hai.
 
-### 4.7.5. Mờ: hợp nhất thực thể bằng hàm thuộc
+### 4.5.5. Mờ: hợp nhất thực thể bằng hàm thuộc
 
 Tiêu đề mục là văn bản tự do nên cùng một khái niệm có nhiều dạng do OCR, cắt dòng hay dấu câu. Độ giống $s$ của hai tên đã bỏ dấu là giá trị lớn hơn giữa trung bình độ giống Dice và Levenshtein và độ giống Jaccard trên tập từ. Mức thuộc vào tập mờ "cùng một thực thể" được tính theo Công thức 4.2.
 
@@ -272,35 +272,13 @@ Tiêu đề mục là văn bản tự do nên cùng một khái niệm có nhi�
 
 Khi $\mu = 1$, hệ thống tạo cạnh `SAME_AS` và hai tên được dùng thay nhau khi truy xuất; khi $0 < \mu < 1$, hệ thống tạo `POSSIBLY_SAME_AS` để người duyệt quyết định. Ba luật rõ đi kèm: khác số thì khác thực thể ("Nghị định 155/2020" khác "156/2020"); thực thể đánh số không được hợp nhất mờ ("Điều 7" và "Điều 17"); hai tên khác nhau ở từ phủ định ("chưa xác định" và "đã xác định") chỉ được đưa vào hàng chờ duyệt.
 
-| Quan hệ | $s$ | $\mu$ | Thực thể A | Thực thể B |
-| :--- | ---: | ---: | :--- | :--- |
-| `SAME_AS` | 0,954 | 1 | Vẫn điều lệ, cổ phần, các loại chứng khoán khác | Vôn điều lệ, cô phân, các loại chứng khoán khác |
-| `SAME_AS` | 0,924 | 1 | Ngưửi nhụ trách quản trị Công ty và Thư ký Công ty | Người phụ trách quản trị Công ty và Thư ký Công ty |
-| `POSSIBLY_SAME_AS` | 0,934 | 1 → chờ duyệt | Quy trình xử lý vụ việc chưa xác định người vi phạm | … đã xác định … |
-| `POSSIBLY_SAME_AS` | 0,877 | 0,83 | Bộ luật Lao động | Luật Lao Động |
-| `POSSIBLY_SAME_AS` | 0,821 | 0,44 | Quyền và nghĩa vụ của HĐQT | Quyền và nghĩa vụ của thành viên HĐQT |
+Bảng C.4 (Phụ lục C.5) nêu năm cặp tên đo được trước bước sửa dấu, kể cả cặp chỉ khác nhau một từ phủ định. Các thực thể đã hợp nhất cùng đoạn và tài liệu nguồn được minh họa ở Hình C.7 (Phụ lục C.3).
 
-*Bảng 4.11. Ví dụ hợp nhất mờ, đo trước bước sửa dấu.*
-
-Các thực thể đã hợp nhất cùng đoạn và tài liệu nguồn được minh họa ở Hình C.7 (Phụ lục C.3).
-
-### 4.7.6. Mâu thuẫn dữ kiện
+### 4.5.6. Mâu thuẫn dữ kiện
 
 Kho có 13 giá trị khác nhau về vốn điều lệ. Bộ trích dữ kiện tìm câu chứa tên thuộc tính, lấy số tiền đứng sau và tạo nút `Claim` nối về đoạn nguồn bằng cạnh `ASSERTS`. Nếu cùng đoạn có số cổ phần và mệnh giá thì kiểm tra vốn bằng số cổ phần nhân mệnh giá; phép kiểm tra này phát hiện một lỗi OCR ở phụ lục lần 5.1. Các khẳng định được xếp theo năm luật R1–R5; lý do loại một giá trị là luật quyết định đầu tiên.
 
-| Ngày hiệu lực | Nguồn | Vốn điều lệ (đồng) | Trạng thái | Luật |
-| :--- | :--- | ---: | :--- | :--- |
-| (không có) | Trang web "Giới thiệu chung" | 28.500.000.000 | superseded | R2 |
-| 12/06/2012 | Phụ lục lần 1.2 | 5.025.000.000.000 | superseded | R2 |
-| 27/06/2014 | Phụ lục lần 6 | 5.313.263.220.000 | superseded | R2 |
-| 28/08/2019 | Phụ lục lần 8.1 | 7.229.246.040.000 | superseded | R2 |
-| 05/09/2024 | Phụ lục lần 5.1 | 7.355.531.790.000 | superseded | R2 (cờ lệch) |
-| 2025 | Điều lệ 2025 | 10.623.648.220.000 | superseded | R1 |
-| 2026 | Điều lệ 2026 | 13.074.049.490.000 | accepted | |
-
-*Bảng 4.12. Một phần các khẳng định về vốn điều lệ và kết quả.*
-
-Giá trị được chọn kiểm tra chéo được: Điều lệ 2026 (trang 8) ghi 1.307.404.949 cổ phần × 10.000 đồng = 13.074.049.490.000 đồng. Câu "Vốn điều lệ hiện nay là bao nhiêu?" được Agent trả lời từ khẳng định đã chấp nhận, kèm trích dẫn và các giá trị cũ (Chương 5).
+Bảng C.5 (Phụ lục C.5) tóm tắt bảy giá trị tiêu biểu: sáu giá trị cũ bị thay theo luật R1 hoặc R2, giá trị của Điều lệ 2026 được chấp nhận. Giá trị được chọn kiểm tra chéo được: Điều lệ 2026 (trang 8) ghi 1.307.404.949 cổ phần × 10.000 đồng = 13.074.049.490.000 đồng. Câu "Vốn điều lệ hiện nay là bao nhiêu?" được Agent trả lời từ khẳng định đã chấp nhận, kèm trích dẫn và các giá trị cũ (Chương 5).
 
 Mỗi khẳng định ở Hình 4.11 ghi nguồn, ngày hiệu lực, giá trị, trạng thái, độ tin cậy và luật đã quyết định.
 
@@ -308,18 +286,18 @@ Mỗi khẳng định ở Hình 4.11 ghi nguồn, ngày hiệu lực, giá trị
 
 *Hình 4.11. Các khẳng định về vốn điều lệ.*
 
-### 4.7.7. Văn bản sửa đổi một phần
+### 4.5.7. Văn bản sửa đổi một phần
 
-Văn bản sửa đổi không chép lại văn bản gốc mà chỉ liệt kê chỉ thị, ví dụ: "1.2. Sửa đổi, bổ sung Điều 13.3 và 13.4 Điều lệ như sau: “Điều 13. …”". Cơ chế phiên bản ở mục 4.7.2 không xử lý được trường hợp này: bản sửa đổi có tên khác nên không cùng chuỗi với văn bản gốc, Điều đã bị sửa vẫn được coi là hiện hành; còn nếu tải bản sửa đổi lên làm phiên bản mới thì nó thay toàn bộ văn bản gốc và các Điều không được nhắc tới biến mất khỏi câu trả lời.
+Văn bản sửa đổi không chép lại văn bản gốc mà chỉ liệt kê chỉ thị, ví dụ: "1.2. Sửa đổi, bổ sung Điều 13.3 và 13.4 Điều lệ như sau: “Điều 13. …”". Cơ chế phiên bản ở mục 4.5.2 không xử lý được trường hợp này: bản sửa đổi có tên khác nên không cùng chuỗi với văn bản gốc, Điều đã bị sửa vẫn được coi là hiện hành; còn nếu tải bản sửa đổi lên làm phiên bản mới thì nó thay toàn bộ văn bản gốc và các Điều không được nhắc tới biến mất khỏi câu trả lời.
 
-Python đọc, trên văn bản đã bỏ dấu (nên vẫn khớp chữ bị OCR làm sai như "Sửa đôi, bô sung"), hai số đo: các chỉ thị (hành động sửa đổi, bãi bỏ hoặc bổ sung, số Điều, các khoản), chỉ tính khi theo sau là "như sau" hoặc dấu hai chấm để câu dẫn chiếu "được sửa đổi tại Điều 2 của Luật số …" không bị nhận nhầm; và văn bản gốc, tức tài liệu có khóa chuỗi (mục 4.7.2) xuất hiện trong phần mở đầu, ví dụ "Căn cứ Điều lệ Công ty … ký ngày 01/4/2021". Hai nút `Rule` quyết định phần còn lại:
+Python đọc, trên văn bản đã bỏ dấu (nên vẫn khớp chữ bị OCR làm sai như "Sửa đôi, bô sung"), hai số đo: các chỉ thị (hành động sửa đổi, bãi bỏ hoặc bổ sung, số Điều, các khoản), chỉ tính khi theo sau là "như sau" hoặc dấu hai chấm để câu dẫn chiếu "được sửa đổi tại Điều 2 của Luật số …" không bị nhận nhầm; và văn bản gốc, tức tài liệu có khóa chuỗi (mục 4.5.2) xuất hiện trong phần mở đầu, ví dụ "Căn cứ Điều lệ Công ty … ký ngày 01/4/2021". Hai nút `Rule` quyết định phần còn lại:
 
 - AM2 (đã hợp nhất): nếu chuỗi văn bản gốc có bản mới hơn bản sửa đổi, bản mới nối cạnh `CONSOLIDATES` tới bản sửa đổi, và bản sửa đổi thôi hiện hành.
 - AM1 (sửa từng Điều): nếu bản sửa đổi mới hơn bản gốc hiện hành, mỗi chỉ thị nối cạnh `AMENDS` tới các đoạn của Điều bị sửa. Sửa hoặc bãi bỏ cả Điều thì đoạn gốc bị thay và không còn được truy xuất; sửa từng khoản thì đoạn gốc được giữ kèm ghi chú "Điều 13 (khoản 3, 4) đã được sửa đổi bởi … hiệu lực …", hiện trong trích dẫn và cuối câu trả lời.
 
 Hai luật chạy lại sau mỗi lần nạp hoặc xóa tài liệu tải lên, và quyết định trên đoạn tải lên được chép sang Qdrant để truy xuất vector cũng bỏ qua đoạn đã bị thay. Trên KB thật (04/12/2026), bộ đọc nhận 21 phụ lục sửa đổi Điều lệ (2012–2024, 39 chỉ thị); phụ lục thứ 22 thực chất là toàn văn Điều lệ 2021 nên không bị coi là bản sửa đổi. Luật AM2 xác định cả 21 đã hợp nhất vào Điều lệ mới hơn, và 97 đoạn của chúng thôi làm căn cứ. Trước đó hai câu trong bộ 100 câu từng trích chúng làm nguồn phụ, nhưng không câu nào sai vì vậy, nên tỷ lệ đạt không đổi (Agent 93/100). AM1 chưa có trường hợp thật vì chưa có văn bản nào sửa Điều lệ 2026; luật này được kiểm chứng bằng các ca kiểm thử trên Neo4j.
 
-## 4.8. Luồng RAG kết nối KB
+## 4.6. Luồng RAG kết nối cơ sở tri thức
 
 Khi nhận câu hỏi, RAG gọi song song Qdrant và đồ thị, trộn hai danh sách bằng RRF [@rrf] rồi chấm lại. Phía đồ thị gom tên thực thể từ bản thể, từ các thực thể có trong KB, từ thực thể gần nghĩa theo vector và từ tên đồng nghĩa `SAME_AS`, rồi gọi truy vấn `GRAPH_CANDIDATES`. Truy vấn này áp dụng các kết quả xử lý tích hợp ngay trong điều kiện lọc: độ tin cậy, bản hiện hành, bản trùng, quyền đọc và mức ràng buộc (mã ở Phụ lục C.4).
 
@@ -339,9 +317,11 @@ ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:48-58 | // :name EXPAN
 
 Mỗi trích dẫn mang loại nguồn và địa chỉ nguồn (PDF có tô sáng hoặc liên kết trang web gốc). Khi Neo4j không chạy hoặc câu hỏi không có thực thể, RAG chạy bằng vector; đoạn từ đồ thị qua cùng cổng bằng chứng như đoạn từ vector.
 
-Ví dụ, đáp án của câu "Ngày 10/6/2015 công ty đổi tên thành gì?" chỉ có trên một trang của KB2. Lần truy xuất vector đầu không có đoạn qua cổng; lần thử lại bằng truy xuất lai tìm được trang "Giới thiệu chung" qua thực thể ngày 10/6/2015, và câu trả lời "công ty đổi tên thành 'Công ty Cổ phần Hàng tiêu dùng Masan'" kèm trích dẫn tới trang đó.
+Ví dụ, đáp án của câu "Ngày 10/6/2015 công ty đổi tên thành gì?" chỉ có trên một trang của KB2. Lần truy xuất vector đầu không có đoạn qua cổng; lần thử lại bằng hybrid retrieval tìm được trang "Giới thiệu chung" qua thực thể ngày 10/6/2015, và câu trả lời "công ty đổi tên thành 'Công ty Cổ phần Hàng tiêu dùng Masan'" kèm trích dẫn tới trang đó.
 
-## 4.9. Cập nhật KB
+## 4.7. Cập nhật và đánh giá cơ sở tri thức
+
+### 4.7.1. Cập nhật cơ sở tri thức
 
 | Tình huống | Phát hiện | Hành động |
 | :--- | :--- | :--- |
@@ -353,11 +333,11 @@ Ví dụ, đáp án của câu "Ngày 10/6/2015 công ty đổi tên thành gì?
 | Bản thể hoặc luật đổi | Sửa tệp Cypher | Nạp lại khi khởi động; chạy lại suy diễn |
 | Văn bản đã lưu cần sửa | Ví dụ sửa dấu sau OCR | Sửa tại chỗ, giữ `chunk_id`, lưu bản gốc, nhúng lại đoạn đổi |
 
-*Bảng 4.13. Cơ chế cập nhật KB.*
+*Bảng 4.11. Cơ chế cập nhật KB.*
 
 Hash được tính trên văn bản đã trích; mỗi lần nạp ghi một nút IngestRun với số tài liệu thêm, bỏ qua, phiên bản mới, bị loại và lỗi. Bốn tình huống đầu đã chạy trên một KB thử (nạp mới, nạp lại, thay phụ lục lần 5.1 tạo phiên bản 2, xóa tệp) và cho đúng kết quả ở bảng, lịch sử phiên bản vẫn còn.
 
-## 4.10. Đánh giá cơ sở tri thức
+### 4.7.2. Đánh giá cơ sở tri thức
 
 | Nhóm | Chỉ số | Kết quả |
 | :--- | :--- | :--- |
@@ -366,13 +346,13 @@ Hash được tính trên văn bản đã trích; mỗi lần nạp ghi một n�
 | Toàn vẹn | Đoạn mồ côi, tài liệu rỗng, dẫn chiếu chéo tài liệu, bản cũ vẫn hiện hành | Đều bằng 0 |
 | Nhất quán | Bản trùng; cặp hợp nhất / chờ duyệt; dữ kiện chấp nhận / thay thế / chưa phân định | 7; 6 / 6; 18 / 12 / 0 |
 | Độ chính xác | Precision trích xuất | 0,976 (Bảng 4.10) |
-| Hữu ích | Tỷ lệ trả lời đúng có và không có KB | Bảng 4.15 |
+| Hữu ích | Tỷ lệ trả lời đúng có và không có KB | Bảng 4.13 |
 
-*Bảng 4.14. Khung và kết quả đánh giá KB (28/11/2026).*
+*Bảng 4.12. Khung và kết quả đánh giá KB (28/11/2026).*
 
-Để đo tác dụng của KB, thí nghiệm loại bỏ (ablation) được chạy trên bộ 100 câu của Bảng 5.13: 26 câu gốc gán nhãn thủ công (18 câu có đáp án, 8 câu ngoài phạm vi) và 74 câu sinh từ cấu trúc KB (30 câu về điều khoản của tài liệu tải lên, 20 câu về điều khoản của PDF trong KB1, 15 câu về mốc thời gian trên web KB2, 2 câu về thuộc tính một giá trị, 7 câu ngoài phạm vi). Các lần chạy không dùng LLM. Bốn cấu hình chỉ khác nhau ở nguồn ứng viên: Không KB (`flat_rag`) chỉ tìm vector trong Qdrant, nơi chỉ có đoạn của tài liệu tải lên, nên không thấy 35 PDF của KB1 và 10 trang web của KB2; Chỉ KB (`graph_rag`) chỉ truy xuất qua đồ thị Neo4j (mục 4.4, bước 2); Lai (`hybrid_rag`) trộn hai nguồn bằng RRF; Agent chọn một trong ba chiến lược cho từng câu hỏi bằng luật (Chương 5).
+Để đo tác dụng của KB, thí nghiệm loại bỏ (ablation) được chạy trên bộ 100 câu của Bảng 5.12: 26 câu gốc gán nhãn thủ công (18 câu có đáp án, 8 câu ngoài phạm vi) và 74 câu sinh từ cấu trúc KB (30 câu về điều khoản của tài liệu tải lên, 20 câu về điều khoản của PDF trong KB1, 15 câu về mốc thời gian trên web KB2, 2 câu về thuộc tính một giá trị, 7 câu ngoài phạm vi). Các lần chạy không dùng LLM. Bốn cấu hình chỉ khác nhau ở nguồn ứng viên: Không KB (`flat_rag`) chỉ tìm vector trong Qdrant, nơi chỉ có đoạn của tài liệu tải lên, nên không thấy 35 PDF của KB1 và 10 trang web của KB2; Chỉ KB (`graph_rag`) chỉ truy xuất qua đồ thị Neo4j (mục 4.4, bước 2); Hybrid (`hybrid_rag`) trộn hai nguồn bằng RRF; Agent chọn một trong ba chiến lược cho từng câu hỏi bằng luật (Chương 5).
 
-| Nhóm câu hỏi | Số câu | Không KB | Chỉ KB | Lai | Agent |
+| Nhóm câu hỏi | Số câu | Không KB | Chỉ KB | Hybrid | Agent |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Câu gốc (có đáp án) | 18 | 0,78 / 72% | 0,67 / 39% | 0,89 / 39% | 0,83 / 78% |
 | Điều khoản, tài liệu tải lên | 30 | 1,00 / 100% | 1,00 / 100% | 1,00 / 100% | 1,00 / 100% |
@@ -382,27 +362,27 @@ Hash được tính trên văn bản đã trích; mỗi lần nạp ghi một n�
 | Ngoài phạm vi (phải từ chối) | 15 | – / 87% | – / 87% | – / 87% | – / 80% |
 | Toàn bộ | 100 | 0,53 / 57% | 0,92 / 86% | 0,95 / 86% | 0,93 / 93% |
 
-*Bảng 4.15. So sánh có và không có KB: Recall@5 / tỷ lệ đạt (28/11/2026).*
+*Bảng 4.13. So sánh có và không có KB: Recall@5 / tỷ lệ đạt (28/11/2026).*
 
 Một câu đạt khi trích dẫn đúng đoạn và đủ dữ kiện, hoặc từ chối đúng câu ngoài phạm vi. Ở nhóm thuộc tính một giá trị, Agent có Recall@5 = 0 nhưng đạt 100% vì nó trả lời từ dữ kiện đã phân định (nút `Claim`, luật R3 → R4) mà không truy xuất đoạn văn nào. Ở hai nhóm KB1 và KB2 (35 câu), cấu hình Không KB đạt 0% vì đáp án nằm trong tài liệu mà Qdrant không chứa. Con số này đo việc KB đưa thêm nguồn tri thức, chưa đo giá trị của cấu trúc đồ thị (phép đo công bằng ở cuối mục).
 
-Trên 18 câu gốc (câu hỏi tự nhiên), Lai và Chỉ KB chỉ đạt 39% so với 72% của Không KB, dù Recall@5 của Lai cao hơn. Sáu câu chênh lệch trượt vì trích một đoạn cùng nội dung trong KB (như Quy chế quản trị của KB1) thay cho đoạn vàng của tài liệu tải lên (Điều lệ). Agent chọn chiến lược theo từng câu hỏi nên đạt 78% (14/18), hơn Không KB một câu; 3/15 câu ngoài phạm vi vẫn được nó trả lời từ đoạn gần chủ đề (mục 5.8.4).
+Trên 18 câu gốc (câu hỏi tự nhiên), Hybrid và Chỉ KB chỉ đạt 39% so với 72% của Không KB, dù Recall@5 của Hybrid cao hơn. Sáu câu chênh lệch trượt vì trích một đoạn cùng nội dung trong KB (như Quy chế quản trị của KB1) thay cho đoạn vàng của tài liệu tải lên (Điều lệ). Agent chọn chiến lược theo từng câu hỏi nên đạt 78% (14/18), hơn Không KB một câu; 3/15 câu ngoài phạm vi vẫn được nó trả lời từ đoạn gần chủ đề (mục 5.7.4).
 
-Phép đo công bằng nhúng cả 45 nguồn của KB1 và KB2 cùng tài liệu tải lên vào một collection Qdrant riêng rồi chạy lại bộ 100 câu, để mọi cấu hình thấy cùng dữ liệu (Bảng 4.16).
+Phép đo công bằng nhúng cả 45 nguồn của KB1 và KB2 cùng tài liệu tải lên vào một collection Qdrant riêng rồi chạy lại bộ 100 câu, để mọi cấu hình thấy cùng dữ liệu (Bảng 4.14).
 
-| Chỉ số | Vector (cả 45 nguồn) | Chỉ KB | Lai | Agent |
+| Chỉ số | Vector (cả 45 nguồn) | Chỉ KB | Hybrid | Agent |
 | :--- | ---: | ---: | ---: | ---: |
 | Tỷ lệ đạt, 100 câu | 85% | 85% | 84% | 88% |
 | Tỷ lệ đạt, 18 câu gốc | 39% | 33% | 33% | 50% |
 | Recall@5 / MRR | 0,87 / 0,80 | 0,95 / 0,87 | 0,92 / 0,82 | 0,87 / 0,80 |
 | Độ trễ trung bình (ms) | 1.791 | 821 | 979 | 1.172 |
 
-*Bảng 4.16. Phép đo công bằng: mọi nguồn cùng có trong Qdrant (04/12/2026).*
+*Bảng 4.14. Phép đo công bằng: mọi nguồn cùng có trong Qdrant (04/12/2026).*
 
 Khi có cùng dữ liệu, cấu trúc đồ thị không làm tăng tỷ lệ đạt (85%, ngang Chỉ KB) nhưng xếp hạng tốt hơn (Recall@5 0,95 so với 0,87; MRR 0,87 so với 0,80) với độ trễ khoảng một nửa. Có bản sao KB1 trong Qdrant thì nhánh vector trích bản sao thay cho tài liệu tải lên (18 câu gốc giảm từ 72% xuống 39%, Agent còn 88%), nên Qdrant chỉ chứa tài liệu tải lên, KB1 và KB2 chỉ nằm trong Neo4j.
 
-## 4.11. KẾT LUẬN
+## 4.8. KẾT LUẬN
 
-Pipeline sáu tầng tạo đoạn có đường dẫn mục và số trang (T1). KB Neo4j ba tầng viết bằng Cypher (T2), khai thác từ 35 PDF, 10 trang web và tài liệu tải lên, xử lý tám vấn đề tích hợp bằng luật (T3, T4). KB đưa KB1, KB2 vào câu trả lời, xếp hạng tốt hơn vector (T5), cập nhật theo hash (T6) và đạt các chỉ số ở Bảng 4.14 (T7).
+Pipeline sáu tầng tạo đoạn có đường dẫn mục và số trang (T1). KB Neo4j ba tầng viết bằng Cypher (T2), khai thác từ 35 PDF, 10 trang web và tài liệu tải lên, xử lý tám vấn đề tích hợp bằng luật (T3, T4). KB đưa KB1, KB2 vào câu trả lời, xếp hạng tốt hơn vector (T5), cập nhật theo hash (T6) và đạt các chỉ số ở Bảng 4.12 (T7).
 
 <!-- PAGEBREAK -->

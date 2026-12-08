@@ -1,6 +1,6 @@
 # PHỤ LỤC
 
-Phụ lục gồm các biểu đồ và bảng chi tiết bổ sung cho chính văn: Phụ lục A cho phần phân tích ở Chương 2 (yêu cầu phi chức năng, triển khai, use case chi tiết, kịch bản, biểu đồ tuần tự, hoạt động, trạng thái và lớp phân tích của bốn chức năng chính còn lại), Phụ lục B cho phần thiết kế ở Chương 2 (tầng, lớp thực thể và sơ đồ thực thể – quan hệ của từng dịch vụ, ràng buộc dữ liệu, API), Phụ lục C cho Chương 4 (vị trí lưu trữ và mã nối với KB, các tệp Cypher, đồ thị minh họa, mã luồng RAG). Mọi biểu đồ UML được vẽ bằng Visual Paradigm; tệp dự án nằm trong thư mục `assets/vp` của mã nguồn đồ án.
+Phụ lục gồm các biểu đồ và bảng chi tiết bổ sung cho chính văn: Phụ lục A cho phần phân tích ở Chương 2 (yêu cầu phi chức năng, triển khai, use case chi tiết, kịch bản, biểu đồ tuần tự, hoạt động, trạng thái và lớp phân tích của bốn chức năng chính còn lại), Phụ lục B cho phần thiết kế ở Chương 2 (tầng, lớp thực thể và sơ đồ thực thể – quan hệ của từng dịch vụ, ràng buộc dữ liệu, API), Phụ lục C cho Chương 4 (vị trí lưu trữ và mã nối với KB, các tệp Cypher, đồ thị minh họa, mã luồng RAG, ví dụ hợp nhất mờ và mâu thuẫn vốn điều lệ), Phụ lục D cho Chương 5 và 6 (đọc tệp không phải PDF, trang giám sát AI, hàng đợi đề xuất, các câu chưa đạt, kiểm thử tự động, ảnh màn hình bổ sung). Mọi biểu đồ UML được vẽ bằng Visual Paradigm; tệp dự án nằm trong thư mục `assets/vp` của mã nguồn đồ án.
 
 ## A. BỔ SUNG CHO PHẦN PHÂN TÍCH
 
@@ -94,7 +94,7 @@ Hỏi đáp trả lời có số trích dẫn trỏ tới đoạn và trang; tì
 
 #### M5. Giám sát và quản trị tri thức
 
-Trên Hình 2.2, module này gồm ba use case: Giám sát truy vấn AI, Quản trị cơ sở tri thức đồ thị (trong đó có chạy bộ đánh giá truy xuất với bốn cấu hình) và Duyệt câu hỏi đề xuất do người dùng đánh giá tốt. Chúng không thuộc năm chức năng chính nên không vẽ biểu đồ riêng.
+Trên Hình 2.1, module này gồm ba use case: Giám sát truy vấn AI, Quản trị cơ sở tri thức đồ thị (trong đó có chạy bộ đánh giá truy xuất với bốn cấu hình) và Duyệt câu hỏi đề xuất do người dùng đánh giá tốt. Chúng không thuộc năm chức năng chính nên không vẽ biểu đồ riêng.
 
 #### M6. Nghiệp vụ văn phòng
 
@@ -283,7 +283,7 @@ Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ c�
 
 Redis giữ ba loại khóa. `ai:rate:{email}:{phút}` đếm số yêu cầu của một người trong một phút và tự hết hạn sau hai phút. `ai:answers:{sha256}` lưu câu trả lời trong 24 giờ; giá trị băm được tính từ phiên bản chỉ mục, vai trò, câu hỏi đã chuẩn hóa và phạm vi tài liệu. `ai:answers:version` là số phiên bản chỉ mục, tăng lên mỗi khi có sự kiện `document.index-changed`.
 
-Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng dữ liệu, bản thể, luật) được trình bày ở mục 4.5.2.
+Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng dữ liệu, bản thể, luật) được trình bày ở mục 4.4.2.
 
 ### B.6. API công khai
 
@@ -314,6 +314,16 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 | Thông báo, thống kê | `GET /api/notifications`, `PATCH /{id}/read`, `/read-all`, WebSocket `/ws/notifications`; `GET /api/reports/summary` | workplace | Đăng nhập; MANAGER, ADMIN |
 
 *Bảng B.7. API công khai qua api-gateway (2): assistant-service và workplace-service.*
+
+### B.7. Bố cục giao diện
+
+Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điều hướng bên trái theo vai trò, thanh tiêu đề, vùng nội dung và thanh trạng thái dịch vụ AI (Hình B.10). Mọi vai trò có Tổng quan, Trợ lý AI, Tìm kiếm, Kho tài liệu, Nghỉ phép, Yêu cầu IT và Hồ sơ; Quản lý có thêm Tải tài liệu, Phê duyệt nghỉ phép, Đề xuất và Thống kê; Hỗ trợ IT có Hàng đợi IT; Quản trị viên có thêm Duyệt tài liệu, Người dùng và Giám sát AI. Màn hình của năm chức năng chính được trình bày ở mục 6.4.
+
+![Bố cục chung {h=9}](assets/ui/06_tong_quan.png)
+
+*Hình B.10. Bố cục chung của giao diện.*
+
+Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RULES` trong `permissions.ts`) và dùng chung cho bộ định tuyến, thanh điều hướng và các nút; dịch vụ phía sau vẫn kiểm tra vai trò ở mỗi yêu cầu.
 
 ## C. BỔ SUNG CHO CHƯƠNG 4
 
@@ -424,3 +434,91 @@ ai-service/app/knowledge_graph/service.py:296-330 fold 302-312 | names = {entity
 ```
 
 *Hình C.10. graph_search gom tên thực thể rồi gọi GRAPH_CANDIDATES (service.py, dòng 296–330; khối so tên thực thể với câu hỏi, dòng 303–312, được thu gọn).*
+
+### C.5. Ví dụ hợp nhất mờ và mâu thuẫn vốn điều lệ
+
+Hai bảng dưới đây là số liệu chi tiết của mục 4.5.5 và 4.5.6.
+
+| Quan hệ | $s$ | $\mu$ | Thực thể A | Thực thể B |
+| :--- | ---: | ---: | :--- | :--- |
+| `SAME_AS` | 0,954 | 1 | Vẫn điều lệ, cổ phần, các loại chứng khoán khác | Vôn điều lệ, cô phân, các loại chứng khoán khác |
+| `SAME_AS` | 0,924 | 1 | Ngưửi nhụ trách quản trị Công ty và Thư ký Công ty | Người phụ trách quản trị Công ty và Thư ký Công ty |
+| `POSSIBLY_SAME_AS` | 0,934 | 1 → chờ duyệt | Quy trình xử lý vụ việc chưa xác định người vi phạm | … đã xác định … |
+| `POSSIBLY_SAME_AS` | 0,877 | 0,83 | Bộ luật Lao động | Luật Lao Động |
+| `POSSIBLY_SAME_AS` | 0,821 | 0,44 | Quyền và nghĩa vụ của HĐQT | Quyền và nghĩa vụ của thành viên HĐQT |
+
+*Bảng C.4. Ví dụ hợp nhất mờ, đo trước bước sửa dấu.*
+
+| Ngày hiệu lực | Nguồn | Vốn điều lệ (đồng) | Trạng thái | Luật |
+| :--- | :--- | ---: | :--- | :--- |
+| (không có) | Trang web "Giới thiệu chung" | 28.500.000.000 | superseded | R2 |
+| 12/06/2012 | Phụ lục lần 1.2 | 5.025.000.000.000 | superseded | R2 |
+| 27/06/2014 | Phụ lục lần 6 | 5.313.263.220.000 | superseded | R2 |
+| 28/08/2019 | Phụ lục lần 8.1 | 7.229.246.040.000 | superseded | R2 |
+| 05/09/2024 | Phụ lục lần 5.1 | 7.355.531.790.000 | superseded | R2 (cờ lệch) |
+| 2025 | Điều lệ 2025 | 10.623.648.220.000 | superseded | R1 |
+| 2026 | Điều lệ 2026 | 13.074.049.490.000 | accepted | |
+
+*Bảng C.5. Một phần các khẳng định về vốn điều lệ và kết quả.*
+
+## D. BỔ SUNG CHO CHƯƠNG 5 VÀ CHƯƠNG 6
+
+### D.1. Quản trị tài liệu và vận hành AI
+
+| Định dạng | Cách đọc | Vị trí ghi trong trích dẫn |
+| :--- | :--- | :--- |
+| DOCX | XML trong gói zip; cấp tiêu đề lấy từ style `Heading N` hoặc đoạn ngắn in đậm; bảng thành dòng "cột: giá trị" | "Tệp DOCX" và đường dẫn mục |
+| XLSX | Mỗi sheet một trang; dòng đầu là tên cột | "Sheet N" |
+| Markdown, HTML | Tiêu đề `#`, `<h1>`–`<h6>` thành mục; bỏ script, style | "Tệp MD/HTML" và đường dẫn mục |
+| TXT | Nhận UTF-8 và cp1258, chuẩn hóa NFC; từ chối tệp chứa byte nhị phân | "Tệp TXT" |
+
+*Bảng D.1. Đọc tài liệu không phải PDF.*
+
+![Trang Giám sát AI {h=8.6}](assets/ui/17_giam_sat_ai.png)
+
+*Hình D.1. Trang Giám sát AI của quản trị viên.*
+
+![Hàng đợi đề xuất từ người dùng {h=8.6}](assets/ui/16_hang_doi_goi_y.png)
+
+*Hình D.2. Hàng đợi đề xuất câu hỏi kiểm thử từ đánh giá của người dùng.*
+
+### D.2. Đánh giá đầu–cuối và kiểm thử
+
+| Câu | Nhóm | Lỗi | Nguyên nhân |
+| :--- | :--- | :--- | :--- |
+| q003 "Số lượng thành viên Ban Kiểm soát …" | Ngoài phạm vi | Trả lời nhầm | Công ty không có Ban Kiểm soát; đoạn Điều 32 "Ủy ban Kiểm toán có từ 02 thành viên trở lên" đúng dạng `count` và vượt cổng |
+| q004 "Nghị quyết ĐHĐCĐ thông qua khi đạt tỷ lệ …" | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 36 (Tổng Giám đốc) có "nghị quyết … thông qua" và "1% tổng giá trị tài sản" nên khớp dạng `ratio` |
+| q009 "Cổ tức phải thanh toán trong thời hạn …" | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 23 "trong thời hạn hai mươi bốn giờ kể từ ngày cuộc họp ĐHĐCĐ kết thúc" (công bố biên bản) khớp dạng `time` |
+| q013 "Công ty có thể mua lại cổ phần …" | Câu gốc | Trích sai đoạn | Đoạn vàng đứng hạng 1 nhưng cửa sổ được chọn là khoản 8 Điều 5 ("Công ty có thể mua cổ phần do chính Công ty đã phát hành…"): đúng chủ đề, thiếu dữ kiện "không quá 10%" |
+| q014 "Nhân viên có được chia sẻ mật khẩu …" | Câu gốc | Trích sai đoạn | Khoảng cách từ vựng: tài liệu viết "bí mật chứng thực", E5-Small không nối được hai cách nói |
+| q017 "Quy trình xử lý vụ việc gây rối …" | Câu gốc | Từ chối nhầm | Đoạn đúng ở hạng ≤ 10 nhưng điểm cross-encoder dưới cổng |
+| q020 "Quy định về bảo mật và quản lý mật khẩu …" | Câu gốc | Trích sai đoạn | Cùng nguyên nhân với q014 |
+
+*Bảng D.2. Các câu chưa đạt và nguyên nhân.*
+
+| Thành phần | Công cụ | Số ca | Kết quả |
+| :--- | :--- | ---: | :--- |
+| api-gateway, platform-common | JUnit 5, Spring Boot Test | 12 | Đạt |
+| identity-service | JUnit 5, Spring Boot Test, MockMvc | 36 | Đạt |
+| document-service | JUnit 5, Spring Boot Test, MockMvc | 71 | Đạt |
+| assistant-service | JUnit 5, Spring Boot Test, MockMvc | 40 | Đạt |
+| workplace-service | JUnit 5, Spring Boot Test, MockMvc | 54 | Đạt |
+| ai-service | pytest | 357 | Đạt |
+| frontend | Vitest, Testing Library | 70 | Đạt |
+| Toàn hệ thống | Bộ 100 câu | 100 lượt | Đạt ngưỡng sàn mọi nhóm |
+
+*Bảng D.3. Kiểm thử tự động trên bản microservice (04/12/2026).*
+
+### D.3. Ảnh màn hình bổ sung
+
+![Màn hình đăng nhập {h=7.6}](assets/ui/01_dang_nhap.png)
+
+*Hình D.3. Giao diện đăng nhập.*
+
+![Phê duyệt nghỉ phép {h=7.6}](assets/ui/31_phe_duyet.png)
+
+*Hình D.4. Phê duyệt nghỉ phép của quản lý.*
+
+![Hàng đợi IT {h=7.6}](assets/ui/33_hang_doi_it.png)
+
+*Hình D.5. Hàng đợi yêu cầu IT.*

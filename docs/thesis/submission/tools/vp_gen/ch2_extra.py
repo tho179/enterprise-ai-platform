@@ -175,7 +175,7 @@ swimlane_activity("HD_hoi_dap", [("Người dùng", 200), ("Frontend", 240), ("B
     "c1": ("action", "Tra bộ đệm câu trả lời (Redis)", 2, .75, 5, 230),
     "dc": ("decision", "", 2, .75, 6),
     "b1": ("action", "Agent: nhận thức câu hỏi, chọn luật", 3, .3, 6, 200),
-    "b2": ("action", "Truy xuất lai, chấm lại", 3, .3, 7, 200),
+    "b2": ("action", "Hybrid retrieval, chấm lại", 3, .3, 7, 200),
     "d2": ("decision", "", 3, .3, 8),
     "b3": ("action", "Sinh câu trả lời (LLM hoặc trích nguyên văn)", 3, .3, 9, 200),
     "b4": ("action", "Từ chối, citations rỗng", 3, .8, 9, 170),

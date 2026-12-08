@@ -10,7 +10,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent / "rut_gon"
 FILES = [BASE / f"chuong_{n}.md" for n in range(1, 7)] + [BASE / "phu_luc.md"]
-CAPTION = re.compile(r"^\*(Hình|Bảng) (\d+|[A-C])\.(\d+)\.", re.M)
+CAPTION = re.compile(r"^\*(Hình|Bảng) (\d+|[A-D])\.(\d+)\.", re.M)
 
 
 def main() -> None:
@@ -31,7 +31,7 @@ def main() -> None:
 
     for f, s in texts.items():
         # captions and references alike: "Hình 2.38", "Bảng 4.20"; "và 5.4" after a reference is handled below
-        s = re.sub(r"(Hình|Bảng) (\d+|[A-C])\.(\d+)(?!\d)", ref, s)
+        s = re.sub(r"(Hình|Bảng) (\d+|[A-D])\.(\d+)(?!\d)", ref, s)
         # A second number written without "Hình"/"Bảng" ("Hình 5.2 và 5.3") is not renumbered.
         f.write_text(s, encoding="utf-8", newline="\n")
     changed = {k: v for k, v in mapping.items() if k[2] != v}

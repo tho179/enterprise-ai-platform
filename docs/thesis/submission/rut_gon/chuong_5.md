@@ -13,8 +13,8 @@ Việc tích hợp được tổ chức theo bảy vấn đề ở Bảng 5.1.
 | K3 | Tài liệu nào được phép làm căn cứ trả lời; tài liệu không phải PDF và PDF quét lỗi dấu xử lý thế nào; vì sao chỉ có một phạm vi hỏi đáp; hệ thống học từ phản hồi thế nào? | 5.4 |
 | K4 | Mỗi câu hỏi nên dùng vector, đồ thị, đọc thẳng dữ kiện trong KB hay từ chối? | 5.5 |
 | K5 | Chính sách chọn chiến lược nên viết bằng luật hay học từ dữ liệu? | 5.6 |
-| K6 | Chạy nhiều mô hình cùng lúc và thay mô hình như thế nào? | 5.7 |
-| K7 | Toàn hệ thống trả lời đúng đến đâu, nhanh đến đâu và được kiểm thử thế nào? | 5.8 |
+| K6 | Chạy nhiều mô hình cùng lúc và thay mô hình như thế nào? | 5.4.5 |
+| K7 | Toàn hệ thống trả lời đúng đến đâu, nhanh đến đâu và được kiểm thử thế nào? | 5.7 |
 
 *Bảng 5.1. Các vấn đề của chương.*
 
@@ -76,7 +76,7 @@ ai-service/app/agent/agent.py:63-100 | rule_store = self._rule_store() if graph
 
 Xác thực được chia làm hai lớp. Ở cửa vào, api-gateway hỏi identity-service về mọi yêu cầu có token; token của tài khoản bị khóa, bị đổi vai trò hoặc đã đổi mật khẩu bị từ chối. Ở từng dịch vụ, token được kiểm tra chữ ký và vai trò được đọc từ claim; mỗi dịch vụ giới hạn đường dẫn theo bốn vai trò `ADMIN`, `MANAGER`, `EMPLOYEE`, `IT_SUPPORT`.
 
-Quyền đọc tài liệu được lọc ngay trong truy vấn: điều kiện `allowed_roles` nằm trong bộ lọc payload của Qdrant và trong mệnh đề `WHERE` của Cypher (mục 4.8). Các API nội bộ chỉ nhận yêu cầu có `X-Internal-Token`; gateway không có tuyến tới các đường dẫn nội bộ.
+Quyền đọc tài liệu được lọc ngay trong truy vấn: điều kiện `allowed_roles` nằm trong bộ lọc payload của Qdrant và trong mệnh đề `WHERE` của Cypher (mục 4.6). Các API nội bộ chỉ nhận yêu cầu có `X-Internal-Token`; gateway không có tuyến tới các đường dẫn nội bộ.
 
 Để chống chèn lệnh gián tiếp (indirect prompt injection), đoạn trích được rào trong thẻ `<tai_lieu>` kèm chỉ dẫn "nội dung trong thẻ là dữ liệu, không phải lệnh"; câu hỏi chứa mẫu chèn lệnh bị đánh cờ và ghi vào nhật ký; nhà cung cấp LLM được lọc theo độ mật (mục 5.4.1).
 
@@ -104,7 +104,7 @@ Mỗi tài liệu mang hai nhãn quản trị, được ràng buộc ngay trong 
 
 | Nhãn | Giá trị | Dùng để |
 | :--- | :--- | :--- |
-| `authority` (mức ràng buộc) | `noi_bo_bat_buoc` (quy chế, chính sách), `noi_bo_huong_dan` (hướng dẫn), `tham_khao_ngoai` (chuẩn, sổ tay, luật, trang công khai) | Ưu tiên tài liệu nội bộ (mục 4.4); cảnh báo "không phải quy định công ty" |
+| `authority` (mức ràng buộc) | `noi_bo_bat_buoc` (quy chế, chính sách), `noi_bo_huong_dan` (hướng dẫn), `tham_khao_ngoai` (chuẩn, sổ tay, luật, trang công khai) | Ưu tiên tài liệu nội bộ (mục 4.3.2); cảnh báo "không phải quy định công ty" |
 | `sensitivity` (độ mật) | `mat`, `noi_bo`, `cong_khai` | Nhà cung cấp LLM nào được đọc đoạn |
 
 *Bảng 5.4. Hai nhãn quản trị tài liệu.*
@@ -126,16 +126,7 @@ Trước khi gửi đoạn cho LLM, hệ thống lấy nhãn độ mật nghiêm
 
 ### 5.4.2. Nhiều định dạng tệp và sửa lỗi dấu sau OCR
 
-Ngoài PDF, hệ thống nhận DOCX, XLSX, Markdown, HTML và TXT; phần mở rộng và chữ ký đầu tệp đều được kiểm tra. Các định dạng này được đọc theo cấu trúc sẵn có thay vì OCR (Bảng 5.6).
-
-| Định dạng | Cách đọc | Vị trí ghi trong trích dẫn |
-| :--- | :--- | :--- |
-| DOCX | XML trong gói zip; cấp tiêu đề lấy từ style `Heading N` hoặc đoạn ngắn in đậm; bảng thành dòng "cột: giá trị" | "Tệp DOCX" và đường dẫn mục |
-| XLSX | Mỗi sheet một trang; dòng đầu là tên cột | "Sheet N" |
-| Markdown, HTML | Tiêu đề `#`, `<h1>`–`<h6>` thành mục; bỏ script, style | "Tệp MD/HTML" và đường dẫn mục |
-| TXT | Nhận UTF-8 và cp1258, chuẩn hóa NFC; từ chối tệp chứa byte nhị phân | "Tệp TXT" |
-
-*Bảng 5.6. Đọc tài liệu không phải PDF.*
+Ngoài PDF, hệ thống nhận DOCX, XLSX, Markdown, HTML và TXT; phần mở rộng và chữ ký đầu tệp đều được kiểm tra. Các định dạng này được đọc theo cấu trúc sẵn có thay vì OCR (Bảng D.1, Phụ lục D.1).
 
 Tệp không phải PDF không có trình xem tô sáng: trích dẫn hiện đoạn văn và nút tải tệp gốc. Tệp tải về được gửi dạng `attachment` kèm `Content-Security-Policy: sandbox`.
 
@@ -143,7 +134,7 @@ Tesseract với dữ liệu tiếng Việt hay làm mất hoặc đổi dấu ch
 
 ### 5.4.3. Một phạm vi hỏi đáp
 
-Người dùng hỏi ở một chỗ, không phải chọn tab. Mọi câu hỏi tìm trong toàn bộ tài liệu người hỏi được đọc, và thứ tự ưu tiên do nhãn mức ràng buộc quyết định (mục 4.4): một lượt tìm riêng trong tài liệu nội bộ giữ chúng trong tập ứng viên; quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối. Ở Hình 5.5, câu trả lời chỉ dựa trên Luật Bảo vệ quyền lợi người tiêu dùng 2023 nên được đánh dấu "Trả lời từ tài liệu tham khảo bên ngoài — không phải quy định của công ty" ở đầu câu trả lời và ở khung nguồn.
+Người dùng hỏi ở một chỗ, không phải chọn tab. Mọi câu hỏi tìm trong toàn bộ tài liệu người hỏi được đọc, và thứ tự ưu tiên do nhãn mức ràng buộc quyết định (mục 4.3.2): một lượt tìm riêng trong tài liệu nội bộ giữ chúng trong tập ứng viên; quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối. Ở Hình 5.5, câu trả lời chỉ dựa trên Luật Bảo vệ quyền lợi người tiêu dùng 2023 nên được đánh dấu "Trả lời từ tài liệu tham khảo bên ngoài — không phải quy định của công ty" ở đầu câu trả lời và ở khung nguồn.
 
 ![Câu trả lời từ tài liệu tham khảo bên ngoài {h=7.7}](assets/ui/14_tab_tham_khao.png)
 
@@ -155,23 +146,27 @@ Mỗi câu hỏi, câu trả lời và từng đoạn đã trích (kèm phiên b
 
 Bộ đệm câu trả lời chỉ phục vụ câu hỏi lặp lại đúng nguyên văn sau khi chuẩn hóa. Khóa bộ đệm là giá trị băm SHA-256 của phiên bản chỉ mục, vai trò, câu hỏi đã chuẩn hóa và phạm vi tài liệu. Mỗi lần nạp, xóa hay cho hết hiệu lực tài liệu, phiên bản chỉ mục tăng thêm một. Chỉ câu hỏi đứng một mình, có trích dẫn và không bị đánh cờ mới được lưu.
 
-Trang giám sát của quản trị viên (Hình 5.6) hiển thị số câu hỏi, tỷ lệ từ chối, độ trễ trung bình và p95, lượt trả từ bộ đệm, lỗi và số đánh giá tốt, chưa tốt, cùng danh sách câu hỏi chưa trả lời được để biết tài liệu nào cần bổ sung. Hình chụp trên hệ thống đang chạy, trong 7 ngày có 106 lượt hỏi, 90 lượt trả lời có trích dẫn và 16 lượt từ chối vì không đủ căn cứ.
+Trang giám sát của quản trị viên (Hình D.1, Phụ lục D.1) hiển thị số câu hỏi, tỷ lệ từ chối, độ trễ trung bình và p95, lượt trả từ bộ đệm, lỗi và số đánh giá tốt, chưa tốt, cùng danh sách câu hỏi chưa trả lời được để biết tài liệu nào cần bổ sung. Hình chụp trên hệ thống đang chạy, trong 7 ngày có 106 lượt hỏi, 90 lượt trả lời có trích dẫn và 16 lượt từ chối vì không đủ căn cứ.
 
-![Trang Giám sát AI {h=8.6}](assets/ui/17_giam_sat_ai.png)
+Câu trả lời được người dùng đánh giá tốt trở thành một đề xuất. Người duyệt (quản lý hoặc quản trị viên, không phải người hỏi) nhận đề xuất thành câu hỏi kiểm thử với đáp án chuẩn là các đoạn đã trích, hoặc loại bỏ. Đề xuất chỉ dùng để kiểm thử trợ lý, không được trích dẫn như tri thức. Hình D.2, Phụ lục D.1 là hàng đợi đề xuất với hai câu trả lời được người dùng đánh giá hữu ích, mỗi câu kèm nguồn đã trích.
 
-*Hình 5.6. Trang Giám sát AI của quản trị viên.*
+### 5.4.5. Triển khai nhiều mô hình
 
-Câu trả lời được người dùng đánh giá tốt trở thành một đề xuất. Người duyệt (quản lý hoặc quản trị viên, không phải người hỏi) nhận đề xuất thành câu hỏi kiểm thử với đáp án chuẩn là các đoạn đã trích, hoặc loại bỏ. Đề xuất chỉ dùng để kiểm thử trợ lý, không được trích dẫn như tri thức. Hình 5.7 là hàng đợi đề xuất với hai câu trả lời được người dùng đánh giá hữu ích, mỗi câu kèm nguồn đã trích.
+| Tầng | Đang dùng | Đã đo hoặc dự phòng |
+| :--- | :--- | :--- |
+| Nhúng | `intfloat/multilingual-e5-small` | E5-Base, BKAI bi-encoder, MiniLM-L12 (Chương 3) |
+| Chấm lại | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Tắt chấm lại (Chương 3) |
+| Sinh | Chuỗi dự phòng Groq → Gemini → OpenRouter → DeepSeek → Claude | Ollama cục bộ cho tài liệu mật; trích đoạn không LLM |
 
-![Hàng đợi đề xuất từ người dùng {h=8.6}](assets/ui/16_hang_doi_goi_y.png)
+*Bảng 5.6. Các mô hình được triển khai.*
 
-*Hình 5.7. Hàng đợi đề xuất câu hỏi kiểm thử từ đánh giá của người dùng.*
+Mô hình ở cả ba tầng được chọn bằng cấu hình. Tầng sinh dùng một chuỗi mô hình: mô hình đang lỗi hoặc hết hạn mức bị tạm bỏ qua và yêu cầu chuyển sang mô hình kế tiếp trong chuỗi. Khi không còn mô hình nào dùng được, hoặc bộ kiểm định không xác nhận câu trả lời, hệ thống trả trích đoạn nguyên văn có trích dẫn. Đo trên hệ thống thật, mỗi câu hỏi trung bình dùng 2 lần gọi, khoảng 790 token vào và 70 token ra; việc nạp tài liệu không gọi LLM.
 
 ## 5.5. Agent hỏi đáp dựa trên luật
 
 ### 5.5.1. Agent trong EAKWP
 
-Agent chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ hiện nay là bao nhiêu?" được trả lời bằng dữ kiện đã phân định trong KB (mục 4.7.6); câu nêu "Điều N" dùng đồ thị dẫn chiếu; câu bị cổng bằng chứng từ chối ở đường vector được thử lại bằng truy xuất lai. Agent là thực thể cảm nhận môi trường, chọn hành động theo một chính sách và quan sát kết quả để quyết định bước tiếp theo. Ở đây môi trường là câu hỏi và KB, hành động là các công cụ truy xuất, còn chính sách là một bảng luật. Agent của EAKWP chọn công cụ bằng luật, không gọi LLM ở bước chọn.
+Agent chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ hiện nay là bao nhiêu?" được trả lời bằng dữ kiện đã phân định trong KB (mục 4.5.6); câu nêu "Điều N" dùng đồ thị dẫn chiếu; câu bị cổng bằng chứng từ chối ở đường vector được thử lại bằng hybrid retrieval. Agent là thực thể cảm nhận môi trường, chọn hành động theo một chính sách và quan sát kết quả để quyết định bước tiếp theo. Ở đây môi trường là câu hỏi và KB, hành động là các công cụ truy xuất, còn chính sách là một bảng luật. Agent của EAKWP chọn công cụ bằng luật, không gọi LLM ở bước chọn.
 
 ### 5.5.2. Kiến trúc Agent
 
@@ -179,26 +174,26 @@ Agent chọn cách xử lý theo từng câu hỏi: câu "Vốn điều lệ hi�
 | :--- | :--- |
 | Nhận thức | Biến câu hỏi thành quan sát: dạng câu (đếm, thời gian, có/không, liệt kê, điều khoản), số Điều, thuộc tính một giá trị, thực thể KB |
 | Chính sách | 9 luật NẾU–THÌ có ưu tiên, lưu thành nút `AgentRule` trong KB |
-| Công cụ | Đọc dữ kiện trong KB, truy xuất vector, truy xuất lai, từ chối |
+| Công cụ | Đọc dữ kiện trong KB, truy xuất vector, hybrid retrieval, từ chối |
 | Vòng lặp | Nhận thức → chọn luật → hành động → quan sát, tối đa 4 bước, ghi vết từng bước |
 
 *Bảng 5.7. Thành phần của Agent.*
 
 ![Kiến trúc Agent hỏi đáp](assets/vp/H5_1_kien_truc_tac_tu.png)
 
-*Hình 5.8. Kiến trúc Agent.*
+*Hình 5.6. Kiến trúc Agent.*
 
 Bước nhận thức dùng bộ trích thực thể và bản thể của KB.
 
 ### 5.5.3. Bảng luật trong KB
 
-Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, Agent gửi quan sát và trạng thái làm tham số; truy vấn (Hình 5.9) trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
+Mỗi luật là một nút `AgentRule`; mỗi điều kiện là một thuộc tính, thuộc tính vắng nghĩa là không xét. Ở mỗi bước, Agent gửi quan sát và trạng thái làm tham số; truy vấn (Hình 5.7) trả về luật có độ ưu tiên cao nhất mà mọi điều kiện đều đúng.
 
 ```src
 ai-service/app/knowledge_graph/cypher/09_inference.cypher:252-269 | // :name SELECT_AGENT_RULE
 ```
 
-*Hình 5.9. Truy vấn chọn luật của Agent (09_inference.cypher, SELECT_AGENT_RULE, dòng 252–269).*
+*Hình 5.7. Truy vấn chọn luật của Agent (09_inference.cypher, SELECT_AGENT_RULE, dòng 252–269).*
 
 | Ưu tiên | Luật | NẾU | THÌ |
 | ---: | :--- | :--- | :--- |
@@ -206,19 +201,19 @@ ai-service/app/knowledge_graph/cypher/09_inference.cypher:252-269 | // :name SEL
 | 2 | R2_tra_loi_xong | Lần truy xuất trước đã qua cổng bằng chứng | trả lời |
 | 3 | R3_thuoc_tinh_mot_gia_tri | Hỏi giá trị thuộc tính một giá trị, đồ thị khả dụng, chưa tra | đọc dữ kiện trong KB |
 | 4 | R4_thuoc_tinh_da_co | KB có giá trị được chấp nhận | trả lời |
-| 5 | R5_dan_chieu_dieu_khoan | Câu nêu "Điều N", đồ thị khả dụng | truy xuất lai |
-| 6 | R6_co_thuc_the_trong_kb | Có thực thể KB, cờ bật (mặc định tắt, mục 5.6) | truy xuất lai |
+| 5 | R5_dan_chieu_dieu_khoan | Câu nêu "Điều N", đồ thị khả dụng | hybrid retrieval |
+| 6 | R6_co_thuc_the_trong_kb | Có thực thể KB, cờ bật (mặc định tắt, mục 5.6) | hybrid retrieval |
 | 7 | R7_mac_dinh_vector | Chưa thử công cụ nào | truy xuất vector |
-| 8 | R8_thu_lai_mo_rong | Lần trước bị cổng từ chối, chưa thử truy xuất lai | truy xuất lai |
+| 8 | R8_thu_lai_mo_rong | Lần trước bị cổng từ chối, chưa thử hybrid retrieval | hybrid retrieval |
 | 9 | R9_tu_choi | Mọi trường hợp còn lại | từ chối |
 
 *Bảng 5.8. Chính sách của Agent.*
 
-Hình 5.10 là chín nút `AgentRule` truy vấn trực tiếp trong Neo4j Browser: độ ưu tiên, tên luật, các điều kiện và hành động khớp với Bảng 5.8, vì bảng được lập từ chính các nút này (tệp `08_rules.cypher`).
+Hình 5.8 là chín nút `AgentRule` truy vấn trực tiếp trong Neo4j Browser: độ ưu tiên, tên luật, các điều kiện và hành động khớp với Bảng 5.8, vì bảng được lập từ chính các nút này (tệp `08_rules.cypher`).
 
 ![Luật Agent trong Neo4j](assets/neo4j/neo4j_luat_tac_tu.png)
 
-*Hình 5.10. Các luật của Agent lưu thành nút AgentRule trong Neo4j.*
+*Hình 5.8. Các luật của Agent lưu thành nút AgentRule trong Neo4j.*
 
 Luật R9 áp dụng cho mọi trường hợp còn lại; khi Neo4j không khả dụng, Agent không chọn công cụ cần đồ thị.
 
@@ -228,17 +223,17 @@ Mỗi bước được ghi vào vết xử lý. Vết được lưu cùng câu t
 
 ![Vòng lặp của Agent {h=9}](assets/vp/H5_2_vong_lap_tac_tu.png)
 
-*Hình 5.11. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
+*Hình 5.9. Vòng lặp nhận thức – chọn luật – hành động – quan sát.*
 
 | Câu hỏi | Chuỗi luật | Diễn giải |
 | :--- | :--- | :--- |
 | "Vốn điều lệ hiện nay của công ty là bao nhiêu?" | R3 → R4 | Không truy xuất văn bản; đọc dữ kiện được chấp nhận: 13.074.049.490.000 đồng theo Điều lệ 2026, kèm giá trị cũ đã bị thay thế |
-| "Ngày 10/6/2015 công ty đổi tên thành gì?" | R7 → R8 → R2 | Qdrant không có đoạn qua cổng; truy xuất lai tìm trang web của KB2 qua thực thể ngày (mục 4.8) |
+| "Ngày 10/6/2015 công ty đổi tên thành gì?" | R7 → R8 → R2 | Qdrant không có đoạn qua cổng; hybrid retrieval tìm trang web của KB2 qua thực thể ngày (mục 4.6) |
 | "Giá vàng hôm nay là bao nhiêu?" | R7 → R8 → R9 | Cả hai lần đều bị cổng từ chối; Agent từ chối thay vì đoán |
 
 *Bảng 5.9. Vết xử lý của ba câu hỏi.*
 
-Trên bộ 100 câu ở mục 5.8 (chạy không LLM), Agent đi theo các chuỗi luật ở Bảng 5.10, trung bình 0,78 giây mỗi câu (Bảng 5.15).
+Trên bộ 100 câu ở mục 5.7 (chạy không LLM), Agent đi theo các chuỗi luật ở Bảng 5.10, trung bình 0,78 giây mỗi câu (Bảng 5.14).
 
 | Chuỗi luật | Số câu | Nhóm câu hỏi chủ yếu |
 | :--- | ---: | :--- |
@@ -268,44 +263,32 @@ Công thức 5.1 là quy tắc UCB1 [@ucb], trong đó $\bar{r}_{x,a}$ là phầ
 | :--- | ---: |
 | Luôn dùng vector | 0,595 |
 | Luôn dùng đồ thị | 0,458 |
-| Luôn dùng truy xuất lai | 0,599 |
+| Luôn dùng hybrid retrieval | 0,599 |
 | Agent luật | 0,618 |
 | Bandit UCB1, leave-one-out | 0,432 |
 | Cận trên: biết trước nhánh tốt nhất | 0,749 |
 
 *Bảng 5.11. Phần thưởng của các chính sách (26 câu, 200 lượt học).*
 
-Agent luật đạt phần thưởng cao nhất trong các chính sách áp dụng được thực tế. Bandit đạt 0,432 do 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu. Câu có thực thể không được lợi rõ từ truy xuất lai (bật R6 cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%); R6 được giữ trong bảng nhưng tắt mặc định.
+Agent luật đạt phần thưởng cao nhất trong các chính sách áp dụng được thực tế. Bandit đạt 0,432 do 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu. Câu có thực thể không được lợi rõ từ hybrid retrieval (bật R6 cho tỷ lệ đạt 69,2%, tắt R6 cho 73,1%); R6 được giữ trong bảng nhưng tắt mặc định.
 
-## 5.7. Triển khai nhiều mô hình
+## 5.7. Đánh giá đầu–cuối
 
-| Tầng | Đang dùng | Đã đo hoặc dự phòng |
-| :--- | :--- | :--- |
-| Nhúng | `intfloat/multilingual-e5-small` | E5-Base, BKAI bi-encoder, MiniLM-L12 (Chương 3) |
-| Chấm lại | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Tắt chấm lại (Chương 3) |
-| Sinh | Chuỗi dự phòng Groq → Gemini → OpenRouter → DeepSeek → Claude | Ollama cục bộ cho tài liệu mật; trích đoạn không LLM |
-
-*Bảng 5.12. Các mô hình được triển khai.*
-
-Mô hình ở cả ba tầng được chọn bằng cấu hình. Tầng sinh dùng một chuỗi mô hình: mô hình đang lỗi hoặc hết hạn mức bị tạm bỏ qua và yêu cầu chuyển sang mô hình kế tiếp trong chuỗi. Khi không còn mô hình nào dùng được, hoặc bộ kiểm định không xác nhận câu trả lời, hệ thống trả trích đoạn nguyên văn có trích dẫn. Đo trên hệ thống thật, mỗi câu hỏi trung bình dùng 2 lần gọi, khoảng 790 token vào và 70 token ra; việc nạp tài liệu không gọi LLM.
-
-## 5.8. Đánh giá đầu–cuối
-
-### 5.8.1. Bộ câu hỏi và cách chấm
+### 5.7.1. Bộ câu hỏi và cách chấm
 
 | Bộ | Số câu | Nội dung |
 | :--- | ---: | :--- |
 | Bộ toàn hệ thống | 100 | 26 câu gốc gán nhãn thủ công (18 có đáp án, 8 ngoài phạm vi) và 74 câu sinh từ cấu trúc KB: 30 điều khoản tài liệu tải lên, 20 điều khoản PDF của KB1, 15 mốc thời gian trên web KB2, 2 thuộc tính, 7 ngoài phạm vi |
 
-*Bảng 5.13. Bộ đánh giá.*
+*Bảng 5.12. Bộ đánh giá.*
 
 Một câu được tính là đạt khi câu trả lời trích đúng đoạn chuẩn (đoạn vàng) và chứa đủ dữ kiện bắt buộc; với câu ngoài phạm vi, câu đạt khi hệ thống từ chối. Mọi lần đo chạy không có LLM, hệ thống trả trích đoạn nguyên văn; các con số phản ánh chất lượng truy xuất, Agent và chính sách bằng chứng. Các chỉ số xếp hạng MRR và Recall@k được tính theo Công thức 3.6 và 3.7. Tỷ lệ đạt của từng nhóm được so với một ngưỡng sàn; có nhóm dưới sàn thì bản phát hành bị chặn. Ngưỡng sàn là chốt chống thụt lùi chứ không phải chỉ tiêu: các ngưỡng được đặt từ lần chạy ngày 27/11 (92/100) trừ đi một khoảng nhỏ, chỉ được nâng lên khi kết quả tốt hơn và không bao giờ hạ xuống để một thay đổi được đi qua.
 
 Bộ câu này không hoàn toàn độc lập với quá trình xây dựng. Cổng điểm mặc định −1,5 được đặt từ một bộ câu hỏi thử ban đầu và không dò lại trên bộ đánh giá. Ngược lại, cổng −1,0 cho tài liệu tham khảo bên ngoài và một số quyết định khác (giữ dấu, tắt luật chủ đề, áp ngưỡng từ chối) được đưa ra sau khi xem kết quả trên chính bộ này. Vì vậy, kết quả dưới đây là ước lượng lạc quan; muốn có số liệu tổng quát hóa cần một bộ câu hỏi độc lập (phần Kết luận).
 
-### 5.8.2. Kết quả trên bộ 100 câu
+### 5.7.2. Kết quả trên bộ 100 câu
 
-Bảng 5.14 nêu chỉ số của cấu hình đang triển khai là Agent; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.15.
+Bảng 5.13 nêu chỉ số của cấu hình đang triển khai là Agent; so sánh bốn cấu hình theo nhóm câu hỏi ở Bảng 4.13.
 
 | Chỉ số | Giá trị |
 | :--- | ---: |
@@ -318,70 +301,38 @@ Bảng 5.14 nêu chỉ số của cấu hình đang triển khai là Agent; so s
 | Từ chối nhầm câu có đáp án | 1,2% (1/85) |
 | Thời gian trung bình mỗi câu (không LLM) | 0,78 s |
 
-*Bảng 5.14. Agent trên bộ 100 câu (28/11/2026).*
+*Bảng 5.13. Agent trên bộ 100 câu (28/11/2026).*
 
-Hình 5.12 so tỷ lệ đạt của từng nhóm với ngưỡng sàn (vạch đen). Ba nhóm sinh từ cấu trúc KB và nhóm thuộc tính đạt tuyệt đối; câu gốc đạt 14/18 (0,78, sàn 0,70), câu ngoài phạm vi đạt 12/15 (0,80), đúng bằng sàn; toàn bộ đạt 93/100, trên sàn 0,90. Con số 93/100 cần được đọc cùng thành phần của bộ câu: 67 câu có đáp án sinh theo mẫu đều đạt, còn trên 18 câu tự nhiên có đáp án, hệ thống đạt 14 câu.
+Hình 5.10 so tỷ lệ đạt của từng nhóm với ngưỡng sàn (vạch đen). Ba nhóm sinh từ cấu trúc KB và nhóm thuộc tính đạt tuyệt đối; câu gốc đạt 14/18 (0,78, sàn 0,70), câu ngoài phạm vi đạt 12/15 (0,80), đúng bằng sàn; toàn bộ đạt 93/100, trên sàn 0,90. Con số 93/100 cần được đọc cùng thành phần của bộ câu: 67 câu có đáp án sinh theo mẫu đều đạt, còn trên 18 câu tự nhiên có đáp án, hệ thống đạt 14 câu.
 
-Hai chỉ số từ chối cho thấy các cổng bằng chứng đang nghiêng về phía trả lời: chỉ 1/85 câu có đáp án bị từ chối nhầm, nhưng 3/15 câu ngoài phạm vi vẫn được trả lời từ đoạn gần chủ đề (mục 5.8.4). Với trợ lý nội bộ, đánh đổi này chấp nhận được vì mỗi câu trả lời kèm trích dẫn để người dùng tự kiểm tra; nâng ngưỡng sẽ giảm trả lời sai nhưng làm tăng từ chối nhầm. Bảng 5.14 cũng chỉ đo truy xuất và trích dẫn: các lần chạy tắt LLM để kết quả lặp lại được, nên chất lượng câu văn do LLM viết chưa được chấm, mà chỉ được bước kiểm định (mục 4.4) giữ lại.
+Hai chỉ số từ chối cho thấy các cổng bằng chứng đang nghiêng về phía trả lời: chỉ 1/85 câu có đáp án bị từ chối nhầm, nhưng 3/15 câu ngoài phạm vi vẫn được trả lời từ đoạn gần chủ đề (mục 5.7.4). Với trợ lý nội bộ, đánh đổi này chấp nhận được vì mỗi câu trả lời kèm trích dẫn để người dùng tự kiểm tra; nâng ngưỡng sẽ giảm trả lời sai nhưng làm tăng từ chối nhầm. Bảng 5.13 cũng chỉ đo truy xuất và trích dẫn: các lần chạy tắt LLM để kết quả lặp lại được, nên chất lượng câu văn do LLM viết chưa được chấm, mà chỉ được bước kiểm định (mục 4.3.2) giữ lại.
 
 ![Tỷ lệ đạt theo nhóm](assets/charts/H6_ty_le_dat_nhom.png)
 
-*Hình 5.12. Tỷ lệ đạt theo nhóm so với ngưỡng sàn.*
+*Hình 5.10. Tỷ lệ đạt theo nhóm so với ngưỡng sàn.*
 
-### 5.8.3. Độ trễ
+### 5.7.3. Độ trễ
 
-Yêu cầu phi chức năng của dự án là thời gian trả lời có trung vị không quá 5 s và p95 không quá 10 s; Bảng 5.15 là số đo thực tế.
+Yêu cầu phi chức năng của dự án là thời gian trả lời có trung vị không quá 5 s và p95 không quá 10 s; Bảng 5.14 là số đo thực tế.
 
 | Phép đo | Thời gian | p95 |
 | :--- | ---: | ---: |
 | Không LLM, bộ 100 câu | 0,78 s (trung bình) | — |
 | Có LLM, người dùng thật, ngày 28/11 (21 câu) | 3,6 s (trung vị) | 5,8 s |
 
-*Bảng 5.15. Độ trễ đo được.*
+*Bảng 5.14. Độ trễ đo được.*
 
 Phần lớn thời gian là chờ LLM; truy xuất, chấm lại và Agent tốn dưới 1 giây. Các số đo lấy trên CPU của máy cá nhân.
 
-### 5.8.4. Phân tích bảy câu chưa đạt
+### 5.7.4. Phân tích bảy câu chưa đạt
 
-| Câu | Nhóm | Lỗi | Nguyên nhân |
-| :--- | :--- | :--- | :--- |
-| q003 "Số lượng thành viên Ban Kiểm soát …" | Ngoài phạm vi | Trả lời nhầm | Công ty không có Ban Kiểm soát; đoạn Điều 32 "Ủy ban Kiểm toán có từ 02 thành viên trở lên" đúng dạng `count` và vượt cổng |
-| q004 "Nghị quyết ĐHĐCĐ thông qua khi đạt tỷ lệ …" | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 36 (Tổng Giám đốc) có "nghị quyết … thông qua" và "1% tổng giá trị tài sản" nên khớp dạng `ratio` |
-| q009 "Cổ tức phải thanh toán trong thời hạn …" | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 23 "trong thời hạn hai mươi bốn giờ kể từ ngày cuộc họp ĐHĐCĐ kết thúc" (công bố biên bản) khớp dạng `time` |
-| q013 "Công ty có thể mua lại cổ phần …" | Câu gốc | Trích sai đoạn | Đoạn vàng đứng hạng 1 nhưng cửa sổ được chọn là khoản 8 Điều 5 ("Công ty có thể mua cổ phần do chính Công ty đã phát hành…"): đúng chủ đề, thiếu dữ kiện "không quá 10%" |
-| q014 "Nhân viên có được chia sẻ mật khẩu …" | Câu gốc | Trích sai đoạn | Khoảng cách từ vựng: tài liệu viết "bí mật chứng thực", E5-Small không nối được hai cách nói |
-| q017 "Quy trình xử lý vụ việc gây rối …" | Câu gốc | Từ chối nhầm | Đoạn đúng ở hạng ≤ 10 nhưng điểm cross-encoder dưới cổng |
-| q020 "Quy định về bảo mật và quản lý mật khẩu …" | Câu gốc | Trích sai đoạn | Cùng nguyên nhân với q014 |
+Bảy câu chưa đạt gồm ba câu ngoài phạm vi bị trả lời nhầm (q003, q004, q009), ba câu trích sai đoạn (q013, q014, q020) và một câu bị từ chối nhầm (q017); từng câu và nguyên nhân ở Bảng D.2 (Phụ lục D.2). Ba câu ngoài phạm vi đều là câu gần chủ đề: đoạn được chọn đúng dạng thông tin (số lượng, tỷ lệ, thời hạn) và cùng từ vựng quản trị công ty, nhưng nói về một đối tượng khác với câu hỏi. Hướng khắc phục là cho bộ kiểm định LLM xét "tài liệu có trả lời đúng câu này không". Hai câu q014, q020 cần mở rộng truy vấn bằng tên gọi khác trong bản thể ("mật khẩu" ↔ "bí mật chứng thực") hoặc mô hình nhúng lớn hơn.
 
-*Bảng 5.16. Các câu chưa đạt và nguyên nhân.*
+### 5.7.5. Kiểm thử phần mềm
 
-Ba câu ngoài phạm vi đều là câu gần chủ đề: đoạn được chọn đúng dạng thông tin (số lượng, tỷ lệ, thời hạn) và cùng từ vựng quản trị công ty, nhưng nói về một đối tượng khác với câu hỏi. Hướng khắc phục là cho bộ kiểm định LLM xét "tài liệu có trả lời đúng câu này không". Hai câu q014, q020 cần mở rộng truy vấn bằng tên gọi khác trong bản thể ("mật khẩu" ↔ "bí mật chứng thực") hoặc mô hình nhúng lớn hơn.
+Kiểm thử tự động gồm 640 ca trên bảy thành phần (JUnit 5 và Spring Boot Test cho api-gateway và bốn dịch vụ Java, pytest cho ai-service, Vitest cho frontend), tất cả đạt ở lần chạy ngày 04/12/2026; số ca của từng thành phần ở Bảng D.3 (Phụ lục D.2). Kiểm thử của các dịch vụ Java, ai-service và frontend chạy tự động ở mỗi lần đẩy mã; đánh giá toàn hệ thống chạy trước mỗi lần phát hành.
 
-### 5.8.5. Kiểm thử phần mềm
-
-| Thành phần | Công cụ | Số ca | Kết quả |
-| :--- | :--- | ---: | :--- |
-| api-gateway, platform-common | JUnit 5, Spring Boot Test | 12 | Đạt |
-| identity-service | JUnit 5, Spring Boot Test, MockMvc | 36 | Đạt |
-| document-service | JUnit 5, Spring Boot Test, MockMvc | 71 | Đạt |
-| assistant-service | JUnit 5, Spring Boot Test, MockMvc | 40 | Đạt |
-| workplace-service | JUnit 5, Spring Boot Test, MockMvc | 54 | Đạt |
-| ai-service | pytest | 357 | Đạt |
-| frontend | Vitest, Testing Library | 70 | Đạt |
-| Toàn hệ thống | Bộ 100 câu | 100 lượt | Đạt ngưỡng sàn mọi nhóm |
-
-*Bảng 5.17. Kiểm thử tự động trên bản microservice (04/12/2026).*
-
-Kiểm thử của các dịch vụ Java, ai-service và frontend chạy tự động ở mỗi lần đẩy mã; đánh giá toàn hệ thống chạy trước mỗi lần phát hành.
-
-## 5.9. Hạn chế và hướng phát triển
-
-- Agent đơn với luật viết tay. Hướng phát triển là hệ đa Agent (truy xuất, kiểm định, cập nhật KB) giao tiếp qua RabbitMQ, và để chính sách học điều chỉnh độ ưu tiên của R5–R8 khi có đủ phản hồi thật.
-- Chưa chạy nhiều bản sao: document-service cần khóa nhiệm vụ nạp theo từng dòng và kho tệp dùng chung; workplace-service cần phát thông báo tới mọi bản sao.
-- Bộ đệm chỉ khớp nguyên văn; bộ đệm theo nghĩa cần một ngưỡng tương đồng đủ chặt mà hiện chưa có dữ liệu để đặt.
-- Bộ sửa dấu theo danh sách cụm chỉ sửa được lỗi đã gặp.
-
-## 5.10. KẾT LUẬN
+## 5.8. KẾT LUẬN
 
 Chương đã trình bày luồng hỏi đáp qua các thành phần của hệ thống, trong đó một mã đoạn dùng chung xuyên qua PostgreSQL, Qdrant và Neo4j (K1). Quyền được kiểm tra ở cửa vào, tài liệu được lọc ngay trong truy vấn, và phần lớn dịch vụ chạy được nhiều bản sao (K2). Chỉ tài liệu đã được duyệt mới làm căn cứ trả lời; nhãn quản trị quyết định thứ tự ưu tiên, cảnh báo nguồn bên ngoài và nhà cung cấp LLM; hệ thống nhận sáu định dạng tệp và sửa 3.284 lỗi dấu OCR (K3). Agent dùng 9 luật lưu trong KB và ghi vết từng quyết định (K4). Bandit UCB1 đạt 0,432 so với 0,618 của Agent luật trên 26 câu (K5). Tầng sinh dùng chuỗi mô hình lọc theo độ mật và luôn có đường trả trích đoạn (K6). Trên bộ 100 câu, Agent đạt 93/100, mọi nhóm qua ngưỡng sàn, trên 18 câu tự nhiên đạt 14 câu; 640 ca kiểm thử tự động chạy ở mỗi lần đẩy mã (K7).
 

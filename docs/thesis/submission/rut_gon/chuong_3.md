@@ -11,7 +11,7 @@ EAKWP chỉ trả lời đúng khi tìm đúng đoạn chứa câu trả lời. 
 | V1 | Chọn mô hình nhúng nào cho tiếng Việt khi chỉ có CPU | So sánh bốn mô hình trên cùng 321 đoạn và 18 câu hỏi có nhãn (mục 3.5) |
 | V2 | Một bi-encoder chưa đủ chính xác: đoạn nhiễu có cosine cao hơn đoạn đúng | Ghép thêm cross-encoder thành mô hình AB, đo trên cả bốn mô hình A (mục 3.5.2) |
 | V3 | Văn bản quét mất dấu: nên bỏ dấu hay giữ dấu khi nhúng | Đo hai cách tiền xử lý (mục 3.5.3) |
-| V4 | Tự huấn luyện hay dùng mô hình có sẵn | Không có đủ cặp câu hỏi – đoạn để tinh chỉnh; dùng trọng số có sẵn, chọn bằng thực nghiệm (mục 3.7) |
+| V4 | Tự huấn luyện hay dùng mô hình có sẵn | Không có đủ cặp câu hỏi – đoạn để tinh chỉnh; dùng trọng số có sẵn, chọn bằng thực nghiệm (phần Kết luận và hướng phát triển) |
 
 *Bảng 3.1. Bốn vấn đề của chương.*
 
@@ -71,7 +71,7 @@ Hai mô hình được chọn ở mục 3.5 có cấu trúc tầng như Bảng 3
 
 *Bảng 3.2. Kiến trúc tầng của hai mô hình dùng trong EAKWP.*
 
-Trước khi nhúng, câu hỏi được gắn tiền tố `query:`, đoạn văn gắn tiền tố `passage:`, và văn bản giữ nguyên dấu tiếng Việt (mục 3.5.3). Bước chấm lại xét tối đa 10 đoạn đầu, mỗi đoạn cắt còn 800 ký tự. Điểm của cross-encoder còn được dùng làm cổng bằng chứng: đoạn có điểm dưới −1,5 không được dùng để trả lời (mục 4.4).
+Trước khi nhúng, câu hỏi được gắn tiền tố `query:`, đoạn văn gắn tiền tố `passage:`, và văn bản giữ nguyên dấu tiếng Việt (mục 3.5.3). Bước chấm lại xét tối đa 10 đoạn đầu, mỗi đoạn cắt còn 800 ký tự. Điểm của cross-encoder còn được dùng làm cổng bằng chứng: đoạn có điểm dưới −1,5 không được dùng để trả lời (mục 4.3.2).
 
 Hai bước này nằm trong hai lớp của ai-service. `EmbeddingService` gắn tiền tố, giữ dấu rồi gọi mô hình nhúng (Hình 3.2); `RerankerService` ghép câu hỏi với 800 ký tự đầu của từng đoạn, chấm cả cặp và sắp lại theo điểm (Hình 3.3).
 
@@ -148,7 +148,7 @@ E5-Small dẫn đầu mọi chỉ số chất lượng và nhanh nhất khi truy
 
 *Bảng 3.5. So sánh mô hình A và mô hình AB.*
 
-Mô hình B cải thiện mạnh các mô hình A yếu (MiniLM tăng 0,157 MRR, BKAI tăng 0,100) và kéo chúng lên gần nhau (Hình 3.6). Với E5-Small, B chỉ thêm 0,023 MRR, dưới mức một câu đổi hạng (~0,03), nên chưa chứng minh được B xếp hạng tốt hơn; với E5-Base, MRR còn giảm từ 0,787 xuống 0,770. Hệ thống giữ B vì cần một điểm dùng chung cho mọi câu hỏi để quyết định trả lời hay từ chối: cosine chỉ so được các đoạn trong cùng một câu hỏi, còn điểm của B chấm trên cặp câu hỏi – đoạn nên làm được cổng bằng chứng (mục 4.4). Cái giá là độ trễ tăng khoảng 30 lần, nên hệ thống chỉ chấm 10 đoạn, cắt 800 ký tự và nhớ điểm đã chấm.
+Mô hình B cải thiện mạnh các mô hình A yếu (MiniLM tăng 0,157 MRR, BKAI tăng 0,100) và kéo chúng lên gần nhau (Hình 3.6). Với E5-Small, B chỉ thêm 0,023 MRR, dưới mức một câu đổi hạng (~0,03), nên chưa chứng minh được B xếp hạng tốt hơn; với E5-Base, MRR còn giảm từ 0,787 xuống 0,770. Hệ thống giữ B vì cần một điểm dùng chung cho mọi câu hỏi để quyết định trả lời hay từ chối: cosine chỉ so được các đoạn trong cùng một câu hỏi, còn điểm của B chấm trên cặp câu hỏi – đoạn nên làm được cổng bằng chứng (mục 4.3.2). Cái giá là độ trễ tăng khoảng 30 lần, nên hệ thống chỉ chấm 10 đoạn, cắt 800 ký tự và nhớ điểm đã chấm.
 
 ![MRR của mô hình A và AB](assets/charts/H3_mrr_a_ab.png)
 
@@ -169,6 +169,8 @@ Bỏ dấu làm MRR giảm từ 0,806 xuống 0,169: "Hội đồng" và "hội 
 
 Bảng 3.7 là năm đoạn đầu của câu "Nhiệm kỳ của thành viên Hội đồng Quản trị là bao lâu?" trên kho đang chạy (đo ngày 05/12/2026), trước và sau bước chấm lại, lấy bằng chính `VectorRetriever.search` và `RerankerService.rerank` của ai-service. Ở hệ thống, điểm xếp hạng giai đoạn 1 là cosine cộng điểm khớp từ khóa có trọng số, nên thứ tự không trùng hẳn với cosine.
 
+Đoạn chứa đáp án có cosine cao nhất (0,909) nhưng chỉ đứng thứ năm vì ít từ khóa trùng hơn các đoạn khác; cross-encoder đọc cả cặp câu hỏi – đoạn, đưa nó lên đầu với điểm 6,20, còn mọi đoạn khác đều dưới 0. Đoạn thứ năm (−2,15) dưới ngưỡng −1,5 nên không được dùng làm bằng chứng. Với câu ngoài phạm vi "Cách làm bánh pizza hải sản phô mai?", điểm cao nhất sau chấm lại chỉ là −4,95, nên hệ thống từ chối trả lời.
+
 | Hạng | Giai đoạn 1: đoạn | Cosine | Sau chấm lại: đoạn (hạng cũ) | Điểm cross-encoder |
 | ---: | :--- | ---: | :--- | ---: |
 | 1 | Luật Doanh nghiệp 2020, Điều 155 (tiêu chuẩn thành viên HĐQT) | 0,874 | **Luật Doanh nghiệp 2020, Điều 154 (nhiệm kỳ và số lượng thành viên HĐQT)** (5) | **6,20** |
@@ -179,20 +181,12 @@ Bảng 3.7 là năm đoạn đầu của câu "Nhiệm kỳ của thành viên H
 
 *Bảng 3.7. Năm đoạn đầu trước và sau chấm lại cho một câu hỏi (kho đang chạy, 05/12/2026).*
 
-Đoạn chứa đáp án có cosine cao nhất (0,909) nhưng chỉ đứng thứ năm vì ít từ khóa trùng hơn các đoạn khác; cross-encoder đọc cả cặp câu hỏi – đoạn, đưa nó lên đầu với điểm 6,20, còn mọi đoạn khác đều dưới 0. Đoạn thứ năm (−2,15) dưới ngưỡng −1,5 nên không được dùng làm bằng chứng. Với câu ngoài phạm vi "Cách làm bánh pizza hải sản phô mai?", điểm cao nhất sau chấm lại chỉ là −4,95, nên hệ thống từ chối trả lời.
-
 ## 3.6. Tích hợp vào hệ thống
 
 Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng B.5, Phụ lục B.5). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
 
-## 3.7. Hạn chế và hướng phát triển
+## 3.7. KẾT LUẬN
 
-- Bộ 18 câu còn nhỏ; bộ đánh giá toàn hệ thống ở mục 5.8 có 100 câu.
-- Mô hình dùng nguyên trọng số có sẵn, chưa tinh chỉnh. Hướng tinh chỉnh: lấy các câu trả lời được người dùng đánh giá tốt và được người duyệt chấp nhận (mục 5.4.4) làm cặp dương, đoạn bị chấm nhầm làm mẫu âm khó, huấn luyện bằng InfoNCE với tốc độ học 2e-5 trong 3–5 epoch.
-- E5-Small chưa nối được một số cặp đồng nghĩa chuyên ngành, ví dụ "mật khẩu" và "bí mật chứng thực"; hướng xử lý là mô hình nhúng lớn hơn hoặc mở rộng truy vấn bằng tên gọi khác trong bản thể (Chương 4).
-
-## 3.8. KẾT LUẬN
-
-Với V1, thực nghiệm trên 321 đoạn thật và 18 câu hỏi có nhãn cho thấy Multilingual-E5-Small là mô hình nhúng tốt nhất (MRR 0,806, Recall@10 = 1, 59 ms mỗi câu, 384 chiều). Với V2, cross-encoder nâng mạnh các mô hình nhúng yếu; với E5-Small, mức tăng (0,806 lên 0,829) nằm trong sai số, giá trị chính là điểm làm cổng bằng chứng. Với V3, giữ dấu khi nhúng là bắt buộc: bỏ dấu làm MRR giảm còn 0,169. Với V4, mô hình có sẵn được chọn bằng thực nghiệm; tinh chỉnh trên dữ liệu doanh nghiệp là hướng phát triển.
+Với V1, thực nghiệm trên 321 đoạn thật và 18 câu hỏi có nhãn cho thấy Multilingual-E5-Small là mô hình nhúng tốt nhất (MRR 0,806, Recall@10 = 1; Bảng 3.4). Với V2, cross-encoder nâng mạnh các mô hình nhúng yếu; với E5-Small, mức tăng (0,806 lên 0,829) nằm trong sai số, giá trị chính là điểm làm cổng bằng chứng. Với V3, giữ dấu khi nhúng là bắt buộc: bỏ dấu làm MRR giảm còn 0,169. Với V4, mô hình có sẵn được chọn bằng thực nghiệm; tinh chỉnh là hướng phát triển.
 
 <!-- PAGEBREAK -->

@@ -36,7 +36,7 @@ FRONT_MD = BASE / "rut_gon" / "phan_dau.md"   # lời cảm ơn, danh mục vi�
 CODE_DIR = BASE / "assets" / "code"
 
 BLACK = RGBColor(0, 0, 0)
-CAPTION_RE = re.compile(r"^\*{1,2}(Hình|Bảng) (?:\d+|[A-C])\.\d+\.")
+CAPTION_RE = re.compile(r"^\*{1,2}(Hình|Bảng) (?:\d+|[A-D])\.\d+\.")
 # "> **Công thức 3.5.** $...$" after bold markers are stripped by clean_body.
 FORMULA_RE = re.compile(r"^\**Công thức (\d+\.\d+)\.\**\s*(.*)$")
 
@@ -385,7 +385,7 @@ def rotate_wide_figures(body: str) -> str:
     from PIL import Image, ImageDraw, ImageFont
 
     ROT_DIR.mkdir(parents=True, exist_ok=True)
-    pattern = re.compile(r"!\[([^\]]*)\]\((assets/(?:vp|neo4j)/[^)]+\.png)\)\n\n(\*Hình (?:\d+|[A-C])\.\d+\.[^\n]*\*)\n")
+    pattern = re.compile(r"!\[([^\]]*)\]\((assets/(?:vp|neo4j)/[^)]+\.png)\)\n\n(\*Hình (?:\d+|[A-D])\.\d+\.[^\n]*\*)\n")
 
     def repl(m):
         src = BASE / m.group(2)
@@ -487,7 +487,7 @@ def _no_borders(cell) -> None:
 # ---------------------------------------------------------------------------
 
 def move_table_captions_below(text: str) -> str:
-    pattern = re.compile(r"(\*\*Bảng (?:\d+|[A-C])\.\d+\.[^\n]*\*\*)\n\n((?:\|[^\n]*\n)+)")
+    pattern = re.compile(r"(\*\*Bảng (?:\d+|[A-D])\.\d+\.[^\n]*\*\*)\n\n((?:\|[^\n]*\n)+)")
     return pattern.sub(lambda m: f"{m.group(2)}\n{m.group(1)}\n", text)
 
 
