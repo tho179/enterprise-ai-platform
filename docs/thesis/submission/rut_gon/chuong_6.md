@@ -56,7 +56,7 @@ Không cấu hình LLM thì hệ thống vẫn chạy: câu trả lời là các
 
 ### 6.2.6. Kiểm tra sau cài đặt
 
-Sau khi cài, `docker compose ps` phải báo mọi container `healthy`; đăng nhập bằng tài khoản quản trị thì vào trang Tổng quan và thanh điều hướng báo dịch vụ AI sẵn sàng; Qdrant có collection `enterprise_documents`, Neo4j có các nút `KnowledgeBase`; câu hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?" nhận câu trả lời có trích dẫn. `docker compose down` dừng hệ thống nhưng giữ volume dữ liệu.
+Sau khi cài, `docker compose ps` phải báo mọi container `healthy`; đăng nhập bằng tài khoản quản trị thì vào trang Tổng quan và thanh điều hướng báo dịch vụ AI sẵn sàng; Qdrant có collection `enterprise_documents`, Neo4j có các nút `KnowledgeBase`; câu hỏi “Hội đồng Quản trị gồm bao nhiêu thành viên?” nhận câu trả lời có trích dẫn. `docker compose down` dừng hệ thống nhưng giữ volume dữ liệu.
 
 ## 6.3. Môi trường triển khai và dữ liệu
 
@@ -79,7 +79,7 @@ Giao diện có thanh điều hướng chia ba nhóm Làm việc, Quản trị v
 
 ### 6.4.1. Đăng nhập và tải lên tài liệu
 
-Màn hình đăng nhập (Hình D.3, Phụ lục D.3) chỉ có một khung đăng nhập trên nền ảnh văn phòng làm mờ. Tài khoản do quản trị viên cấp; liên kết "Quên mật khẩu?" gửi yêu cầu tới quản trị viên, yêu cầu này hiện ở trang Quản lý người dùng của quản trị viên. Sau khi đăng nhập, mọi vai trò vào trang Tổng quan.
+Màn hình đăng nhập (Hình D.3, Phụ lục D.3) chỉ có một khung đăng nhập trên nền ảnh văn phòng làm mờ. Tài khoản do quản trị viên cấp; liên kết “Quên mật khẩu?” gửi yêu cầu tới quản trị viên, yêu cầu này hiện ở trang Quản lý người dùng của quản trị viên. Sau khi đăng nhập, mọi vai trò vào trang Tổng quan.
 
 Quản lý tải tài liệu mới lên ở dạng PDF, DOCX, XLSX, Markdown, HTML hoặc TXT và là người phụ trách tài liệu đó (Hình 6.2). Sau khi quản trị viên duyệt, tài liệu được nhúng và đồng bộ sang Qdrant, Neo4j.
 
@@ -89,7 +89,7 @@ Quản lý tải tài liệu mới lên ở dạng PDF, DOCX, XLSX, Markdown, HT
 
 ### 6.4.2. Hỏi đáp có trích dẫn
 
-Ở Hình 6.3, quản trị viên hỏi "Hội đồng Quản trị gồm bao nhiêu thành viên?". Câu trả lời đánh số các nguồn, danh sách trích dẫn nằm bên phải; ở đây chỉ có một nguồn là Điều 6 của Quy chế hoạt động Hội đồng Quản trị, trang 5. Vết xử lý của Agent chỉ hiện với quản trị viên.
+Ở Hình 6.3, quản trị viên hỏi “Hội đồng Quản trị gồm bao nhiêu thành viên?”. Câu trả lời đánh số các nguồn, danh sách trích dẫn nằm bên phải; ở đây chỉ có một nguồn là Điều 6 của Quy chế hoạt động Hội đồng Quản trị, trang 5. Vết xử lý của Agent chỉ hiện với quản trị viên.
 
 ![Hỏi đáp có trích dẫn {h=7.6}](assets/ui/07_hoi_dap_trich_dan.png)
 
@@ -103,13 +103,13 @@ Bấm một trích dẫn sẽ mở đúng trang của tệp PDF gốc, các dòn
 
 ### 6.4.3. Agent trả lời từ cơ sở tri thức
 
-Với câu "Vốn điều lệ hiện nay của công ty là bao nhiêu?" (Hình 6.5), luật R3 nhận ra đây là câu hỏi về thuộc tính một giá trị. Agent đọc giá trị đã được giải quyết mâu thuẫn trong KB (không qua LLM) và liệt kê các giá trị cũ đã bị thay thế.
+Với câu “Vốn điều lệ hiện nay của công ty là bao nhiêu?” (Hình 6.5), luật R3 nhận ra đây là câu hỏi về thuộc tính một giá trị. Agent đọc giá trị đã được giải quyết mâu thuẫn trong KB (không qua LLM) và liệt kê các giá trị cũ đã bị thay thế.
 
 ![Agent trả lời vốn điều lệ {h=7.6}](assets/ui/09_tac_tu_von_dieu_le.png)
 
 *Hình 6.5. Agent trả lời vốn điều lệ từ KB.*
 
-Câu "Ngày 10/6/2015 công ty đổi tên thành gì?" chỉ có đáp án trên trang web "Giới thiệu chung" của KB2. Agent thử truy xuất vector, không qua cổng bằng chứng, rồi chuyển sang hybrid retrieval (R7 → R8 → R2) và tìm được đáp án. Trích dẫn từ KB2 ghi nguồn "KB2 · Web" và mở trang gốc bằng liên kết.
+Câu “Ngày 10/6/2015 công ty đổi tên thành gì?” chỉ có đáp án trên trang web “Giới thiệu chung” của KB2. Agent thử truy xuất vector, không qua cổng bằng chứng, rồi chuyển sang hybrid retrieval (R7 → R8 → R2) và tìm được đáp án. Trích dẫn từ KB2 ghi nguồn “KB2 · Web” và mở trang gốc bằng liên kết.
 
 ### 6.4.4. Từ chối khi không đủ căn cứ
 
@@ -164,7 +164,7 @@ Thực nghiệm cho thấy các lựa chọn này có cơ sở. Trên bộ 100 c
 ## Hạn chế
 
 - Đánh giá: phép so sánh mô hình nhúng ở Chương 3 chỉ có 18 câu; bộ 100 câu do nhóm gán nhãn, chưa có người gán thứ hai; 74/100 câu sinh theo mẫu từ tài liệu nên dễ hơn câu tự nhiên; độ trung thực của câu văn do LLM viết chưa được đo trực tiếp.
-- Chất lượng trả lời: từ chối đúng câu ngoài phạm vi mới đạt 80%; mô hình nhúng dùng nguyên trọng số có sẵn, chưa nối được một số cặp đồng nghĩa chuyên ngành (như "mật khẩu" và "bí mật chứng thực"); bộ sửa dấu sau OCR theo danh sách cụm chỉ sửa được lỗi đã gặp.
+- Chất lượng trả lời: từ chối đúng câu ngoài phạm vi mới đạt 80%; mô hình nhúng dùng nguyên trọng số có sẵn, chưa nối được một số cặp đồng nghĩa chuyên ngành (như “mật khẩu” và “bí mật chứng thực”); bộ sửa dấu sau OCR theo danh sách cụm chỉ sửa được lỗi đã gặp.
 - Agent và vận hành: Agent đơn với luật viết tay; bộ đệm câu trả lời chỉ khớp nguyên văn câu hỏi.
 - Phân quyền và quy mô: quyền đọc mới xét theo vai trò, chưa theo phòng ban; tài khoản chưa đồng bộ với Active Directory/LDAP; mỗi dịch vụ đang chạy một bản sao trên một máy, chưa thử tải đồng thời; riêng document-service và workplace-service muốn chạy nhiều bản còn cần khóa nhiệm vụ nạp theo từng dòng, kho tệp dùng chung và phát thông báo tới mọi bản sao.
 - Tri thức: chất lượng KB vẫn phụ thuộc OCR; luật văn bản sửa đổi chỉ nhận ra văn bản gốc đã có trong KB.

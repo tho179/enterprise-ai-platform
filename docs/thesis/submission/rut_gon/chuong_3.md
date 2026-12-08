@@ -19,7 +19,7 @@ EAKWP chỉ trả lời đúng khi tìm đúng đoạn chứa câu trả lời. 
 
 ### 3.2.1. Từ vector thưa đến biểu diễn học được
 
-Mô hình không gian vector cổ điển như TF-IDF hay BM25 biểu diễn văn bản bằng vector thưa, mỗi chiều là một từ. Với cách biểu diễn này, "nghỉ phép" và "số ngày nghỉ hằng năm" gần như trực giao dù cùng nghĩa. Học sâu ánh xạ văn bản vào vector đặc $f_\theta(x) \in \mathbb{R}^m$ sao cho các câu cùng nghĩa nằm gần nhau. Một tầng mạng có dạng $h^{(l)} = \sigma(W^{(l)} h^{(l-1)} + b^{(l)})$; tham số $\theta$ được học bằng cách cực tiểu hàm mất mát qua lan truyền ngược với bộ tối ưu Adam.
+Mô hình không gian vector cổ điển như TF-IDF hay BM25 biểu diễn văn bản bằng vector thưa, mỗi chiều là một từ. Với cách biểu diễn này, “nghỉ phép” và “số ngày nghỉ hằng năm” gần như trực giao dù cùng nghĩa. Học sâu ánh xạ văn bản vào vector đặc $f_\theta(x) \in \mathbb{R}^m$ sao cho các câu cùng nghĩa nằm gần nhau. Một tầng mạng có dạng $h^{(l)} = \sigma(W^{(l)} h^{(l-1)} + b^{(l)})$; tham số $\theta$ được học bằng cách cực tiểu hàm mất mát qua lan truyền ngược với bộ tối ưu Adam.
 
 ### 3.2.2. Transformer encoder
 
@@ -165,13 +165,13 @@ Mô hình B cải thiện mạnh các mô hình A yếu (MiniLM tăng 0,157 MRR,
 
 *Bảng 3.6. Ảnh hưởng của việc bỏ dấu tiếng Việt.*
 
-Bỏ dấu làm MRR giảm từ 0,806 xuống 0,169: "Hội đồng" và "hội đông", "cổ phần" và "có phần" trở thành cùng một chuỗi, trong khi E5 được huấn luyện trên văn bản có dấu. Hệ thống giữ dấu khi nhúng; lỗi dấu do OCR được sửa ở bước đọc tài liệu (mục 5.4.2).
+Bỏ dấu làm MRR giảm từ 0,806 xuống 0,169: “Hội đồng” và “hội đông”, “cổ phần” và “có phần” trở thành cùng một chuỗi, trong khi E5 được huấn luyện trên văn bản có dấu. Hệ thống giữ dấu khi nhúng; lỗi dấu do OCR được sửa ở bước đọc tài liệu (mục 5.4.2).
 
 ### 3.5.4. Một câu hỏi trên kho tài liệu đang chạy
 
-Bảng 3.7 là năm đoạn đầu của câu "Nhiệm kỳ của thành viên Hội đồng Quản trị là bao lâu?" trên kho đang chạy (đo ngày 05/12/2026), trước và sau bước chấm lại, lấy bằng chính `VectorRetriever.search` và `RerankerService.rerank` của ai-service. Ở hệ thống, điểm xếp hạng giai đoạn 1 là cosine cộng điểm khớp từ khóa có trọng số, nên thứ tự không trùng hẳn với cosine.
+Bảng 3.7 là năm đoạn đầu của câu “Nhiệm kỳ của thành viên Hội đồng Quản trị là bao lâu?” trên kho đang chạy (đo ngày 05/12/2026), trước và sau bước chấm lại, lấy bằng chính `VectorRetriever.search` và `RerankerService.rerank` của ai-service. Ở hệ thống, điểm xếp hạng giai đoạn 1 là cosine cộng điểm khớp từ khóa có trọng số, nên thứ tự không trùng hẳn với cosine.
 
-Đoạn chứa đáp án có cosine cao nhất (0,909) nhưng chỉ đứng thứ năm vì ít từ khóa trùng hơn các đoạn khác; cross-encoder đọc cả cặp câu hỏi – đoạn, đưa nó lên đầu với điểm 6,20, còn mọi đoạn khác đều dưới 0. Đoạn thứ năm (−2,15) dưới ngưỡng −1,5 nên không được dùng làm bằng chứng. Với câu ngoài phạm vi "Cách làm bánh pizza hải sản phô mai?", điểm cao nhất sau chấm lại chỉ là −4,95, nên hệ thống từ chối trả lời.
+Đoạn chứa đáp án có cosine cao nhất (0,909) nhưng chỉ đứng thứ năm vì ít từ khóa trùng hơn các đoạn khác; cross-encoder đọc cả cặp câu hỏi – đoạn, đưa nó lên đầu với điểm 6,20, còn mọi đoạn khác đều dưới 0. Đoạn thứ năm (−2,15) dưới ngưỡng −1,5 nên không được dùng làm bằng chứng. Với câu ngoài phạm vi “Cách làm bánh pizza hải sản phô mai?”, điểm cao nhất sau chấm lại chỉ là −4,95, nên hệ thống từ chối trả lời.
 
 | Hạng | Giai đoạn 1: đoạn | Cosine | Sau chấm lại: đoạn (hạng cũ) | Điểm cross-encoder |
 | ---: | :--- | ---: | :--- | ---: |

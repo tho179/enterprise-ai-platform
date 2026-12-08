@@ -9,7 +9,7 @@ Phụ lục gồm các biểu đồ và bảng chi tiết bổ sung cho chính v
 | Nhóm | Yêu cầu | Cách đáp ứng |
 | :--- | :--- | :--- |
 | Bảo mật | Chỉ người đã xác thực được gọi API; mật khẩu không lưu dạng rõ; khóa tài khoản hay đổi vai trò có hiệu lực ngay | JWT ký HMAC, hạn 1 giờ; mật khẩu băm BCrypt, mật khẩu tạm phải đổi ở lần đăng nhập đầu; api-gateway hỏi identity-service trước mỗi yêu cầu có token (mục 2.3.3) |
-| Bảo mật | Quên mật khẩu không làm lộ email; dịch vụ nội bộ không bị gọi từ ngoài | Trang "Quên mật khẩu" luôn trả cùng một câu, tối đa 3 yêu cầu/giờ; chỉ frontend và api-gateway mở cổng, đường dẫn nội bộ đòi hỏi `X-Internal-Token` |
+| Bảo mật | Quên mật khẩu không làm lộ email; dịch vụ nội bộ không bị gọi từ ngoài | Trang “Quên mật khẩu” luôn trả cùng một câu, tối đa 3 yêu cầu/giờ; chỉ frontend và api-gateway mở cổng, đường dẫn nội bộ đòi hỏi `X-Internal-Token` |
 | Phân quyền dữ liệu | Không lộ tài liệu ngoài quyền, kể cả qua câu trả lời AI | Vai trò của người hỏi đi kèm yêu cầu; Qdrant và Neo4j lọc theo vai trò được đọc ngay trong truy vấn |
 | An toàn AI | Chống chèn lệnh; tài liệu mật không rời công ty | Đoạn trích được rào trong thẻ `<tai_lieu>`; nhà cung cấp LLM được chọn theo độ mật tài liệu (Chương 5) |
 | Đáp ứng, tin cậy | Tải lên không làm treo giao diện; không mất tác vụ hay sự kiện khi dịch vụ khởi động lại | Trả `202 Accepted` kèm mã nhiệm vụ; nhiệm vụ nạp lưu bền trong cơ sở dữ liệu, sự kiện đi qua bảng outbox (mục 2.3.3) |
@@ -113,7 +113,7 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 | Tác nhân | Người dùng |
 | Trước / sau | Có tài khoản do quản trị viên cấp, chưa đăng nhập / Trình duyệt giữ JWT hạn 1 giờ, mở trang Tổng quan (mọi vai trò); tải lại trang thì ở nguyên trang đang xem |
 | Luồng chuẩn | 1. Nhập email, mật khẩu.<br>2. `POST /api/auth/login` qua gateway tới identity-service.<br>3. `AuthService` tìm người dùng theo email.<br>4. So khớp BCrypt.<br>5. Kiểm tra tài khoản còn hoạt động.<br>6. `JwtService` sinh JWT.<br>7. Trả `token`, `role`, `fullName`, `mustChangePassword`.<br>8. Giao diện lưu phiên và mở trang Tổng quan, không quay lại trang của phiên trước (phiên đó có thể thuộc vai trò khác). |
-| Ngoại lệ | 3a/4a. Sai email hoặc mật khẩu: `401` "Email hoặc mật khẩu không đúng."<br>5a. Tài khoản bị khóa: `403` "Tài khoản đã bị khóa."<br>8a. `mustChangePassword = true`: chuyển tới trang đổi mật khẩu; mọi API khác trả `403 PASSWORD_CHANGE_REQUIRED`.<br>8b. Token hết hạn hoặc cấp trước lần đổi mật khẩu gần nhất: `401`, về trang đăng nhập.<br>Quên mật khẩu: bấm "Quên mật khẩu?", gửi email (`POST /api/auth/forgot-password`, luôn `202`); quản trị viên xác minh và cấp mật khẩu tạm, người dùng đăng nhập theo nhánh 8a. |
+| Ngoại lệ | 3a/4a. Sai email hoặc mật khẩu: `401` “Email hoặc mật khẩu không đúng.”<br>5a. Tài khoản bị khóa: `403` “Tài khoản đã bị khóa.”<br>8a. `mustChangePassword = true`: chuyển tới trang đổi mật khẩu; mọi API khác trả `403 PASSWORD_CHANGE_REQUIRED`.<br>8b. Token hết hạn hoặc cấp trước lần đổi mật khẩu gần nhất: `401`, về trang đăng nhập.<br>Quên mật khẩu: bấm “Quên mật khẩu?”, gửi email (`POST /api/auth/forgot-password`, luôn `202`); quản trị viên xác minh và cấp mật khẩu tạm, người dùng đăng nhập theo nhánh 8a. |
 
 *Bảng A.3. Kịch bản chức năng đăng nhập.*
 
@@ -257,7 +257,7 @@ Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ c�
 | `password_reset_requests` | FK → `users` CASCADE | `status` ∈ {PENDING, DONE, REJECTED} |
 | `documents` | `document_code` UNIQUE; `CHECK` ba nhãn | `id` cũng là mã tài liệu ở Qdrant và Neo4j; `lifecycle_status` ∈ {ACTIVE, RETIRED} |
 | `document_versions` | FK → `documents` | `status` ∈ {PROCESSING, INGESTED, FAILED}; `review_status` ∈ {PENDING_REVIEW, APPROVED, REJECTED}; `file_hash` là SHA-256 |
-| `document_chunks`, `ingestion_tasks` | `chunk_id` UNIQUE; FK → phiên bản | `chunk_id` dùng chung ở ba kho; `section_path` ví dụ "Chương IV > Điều 16"; `kind` ∈ {PROCESS, REINDEX, PUBLISH}, `step` từ 0 đến 5 |
+| `document_chunks`, `ingestion_tasks` | `chunk_id` UNIQUE; FK → phiên bản | `chunk_id` dùng chung ở ba kho; `section_path` ví dụ “Chương IV > Điều 16”; `kind` ∈ {PROCESS, REINDEX, PUBLISH}, `step` từ 0 đến 5 |
 | `ai_audit_logs` | — | `action` ∈ {CHAT, SEARCH}; `status` ∈ {OK, ERROR, RATE_LIMITED}; câu hỏi đã che dữ liệu cá nhân |
 | `chat_messages`, `chat_citations`, `qa_suggestions` | FK CASCADE; `message_id` của đề xuất UNIQUE | `status` ∈ {ANSWERED, REFUSED}; `feedback` ∈ {−1, 1}; trích dẫn lưu đoạn như lúc trả lời |
 | `leave_requests` | `CHECK end_date ≥ start_date`, `total_days > 0`, `0 ≤ unpaid_days ≤ total_days` | `status` ∈ {PENDING, APPROVED, REJECTED, CANCELLED}; `version` chống hai người quyết định cùng lúc |
@@ -457,7 +457,7 @@ Hai bảng dưới đây là số liệu chi tiết của mục 4.5.5 và 4.5.6.
 
 | Ngày hiệu lực | Nguồn | Vốn điều lệ (đồng) | Trạng thái | Luật |
 | :--- | :--- | ---: | :--- | :--- |
-| (không có) | Trang web "Giới thiệu chung" | 28.500.000.000 | superseded | R2 |
+| (không có) | Trang web “Giới thiệu chung” | 28.500.000.000 | superseded | R2 |
 | 12/06/2012 | Phụ lục lần 1.2 | 5.025.000.000.000 | superseded | R2 |
 | 27/06/2014 | Phụ lục lần 6 | 5.313.263.220.000 | superseded | R2 |
 | 28/08/2019 | Phụ lục lần 8.1 | 7.229.246.040.000 | superseded | R2 |
@@ -473,10 +473,10 @@ Hai bảng dưới đây là số liệu chi tiết của mục 4.5.5 và 4.5.6.
 
 | Định dạng | Cách đọc | Vị trí ghi trong trích dẫn |
 | :--- | :--- | :--- |
-| DOCX | XML trong gói zip; cấp tiêu đề lấy từ style `Heading N` hoặc đoạn ngắn in đậm; bảng thành dòng "cột: giá trị" | "Tệp DOCX" và đường dẫn mục |
-| XLSX | Mỗi sheet một trang; dòng đầu là tên cột | "Sheet N" |
-| Markdown, HTML | Tiêu đề `#`, `<h1>`–`<h6>` thành mục; bỏ script, style | "Tệp MD/HTML" và đường dẫn mục |
-| TXT | Nhận UTF-8 và cp1258, chuẩn hóa NFC; từ chối tệp chứa byte nhị phân | "Tệp TXT" |
+| DOCX | XML trong gói zip; cấp tiêu đề lấy từ style `Heading N` hoặc đoạn ngắn in đậm; bảng thành dòng “cột: giá trị” | “Tệp DOCX” và đường dẫn mục |
+| XLSX | Mỗi sheet một trang; dòng đầu là tên cột | “Sheet N” |
+| Markdown, HTML | Tiêu đề `#`, `<h1>`–`<h6>` thành mục; bỏ script, style | “Tệp MD/HTML” và đường dẫn mục |
+| TXT | Nhận UTF-8 và cp1258, chuẩn hóa NFC; từ chối tệp chứa byte nhị phân | “Tệp TXT” |
 
 *Bảng D.1. Đọc tài liệu không phải PDF.*
 
@@ -492,13 +492,13 @@ Hai bảng dưới đây là số liệu chi tiết của mục 4.5.5 và 4.5.6.
 
 | Câu | Nhóm | Lỗi | Nguyên nhân |
 | :--- | :--- | :--- | :--- |
-| q003 "Số lượng thành viên Ban Kiểm soát …" | Ngoài phạm vi | Trả lời nhầm | Công ty không có Ban Kiểm soát; đoạn Điều 32 "Ủy ban Kiểm toán có từ 02 thành viên trở lên" đúng dạng `count` và vượt cổng |
-| q004 "Nghị quyết ĐHĐCĐ thông qua khi đạt tỷ lệ …" | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 36 (Tổng Giám đốc) có "nghị quyết … thông qua" và "1% tổng giá trị tài sản" nên khớp dạng `ratio` |
-| q009 "Cổ tức phải thanh toán trong thời hạn …" | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 23 "trong thời hạn hai mươi bốn giờ kể từ ngày cuộc họp ĐHĐCĐ kết thúc" (công bố biên bản) khớp dạng `time` |
-| q013 "Công ty có thể mua lại cổ phần …" | Câu gốc | Trích sai đoạn | Đoạn vàng đứng hạng 1 nhưng cửa sổ được chọn là khoản 8 Điều 5 ("Công ty có thể mua cổ phần do chính Công ty đã phát hành…"): đúng chủ đề, thiếu dữ kiện "không quá 10%" |
-| q014 "Nhân viên có được chia sẻ mật khẩu …" | Câu gốc | Trích sai đoạn | Khoảng cách từ vựng: tài liệu viết "bí mật chứng thực", E5-Small không nối được hai cách nói |
-| q017 "Quy trình xử lý vụ việc gây rối …" | Câu gốc | Từ chối nhầm | Đoạn đúng ở hạng ≤ 10 nhưng điểm cross-encoder dưới cổng |
-| q020 "Quy định về bảo mật và quản lý mật khẩu …" | Câu gốc | Trích sai đoạn | Cùng nguyên nhân với q014 |
+| q003 “Số lượng thành viên Ban Kiểm soát …” | Ngoài phạm vi | Trả lời nhầm | Công ty không có Ban Kiểm soát; đoạn Điều 32 “Ủy ban Kiểm toán có từ 02 thành viên trở lên” đúng dạng `count` và vượt cổng |
+| q004 “Nghị quyết ĐHĐCĐ thông qua khi đạt tỷ lệ …” | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 36 (Tổng Giám đốc) có “nghị quyết … thông qua” và “1% tổng giá trị tài sản” nên khớp dạng `ratio` |
+| q009 “Cổ tức phải thanh toán trong thời hạn …” | Ngoài phạm vi | Trả lời nhầm | Đoạn Điều 23 “trong thời hạn hai mươi bốn giờ kể từ ngày cuộc họp ĐHĐCĐ kết thúc” (công bố biên bản) khớp dạng `time` |
+| q013 “Công ty có thể mua lại cổ phần …” | Câu gốc | Trích sai đoạn | Đoạn vàng đứng hạng 1 nhưng cửa sổ được chọn là khoản 8 Điều 5 (“Công ty có thể mua cổ phần do chính Công ty đã phát hành…”): đúng chủ đề, thiếu dữ kiện “không quá 10%” |
+| q014 “Nhân viên có được chia sẻ mật khẩu …” | Câu gốc | Trích sai đoạn | Khoảng cách từ vựng: tài liệu viết “bí mật chứng thực”, E5-Small không nối được hai cách nói |
+| q017 “Quy trình xử lý vụ việc gây rối …” | Câu gốc | Từ chối nhầm | Đoạn đúng ở hạng ≤ 10 nhưng điểm cross-encoder dưới cổng |
+| q020 “Quy định về bảo mật và quản lý mật khẩu …” | Câu gốc | Trích sai đoạn | Cùng nguyên nhân với q014 |
 
 *Bảng D.2. Các câu chưa đạt và nguyên nhân.*
 

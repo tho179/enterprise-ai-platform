@@ -8,7 +8,7 @@ Trong các doanh nghiệp, khối lượng tài liệu nội bộ (điều lệ,
 
 Các mô hình ngôn ngữ lớn (LLM) hiểu và trả lời câu hỏi bằng ngôn ngữ tự nhiên rất tốt, nhưng khi dùng trực tiếp trong doanh nghiệp gặp ba trở ngại: mô hình không biết tài liệu nội bộ, có thể bịa ra câu trả lời nghe hợp lý (ảo giác), và không cho biết căn cứ của câu trả lời. Kỹ thuật sinh có tăng cường truy xuất (RAG) [@rag] giải quyết các trở ngại này bằng cách chỉ cho mô hình trả lời từ những đoạn tài liệu đã tìm được và kèm trích dẫn tới đúng đoạn đó; khi kết hợp thêm đồ thị tri thức (GraphRAG) [@graphrag], hệ thống còn khai thác được quan hệ giữa các văn bản, chẳng hạn văn bản nào sửa đổi hay thay thế văn bản nào.
 
-Xuất phát từ nhu cầu đó, nhóm thực hiện đề tài "Hệ thống quản lý tri thức doanh nghiệp và xử lý yêu cầu nghiệp vụ ứng dụng RAG và AI tạo sinh", gọi tắt là EAKWP (Enterprise AI Knowledge Workspace Platform): một nền tảng nội bộ vừa trả lời câu hỏi về tài liệu của công ty có trích dẫn nguồn, vừa xử lý hai nghiệp vụ văn phòng thường gặp trên cùng một giao diện.
+Xuất phát từ nhu cầu đó, nhóm thực hiện đề tài “Hệ thống quản lý tri thức doanh nghiệp và xử lý yêu cầu nghiệp vụ ứng dụng RAG và AI tạo sinh”, gọi tắt là EAKWP (Enterprise AI Knowledge Workspace Platform): một nền tảng nội bộ vừa trả lời câu hỏi về tài liệu của công ty có trích dẫn nguồn, vừa xử lý hai nghiệp vụ văn phòng thường gặp trên cùng một giao diện.
 
 ## • Mục tiêu nghiên cứu
 
@@ -133,7 +133,7 @@ Yêu cầu chức năng được gom thành sáu module (M1 xác thực và ngư
 
 Các giải pháp hỏi đáp trên tài liệu doanh nghiệp hiện nay thuộc bốn hướng.
 
-RAG truyền thống [@rag] cắt tài liệu thành đoạn, nhúng thành vector và đưa các đoạn gần câu hỏi nhất cho LLM sinh câu trả lời. Cách này đơn giản và là nền của hầu hết các hệ thống hiện có, nhưng chỉ dựa vào độ tương đồng ngữ nghĩa: hai phiên bản của cùng một quy định, hay một điều khoản đã bị sửa và văn bản sửa nó, đều trông "liên quan" như nhau, và đoạn cắt theo độ dài cố định có thể trộn hai điều khoản.
+RAG truyền thống [@rag] cắt tài liệu thành đoạn, nhúng thành vector và đưa các đoạn gần câu hỏi nhất cho LLM sinh câu trả lời. Cách này đơn giản và là nền của hầu hết các hệ thống hiện có, nhưng chỉ dựa vào độ tương đồng ngữ nghĩa: hai phiên bản của cùng một quy định, hay một điều khoản đã bị sửa và văn bản sửa nó, đều trông “liên quan” như nhau, và đoạn cắt theo độ dài cố định có thể trộn hai điều khoản.
 
 GraphRAG [@graphrag] và LightRAG bổ sung đồ thị tri thức. GraphRAG dùng LLM trích thực thể và quan hệ, gom đồ thị thành cộng đồng rồi tóm tắt sẵn, nhắm tới câu hỏi tổng quát; LightRAG truy xuất ở hai mức (thực thể và chủ đề) và cập nhật chỉ mục dần. Cả hai dựng đồ thị bằng LLM nên tốn chi phí, mỗi lần trích có thể khác nhau, và không mang tri thức về hiệu lực văn bản như bản nào đang được áp dụng.
 
