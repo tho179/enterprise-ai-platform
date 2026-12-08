@@ -897,7 +897,7 @@ LAYOUTS = {
                ("Tạo embedding, ghi Qdrant", 2.5), ("Ghi nút vào đồ thị Neo4j", 3.75)]],
         left={"Quản trị viên": None}, right={"Dịch vụ AI": None}, font=18, label_font=16, col_gap=130),
     "H2_7_uc_hoi_dap_tim_kiem": dict(
-        cols=[[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
+        cols=[[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý Agent", 3),
                ("Tìm kiếm ngữ nghĩa", 4.5), ("Xem lịch sử hội thoại", 5.75), ("Đánh giá câu trả lời", 7)],
               [("Sinh câu trả lời bằng LLM", 0)]],
         assoc_tip=True, left={"Người dùng": 1.5, "Quản trị viên": 4.5},
@@ -1225,7 +1225,7 @@ BOX_LAYOUTS = {
             ("AiAuditLogRepository", 9), ("UserRepository", 10.2), ("JwtService", 11.4)]},
     },
     "H5_1_kien_truc_tac_tu": {
-        "API hỏi đáp /api/v1/chat/ask": (230, 60), "Vòng lặp tác tử (tối đa 4 bước)": (230, 300),
+        "API hỏi đáp /api/v1/chat/ask": (230, 60), "Vòng lặp Agent (tối đa 4 bước)": (230, 300),
         **{n: (790, 40 + r * 95) for n, r in [
             ("Nhận thức: dạng câu, số Điều, thực thể", 0), ("Chính sách: 9 luật AgentRule (Neo4j)", 1), ("Công cụ kb_attribute", 2),
             ("Công cụ retrieve:hybrid_rag", 3), ("Công cụ retrieve:flat_rag", 4), ("Công cụ refuse", 5)]},

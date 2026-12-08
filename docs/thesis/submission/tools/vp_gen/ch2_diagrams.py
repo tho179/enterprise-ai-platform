@@ -160,7 +160,7 @@ modules = [
     ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu", "Gán quản lý trực tiếp"]),
     ("M2. Quản lý tài liệu", ["Xem và lọc tài liệu", "Xem chi tiết, phiên bản", "Xem đoạn trích", "Xem tệp gốc", "Tải lên tài liệu", "Tải phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu", "Gắn nhãn tài liệu", "Duyệt / từ chối phiên bản", "Ngừng hiệu lực / khôi phục"]),
     ("M3. Nạp và xử lý tài liệu", ["Trích xuất đa định dạng, OCR", "Phân đoạn theo cấu trúc", "Nhúng, ghi Qdrant, Neo4j", "Theo dõi tiến trình", "Thử lại bản lỗi", "Nạp lại bản hiện hành"]),
-    ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý tác tử", "Ưu tiên quy định nội bộ", "Lịch sử, đánh giá câu trả lời", "Trả lời lặp lại từ bộ đệm"]),
+    ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý Agent", "Ưu tiên quy định nội bộ", "Lịch sử, đánh giá câu trả lời", "Trả lời lặp lại từ bộ đệm"]),
     ("M5. Giám sát và tri thức", ["Xem nhật ký truy vấn AI", "Kiểm tra trạng thái AI", "Quản trị KB đồ thị", "Đánh giá truy xuất", "Giám sát AI", "Duyệt đề xuất câu hỏi"]),
     # workplace-service: leave, IT requests, notifications, reports
     ("M6. Nghiệp vụ văn phòng", ["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn", "Duyệt / từ chối đơn nghỉ", "Gửi yêu cầu IT, AI phân loại", "Tiếp nhận, phân loại lại", "Gợi ý xử lý từ kho tri thức", "Xử lý xong, đóng, mở lại", "Thông báo thời gian thực", "Thống kê đội ngũ"]),
@@ -287,15 +287,15 @@ usecase_diagram(
 )
 usecase_diagram(
     "H2_7_uc_hoi_dap_tim_kiem", "M4. Hỏi đáp và tìm kiếm",
-    [[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý tác tử", 3),
+    [[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.5), ("Xem vết xử lý Agent", 3),
       ("Tìm kiếm ngữ nghĩa", 4.5), ("Xem lịch sử hội thoại", 5.75), ("Đánh giá câu trả lời", 7)],
      [("Sinh câu trả lời bằng LLM", 0)]],
     ["Người dùng", "Quản trị viên"], ["Mô hình ngôn ngữ (LLM)", "Dịch vụ AI"],
     [("Người dùng", "Hỏi đáp có trích dẫn"), ("Người dùng", "Tìm kiếm ngữ nghĩa"),
-     ("Người dùng", "Xem lịch sử hội thoại"), ("Quản trị viên", "Xem vết xử lý tác tử"),
+     ("Người dùng", "Xem lịch sử hội thoại"), ("Quản trị viên", "Xem vết xử lý Agent"),
      ("Dịch vụ AI", "Hỏi đáp có trích dẫn"), ("Dịch vụ AI", "Tìm kiếm ngữ nghĩa"),
      ("Mô hình ngôn ngữ (LLM)", "Sinh câu trả lời bằng LLM")],
-    ext=[("Xem trích dẫn trên tệp gốc", "Hỏi đáp có trích dẫn"), ("Xem vết xử lý tác tử", "Hỏi đáp có trích dẫn"),
+    ext=[("Xem trích dẫn trên tệp gốc", "Hỏi đáp có trích dẫn"), ("Xem vết xử lý Agent", "Hỏi đáp có trích dẫn"),
          ("Sinh câu trả lời bằng LLM", "Hỏi đáp có trích dẫn"),
          ("Đánh giá câu trả lời", "Xem lịch sử hội thoại")],
     gen=[("Quản trị viên", "Người dùng")],
@@ -382,7 +382,7 @@ sequence(
 )
 sequence(
     "H2_11_tuan_tu_hoi_dap",
-    ["Người dùng", "ChatPage", "AiGatewayService", "Redis", "ai-service (tác tử)", "Qdrant / Neo4j", "LLM", "ai_audit_logs"],
+    ["Người dùng", "ChatPage", "AiGatewayService", "Redis", "ai-service (Agent)", "Qdrant / Neo4j", "LLM", "ai_audit_logs"],
     [
         (0, 1, "nhập câu hỏi"),
         (1, 2, "POST /api/ai/chat + JWT"),

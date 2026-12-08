@@ -326,11 +326,11 @@ def ai_question_answering(p: Project):
             ("chat", K(py_module("app/api/v1/chat.py", typed=True), [], ["get_agent", "ask_document_question",
                                                            "agent_rules"])),
         )),
-        Band("agent", "Tầng tác tử (chiến lược chọn theo luật AgentRule lưu trong KB)", items(
+        Band("agent", "Tầng Agent (chiến lược chọn theo luật AgentRule lưu trong KB)", items(
             ("ag", K(py_class("app/agent/agent.py:RuleBasedAgent", typed=True), ["rag", "retrieve", "kb_attribute"],
                      ["ask"])),
         )),
-        Band("tools", "Tầng nhận thức, luật và công cụ của tác tử", items(
+        Band("tools", "Tầng nhận thức, luật và công cụ của Agent", items(
             ("per", K(py_module("app/agent/perception.py", typed=True), [], ["perceive"])),
             ("rul", K(py_module("app/agent/rules.py", typed=True), [], ["match"])),
             ("rt", K(py_class("app/agent/tools.py:RetrieveTool", typed=True), ["rag"], ["__call__"])),

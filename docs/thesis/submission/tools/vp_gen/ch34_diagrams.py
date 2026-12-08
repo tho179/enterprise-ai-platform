@@ -48,7 +48,7 @@ flow("pp", "cos")
 # H4.1 Five knowledge layers (as Table 4.2) ------------------------------------------
 d = p.diagram("H4_1_nam_lop_tri_thuc", "ClassDiagram")
 layers = [
-    "L4 Thủ tục: chọn bằng chứng, trích dẫn, từ chối | Chính sách trả lời và tác tử",
+    "L4 Thủ tục: chọn bằng chứng, trích dẫn, từ chối | Chính sách trả lời và Agent",
     "L3 Quan hệ: thực thể, quan hệ, dữ kiện, bản thể, luật | Neo4j (KB1, KB2, KB)",
     "L2 Ngữ nghĩa: đoạn và vector 384 chiều | Qdrant, Chunk.embedding trong Neo4j",
     "L1 Cấu trúc: chương, điều, khoản, trang | section_path, page_start, page_end",
