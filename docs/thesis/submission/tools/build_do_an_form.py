@@ -736,6 +736,17 @@ class FormDocx(bd.ThesisDocx):
         self._pending_break = False
 
     def _heading(self, level, text):
+        if level == 2 and text.startswith("• "):
+            # A bulleted part of MỞ ĐẦU: looks like a Heading 2 (13 pt bold, 12/6 pt,
+            # kept with the next paragraph) but is a body paragraph, so the table of
+            # contents leaves it out.
+            p = self._new_para("Normal")
+            pf = p.paragraph_format
+            pf.first_line_indent = Cm(0)
+            pf.space_before, pf.space_after = Pt(12), Pt(6)
+            pf.keep_with_next = True
+            bd.set_run_font(p.add_run(text), bd.FONT_BODY, 13, True, False, BLACK)
+            return
         if level == 1:
             text = re.sub(r"^(CHƯƠNG\s+\d+)\.\s*", r"\1: ", text)
             self._begin_chapter(text)

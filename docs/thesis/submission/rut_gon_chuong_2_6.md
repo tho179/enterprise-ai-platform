@@ -2,7 +2,7 @@
 
 Đồ án trình bày quá trình phân tích, thiết kế, xây dựng và đánh giá EAKWP, một hệ thống chạy trong mạng nội bộ doanh nghiệp, trả lời câu hỏi tiếng Việt về tài liệu của công ty kèm trích dẫn nguồn và xử lý hai nghiệp vụ văn phòng là đơn nghỉ phép và yêu cầu hỗ trợ IT. Phần Mở đầu nêu bối cảnh và lý do chọn đề tài, mục tiêu, đối tượng và phạm vi, phương pháp nghiên cứu, đóng góp của đề tài và bố cục của quyển.
 
-## – Bối cảnh và lý do chọn đề tài
+## • Bối cảnh và lý do chọn đề tài
 
 Trong các doanh nghiệp, khối lượng tài liệu nội bộ (điều lệ, nội quy lao động, quy chế tài chính, chính sách, hướng dẫn kỹ thuật) ngày càng lớn và thay đổi theo từng phiên bản. Việc khai thác nguồn tri thức này phần lớn vẫn dựa vào thao tác thủ công: mở thư mục, tìm theo từ khóa, đọc lướt văn bản. Cách làm đó tốn thời gian, dễ dùng nhầm phiên bản cũ và dồn câu hỏi lặp lại về bộ phận Nhân sự và Công nghệ thông tin. Bên cạnh đó, các yêu cầu nghiệp vụ hằng ngày như xin nghỉ phép hay yêu cầu hỗ trợ kỹ thuật thường được xử lý tách rời khỏi việc tra cứu quy định liên quan.
 
@@ -10,7 +10,7 @@ Các mô hình ngôn ngữ lớn (LLM) hiểu và trả lời câu hỏi bằng 
 
 Xuất phát từ nhu cầu đó, nhóm thực hiện đề tài "Hệ thống quản lý tri thức doanh nghiệp và xử lý yêu cầu nghiệp vụ ứng dụng RAG và AI tạo sinh", gọi tắt là EAKWP (Enterprise AI Knowledge Workspace Platform): một nền tảng nội bộ vừa trả lời câu hỏi về tài liệu của công ty có trích dẫn nguồn, vừa xử lý hai nghiệp vụ văn phòng thường gặp trên cùng một giao diện.
 
-## – Mục tiêu nghiên cứu
+## • Mục tiêu nghiên cứu
 
 Mục tiêu tổng quát: xây dựng EAKWP, hệ thống quản lý tri thức doanh nghiệp hỏi đáp có trích dẫn trên tài liệu nội bộ tiếng Việt và xử lý yêu cầu nghiệp vụ, ứng dụng RAG, tìm kiếm vector, đồ thị tri thức và AI tạo sinh.
 
@@ -24,7 +24,7 @@ Mục tiêu cụ thể:
 - Hỗ trợ hai nghiệp vụ văn phòng: đơn nghỉ phép do quản lý trực tiếp duyệt; yêu cầu hỗ trợ IT được AI đề xuất phân loại và gợi ý cách xử lý từ kho tri thức.
 - Đánh giá hệ thống bằng bộ câu hỏi có đáp án và kiểm thử tự động.
 
-## – Đối tượng và phạm vi nghiên cứu
+## • Đối tượng và phạm vi nghiên cứu
 
 Đối tượng nghiên cứu:
 
@@ -39,14 +39,14 @@ Phạm vi nghiên cứu:
 - Nghiệp vụ văn phòng giới hạn ở đơn nghỉ phép và yêu cầu hỗ trợ IT.
 - Mô hình học sâu dùng trọng số có sẵn, được chọn bằng thực nghiệm; không tinh chỉnh.
 
-## – Phương pháp nghiên cứu
+## • Phương pháp nghiên cứu
 
 - Phương pháp lý thuyết: nghiên cứu kiến trúc microservice và các mẫu thiết kế của nó [3], Transformer [4] và học tương phản cho biểu diễn câu [5], RAG và đồ thị tri thức [6], Agent và học tăng cường.
 - Phương pháp phân tích và thiết kế hướng đối tượng: dùng UML [7] với biểu đồ use case, kịch bản, biểu đồ tuần tự, hoạt động, trạng thái, biểu đồ lớp phân tích và thiết kế, sơ đồ thực thể – quan hệ.
 - Phương pháp thực nghiệm: so sánh các mô hình nhúng bằng Recall@k, MRR và độ trễ trên dữ liệu thật; đánh giá đầu–cuối trên bộ 100 câu hỏi có đáp án; so sánh Agent luật với chính sách học bằng bandit.
 - Phương pháp kỹ nghệ phần mềm: kiểm thử tự động cho từng dịch vụ, chạy trong quy trình tích hợp liên tục trước mỗi lần hợp nhất mã.
 
-## – Đóng góp của đề tài
+## • Đóng góp của đề tài
 
 Đề tài có bốn đóng góp chính:
 
@@ -59,7 +59,7 @@ Về khoa học, đề tài cho thấy một cách tổ chức cơ sở tri th�
 
 Về thực tiễn, nhân viên hỏi bằng tiếng Việt và nhận câu trả lời kèm trích dẫn mở tới đúng vùng trên tệp gốc. Trên bộ 100 câu, hệ thống đạt 93 câu (14/18 câu hỏi tự nhiên có đáp án), phần truy xuất và Agent mất trung bình 0,78 giây mỗi câu, trả lời có LLM có trung vị 3,6 giây (mục 5.7). Đơn nghỉ phép và yêu cầu IT được xử lý ngay trên cùng hệ thống, yêu cầu IT được gợi ý cách xử lý từ kho tri thức.
 
-## – Bố cục của quyển
+## • Bố cục của quyển
 
 Ngoài Mở đầu, Kết luận, Tài liệu tham khảo và Phụ lục, quyển gồm sáu chương:
 
