@@ -368,9 +368,9 @@ Kịch bản của hai chức năng chính còn lại ở Phụ lục A.5.
 
 ### 2.4.2. Lớp thực thể
 
-Biểu đồ lớp thực thể pha phân tích của toàn hệ thống ở Hình 2.4. `User` là trung tâm: mỗi người dùng có nhiều phiên hỏi đáp, đơn nghỉ, yêu cầu IT, thông báo và dòng nhật ký AI, và có thể có một quản lý trực tiếp (liên kết `manager` của `User` với chính nó). Một `Document` gồm ít nhất một `DocumentVersion`, mỗi phiên bản chia thành các `DocumentChunk` và được xử lý qua các `IngestionTask`; `ChatCitation` nối một tin nhắn với đoạn được trích, và `Claim` trong KB được rút từ đoạn (`ASSERTS`). `Approval` ghi quyết định cho cả đơn nghỉ và yêu cầu IT qua cặp `requestType`, `requestId`. `AgentRule` là luật của Agent lưu trong KB.
+Biểu đồ lớp thực thể pha phân tích của toàn hệ thống ở Hình 2.4. `User` là trung tâm: mỗi người dùng có nhiều phiên hỏi đáp, đơn nghỉ, yêu cầu IT, thông báo và dòng nhật ký AI, và có thể có một quản lý trực tiếp (liên kết `manager` của `User` với chính nó); người dùng còn tạo tài liệu, duyệt phiên bản và gợi ý hỏi đáp, xử lý yêu cầu đặt lại mật khẩu (`handledBy`). Một `Document` gồm ít nhất một `DocumentVersion`, mỗi phiên bản chia thành các `DocumentChunk` và được xử lý qua các `IngestionTask`; `ChatCitation` nối một tin nhắn với đoạn được trích, dòng nhật ký AI có thể trỏ tới tài liệu được thao tác, và `Claim` trong KB được rút từ đoạn (`ASSERTS`). `Approval` ghi quyết định cho cả đơn nghỉ và yêu cầu IT qua cặp `requestType`, `requestId`. `AgentRule` là luật của Agent lưu trong KB.
 
-![Biểu đồ lớp thực thể {h=13}](assets/vp/PT_4_lop_thuc_the.png)
+![Biểu đồ lớp thực thể {h=13.2}](assets/vp/PT_4_lop_thuc_the.png)
 
 *Hình 2.4. Biểu đồ lớp thực thể pha phân tích của toàn hệ thống.*
 
@@ -430,9 +430,9 @@ Biểu đồ tuần tự pha phân tích (Hình 2.11 đến Hình 2.13) chỉ g�
 
 ### 2.5.1. Lớp thực thể
 
-Ở pha thiết kế (Hình 2.14), mỗi lớp thực thể trở thành một lớp thực thể JPA của dịch vụ sở hữu dữ liệu đó (`ChatMessage` thành `ChatMessageEntity`), có đủ thuộc tính kèm kiểu; các lớp của mỗi dịch vụ nằm trong một gói.
+Ở pha thiết kế (Hình 2.14), mỗi lớp thực thể thuộc dịch vụ sở hữu dữ liệu đó, có đủ thuộc tính kèm kiểu; các lớp của mỗi dịch vụ nằm trong một gói. Biểu đồ dùng tên nghiệp vụ; trong mã, mỗi lớp là một lớp JPA cùng tên thêm hậu tố `Entity` (`ChatMessage` là `ChatMessageEntity`).
 
-So với pha phân tích có ba thay đổi. `User` của pha phân tích tách thành hai lớp cùng tên: `User` của identity-service, giữ mật khẩu, và bản sao của workplace-service, cập nhật bằng sự kiện `user.upserted`. Liên kết qua ranh giới dịch vụ là tham chiếu theo giá trị (email người dùng, mã đoạn), không phải khóa ngoại; Hình 2.14 vẽ hai tham chiếu như vậy bằng đường phụ thuộc: `User` của workplace-service phụ thuộc `User` của identity-service (sự kiện `user.upserted`), `ChatCitationEntity` phụ thuộc `DocumentChunkEntity` (`chunkId`). Trong một dịch vụ, document-service và assistant-service giữ khóa của lớp cha dưới dạng `UUID`, còn workplace-service ánh xạ thẳng quan hệ tới `User`; `OutboxEvent` và `ProcessedEvent` thuộc thư viện dùng chung platform-common, mỗi dịch vụ có bảng riêng.
+So với pha phân tích có hai thay đổi. `User` của pha phân tích tách thành hai lớp cùng tên: `User` của identity-service, giữ mật khẩu, và bản sao của workplace-service, cập nhật bằng sự kiện `user.upserted`. Liên kết qua ranh giới dịch vụ là tham chiếu theo giá trị (email người dùng, mã đoạn, mã tài liệu), không phải khóa ngoại; Hình 2.14 vẽ chúng bằng đường phụ thuộc ghi tên thuộc tính: tài liệu, phiên bản, phiên hỏi đáp, nhật ký AI và gợi ý trỏ tới `User` qua email, trích dẫn trỏ tới đoạn (`chunkId`), nhật ký AI trỏ tới tài liệu (`documentId`), còn `User` của workplace-service nhận dữ liệu từ `User` của identity-service qua sự kiện `user.upserted`. Trong một dịch vụ, document-service và assistant-service giữ khóa của lớp cha dưới dạng `UUID`, còn workplace-service ánh xạ thẳng quan hệ tới `User`.
 
 ![Lớp thực thể pha thiết kế toàn hệ thống](assets/vp/TK3_1_lop_thuc_the_he_thong.png)
 
@@ -453,7 +453,7 @@ Phương thức trên lớp thực thể ở pha phân tích được hiện th�
 
 PostgreSQL là nguồn dữ liệu gốc; Qdrant và Neo4j dựng lại được từ `document_chunks` và tệp gốc, Redis chỉ chứa dữ liệu tạm. Mỗi đoạn có một `chunk_id` dùng chung ở cả ba kho.
 
-Sơ đồ tổng thể (Hình 2.15) gồm các bảng nghiệp vụ của bốn cơ sở dữ liệu, mỗi bảng chỉ hiện khóa và cột tham chiếu; bảng thuộc cơ sở dữ liệu nào xem ở sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8, Phụ lục B.4). Quan hệ không nhãn là khóa ngoại trong cùng một cơ sở dữ liệu, xóa theo dây chuyền (`ON DELETE CASCADE`). Bốn quan hệ có nhãn là tham chiếu theo giá trị giữa hai cơ sở dữ liệu, không có khóa ngoại: `user_directory` là bản sao chỉ đọc của `users`; tài liệu, phiên hỏi đáp và trích dẫn trỏ tới người dùng hoặc đoạn qua `owner_email`, `user_email`, `chunk_id`.
+Sơ đồ tổng thể (Hình 2.15) gồm các bảng nghiệp vụ của bốn cơ sở dữ liệu, mỗi bảng chỉ hiện khóa và cột tham chiếu; bảng thuộc cơ sở dữ liệu nào xem ở sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8, Phụ lục B.4). Quan hệ không nhãn là khóa ngoại trong cùng một cơ sở dữ liệu (kể cả `manager_id` của `users` trỏ tới chính bảng đó). Quan hệ có nhãn là tham chiếu theo giá trị, không có khóa ngoại: `user_directory` là bản sao chỉ đọc của `users`; tài liệu, phiên hỏi đáp, nhật ký AI và trích dẫn trỏ tới người dùng hoặc đoạn qua `owner_email`, `user_email`, `chunk_id`; `handled_by` lưu email quản trị viên đã xử lý yêu cầu đặt lại mật khẩu.
 
 ![ERD tổng thể](assets/vp/H2_14_erd_tong_the.png)
 
@@ -1933,7 +1933,7 @@ Bảng B.2 và Bảng B.3 nối năm chức năng chính với các lớp trên 
 
 | Chức năng | Lớp phân tích (biên; thực thể) | Lớp thiết kế (giao diện → controller → truy cập dữ liệu → thực thể) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
-| Đăng nhập | `LoginPage`, `ChangePasswordForm`; `User`, `PasswordResetRequest` | `LoginPage` → `AuthController`; `ChangePasswordForm` → `MeController`; hai controller → `UserRepository`, `PasswordResetRequestRepository` → `User`, `PasswordResetRequestEntity` (Hình B.3) | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
+| Đăng nhập | `LoginPage`, `ChangePasswordForm`; `User`, `PasswordResetRequest` | `LoginPage` → `AuthController`; `ChangePasswordForm` → `MeController`; hai controller → `UserRepository`, `PasswordResetRequestRepository` → `User`, `PasswordResetRequest` (Hình B.3) | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
 | Gửi và xử lý yêu cầu IT | `TicketsPage`, `TicketQueuePage`; `User`, `Ticket`, `Approval`, `Notification` | `TicketsPage`, `TicketQueuePage` → `TicketController` → repository yêu cầu, quyết định, thông báo, người dùng, `TicketAttachmentStore`, `AiGatewayClient` (gọi `tickets.py`) → lớp thực thể JPA tương ứng (Hình B.4) | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
 
 *Bảng B.3. Truy vết hai chức năng ở Phụ lục A.*

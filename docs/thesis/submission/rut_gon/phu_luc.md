@@ -230,7 +230,7 @@ Bảng B.2 và Bảng B.3 nối năm chức năng chính với các lớp trên 
 
 | Chức năng | Lớp phân tích (biên; thực thể) | Lớp thiết kế (giao diện → controller → truy cập dữ liệu → thực thể) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
-| Đăng nhập | `LoginPage`, `ChangePasswordForm`; `User`, `PasswordResetRequest` | `LoginPage` → `AuthController`; `ChangePasswordForm` → `MeController`; hai controller → `UserRepository`, `PasswordResetRequestRepository` → `User`, `PasswordResetRequestEntity` (Hình B.3) | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
+| Đăng nhập | `LoginPage`, `ChangePasswordForm`; `User`, `PasswordResetRequest` | `LoginPage` → `AuthController`; `ChangePasswordForm` → `MeController`; hai controller → `UserRepository`, `PasswordResetRequestRepository` → `User`, `PasswordResetRequest` (Hình B.3) | `POST /api/auth/login`, `/forgot-password`; `PATCH /api/me/password` | `users`, `password_reset_requests` |
 | Gửi và xử lý yêu cầu IT | `TicketsPage`, `TicketQueuePage`; `User`, `Ticket`, `Approval`, `Notification` | `TicketsPage`, `TicketQueuePage` → `TicketController` → repository yêu cầu, quyết định, thông báo, người dùng, `TicketAttachmentStore`, `AiGatewayClient` (gọi `tickets.py`) → lớp thực thể JPA tương ứng (Hình B.4) | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
 
 *Bảng B.3. Truy vết hai chức năng ở Phụ lục A.*

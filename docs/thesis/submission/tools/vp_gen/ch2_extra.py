@@ -456,6 +456,9 @@ link("wp", "wvol", "tệp đính kèm")
 link("as", "rd", "INCR / bộ đệm")
 for service in ("doc", "as", "wp"):
     link(service, "ai", "REST /api/v1")
+# workplace-service reads the user directory of identity-service when it starts
+d.connect(p.rel("Dependency", C["wp"].el, C["id"].el, "REST /internal/users"), C["wp"], C["id"],
+          points=[(1230, 260), (1230, 236), (450, 236), (450, 260)], label_xy=(560, 214))
 link("ai", "qd", "HTTP / gRPC")
 link("ai", "n4", "Bolt")
 link("ai", "ol", "HTTP (LLM)")

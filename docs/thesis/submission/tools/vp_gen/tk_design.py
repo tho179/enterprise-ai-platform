@@ -27,6 +27,7 @@ vp_sizes.json after each build, so the second build anchors every line on the re
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from classgen import ClassDiagram, estimate
@@ -104,9 +105,24 @@ def jpa(*ops: str) -> ClassModel:
                       "org.springframework.data.jpa.repository.JpaRepository")
 
 
+# A JPA entity class is drawn under its business name (ChatSessionEntity as ChatSession),
+# the name of its class in the analysis; its attributes, types and relations stay those
+# of the code. pt_bce.CODE_CLASS maps the business name back to the code class.
+_BUSINESS = re.compile(r"\b(AiAuditLog|Approval|ChatCitation|ChatMessage|ChatSession|DocumentChunk|Document"
+                       r"|DocumentVersion|IngestionTask|LeaveRequest|Notification|PasswordResetRequest"
+                       r"|QaSuggestion|Ticket)Entity\b")
+
+
+def business(text: str) -> str:
+    return _BUSINESS.sub(r"\1", text)
+
+
 def plain(model: ClassModel) -> ClassModel:
-    """The design class without the Spring stereotype code_model reads off the annotation."""
-    return ClassModel(model.name, "", list(model.attributes), list(model.operations), model.source)
+    """The design class without the Spring stereotype code_model reads off the annotation,
+    entity classes under their business names."""
+    def b(members):
+        return [Member(business(m.name), business(m.type), m.visibility) for m in members]
+    return ClassModel(business(model.name), "", b(model.attributes), b(model.operations), model.source)
 
 
 def _sizes() -> dict:
@@ -240,6 +256,8 @@ class Design:
         self.side_links = False
         # (a, b) -> "left" | "right": the link passes the rows between round that end of them
         self.via_side = {}
+        # between two horizontal runs of a channel
+        self.step = STEP
 
     # ------------------------------------------------------------------ content
     def row(self, *items, gap=None):
@@ -261,8 +279,12 @@ class Design:
         self.nets.append(Net("Association", a, b, name, mult=(ma, mb),
                              ends=({"agg": agg} if agg else {}, {}), named=True))
 
-    def dep(self, a, b, label=""):
-        self.nets.append(Net("Dependency", a, b, label))
+    def dep(self, a, b, label="", along=False):
+        """along: the label stands on a horizontal run, clear of the lines crossing it
+        (where the vertical runs are packed, as under User in TK3_1)."""
+        net = Net("Dependency", a, b, label)
+        net.along = along
+        self.nets.append(net)
 
     def gen(self, child, parent):
         self.nets.append(Net("Generalization", child, parent))
@@ -353,7 +375,7 @@ class Design:
                 gens[(net.b, r0, r1)] = net.hops[0]
             self.all_hops += net.hops
         for net in self.nets:
-            if net.named:                       # the name stands above the run: two levels
+            if net.named or getattr(net, "along", False):   # the name stands above the run: two levels
                 for h in net.hops:
                     h.height = 2
 
@@ -464,21 +486,22 @@ class Design:
             self.row_h.append(h)
             self.chan_top.append(y + h)
             n = levels.get(i, 0)
-            nxt = y + h + (TOP + (n - 1) * STEP + BOTTOM if n else EMPTY)
+            nxt = y + h + (TOP + (n - 1) * self.step + BOTTOM if n else EMPTY)
             if i in framed:
                 # the package closes under the links drawn between its own classes
                 inner = [hp.level for hp in self.all_hops if hp.ch == i and not hp.bots and hp.level is not None]
-                bottom = y + h + (TOP + max(inner) * STEP + FOOT if inner else FOOT)
+                bottom = y + h + (TOP + max(inner) * self.step + FOOT if inner else FOOT)
                 self.frame_bottom[i] = bottom
                 nxt = max(nxt, bottom + 24)
             y = nxt
 
     def level_y(self, hop):
-        return self.chan_top[hop.ch] + TOP + hop.level * STEP
+        return self.chan_top[hop.ch] + TOP + hop.level * self.step
 
     # ------------------------------------------------------------------ drawing
     def _draw(self):
         parent = {}
+        self.frame_sides = []           # (x, top, bottom) of each side of a package
         for n, (label, keys) in enumerate(self.frames):
             i = self.rowof[keys[0]]
             assert all(self.rowof[k] == i for k in keys), f"frame {label}: one row only"
@@ -486,6 +509,7 @@ class Design:
             x1 = max(self.box[k][0] + self.box[k][2] for k in keys) + PAD
             y0 = self.row_y[i] - HEAD
             pkg = self.cd.package(f"pkg{n}", label, x0, y0, x1 - x0, self.frame_bottom[i] - y0)
+            self.frame_sides += [(x0, y0, self.frame_bottom[i]), (x1, y0, self.frame_bottom[i])]
             for k in keys:
                 parent[k] = pkg
         for k in self.order:
@@ -562,7 +586,8 @@ class Design:
             (x0, y), (x1, _) = pts[0], pts[-1]
             net.conn.label_xy = ((x0 + x1) // 2 - box // 2 + 6, y - 19)
             return
-        if net.kind == "Dependency" or not any(p[1] == q[1] for p, q in zip(pts, pts[1:])):
+        if (net.kind == "Dependency" and not getattr(net, "along", False)) \
+                or not any(p[1] == q[1] for p, q in zip(pts, pts[1:])):
             # beside a vertical run, at the spot nearest its middle that touches no class,
             # trying the longest runs first (a straight link may carry a middle point)
             runs, k = [], 0
@@ -595,13 +620,15 @@ class Design:
             lo, hi = min(p[0], q[0]), max(p[0], q[0])
             crossing = [s[0] for o in others for s, t in zip(o, o[1:])
                         if s[0] == t[0] and min(s[1], t[1]) <= y and max(s[1], t[1]) >= y - 18]
+            crossing += [x for x, top, bottom in getattr(self, "frame_sides", []) if top <= y and bottom >= y - 18]
             mid = (lo + hi) // 2
             for pad in (10, 6, 3):
                 spots = [cx for cx in range(lo + half + pad, hi - half - pad + 1, 2)
                          if not any(cx - half - pad <= x <= cx + half + pad for x in crossing)]
                 if spots:
                     cx = min(spots, key=lambda c: abs(c - mid))
-                    net.conn.label_xy = (cx - box // 2 + 6, y - 19)
+                    on_frame = any(y - 21 <= fb <= y + 1 for fb in self.frame_bottom.values())
+                    net.conn.label_xy = (cx - box // 2 + 6, y + 2 if on_frame else y - 19)
                     return
         print(f"{self.name}: no free spot for the name {text!r}")
 
@@ -712,7 +739,18 @@ class Tiers:
         return jpa(*[o for o in JPA_OPS if o in inherited])
 
 
-def three_tiers(d, t, rows, page_links, data, gens, http=(), rels=()):
+def self_loop(d, key, name, ma, mb):
+    """A self association (User.managerId) as a loop on the right edge of the class, its
+    name beside the loop; drawn after the layout, as pt_bce._loops does."""
+    x, y, w, h = d.box[key]
+    x1, ya, yb = x + w, y + 34, y + 104
+    conn = d.cd.link("Association", key, key, name, points=[(x1, ya), (x1 + 44, ya), (x1 + 44, yb), (x1, yb)])
+    conn.label_xy = (x1 + 50 + int(2.7 * len(name)) - (int(7.4 * len(name)) + 16) // 2, (ya + yb) // 2 - 9)
+    rel = d.p.relations[-1]
+    rel.mult, rel.ends = (ma, mb), ({}, {})
+
+
+def three_tiers(d, t, rows, page_links, data, gens, http=(), rels=(), loops=()):
     """rows: [(key, model), ...] per row; data: {key: type} of the drawn data classes;
     page_links: (page, controller); gens: (repository, entity) pairs."""
     d.side_links = True
@@ -735,7 +773,10 @@ def three_tiers(d, t, rows, page_links, data, gens, http=(), rels=()):
         d.dep(a, b, label)
     for args in rels:
         d.rel(*args)
-    return d.build()
+    cd = d.build()
+    for args in loops:
+        self_loop(d, *args)
+    return cd
 
 
 DOC = "document-service:document/"
@@ -871,12 +912,13 @@ def leave(p):
         [("lc", lc)],
         ([(k, t.model(ty)) for k, ty in data.items()], 40),
         ([("le", JT(W + "leave/LeaveRequestEntity")), ("ae", JT(W + "approval/ApprovalEntity")),
-          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa())], 50)],
+          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa(), 70)], 50)],
         [("lp", "lc"), ("ap", "lc")], data,
         [("lr", "le"), ("ar", "ae"), ("nr", "ne"), ("ur", "us")],
         rels=[("us", "le", "1", "0..*", "user"), ("us", "le", "0..1", "0..*", "approver"),
               ("us", "ae", "1", "0..*", "actor"), ("le", "ae", "1", "0..*", "requestId", "Composited"),
-              ("us", "ne", "1", "0..*", "userId")])
+              ("us", "ne", "1", "0..*", "userId")],
+        loops=[("us", "managerId", "0..1", "0..*")])
 
 
 def login(p):
@@ -896,7 +938,8 @@ def login(p):
         ([(k, t.model(ty)) for k, ty in data.items()], 80),
         ([("re", JT(I + "reset/PasswordResetRequestEntity")), ("jpa", t.jpa()), ("us", JT(I + "user/User"))], 60)],
         [("lp", "ac"), ("cf", "mc")], data, [("ur", "us"), ("rr", "re")],
-        rels=[("us", "re", "1", "0..*", "userId")])
+        rels=[("us", "re", "1", "0..*", "userId"), ("us", "re", "0..1", "0..*", "handledBy")],
+        loops=[("us", "managerId", "0..1", "0..*")])
 
 
 def tickets(p):
@@ -921,42 +964,42 @@ def tickets(p):
         ([("st", t.model("TicketAttachmentStore")), ("tc", tc), ("cl", t.model("AiGatewayClient"))], 60),
         ([(k, t.model(data[k])) for k in ("tr", "ar", "nr", "ur")], 40),
         ([("te", JT(W + "ticket/TicketEntity")), ("ae", JT(W + "approval/ApprovalEntity")),
-          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa()),
-          ("py", module("app/api/v1/tickets.py", ["classify_ticket", "suggest_handling"]), 470)], 36)],
+          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa(), 70),
+          ("py", module("app/api/v1/tickets.py", ["classify_ticket", "suggest_handling"]), 400)], 36)],
         [("tp", "tc"), ("qp", "tc")], data,
         [("tr", "te"), ("ar", "ae"), ("nr", "ne"), ("ur", "us")],
         http=[("cl", "py", "POST /api/v1/tickets/…")],
         rels=[("us", "te", "1", "0..*", "requester"), ("us", "te", "0..1", "0..*", "assignee"),
               ("us", "ae", "1", "0..*", "actor"), ("te", "ae", "1", "0..*", "requestId", "Composited"),
-              ("us", "ne", "1", "0..*", "userId")])
+              ("us", "ne", "1", "0..*", "userId")],
+        loops=[("us", "managerId", "0..1", "0..*")])
 
 
 def entities(p):
     """TK3_1: the entity classes of every service, each service a package. Inside a service
     the relations are those of the analysis (pt_bce.RELS); between services there is no
-    foreign key, only the copy of the users (event user.upserted) and the chunk a citation
-    names (chunkId)."""
+    foreign key: a class that names a class of another service by value (an e-mail, an id)
+    depends on it, the label naming the field."""
     d = Design(p, "TK3_1_lop_thuc_the_he_thong", gap=30)
+    d.step = 12          # a page high: one pixel less between the runs keeps its text at 4 pt
     E = lambda rel: JT(rel)  # noqa: E731
-    I, D, A, W, C = ("identity-service:", "document-service:document/", "assistant-service:",
-                     "workplace-service:", "platform-common:messaging/")
+    I, D, A, W = "identity-service:", "document-service:document/", "assistant-service:", "workplace-service:"
     sp = 2 * PAD + 30          # between two packages of one row
-    d.row(("ui", E(I + "user/User")), ("rs", E(I + "reset/PasswordResetRequestEntity")),
+    d.row(("ui", E(I + "user/User")), ("rs", E(I + "reset/PasswordResetRequestEntity"), 90),
           ("doc", E(D + "DocumentEntity"), sp), ("ver", E(D + "DocumentVersionEntity")),
           ("chk", E(D + "DocumentChunkEntity")), ("tsk", E(D + "IngestionTaskEntity")))
     d.row(("aud", E(A + "ai/AiAuditLogEntity")), ("ses", E(A + "chat/ChatSessionEntity"), 80),   # the user.upserted link passes clear of the tab
           ("msg", E(A + "chat/ChatMessageEntity")), ("cit", E(A + "chat/ChatCitationEntity")),
           ("sug", E(A + "chat/QaSuggestionEntity")))
     d.row(("note", E(W + "notification/NotificationEntity")), ("uw", E(W + "user/User")),
-          ("lv", E(W + "leave/LeaveRequestEntity")), ("apr", E(W + "approval/ApprovalEntity")),
+          ("lv", E(W + "leave/LeaveRequestEntity"), 90), ("apr", E(W + "approval/ApprovalEntity")),
           ("tk", E(W + "ticket/TicketEntity")))
-    d.row(("ob", E(C + "OutboxEvent")), ("pe", E(C + "ProcessedEvent")))
     d.frame("identity-service", "ui", "rs")
-    d.frame("platform-common", "ob", "pe")
     d.frame("document-service", "doc", "ver", "chk", "tsk")
     d.frame("assistant-service", "aud", "ses", "msg", "cit", "sug")
     d.frame("workplace-service", "note", "uw", "lv", "apr", "tk")
     d.rel("ui", "rs", "1", "0..*", "userId")
+    d.rel("ui", "rs", "0..1", "0..*", "handledBy")
     d.rel("doc", "ver", "1", "1..*", "documentId", "Composited")
     d.rel("ver", "chk", "1", "0..*", "versionId", "Composited")
     d.rel("ver", "tsk", "1", "0..*", "versionId")
@@ -971,9 +1014,18 @@ def entities(p):
     d.rel("uw", "tk", "0..1", "0..*", "assignee")
     d.rel("lv", "apr", "1", "0..*", "requestId", "Composited")
     d.rel("tk", "apr", "1", "0..*", "requestId", "Composited")
-    d.dep("cit", "chk", "chunkId")
+    d.dep("cit", "chk", "chunkId", along=True)
     d.dep("uw", "ui", "user.upserted")
-    return d.build()
+    d.dep("doc", "ui", "ownerEmail, createdBy", along=True)
+    d.dep("ver", "ui", "createdBy, reviewedBy", along=True)
+    d.dep("ses", "ui", "userEmail", along=True)
+    d.dep("aud", "ui", "userEmail", along=True)
+    d.dep("sug", "ui", "reviewedBy", along=True)
+    d.dep("aud", "doc", "documentId", along=True)
+    cd = d.build()
+    self_loop(d, "ui", "managerId", "0..1", "0..*")
+    self_loop(d, "uw", "managerId", "0..1", "0..*")
+    return cd
 
 
 DIAGRAMS = [document_upload, document_review, question_answering, chat_history, login, leave, tickets, entities]

@@ -118,6 +118,7 @@ for key, label, x in (("idb", "PostgreSQL: identity_db", 20), ("ddb", "PostgreSQ
                       ("wdb", "PostgreSQL: workplace_db", 860), ("adb", "PostgreSQL: assistant_db", 1260)):
     comp(key, label, x + 80, 448, 180)
 comp("files", "Kho tệp gốc (volume uploads)", 420, 668)
+comp("wfiles", "Tệp đính kèm (volume workplace_uploads)", 1300, 668, 300)
 comp("ai", "ai-service: FastAPI (:8001)", 860, 668)
 comp("qdrant", "Qdrant (vector 384 chiều)", 420, 888)
 comp("model", "Mô hình nhúng + reranker", 860, 888)
@@ -135,15 +136,18 @@ dep("gw", "id", "/api/auth, /api/users, /api/me", [(880, 72), (150, 228)], (330,
 dep("gw", "doc", "/api/documents", [(950, 72), (560, 228)], (640, 104))
 dep("gw", "wp", "/api/leave-requests, /api/it-requests, /ws", [(1010, 72), (1010, 228)], (1018, 122))
 dep("gw", "as", "/api/ai, /api/chat", [(1120, 72), (1390, 228)], (1268, 104))
-dep("id", "mq", "user.upserted", [(260, 228), (1500, 56)], (560, 178))
+dep("id", "mq", "user.upserted, user.email-changed, notification.requested", [(260, 228), (1500, 56)], (400, 182))
 dep("doc", "mq", "document.index-changed, notification.requested", [(660, 228), (1500, 66)], (1150, 152))
 dep("mq", "wp", "user.upserted, notification.requested", [(1520, 72), (1110, 228)], (1150, 196))
-dep("mq", "as", "document.index-changed", [(1640, 72), (1500, 228)], (1590, 120))
+dep("mq", "as", "document.index-changed, user.email-changed", [(1640, 72), (1500, 228)], (1590, 120))
 dep("as", "redis", "INCR, bộ đệm", [(1520, 260), (1660, 260)], (1546, 234))
 for svc, db in (("id", "idb"), ("doc", "ddb"), ("wp", "wdb"), ("as", "adb")):
     x = C[db].x + 90
     dep(svc, db, "JDBC", [(x, 292), (x, 448)], (x + 6, 360))
 dep("doc", "files", "đọc/ghi tệp", [(440, 292), (440, 668)], (446, 560))
+dep("wp", "wfiles", "đọc/ghi tệp đính kèm", [(1110, 292), (1110, 330), (1380, 620), (1380, 668)], (1250, 600))
+dep("wp", "id", "/internal/users", [(910, 292), (910, 320), (250, 320), (250, 292)], (270, 324))
+dep("mq", "doc", "user.email-changed", [(1540, 72), (1540, 92), (640, 205), (640, 228)], (700, 210))
 dep("doc", "ai", "/api/v1/extract, /ingest", [(660, 292), (880, 668)], (620, 590))
 dep("wp", "ai", "/api/v1/tickets/*", [(880, 292), (900, 668)], (760, 410))
 dep("as", "ai", "/api/v1/chat/ask, /search", [(1290, 292), (1110, 668)], (1180, 590))
@@ -512,7 +516,7 @@ def table(key, name, cols, x, y, w=250):
     T[key] = d.add(Shape(t, x, y, w, 26 + 19 * len(cols), fill=ORANGE))
 
 
-def foreign_key(parent, child, column):
+def foreign_key(parent, child, column, points=None):
     """Logical 1 - 0..* relationship; the FK column is bound so VP marks it as a foreign key."""
     sp = lambda n, v: f'<StringProperty displayName="{n}" name="{n}" value={q(v)}/>'  # noqa: E731
     fk = p.rel("DBForeignKey", T[parent].el, T[child].el, extra=sp("fromMultiplicity", "1") + sp("toMultiplicity", "0..*"))
@@ -522,15 +526,46 @@ def foreign_key(parent, child, column):
         f'<ModelProperties><ModelRefProperty displayName="Foreign Key" name="foreignKey"><ModelRef id={q(fk.id)}/></ModelRefProperty>'
         f'<ModelRefProperty displayName="Ref Column" name="refColumn"><ModelRef id={q(COL[(parent, PK[parent])].id)}/></ModelRefProperty>'
         f'</ModelProperties></Model></ModelsProperty>')
-    d.connect(fk, T[parent], T[child])
+    d.connect(fk, T[parent], T[child], points=points)
 
 
-def logical(parent, child, label, many="0..*"):
+def logical(parent, child, label, many="0..*", points=None, label_xy=None):
     """Reference between two databases (no physical foreign key): a named relationship."""
     sp = lambda n, v: f'<StringProperty displayName="{n}" name="{n}" value={q(v)}/>'  # noqa: E731
     rel = p.rel("DBForeignKey", T[parent].el, T[child].el, label,
                 extra=sp("fromMultiplicity", "1") + sp("toMultiplicity", many))
-    d.connect(rel, T[parent], T[child])
+    d.connect(rel, T[parent], T[child], points=points, label_xy=label_xy)
+
+
+def box_of(key):
+    s = T[key]
+    return s.x, s.y, s.w, s.h
+
+
+def loop_right(key, top=20, bottom=60, out=28):
+    """A self foreign key as a loop on the right edge of the table."""
+    x, y, w, h = box_of(key)
+    return [(x + w, y + top), (x + w + out, y + top), (x + w + out, y + bottom), (x + w, y + bottom)]
+
+
+def loop_below(key, left=150, right=200, down=26):
+    """A self foreign key as a loop under the bottom edge of the table."""
+    x, y, w, h = box_of(key)
+    return [(x + left, y + h), (x + left, y + h + down), (x + right, y + h + down), (x + right, y + h)]
+
+
+def twin(parent, child, shift=40):
+    """The second foreign key between two tables, beside the straight first one."""
+    px, py, pw, ph = box_of(parent)
+    cx, cy, cw, ch = box_of(child)
+    if px == cx:                                   # one above the other
+        x = px + pw // 2 + shift
+        start, end = (py, cy + ch) if cy < py else (py + ph, cy)   # from the parent's edge
+        return [(x, start), (x, (start + end) // 2), (x, end)]
+    # diagonal neighbours: from the side of the parent facing the child, a step down, into its top
+    x0 = px + pw if cx > px else px
+    xs = x0 + (36 if cx > px else -36)
+    return [(x0, py + ph - 14), (xs, py + ph - 14), (xs, cy + 30), (cx if cx > px else cx + cw, cy + 30)]
 
 
 # VP CE only knows generic JDBC types: uuid -> char(36), boolean -> bit, text -> clob.
@@ -654,12 +689,12 @@ def layout(rows, cols_of, name_of, gap_x=40, gap_y=60):
 # columns only (full columns in the per-service diagrams). Plain names: the
 # per-service diagrams of the same project carry the database-qualified ones.
 BRIEF = {
-    "users": ["id", "email", "role", "manager_id"], "resets": ["id", "user_id"],
+    "users": ["id", "email", "role", "manager_id"], "resets": ["id", "user_id", "handled_by"],
     "directory": ["id", "email", "manager_id"], "leave": ["id", "user_id", "approver_id", "status"],
     "approvals": ["id", "request_type", "request_id", "actor_id"], "notifs": ["id", "user_id"],
     "tickets": ["id", "ticket_code", "requester_id", "assignee_id", "status"],
     "documents": ["id", "document_code", "owner_email"], "versions": ["id", "document_id", "version_number", "is_current"],
-    "chunks": ["id", "version_id", "chunk_id"], "tasks": ["id", "version_id", "status"],
+    "chunks": ["id", "document_id", "version_id", "chunk_id"], "tasks": ["id", "document_id", "version_id", "status"],
     "sessions": ["id", "user_email"], "messages": ["id", "session_id"], "citations": ["id", "message_id", "chunk_id"],
     "suggestions": ["id", "message_id", "status"], "audit": ["id", "user_email", "action"],
 }
@@ -678,10 +713,10 @@ def brief(key):
 T, COL = {}, {}
 d = p.diagram("H2_14_erd_tong_the", "ERDiagram")
 CW, GX, GY = 215, 75, 70
-y = 20
+X0, y = 50, 50          # a margin on the left and on top for the links routed round the grid
 for row in GRID:
     for i, key in enumerate(row):
-        table(key, TABLE[key], brief(key), 20 + i * (CW + GX), y, CW)
+        table(key, TABLE[key], brief(key), X0 + i * (CW + GX), y, CW)
     y += max(26 + 19 * len(BRIEF[k]) for k in row) + GY
 for parent, child, column in [("users", "resets", "user_id"), ("documents", "versions", "document_id"),
                               ("versions", "chunks", "version_id"), ("versions", "tasks", "version_id"),
@@ -690,10 +725,35 @@ for parent, child, column in [("users", "resets", "user_id"), ("documents", "ver
                               ("directory", "tickets", "requester_id"), ("directory", "approvals", "actor_id"),
                               ("directory", "notifs", "user_id")]:
     foreign_key(parent, child, column)
+# the second foreign key between two tables, the self key of users, and the keys from a
+# chunk and a task to their document, which skip the version row: routed round the boxes
+foreign_key("directory", "leave", "approver_id", twin("directory", "leave"))
+foreign_key("directory", "tickets", "assignee_id", twin("directory", "tickets"))
+foreign_key("users", "users", "manager_id", loop_right("users"))
+_dx, _dy, _dw, _dh = box_of("documents")
+_tx, _ty, _tw, _th = box_of("tasks")
+foreign_key("documents", "tasks", "document_id", [(_dx, _dy + _dh - 14), (_dx - 26, _dy + _dh - 14),
+                                                  (_dx - 26, _ty + 30), (_tx, _ty + 30)])
+_cx, _cy, _cw, _ch = box_of("chunks")
+_gx = _dx + _dw + GX // 2
+foreign_key("documents", "chunks", "document_id", [(_dx + _dw, _dy + _dh - 14), (_gx, _dy + _dh - 14),
+                                                   (_gx, _cy + 30), (_cx, _cy + 30)])
 logical("users", "directory", "bản sao", many="1")
 logical("users", "documents", "owner_email")
 logical("users", "sessions", "user_email")
 logical("chunks", "citations", "chunk_id")
+# the administrator who handled a reset request, kept by e-mail: under the user_id key
+_sx, _sy, _sw, _sh = box_of("resets")
+_hy = _sy + _sh - 12
+logical("users", "resets", "handled_by", points=[(box_of("users")[0], _hy), (_sx + _sw, _hy)],
+        label_xy=(_sx + _sw + 6, _hy + 4))
+# the audit log names its user by e-mail: round the right of the grid and over its top
+_ax, _ay, _aw, _ah = box_of("audit")
+_ux, _uy, _uw, _uh = box_of("users")
+_rx, _top = _ax + _aw + 30, _uy - 28
+logical("users", "audit", "user_email", points=[(_ux + _uw // 2 + 40, _uy), (_ux + _uw // 2 + 40, _top),
+                                                (_rx, _top), (_rx, _ay + 30), (_ax + _aw, _ay + 30)],
+        label_xy=(_ux + _uw + 140, _top - 20))
 
 
 def service_erd(name, db, rows, fks):
@@ -707,6 +767,12 @@ def service_erd(name, db, rows, fks):
 
 service_erd("ERD_identity", "identity_db", [["users", "resets"], ["outbox", "processed"]],
             [("users", "resets", "user_id")])
+foreign_key("users", "users", "manager_id", loop_below("users"))
+_ux, _uy, _uw, _uh = box_of("users")
+_sx, _sy, _sw, _sh = box_of("resets")
+logical("users", "resets", "handled_by", points=[(_ux + _uw, _sy + _sh + 30), (_sx + 60, _sy + _sh + 30),
+                                                (_sx + 60, _sy + _sh)],
+        label_xy=(_sx + 80, _sy + _sh + 14))
 service_erd("ERD_document", "document_db", [["tasks", "documents", "chunks"], ["outbox", "versions", "processed"]],
             [("documents", "versions", "document_id"), ("documents", "tasks", "document_id"),
              ("documents", "chunks", "document_id"), ("versions", "chunks", "version_id"),

@@ -443,6 +443,7 @@ def check_design():
                 n += 1
                 if not ts_type_exists(rel, ident.split(".")[0]):
                     fails.append(f"{screen}.{code} : {typ}: '{ident}' is no JSX tag of {rel} nor a type of frontend/src")
+    code = pt_bce.code_class      # an entity class is drawn under its business name
     for d in designs():
         m = d.models
         for net in d.nets:
@@ -451,12 +452,12 @@ def check_design():
             if net.kind == "Association" and not net.named:
                 # the attributes may be hidden in this diagram (TK2_10 draws the callers bare)
                 shown = any(re.sub(r"^(?:List|Set|Collection)<(.+)>$", r"\1", x.type) == b.name for x in a.attributes)
-                declared = re.search(rf"^\s*(?:private|protected|public)?\s*(?:final\s+)?{re.escape(b.name)}\s+\w+\s*;",
+                declared = re.search(rf"^\s*(?:private|protected|public)?\s*(?:final\s+)?{re.escape(code(b.name))}\s+\w+\s*;",
                                      source_text(a), re.M)
                 if not (shown or declared):
                     fails.append(f"{d.name}: {a.name} has no field of type {b.name}")
             elif net.kind == "Association":
-                if not (java_field(a.name, net.label) or java_field(b.name, net.label)):
+                if not (java_field(code(a.name), net.label) or java_field(code(b.name), net.label)):
                     fails.append(f"{d.name}: relation '{net.label}' is no field of {a.name} or {b.name}")
             elif net.kind == "Generalization":
                 base = b.name.split("<")[0]
@@ -464,8 +465,14 @@ def check_design():
                     fails.append(f"{d.name}: {a.name} does not extend {base}")
             elif net.kind == "Dependency" and a.name.endswith("Repository") and not b.name.startswith("JpaRepository"):
                 # a repository reads and writes the entity it is declared for
-                if not re.search(rf"\b{re.escape(a.name)}\b[^{{]*JpaRepository<\s*{re.escape(b.name)}\b", source_text(a)):
+                if not re.search(rf"\b{re.escape(a.name)}\b[^{{]*JpaRepository<\s*{re.escape(code(b.name))}\b", source_text(a)):
                     fails.append(f"{d.name}: {a.name} is no JpaRepository<{b.name}, …>")
+            elif (net.kind == "Dependency" and net.label and net.label != "user.upserted"
+                  and (code(a.name) != a.name or a.name == "User")):
+                # an entity naming a class of another service by value: each label a field of it
+                for f in net.label.split(", "):
+                    if not java_field(code(a.name), f):
+                        fails.append(f"{d.name}: '{f}' is no field of {code(a.name)}")
             elif net.kind == "Dependency" and net.label:
                 key = re.sub(r"^(?:GET|POST|PUT|PATCH|DELETE)\s+", "", net.label).rstrip("…").rstrip("/")
                 # a client takes the path from its caller (AiGatewayService.forward("CHAT", "/api/v1/chat/ask"))
