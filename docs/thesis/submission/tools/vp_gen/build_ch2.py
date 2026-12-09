@@ -21,7 +21,8 @@ from build_tk import HERE, PROJECTS, SUBMISSION, verify_or_stop, vp
 # generator, its output, and the diagrams of it that this build exports
 CH2 = ["H2_1_kien_truc_microservice", "H2_2_phan_ra_chuc_nang", "H2_3_use_case_tong_quan",
        "H2_4_uc_xac_thuc_nguoi_dung", "H2_5_uc_quan_ly_tai_lieu", "H2_6_uc_nap_tai_lieu", "H2_5b_uc_quan_tri_tai_lieu", "H2_7_uc_hoi_dap_tim_kiem",
-       "H2_8_uc_giam_sat_tri_thuc", "H2_8b_uc_van_phong", "H2_14_erd_tong_the", "ERD_identity",
+       "H2_8_uc_giam_sat_tri_thuc", "H2_8b_uc_van_phong", "UC_hoi_dap", "UC_tai_len_duyet", "UC_nghi_phep", "UC_dang_nhap", "UC_yeu_cau_it",
+       "H2_14_erd_tong_the", "ERD_identity",
        "ERD_document", "ERD_assistant", "ERD_workplace"]
 EXTRA = ["TK_trien_khai", "HD_dang_nhap", "HD_tai_len_nap", "HD_hoi_dap", "HD_nghi_phep", "HD_yeu_cau_it", "TT_phien_ban", "TT_nhiem_vu_nap", "TT_don_nghi", "TT_yeu_cau_it",
          "CSDL_qdrant_redis"]

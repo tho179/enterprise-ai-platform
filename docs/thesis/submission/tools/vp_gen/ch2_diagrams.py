@@ -342,6 +342,66 @@ usecase_diagram(
 )
 
 # ---------------------------------------------------------------------------
+# Detailed use cases of each main function, beside its scenario (Bảng 2.4 - 2.6,
+# Bảng A.3, A.4): the use cases of the module diagrams that the function covers.
+# ---------------------------------------------------------------------------
+usecase_diagram(
+    "UC_hoi_dap", "Hỏi đáp có trích dẫn",
+    [[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.25), ("Xem vết xử lý Agent", 2.5)],
+     [("Sinh câu trả lời bằng LLM", 0)]],
+    ["Người dùng", "Quản trị viên"], ["Mô hình ngôn ngữ (LLM)", "Dịch vụ AI"],
+    [("Người dùng", "Hỏi đáp có trích dẫn"), ("Quản trị viên", "Xem vết xử lý Agent"),
+     ("Dịch vụ AI", "Hỏi đáp có trích dẫn"), ("Mô hình ngôn ngữ (LLM)", "Sinh câu trả lời bằng LLM")],
+    ext=[("Xem trích dẫn trên tệp gốc", "Hỏi đáp có trích dẫn"), ("Xem vết xử lý Agent", "Hỏi đáp có trích dẫn"),
+         ("Sinh câu trả lời bằng LLM", "Hỏi đáp có trích dẫn")],
+    gen=[("Quản trị viên", "Người dùng")],
+)
+usecase_diagram(
+    "UC_tai_len_duyet", "Tải lên, nạp và duyệt tài liệu",
+    [[("Tải lên tài liệu mới", 0), ("Nhận kết quả duyệt bản mình tải lên", 1.25), ("Xem phiên bản chờ duyệt", 2.5)],
+     [("Nạp tài liệu (5 bước)", 0), ("Duyệt / từ chối phiên bản", 2.5)]],
+    ["Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
+    [("Quản lý", "Tải lên tài liệu mới"), ("Quản lý", "Nhận kết quả duyệt bản mình tải lên"),
+     ("Quản trị viên", "Xem phiên bản chờ duyệt"),
+     ("Dịch vụ AI", "Nạp tài liệu (5 bước)"), ("Dịch vụ AI", "Duyệt / từ chối phiên bản")],
+    incl=[("Tải lên tài liệu mới", "Nạp tài liệu (5 bước)")],
+    ext=[("Duyệt / từ chối phiên bản", "Xem phiên bản chờ duyệt")],
+    gen=[("Quản trị viên", "Quản lý")],
+)
+usecase_diagram(
+    "UC_nghi_phep", "Gửi và duyệt đơn nghỉ phép",
+    # the direct manager decides, the administrators for someone without one (Bảng 2.6)
+    [[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Nhận thông báo", 2)],
+     [("Duyệt / từ chối đơn nghỉ", 1)]],
+    ["Người dùng"], ["Quản lý", "Quản trị viên"],
+    [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn chờ duyệt"),
+     ("Người dùng", "Nhận thông báo"), ("Quản lý", "Duyệt / từ chối đơn nghỉ"),
+     ("Quản trị viên", "Duyệt / từ chối đơn nghỉ")],
+)
+usecase_diagram(
+    "UC_dang_nhap", "Đăng nhập",
+    [[("Đăng nhập", 0.5), ("Đặt lại mật khẩu", 2)],
+     [("Đổi mật khẩu", 0), ("Quên mật khẩu (gửi yêu cầu)", 1)]],
+    ["Người dùng", "Quản trị viên"], [],
+    [("Người dùng", "Đăng nhập"), ("Quản trị viên", "Đặt lại mật khẩu")],
+    ext=[("Đổi mật khẩu", "Đăng nhập"), ("Quên mật khẩu (gửi yêu cầu)", "Đăng nhập")],
+    gen=[("Quản trị viên", "Người dùng")],
+)
+usecase_diagram(
+    "UC_yeu_cau_it", "Gửi và xử lý yêu cầu IT",
+    [[("Gửi yêu cầu IT", 0), ("Đóng / mở lại yêu cầu", 1), ("Tiếp nhận, phân loại lại", 2.25),
+      ("Xử lý xong yêu cầu", 3.25)],
+     [("AI đề xuất nhóm, mức ưu tiên", 0), ("Gợi ý xử lý từ kho tri thức", 2.25)]],
+    ["Người dùng", "Hỗ trợ IT"], ["Dịch vụ AI"],
+    [("Người dùng", "Gửi yêu cầu IT"), ("Người dùng", "Đóng / mở lại yêu cầu"),
+     ("Hỗ trợ IT", "Tiếp nhận, phân loại lại"), ("Hỗ trợ IT", "Xử lý xong yêu cầu"),
+     ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức")],
+    ext=[("AI đề xuất nhóm, mức ưu tiên", "Gửi yêu cầu IT"),
+         ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại")],
+    gen=[("Hỗ trợ IT", "Người dùng")],
+)
+
+# ---------------------------------------------------------------------------
 # H2.9 - H2.11 Sequence diagrams
 # ---------------------------------------------------------------------------
 sequence(

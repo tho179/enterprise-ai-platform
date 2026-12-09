@@ -916,6 +916,34 @@ LAYOUTS = {
                ("Bảo trì: trùng lặp, mâu thuẫn", 6.25)]],
         left={"Người dùng": 0, "Quản lý": 2.25, "Quản trị viên": 5.4}, right={"Dịch vụ AI": None}, assoc_tip=True,
         gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15),
+    "UC_hoi_dap": dict(
+        cols=[[("Xem trích dẫn trên tệp gốc", 0), ("Hỏi đáp có trích dẫn", 1.25), ("Xem vết xử lý Agent", 2.5)],
+              [("Sinh câu trả lời bằng LLM", 0)]],
+        assoc_tip=True, left={"Người dùng": 1.25, "Quản trị viên": 3.1},
+        right={"Mô hình ngôn ngữ (LLM)": 0, "Dịch vụ AI": 2.2},
+        gen=[("Quản trị viên", "Người dùng")], col_gap=170, font=16, label_font=15),
+    "UC_tai_len_duyet": dict(
+        cols=[[("Tải lên tài liệu mới", 0), ("Nhận kết quả duyệt bản mình tải lên", 1.25),
+               ("Xem phiên bản chờ duyệt", 2.5)],
+              [("Nạp tài liệu (5 bước)", 0), ("Duyệt / từ chối phiên bản", 2.5)]],
+        assoc_tip=True, left={"Quản lý": 0.6, "Quản trị viên": 2.9}, right={"Dịch vụ AI": 1.25},
+        gen=[("Quản trị viên", "Quản lý")], col_gap=170, font=16, label_font=15),
+    "UC_nghi_phep": dict(
+        cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Nhận thông báo", 2)],
+              [("Duyệt / từ chối đơn nghỉ", 1)]],
+        assoc_tip=True, left={"Người dùng": 1}, right={"Quản lý": 0.1, "Quản trị viên": 1.9},
+        col_gap=170, font=16, label_font=15),
+    "UC_dang_nhap": dict(
+        cols=[[("Đăng nhập", 0.5), ("Đặt lại mật khẩu", 2)],
+              [("Đổi mật khẩu", 0), ("Quên mật khẩu (gửi yêu cầu)", 1)]],
+        assoc_tip=True, left={"Người dùng": 0.3, "Quản trị viên": 2.4}, right={},
+        gen=[("Quản trị viên", "Người dùng")], col_gap=170, font=16, label_font=15),
+    "UC_yeu_cau_it": dict(
+        cols=[[("Gửi yêu cầu IT", 0), ("Đóng / mở lại yêu cầu", 1), ("Tiếp nhận, phân loại lại", 2.25),
+               ("Xử lý xong yêu cầu", 3.25)],
+              [("AI đề xuất nhóm, mức ưu tiên", 0), ("Gợi ý xử lý từ kho tri thức", 2.25)]],
+        assoc_tip=True, left={"Người dùng": 0.5, "Hỗ trợ IT": 2.75}, right={"Dịch vụ AI": 1.1},
+        gen=[("Hỗ trợ IT", "Người dùng")], col_gap=170, font=16, label_font=15),
     "H2_8b_uc_van_phong": dict(
         # use cases grouped by actor (Người dùng, Hỗ trợ IT, Quản lý); Hỗ trợ IT inherits
         # from Người dùng and sits moved in off the Quản lý -> Người dùng line

@@ -98,25 +98,35 @@ Trên Hình 2.1, module này gồm ba use case: Giám sát truy vấn AI, Quản
 
 Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép năm mặc định 12 ngày, phần vượt số dư là nghỉ không lương), xem số dư và hủy đơn còn chờ; quản lý trực tiếp duyệt hoặc từ chối, không ai tự duyệt đơn của mình. Người dùng gửi yêu cầu IT kèm tệp đến 10 MB và được AI đề xuất nhóm, mức ưu tiên; Hỗ trợ IT tiếp nhận, xử lý với gợi ý các bước từ kho tri thức; người gửi xác nhận đóng hoặc mở lại. Thông báo được đẩy qua WebSocket; quản lý xem thống kê nghỉ phép và yêu cầu IT của nhân viên mình.
 
-### A.5. Kịch bản của hai chức năng chính còn lại
+### A.5. Use case chi tiết và kịch bản của hai chức năng chính còn lại
 
-#### Kịch bản Đăng nhập
+#### Đăng nhập
+
+![Use case chi tiết đăng nhập](assets/vp/UC_dang_nhap.png)
+
+*Hình A.8. Biểu đồ use case chi tiết chức năng đăng nhập.*
 
 | Mục | Nội dung |
 | :--- | :--- |
 | Tác nhân | Người dùng |
-| Trước / sau | Có tài khoản do quản trị viên cấp, chưa đăng nhập / Trình duyệt giữ JWT hạn 1 giờ, mở trang Tổng quan (mọi vai trò); tải lại trang thì ở nguyên trang đang xem |
+| Tiền điều kiện | Có tài khoản do quản trị viên cấp, chưa đăng nhập |
+| Hậu điều kiện | Trình duyệt giữ JWT hạn 1 giờ, mở trang Tổng quan (mọi vai trò); tải lại trang thì ở nguyên trang đang xem |
 | Luồng chuẩn | 1. Nhập email, mật khẩu.<br>2. `POST /api/auth/login` qua gateway tới identity-service.<br>3. `AuthService` tìm người dùng theo email.<br>4. So khớp BCrypt.<br>5. Kiểm tra tài khoản còn hoạt động.<br>6. `JwtService` sinh JWT.<br>7. Trả `token`, `role`, `fullName`, `mustChangePassword`.<br>8. Giao diện lưu phiên và mở trang Tổng quan, không quay lại trang của phiên trước (phiên đó có thể thuộc vai trò khác). |
 | Ngoại lệ | 3a/4a. Sai email hoặc mật khẩu: `401` “Email hoặc mật khẩu không đúng.”<br>5a. Tài khoản bị khóa: `403` “Tài khoản đã bị khóa.”<br>8a. `mustChangePassword = true`: chuyển tới trang đổi mật khẩu; mọi API khác trả `403 PASSWORD_CHANGE_REQUIRED`.<br>8b. Token hết hạn hoặc cấp trước lần đổi mật khẩu gần nhất: `401`, về trang đăng nhập.<br>Quên mật khẩu: bấm “Quên mật khẩu?”, gửi email (`POST /api/auth/forgot-password`, luôn `202`); quản trị viên xác minh và cấp mật khẩu tạm, người dùng đăng nhập theo nhánh 8a. |
 
 *Bảng A.3. Kịch bản chức năng đăng nhập.*
 
-#### Kịch bản Gửi và xử lý yêu cầu IT
+#### Gửi và xử lý yêu cầu IT
+
+![Use case chi tiết yêu cầu IT](assets/vp/UC_yeu_cau_it.png)
+
+*Hình A.9. Biểu đồ use case chi tiết chức năng yêu cầu IT.*
 
 | Mục | Nội dung |
 | :--- | :--- |
 | Tác nhân | Người dùng (gửi); Hỗ trợ IT (xử lý); Dịch vụ AI |
-| Trước / sau | Đăng nhập / Yêu cầu có mã `IT-<năm>-<số>`, đi qua `OPEN → IN_PROGRESS → RESOLVED → CLOSED`; mỗi bước ghi `approvals` và báo người liên quan |
+| Tiền điều kiện | Đăng nhập |
+| Hậu điều kiện | Yêu cầu có mã `IT-<năm>-<số>`, đi qua `OPEN → IN_PROGRESS → RESOLVED → CLOSED`; mỗi bước ghi `approvals` và báo người liên quan |
 | Luồng chuẩn | 1. Mở Yêu cầu IT, tab Tạo yêu cầu; nhập tiêu đề, mô tả, có thể đính kèm tệp.<br>2. Bấm Phân tích bằng AI: `POST /api/it-requests/classify-preview`; ai-service chấm theo từ khóa, độ tin cậy dưới 0,6 thì hỏi LLM; trả nhóm, mức ưu tiên, độ tin cậy.<br>3. Người gửi áp dụng hoặc sửa đề xuất, bấm Gửi (`POST /api/it-requests`); đề xuất của AI được lưu kèm để đo độ chính xác.<br>4. Lưu yêu cầu `OPEN`, báo nhóm Hỗ trợ IT.<br>5. Hỗ trợ IT bấm Tiếp nhận (`PATCH .../assign`): `IN_PROGRESS`, người gửi được báo.<br>6. Bấm Gợi ý xử lý: Agent hỏi đáp tìm các bước trong kho tri thức, có trích dẫn.<br>7. Ghi cách xử lý, bấm Xử lý xong (`.../resolve`): `RESOLVED`, người gửi được báo.<br>8. Người gửi xác nhận đóng (`CLOSED`) hoặc mở lại (`REOPENED`). |
 | Ngoại lệ | 2a. AI không phản hồi: trả `UNCLASSIFIED`, người gửi tự chọn.<br>3a. Thiếu tiêu đề, mô tả hoặc nhóm sai: `400`.<br>3b. Tệp đính kèm quá 10 MB: yêu cầu vẫn được tạo, giao diện báo chưa tải được tệp.<br>5a. Yêu cầu đã có người khác nhận: `409`.<br>6a. Kho tri thức không có nội dung phù hợp: danh sách kiểm tra theo nhóm, ghi rõ không có trích dẫn.<br>7a. Người xử lý không phải người đã nhận: `403`. |
 
@@ -128,13 +138,13 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Biểu đồ lớp phân tích của chức năng Đăng nhập](assets/vp/PT_5_bce_dang_nhap.png)
 
-*Hình A.8. Biểu đồ lớp phân tích chức năng đăng nhập.*
+*Hình A.10. Biểu đồ lớp phân tích chức năng đăng nhập.*
 
 Ở chức năng yêu cầu IT, người dùng tạo và theo dõi yêu cầu ở `TicketsPage`, nơi AI đề xuất nhóm và mức ưu tiên (`outClassification`); nhân viên hỗ trợ IT tiếp nhận, phân loại lại, giải quyết và đóng yêu cầu ở `TicketQueuePage`. Các phương thức về yêu cầu nằm ở `Ticket`; mỗi quyết định được ghi bằng `Approval.record()` và báo bằng `Notification.notifyUser()`.
 
 ![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT](assets/vp/PT_7_bce_yeu_cau_it.png)
 
-*Hình A.9. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
+*Hình A.11. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
 
 ### A.7. Biểu đồ hoạt động và biểu đồ trạng thái của hai chức năng chính còn lại
 
@@ -142,21 +152,21 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Hoạt động đăng nhập](assets/vp/HD_dang_nhap.png)
 
-*Hình A.10. Biểu đồ hoạt động chức năng đăng nhập.*
+*Hình A.12. Biểu đồ hoạt động chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Hoạt động yêu cầu IT](assets/vp/HD_yeu_cau_it.png)
 
-*Hình A.11. Biểu đồ hoạt động chức năng yêu cầu IT.*
+*Hình A.13. Biểu đồ hoạt động chức năng yêu cầu IT.*
 
 Đề xuất của AI chỉ là gợi ý: người gửi quyết định nhóm và mức ưu tiên cuối cùng, đề xuất được lưu kèm yêu cầu để đo độ chính xác.
 
-Yêu cầu IT (Hình A.12) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
+Yêu cầu IT (Hình A.14) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
 
 ![Trạng thái yêu cầu IT](assets/vp/TT_yeu_cau_it.png)
 
-*Hình A.12. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
+*Hình A.14. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
 
 ### A.8. Biểu đồ tuần tự của hai chức năng chính còn lại
 
@@ -164,17 +174,17 @@ Yêu cầu IT (Hình A.12) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
 
-*Hình A.13. Biểu đồ tuần tự chức năng đăng nhập.*
+*Hình A.15. Biểu đồ tuần tự chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
 
-*Hình A.14. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
+*Hình A.16. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
 
 ![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
 
-*Hình A.15. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
+*Hình A.17. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
 
 ## B. BỔ SUNG CHO PHẦN THIẾT KẾ
 
@@ -198,7 +208,7 @@ Hình B.1 là phần còn lại của chức năng hỏi đáp (mục 2.5.3): `C
 
 *Hình B.1. Biểu đồ lớp thiết kế lịch sử hỏi đáp và trích dẫn.*
 
-Hình B.2 là phần duyệt của chức năng tải lên, nạp và duyệt tài liệu (mục 2.5.3): `ReviewQueuePage` và `GovernancePanel` gọi `DocumentReviewController` để xem hàng chờ, phê duyệt hoặc từ chối một phiên bản. Phê duyệt gửi nhiệm vụ vào hàng đợi nạp, nên controller cũng phụ thuộc đủ bốn repository và hai client gọi ai-service như Hình 2.17.
+Hình B.2 là phần duyệt của chức năng tải lên, nạp và duyệt tài liệu (mục 2.5.3): `ReviewQueuePage` và `GovernancePanel` gọi `DocumentReviewController` để xem hàng chờ, phê duyệt hoặc từ chối một phiên bản. Phê duyệt gửi nhiệm vụ vào hàng đợi nạp, nên controller cũng phụ thuộc đủ bốn repository và hai client gọi ai-service như Hình 2.20.
 
 ![Biểu đồ lớp thiết kế duyệt tài liệu {xoay}](assets/vp/TK2_3_lop_backend_duyet_tai_lieu.png)
 
@@ -222,9 +232,9 @@ Bảng B.2 và Bảng B.3 nối năm chức năng chính với các lớp trên 
 
 | Chức năng | Lớp phân tích (biên; thực thể) | Lớp thiết kế (giao diện → controller → truy cập dữ liệu → thực thể) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
-| Hỏi đáp có trích dẫn | `ChatPage`, `CitationModal`; `User`, `ChatSession`, `ChatMessage`, `ChatCitation`, `DocumentChunk`, `Claim`, `AgentRule`, `AiAuditLog` | `ChatPage` → `AiGatewayController` → `AiRateLimiter`, `AiAnswerCache`, `AiGatewayClient` (gọi `chat.py` của ai-service) và repository nhật ký, phiên, tin nhắn, trích dẫn → lớp thực thể JPA tương ứng (Hình 2.16); lịch sử và trang trích dẫn qua `ChatHistoryController`, `DocumentController` (Hình B.1) | `POST /api/ai/chat` → `/api/v1/chat/ask` | `chat_sessions`, `chat_messages`, `chat_citations`, `ai_audit_logs`; Qdrant, Neo4j |
-| Tải lên, nạp và duyệt tài liệu | `UploadPage`, `ReviewQueuePage`, `GovernancePanel`; `Document`, `DocumentVersion`, `DocumentChunk`, `IngestionTask` | `UploadPage` → `DocumentController`, `IngestionController`; `ReviewQueuePage`, `GovernancePanel` → `DocumentReviewController`; các controller → bốn repository tài liệu, `AiParseClient`, `AiIngestClient` (gọi `extract.py`, `ingest.py`) → lớp thực thể JPA tương ứng (Hình 2.17, Hình B.2) | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
-| Gửi và duyệt đơn nghỉ phép | `LeavePage`, `ApprovalsPage`; `User`, `LeaveRequest`, `Approval`, `Notification` | `LeavePage`, `ApprovalsPage` → `LeaveController` → repository đơn nghỉ, quyết định, thông báo, người dùng → lớp thực thể JPA tương ứng (Hình 2.18) | `POST /api/leave-requests`; `PATCH /{id}/approve`, `/reject`, `/cancel` | `leave_requests`, `approvals`, `notifications`, `user_directory` |
+| Hỏi đáp có trích dẫn | `ChatPage`, `CitationModal`; `User`, `ChatSession`, `ChatMessage`, `ChatCitation`, `DocumentChunk`, `Claim`, `AgentRule`, `AiAuditLog` | `ChatPage` → `AiGatewayController` → `AiRateLimiter`, `AiAnswerCache`, `AiGatewayClient` (gọi `chat.py` của ai-service) và repository nhật ký, phiên, tin nhắn, trích dẫn → lớp thực thể JPA tương ứng (Hình 2.19); lịch sử và trang trích dẫn qua `ChatHistoryController`, `DocumentController` (Hình B.1) | `POST /api/ai/chat` → `/api/v1/chat/ask` | `chat_sessions`, `chat_messages`, `chat_citations`, `ai_audit_logs`; Qdrant, Neo4j |
+| Tải lên, nạp và duyệt tài liệu | `UploadPage`, `ReviewQueuePage`, `GovernancePanel`; `Document`, `DocumentVersion`, `DocumentChunk`, `IngestionTask` | `UploadPage` → `DocumentController`, `IngestionController`; `ReviewQueuePage`, `GovernancePanel` → `DocumentReviewController`; các controller → bốn repository tài liệu, `AiParseClient`, `AiIngestClient` (gọi `extract.py`, `ingest.py`) → lớp thực thể JPA tương ứng (Hình 2.20, Hình B.2) | `POST /api/documents/upload`; `POST /versions/{id}/approve`, `/reject`; `GET /api/ai/status/{taskId}` | `documents`, `document_versions`, `ingestion_tasks`, `document_chunks`; Qdrant, Neo4j |
+| Gửi và duyệt đơn nghỉ phép | `LeavePage`, `ApprovalsPage`; `User`, `LeaveRequest`, `Approval`, `Notification` | `LeavePage`, `ApprovalsPage` → `LeaveController` → repository đơn nghỉ, quyết định, thông báo, người dùng → lớp thực thể JPA tương ứng (Hình 2.21) | `POST /api/leave-requests`; `PATCH /{id}/approve`, `/reject`, `/cancel` | `leave_requests`, `approvals`, `notifications`, `user_directory` |
 
 *Bảng B.2. Truy vết ba chức năng của Chương 2.*
 
@@ -235,9 +245,9 @@ Bảng B.2 và Bảng B.3 nối năm chức năng chính với các lớp trên 
 
 *Bảng B.3. Truy vết hai chức năng ở Phụ lục A.*
 
-Bảng B.4 đến Bảng B.6 nối từng phương thức trên biểu đồ lớp phân tích của ba chức năng chính (Hình 2.5 đến Hình 2.7) với lớp và đường gọi hiện thực nó.
+Bảng B.4 đến Bảng B.6 nối từng phương thức trên biểu đồ lớp phân tích của ba chức năng chính (Hình 2.8 đến Hình 2.10) với lớp và đường gọi hiện thực nó.
 
-| Lớp trên Hình 2.5 | Phương thức | Hiện thực trong mã |
+| Lớp trên Hình 2.8 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
 | `ChatMessage` | `ask` | `AiGatewayController.chat` → `ChatHistoryService.ask` → `AiGatewayService.chat`: `sanitize`, rồi `forward` (`AiRateLimiter.allow`, `AiAnswerCache.get`, gọi `/api/v1/chat/ask`, `AiAnswerCache.put`) |
 | | `contextOf`; `feedback` | `ChatHistoryService.contextOf`; `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
@@ -251,7 +261,7 @@ Bảng B.4 đến Bảng B.6 nối từng phương thức trên biểu đồ l�
 
 *Bảng B.4. Truy vết chức năng hỏi đáp.*
 
-| Lớp trên Hình 2.6 | Phương thức | Hiện thực trong mã |
+| Lớp trên Hình 2.9 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
 | `Document` | `upload` | `DocumentController.upload` → `DocumentService.upload`: tài liệu, phiên bản 1 và nhiệm vụ nạp trong một giao dịch |
 | `DocumentVersion` | `store` | `DocumentService.store` → `DocumentFormats.checkHeader` (đuôi tệp, byte đầu, kích thước) |
@@ -266,7 +276,7 @@ Bảng B.4 đến Bảng B.6 nối từng phương thức trên biểu đồ l�
 
 *Bảng B.5. Truy vết chức năng nạp tài liệu.*
 
-| Lớp trên Hình 2.7 | Phương thức | Hiện thực trong mã |
+| Lớp trên Hình 2.10 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
 | `LeaveRequest` | `list`; `balance` | `LeaveController.list` → `LeaveService.list` (`mine = true`: đơn của tôi; `false`: đơn chờ duyệt); `LeaveService.balance` → `balanceOf` → `LeaveRequestRepository.sumDays` |
 | | `countWorkingDays`; `overlaps` | `LeaveService.countWorkingDays` (bỏ thứ Bảy, Chủ nhật); `LeaveRequestRepository.overlaps` |
