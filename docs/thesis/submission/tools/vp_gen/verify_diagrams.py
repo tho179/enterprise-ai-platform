@@ -17,6 +17,12 @@ Checked, per kind of diagram (the data each generator draws from):
   entity-relationship         tables and columns equal the schema: the live PostgreSQL when
                               Docker runs, else the Flyway migrations
   traceability tables         every `Class.method` in tables 2.5, 2.7 and 2.9 exists
+  design classes (tk_design)  members are read from the code as the diagrams are built; here:
+                              every type of a screen attribute is a JSX tag of the screen or a
+                              type of frontend/src; every association drawn from a field is a
+                              field of that type; every relation name a field of an end;
+                              every generalization a supertype in the code; every dependency
+                              label (a path, an event, a field) in the code of its source
 """
 from __future__ import annotations
 
@@ -32,6 +38,7 @@ ROOT = HERE.parents[4]
 SUB = HERE.parents[1]
 
 import pt_bce  # noqa: E402
+import tk_design  # noqa: E402
 import tk_diagrams  # noqa: E402
 import vpgen  # noqa: E402
 
@@ -127,7 +134,7 @@ def check_analysis():
         for a in attrs:
             n += 1
             field = pt_bce.CODE_FIELD.get((ent, a), a)
-            ok = neo4j_property(ent, field) if ent in neo4j else java_field(ent, field)
+            ok = neo4j_property(ent, field) if ent in neo4j else java_field(pt_bce.code_class(ent), field)
             if not ok:
                 fails.append(f"{ent}.{a}: no field '{field}'")
     for name, spec in pt_bce.MODULES.items():
@@ -141,28 +148,29 @@ def check_analysis():
 
 
 def drawn_relations(build):
+    """The associations drawn between two entity classes: (sorted pair, shown name)."""
+    from collections import Counter
     p = vpgen.Project()
     cd = build(p)
     names = {s.el.name for s in cd.shapes.values()}
-    rels = {(r.src.name, r.dst.name, r.name) for r in p.relations
-            if r.kind == "Association" and r.name and r.src.name in names and r.dst.name in names}
-    return rels, names
+    ents = names & set(pt_bce.ENT)
+    rels = Counter((tuple(sorted((r.src.name, r.dst.name))), r.name or "") for r in p.relations
+                   if r.kind == "Association" and r.src.name in ents and r.dst.name in ents)
+    return rels, ents
 
 
 def check_relations():
+    from collections import Counter
     fails, n = [], 0
-    spec = {(a, b, name) for a, b, _, _, name, _ in pt_bce.RELS}
-    norm = lambda s: {(min(a, b), max(a, b), nm) for a, b, nm in s}      # noqa: E731
     for build in pt_bce.DIAGRAMS:
-        rels, names = drawn_relations(build)
-        ents = names & set(pt_bce.ENT)
-        expected = {r for r in spec if r[0] in ents and r[1] in ents}
-        n += len(expected)
-        missing, extra = norm(expected) - norm(rels), norm(rels) - norm(expected)
+        rels, ents = drawn_relations(build)
+        expected = Counter((tuple(sorted((a, b))), pt_bce.shown_name(r)) for r in pt_bce.RELS
+                           for a, b in [(r[0], r[1])] if a in ents and b in ents)
+        n += sum(expected.values())
         label = getattr(build, "__name__", "")
-        for m in sorted(missing):
+        for m in sorted((expected - rels).elements()):
             fails.append(f"{label}: relation {m} of the entity diagram not drawn")
-        for e in sorted(extra):
+        for e in sorted((rels - expected).elements()):
             fails.append(f"{label}: relation {e} not in the entity diagram")
     neo4j_rel = {"ASSERTS"}
     for a, b, _, _, name, _ in pt_bce.RELS:
@@ -170,7 +178,8 @@ def check_relations():
         if name in neo4j_rel:
             ok = re.search(rf"\[:{name}\]|:{name}\b", CYPHER) is not None
         else:
-            ok = any(java_field(c, name) or java_field(c, name + "Id") for c in (a, b))
+            ok = any(java_field(pt_bce.code_class(c), name) or java_field(pt_bce.code_class(c), name + "Id")
+                     for c in (a, b))
         if not ok:
             fails.append(f"relation '{name}' ({a}-{b}): no field or Neo4j relationship")
     report("Lớp phân tích: quan hệ thực thể, thống nhất với biểu đồ toàn hệ thống", n, fails)
@@ -384,6 +393,76 @@ def check_erd():
     report(f"Thực thể – quan hệ: bảng và cột (đối chiếu {source})", n, fails)
 
 
+# ----------------------------------------------------------------------------- design classes
+TS_GLOBAL = {"File"}
+
+
+def ts_type_exists(screen_file: str, ident: str) -> bool:
+    src = (ROOT / "frontend" / "src" / screen_file).read_text(encoding="utf-8")
+    if ident in TS_GLOBAL or re.search(rf"<{re.escape(ident)}[\s.>/]", src):
+        return True
+    decl = rf"\b(?:interface|type|class|function|const|enum)\s+{re.escape(ident)}\b"
+    return any(re.search(decl, TEXT[p]) for p in TS)
+
+
+def designs():
+    """Build every design diagram once and keep its Design (models, nets)."""
+    built, real = [], tk_design.Design.build
+
+    def keep(self):
+        built.append(self)
+        return real(self)
+    tk_design.Design.build = keep
+    try:
+        for build in tk_design.DIAGRAMS:
+            build(vpgen.Project())
+    finally:
+        tk_design.Design.build = real
+    return built
+
+
+def source_text(model) -> str:
+    path = ROOT / model.source if model.source else None
+    return path.read_text(encoding="utf-8", errors="ignore") if path and path.exists() else ""
+
+
+def check_design():
+    fails, n = [], 0
+    for screen, types in tk_design.PAGE_TYPES.items():
+        rel = pt_bce.SCREENS[screen][0]
+        for code, typ in types.items():
+            for ident in re.findall(r"\b[A-Z]\w*(?:\.[A-Z]\w*)?", typ):
+                n += 1
+                if not ts_type_exists(rel, ident.split(".")[0]):
+                    fails.append(f"{screen}.{code} : {typ}: '{ident}' is no JSX tag of {rel} nor a type of frontend/src")
+    for d in designs():
+        m = d.models
+        for net in d.nets:
+            a, b = m[net.a], m[net.b]
+            n += 1
+            if net.kind == "Association" and not net.named:
+                # the attributes may be hidden in this diagram (TK2_10 draws the callers bare)
+                shown = any(re.sub(r"^(?:List|Set|Collection)<(.+)>$", r"\1", x.type) == b.name for x in a.attributes)
+                declared = re.search(rf"^\s*(?:private|protected|public)?\s*(?:final\s+)?{re.escape(b.name)}\s+\w+\s*;",
+                                     source_text(a), re.M)
+                if not (shown or declared):
+                    fails.append(f"{d.name}: {a.name} has no field of type {b.name}")
+            elif net.kind == "Association":
+                if not (java_field(a.name, net.label) or java_field(b.name, net.label)):
+                    fails.append(f"{d.name}: relation '{net.label}' is no field of {a.name} or {b.name}")
+            elif net.kind == "Generalization":
+                base = b.name.split("<")[0]
+                if not re.search(rf"\bextends\s+[^{{]*\b{re.escape(base)}\b", source_text(a)):
+                    fails.append(f"{d.name}: {a.name} does not extend {base}")
+            elif net.kind == "Dependency" and net.label:
+                key = re.sub(r"^(?:GET|POST|PUT|PATCH|DELETE)\s+", "", net.label).rstrip("…").rstrip("/")
+                # a client takes the path from its caller (AiGatewayService.forward("CHAT", "/api/v1/chat/ask"))
+                callers = [c for c in m.values() if any(x.type == a.name for x in c.attributes)]
+                if not any(key in source_text(c) for c in [a, *callers]) and not java_field(a.name, key):
+                    fails.append(f"{d.name}: '{net.label}' not in the code of {a.name} or its callers")
+    report("Lớp thiết kế: kiểu thuộc tính màn hình, liên kết, kế thừa, phụ thuộc", n, fails)
+
+
 # ----------------------------------------------------------------------------- traceability tables
 def check_trace_tables():
     md = (SUB / "rut_gon" / "chuong_2.md").read_text(encoding="utf-8")
@@ -402,7 +481,7 @@ def check_trace_tables():
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     for check in (check_analysis, check_relations, check_packages, check_layers, check_sequences, check_states,
-                  check_erd, check_trace_tables):
+                  check_erd, check_trace_tables, check_design):
         check()
     bad = 0
     for name, n, fails in results:

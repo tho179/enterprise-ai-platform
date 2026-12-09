@@ -180,7 +180,8 @@ def java_class(rel: str, typed: bool = False) -> ClassModel:
         if ext and "Repository" in ext.group(1):
             model.stereotype = "Repository"
         for m in re.finditer(r"^\s+(?:default\s+)?([\w<>\[\], ?.]+?)\s+(\w+)\s*\(([^)]*)\)\s*;", body, re.M):
-            model.operations.append(Member(f"{m.group(2)}({_params(m.group(3), typed)})", _simple(m.group(1)), "public"))
+            ret, params = _erase(m.group(1), m.group(3))
+            model.operations.append(Member(f"{m.group(2)}({_params(params, typed)})", _simple(ret), "public"))
         return model
     depth_body = _class_body(body, head.end())
     for m in re.finditer(r"^[ 	]+(private|protected|public)\s+(static\s+)?(final\s+)?"
@@ -198,6 +199,62 @@ def java_class(rel: str, typed: bool = False) -> ClassModel:
         model.operations.append(Member(f"{m.group(3)}({_params(m.group(4), typed)})", ret,
                                        m.group(1) or "package"))
     return model
+
+
+def _erase(ret: str, params: str) -> tuple[str, str]:
+    """'<S extends User> S', 'S user' -> 'User', 'User user': a generic method drawn as
+    its erasure, since a UML operation has no type parameters of its own."""
+    g = re.match(r"<\s*(\w+)\s+extends\s+([\w.]+)\s*>\s*(.+)", ret.strip())
+    if not g:
+        return ret, params
+    var, bound, rest = g.groups()
+    sub = lambda t: re.sub(r"\b" + var + r"\b", bound, t)  # noqa: E731
+    return sub(rest), sub(params)
+
+
+def java_interface(rel: str, name: str, typed: bool = True) -> ClassModel:
+    """An interface declared in a file of another name (ChatRepositories.java holds four
+    package-private repositories): its own methods, as java_class reads a public one."""
+    path = java_path(rel)
+    body = _strip_annotations(_java_text(path))
+    head = re.search(rf"\binterface\s+{name}\b[^{{]*\{{", body)
+    if head is None:
+        raise KeyError(f"no interface {name} in {path}")
+    inner = _class_body(body, head.start())
+    model = ClassModel(name, "Repository", source=path.relative_to(REPO).as_posix())
+    for m in re.finditer(r"^\s+(?:default\s+)?([\w<>\[\], ?.]+?)\s+(\w+)\s*\(([^)]*)\)\s*;", inner, re.M):
+        model.operations.append(Member(f"{m.group(2)}({_params(m.group(3), typed)})", _simple(m.group(1)), "public"))
+    return model
+
+
+def java_extends(rel: str, name: str | None = None) -> list[str]:
+    """The supertypes a class or interface extends (JpaRepository<User, UUID> -> JpaRepository)."""
+    body = _strip_annotations(_java_text(java_path(rel)))
+    name = name or rel.rsplit("/", 1)[-1]
+    head = re.search(rf"\b(?:class|interface)\s+{name}\b([^{{]*)\{{", body)
+    ext = re.search(r"\bextends\s+(.*?)(?:\bimplements\b|$)", head.group(1), re.S) if head else None
+    return [re.sub(r"<.*", "", t).strip() for t in _split_params(ext.group(1))] if ext else []
+
+
+def java_calls(rel: str, methods: list[str]) -> dict[str, set[str]]:
+    """field -> the methods called on it (field.method(...)) inside the bodies of the given
+    methods of a class (every overload of each name): what a function's design diagram
+    shows of the classes those fields hold."""
+    body = _strip_annotations(_java_text(java_path(rel)))
+    names = {m.split("(")[0] for m in methods}
+    out: dict[str, set[str]] = {}
+    for m in re.finditer(r"^[ \t]+(?:(?:public|protected|private|static|final)\s+)*(?:<[^>]+>\s+)?"
+                         r"[\w<>\[\], ?.]+?\s+(\w+)\s*\([^)]*\)\s*(?:throws[^{;]*)?\{", body, re.M):
+        if m.group(1) not in names:
+            continue
+        depth, i = 0, m.end() - 1
+        for j in range(i, len(body)):
+            depth += {"{": 1, "}": -1}.get(body[j], 0)
+            if depth == 0:
+                break
+        for f, call in re.findall(r"\b([a-z]\w*)\.(\w+)\s*\(", body[i:j]):
+            out.setdefault(f, set()).add(call)
+    return out
 
 
 def _params(params: str, typed: bool = False) -> str:
@@ -271,7 +328,14 @@ def py_class(spec: str, typed: bool = False) -> ClassModel:
                         vis = "private" if e.attr.startswith("_") else "public"
                         model.attributes.append(Member(e.attr.lstrip("_"), typ, vis))
     for item in node.body:
-        if isinstance(item, ast.FunctionDef) and (not item.name.startswith("__") or item.name == "__call__"):
+        if isinstance(item, ast.FunctionDef) and any(isinstance(d, ast.Name) and d.id == "property"
+                                                     for d in item.decorator_list):
+            # a property is read as a field, so UML draws it as an attribute
+            if item.name not in seen:
+                seen.add(item.name)
+                model.attributes.append(Member(item.name.lstrip("_"), _ann(item.returns) if item.returns else "",
+                                               "private" if item.name.startswith("_") else "public"))
+        elif isinstance(item, ast.FunctionDef) and (not item.name.startswith("__") or item.name == "__call__"):
             args = [a.arg for a in item.args.args if a.arg not in ("self", "cls")]
             sig = _py_args(item, True) if typed else ", ".join(args)
             ret = _ann(item.returns) if item.returns is not None else ""

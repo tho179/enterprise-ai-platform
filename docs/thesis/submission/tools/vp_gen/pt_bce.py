@@ -69,58 +69,85 @@ SCREENS = {
 # The fields of the JPA entities (the Neo4j node for Claim and AgentRule), without ids;
 # the same list in every diagram.
 ENT = {
-    "User": ["fullName", "email", "password", "role", "department", "manager", "active", "mustChangePassword"],
-    "PasswordResetRequestEntity": ["note", "status", "requestedAt", "resolutionNote"],
-    "DocumentEntity": ["documentCode", "title", "category", "authority", "sensitivity", "allowedRoles",
+    "User": ["fullName", "email", "password", "role", "department", "active", "mustChangePassword"],
+    "PasswordResetRequest": ["note", "status", "requestedAt", "resolutionNote"],
+    "Document": ["documentCode", "title", "category", "authority", "sensitivity", "allowedRoles",
                        "lifecycleStatus"],
-    "DocumentVersionEntity": ["versionNumber", "fileName", "fileHash", "status", "reviewStatus", "reviewNote",
+    "DocumentVersion": ["versionNumber", "fileName", "fileHash", "status", "reviewStatus", "reviewNote",
                               "current"],
-    "DocumentChunkEntity": ["chunkIndex", "content", "pageStart", "pageEnd", "sectionPath", "highlightJson"],
-    "IngestionTaskEntity": ["kind", "status", "step", "message"],
-    "ChatSessionEntity": ["title", "scope", "updatedAt"],
-    "ChatMessageEntity": ["question", "answer", "status", "modelUsed", "verified", "feedback"],
-    "ChatCitationEntity": ["citationIndex", "title", "pages", "snippet", "sourceUri"],
-    "AiAuditLogEntity": ["action", "queryText", "status", "modelUsed", "latencyMs"],
-    "QaSuggestionEntity": ["question", "answer", "status"],
+    "DocumentChunk": ["chunkIndex", "content", "pageStart", "pageEnd", "sectionPath", "highlightJson"],
+    "IngestionTask": ["kind", "status", "step", "message"],
+    "ChatSession": ["title", "scope", "updatedAt"],
+    "ChatMessage": ["question", "answer", "status", "modelUsed", "verified", "feedback"],
+    "ChatCitation": ["citationIndex", "title", "pages", "snippet", "sourceUri"],
+    "AiAuditLog": ["action", "queryText", "status", "modelUsed", "latencyMs"],
+    "QaSuggestion": ["question", "answer", "status"],
     "Claim": ["attribute", "value", "status", "confidence"],
     "AgentRule": ["priority", "action", "description"],
-    "LeaveRequestEntity": ["startDate", "endDate", "totalDays", "unpaidDays", "reason", "status",
+    "LeaveRequest": ["startDate", "endDate", "totalDays", "unpaidDays", "reason", "status",
                            "decisionComment"],
-    "ApprovalEntity": ["requestType", "decision", "comment", "createdAt"],
-    "NotificationEntity": ["title", "body", "href", "read"],
-    "TicketEntity": ["ticketCode", "title", "description", "category", "priority", "aiCategory", "status",
+    "Approval": ["requestType", "decision", "comment", "createdAt"],
+    "Notification": ["title", "body", "href", "read"],
+    "Ticket": ["ticketCode", "title", "description", "category", "priority", "aiCategory", "status",
                      "resolutionNote", "attachmentName"],
 }
 
-# Analysis attribute -> the code field holding it, where the names differ: the direct
-# manager is a reference to a User, kept in managerId.
-CODE_FIELD = {("User", "manager"): "managerId"}
+# An analysis class names the concept; the code class that holds it (JPA entity or the
+# Neo4j label) where the names differ.
+CODE_CLASS = {"PasswordResetRequest": "PasswordResetRequestEntity", "Document": "DocumentEntity",
+              "DocumentVersion": "DocumentVersionEntity", "DocumentChunk": "DocumentChunkEntity",
+              "IngestionTask": "IngestionTaskEntity", "ChatSession": "ChatSessionEntity",
+              "ChatMessage": "ChatMessageEntity", "ChatCitation": "ChatCitationEntity",
+              "AiAuditLog": "AiAuditLogEntity", "QaSuggestion": "QaSuggestionEntity",
+              "LeaveRequest": "LeaveRequestEntity", "Approval": "ApprovalEntity",
+              "Notification": "NotificationEntity", "Ticket": "TicketEntity"}
 
-# (whole or source, target, its multiplicity, target multiplicity, name, aggregation on the first)
+
+def code_class(name: str) -> str:
+    return CODE_CLASS.get(name, name)
+
+
+# Analysis attribute -> the code field holding it, where the names differ.
+CODE_FIELD: dict = {}
+
+# (whole or source, target, its multiplicity, target multiplicity, the field or Neo4j
+# relationship that holds it, aggregation on the first). The analysis has no ids, so a
+# relation is drawn without a name; only two relations between one pair of classes (and
+# the self relation) carry their names, which tell them apart.
 RELS = [
-    ("QaSuggestionEntity", "ChatMessageEntity", "0..1", "1", "messageId", ""),
-    ("ChatMessageEntity", "ChatCitationEntity", "1", "0..*", "messageId", "Composited"),
-    ("ChatCitationEntity", "DocumentChunkEntity", "0..*", "1", "chunkId", ""),
-    ("DocumentChunkEntity", "Claim", "1", "0..*", "ASSERTS", ""),
-    ("ChatSessionEntity", "ChatMessageEntity", "1", "0..*", "sessionId", "Composited"),
-    ("DocumentVersionEntity", "DocumentChunkEntity", "1", "0..*", "versionId", "Composited"),
-    ("DocumentVersionEntity", "IngestionTaskEntity", "1", "0..*", "versionId", ""),
-    ("DocumentEntity", "DocumentVersionEntity", "1", "1..*", "documentId", "Composited"),
-    ("User", "ChatSessionEntity", "1", "0..*", "userEmail", ""),
-    ("User", "DocumentEntity", "0..1", "0..*", "ownerEmail", ""),
-    ("User", "DocumentVersionEntity", "1", "0..*", "createdById", ""),
-    ("User", "DocumentVersionEntity", "0..1", "0..*", "reviewedBy", ""),
-    ("User", "PasswordResetRequestEntity", "1", "0..*", "userId", ""),
-    ("User", "AiAuditLogEntity", "1", "0..*", "userEmail", ""),
-    ("User", "NotificationEntity", "1", "0..*", "userId", ""),
-    ("User", "LeaveRequestEntity", "1", "0..*", "user", ""),
-    ("User", "LeaveRequestEntity", "0..1", "0..*", "approver", ""),
-    ("User", "ApprovalEntity", "1", "0..*", "actor", ""),
-    ("User", "TicketEntity", "1", "0..*", "requester", ""),
-    ("User", "TicketEntity", "0..1", "0..*", "assignee", ""),
-    ("LeaveRequestEntity", "ApprovalEntity", "1", "0..*", "requestId", "Composited"),
-    ("TicketEntity", "ApprovalEntity", "1", "0..*", "requestId", "Composited"),
+    ("QaSuggestion", "ChatMessage", "0..1", "1", "messageId", ""),
+    ("ChatMessage", "ChatCitation", "1", "0..*", "messageId", "Composited"),
+    ("ChatCitation", "DocumentChunk", "0..*", "1", "chunkId", ""),
+    ("DocumentChunk", "Claim", "1", "0..*", "ASSERTS", ""),
+    ("ChatSession", "ChatMessage", "1", "0..*", "sessionId", "Composited"),
+    ("DocumentVersion", "DocumentChunk", "1", "0..*", "versionId", "Composited"),
+    ("DocumentVersion", "IngestionTask", "1", "0..*", "versionId", ""),
+    ("Document", "DocumentVersion", "1", "1..*", "documentId", "Composited"),
+    ("User", "User", "0..1", "0..*", "manager", ""),
+    ("User", "ChatSession", "1", "0..*", "userEmail", ""),
+    ("User", "Document", "0..1", "0..*", "ownerEmail", ""),
+    ("User", "DocumentVersion", "1", "0..*", "createdBy", ""),
+    ("User", "DocumentVersion", "0..1", "0..*", "reviewedBy", ""),
+    ("User", "PasswordResetRequest", "1", "0..*", "userId", ""),
+    ("User", "AiAuditLog", "1", "0..*", "userEmail", ""),
+    ("User", "Notification", "1", "0..*", "userId", ""),
+    ("User", "LeaveRequest", "1", "0..*", "user", ""),
+    ("User", "LeaveRequest", "0..1", "0..*", "approver", ""),
+    ("User", "Approval", "1", "0..*", "actor", ""),
+    ("User", "Ticket", "1", "0..*", "requester", ""),
+    ("User", "Ticket", "0..1", "0..*", "assignee", ""),
+    ("LeaveRequest", "Approval", "1", "0..*", "requestId", "Composited"),
+    ("Ticket", "Approval", "1", "0..*", "requestId", "Composited"),
 ]
+
+
+def shown_name(rel) -> str:
+    """The name a relation carries on the diagram: none, unless another relation joins
+    the same two classes or it joins a class to itself."""
+    a, b, name = rel[0], rel[1], rel[4]
+    twins = [r for r in RELS if {r[0], r[1]} == {a, b}]
+    return name if a == b or len(twins) > 1 else ""
+
 
 # --------------------------------------------------------------------------- functions
 # screens, the screen links (one screen opens the other), which entities each screen
@@ -128,65 +155,65 @@ RELS = [
 MODULES = {
     "PT_6_bce_nghi_phep": dict(
         screens=["LeavePage", "ApprovalsPage"], nav=[],
-        uses={"LeavePage": ["LeaveRequestEntity"], "ApprovalsPage": ["LeaveRequestEntity", "ApprovalEntity"]},
-        entities=["NotificationEntity", "User", "LeaveRequestEntity", "ApprovalEntity"],
-        ops={"LeaveRequestEntity": [("list", "LeaveService.list"), ("balance", "LeaveService.balance"),
+        uses={"LeavePage": ["LeaveRequest"], "ApprovalsPage": ["LeaveRequest", "Approval"]},
+        entities=["Notification", "User", "LeaveRequest", "Approval"],
+        ops={"LeaveRequest": [("list", "LeaveService.list"), ("balance", "LeaveService.balance"),
                                     ("countWorkingDays", "LeaveService.countWorkingDays"),
                                     ("overlaps", "LeaveRequestRepository.overlaps"),
                                     ("create", "LeaveService.create"), ("cancel", "LeaveService.cancel"),
                                     ("approve", "LeaveService.approve"), ("reject", "LeaveService.reject")],
              "User": [("canDecide", "LeaveService.canDecide"), ("approversOf", "NotificationService.approversOf")],
-             "ApprovalEntity": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
-             "NotificationEntity": [("notifyUser", "NotificationService.notifyUser")]}),
+             "Approval": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
+             "Notification": [("notifyUser", "NotificationService.notifyUser")]}),
     "PT_2_bce_nap_tai_lieu": dict(
         screens=["UploadPage", "ReviewQueuePage", "GovernancePanel"], nav=[("ReviewQueuePage", "GovernancePanel")],
-        uses={"UploadPage": ["DocumentEntity", "IngestionTaskEntity"], "ReviewQueuePage": ["DocumentVersionEntity"],
-              "GovernancePanel": ["DocumentVersionEntity"]},
-        entities=["DocumentEntity", "DocumentVersionEntity", "DocumentChunkEntity", "IngestionTaskEntity"],
-        ops={"DocumentEntity": [("upload", "DocumentService.upload")],
-             "DocumentVersionEntity": [("store", "DocumentService.store"),
+        uses={"UploadPage": ["Document", "IngestionTask"], "ReviewQueuePage": ["DocumentVersion"],
+              "GovernancePanel": ["DocumentVersion"]},
+        entities=["Document", "DocumentVersion", "DocumentChunk", "IngestionTask"],
+        ops={"Document": [("upload", "DocumentService.upload")],
+             "DocumentVersion": [("store", "DocumentService.store"),
                                        ("uploadVersion", "DocumentService.uploadVersion"),
                                        ("retry", "DocumentService.retry"), ("pending", "DocumentReviewService.pending"),
                                        ("approve", "DocumentReviewService.approve"),
                                        ("reject", "DocumentReviewService.reject"),
                                        ("markCurrent", "IngestionService.markCurrent")],
-             "DocumentChunkEntity": [("buildAiChunks", "IngestionService.buildAiChunks"),
+             "DocumentChunk": [("buildAiChunks", "IngestionService.buildAiChunks"),
                                      ("dropSupersededVectors", "IngestionService.dropSupersededVectors")],
-             "IngestionTaskEntity": [("status", "DocumentService.status"), ("submit", "IngestionQueue.submit"),
+             "IngestionTask": [("status", "DocumentService.status"), ("submit", "IngestionQueue.submit"),
                                      ("sweep", "IngestionQueue.sweep"), ("process", "IngestionService.process"),
                                      ("publish", "IngestionService.publish")]}),
     "PT_1_bce_hoi_dap": dict(
         screens=["ChatPage", "CitationModal"], nav=[("ChatPage", "CitationModal")],
-        uses={"ChatPage": ["ChatSessionEntity", "ChatMessageEntity", "ChatCitationEntity"],
-              "CitationModal": ["DocumentChunkEntity"]},
-        entities=["AiAuditLogEntity", "ChatSessionEntity", "ChatMessageEntity", "ChatCitationEntity",
-                  "DocumentChunkEntity", "Claim", "AgentRule"],
-        ops={"ChatSessionEntity": [("mySessions", "ChatHistoryService.mySessions"),
+        uses={"ChatPage": ["ChatSession", "ChatMessage", "ChatCitation"],
+              "CitationModal": ["DocumentChunk"]},
+        entities=["User", "AiAuditLog", "ChatSession", "ChatMessage", "ChatCitation",
+                  "DocumentChunk", "Claim", "AgentRule"],
+        ops={"ChatSession": [("mySessions", "ChatHistoryService.mySessions"),
                                    ("session", "ChatHistoryService.session")],
-             "ChatMessageEntity": [("ask", "ChatHistoryService.ask"), ("contextOf", "ChatHistoryService.contextOf"),
+             "ChatMessage": [("ask", "ChatHistoryService.ask"), ("contextOf", "ChatHistoryService.contextOf"),
                                    ("feedback", "ChatHistoryService.feedback")],
-             "DocumentChunkEntity": [("retrieve_hits", "RAGService.retrieve_hits"),
+             "DocumentChunk": [("retrieve_hits", "RAGService.retrieve_hits"),
                                      ("renderChunkPdf", "DocumentService.renderChunkPdf")],
              "Claim": [("attribute_values", "Neo4jStore.attribute_values")],
              "AgentRule": [("select_agent_rule", "Neo4jStore.select_agent_rule")],
-             "AiAuditLogEntity": [("audit", "AiGatewayService.audit")]}),
+             "AiAuditLog": [("audit", "AiGatewayService.audit")]}),
     "PT_5_bce_dang_nhap": dict(
         screens=["LoginPage", "ChangePasswordForm"], nav=[("LoginPage", "ChangePasswordForm")],
-        uses={"LoginPage": ["User", "PasswordResetRequestEntity"], "ChangePasswordForm": ["User"]},
-        entities=["User", "PasswordResetRequestEntity"],
+        uses={"LoginPage": ["User", "PasswordResetRequest"], "ChangePasswordForm": ["User"]},
+        entities=["User", "PasswordResetRequest"],
         ops={"User": [("login", "AuthService.login"), ("generateToken", "JwtService.generateToken"),
                       ("verify", "JwtService.verify"), ("check", "PasswordPolicy.check"),
                       ("changePassword", "ProfileService.changePassword")],
-             "PasswordResetRequestEntity": [("request", "PasswordResetService.request")]}),
+             "PasswordResetRequest": [("request", "PasswordResetService.request")]}),
     "PT_7_bce_yeu_cau_it": dict(
         screens=["TicketsPage", "TicketQueuePage"], nav=[],
-        uses={"TicketsPage": ["TicketEntity"], "TicketQueuePage": ["TicketEntity", "ApprovalEntity"]},
-        entities=["NotificationEntity", "User", "TicketEntity", "ApprovalEntity"],
-        ops={"TicketEntity": [(m, f"TicketService.{m}") for m in
+        uses={"TicketsPage": ["Ticket"], "TicketQueuePage": ["Ticket", "Approval"]},
+        entities=["Notification", "User", "Ticket", "Approval"],
+        ops={"Ticket": [(m, f"TicketService.{m}") for m in
                               ("list", "classify", "create", "attach", "assign", "suggestions", "reclassify",
                                "resolve", "close", "reopen")],
-             "ApprovalEntity": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
-             "NotificationEntity": [("notifyUser", "NotificationService.notifyUser")]}),
+             "Approval": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
+             "Notification": [("notifyUser", "NotificationService.notifyUser")]}),
 }
 
 
@@ -397,75 +424,80 @@ class Analysis:
 
 
 
-# ------------------------------------------------------------------ Nghỉ phép
+# ------------------------------------------------------------------ diagrams
+# The rows of entity classes under the screens of each function: a class under the
+# screen that uses it and next to the classes it is related to, so that the lines are short.
+ROWS = {
+    "PT_1_bce_hoi_dap": [["ChatSession", "ChatMessage", "ChatCitation", "DocumentChunk"],
+                         ["User", "AiAuditLog", "Claim", "AgentRule"]],
+    "PT_2_bce_nap_tai_lieu": [["Document", "IngestionTask", "DocumentVersion", "DocumentChunk"]],
+    "PT_5_bce_dang_nhap": [["PasswordResetRequest", "User"]],
+    "PT_6_bce_nghi_phep": [["User", "LeaveRequest", "Approval"], ["Notification"]],
+    "PT_7_bce_yeu_cau_it": [["User", "Ticket", "Approval"], ["Notification"]],
+}
+
 
 def spread(n, lo=0.2, hi=0.8):
     return [0.5] if n == 1 else [lo + (hi - lo) * i / (n - 1) for i in range(n)]
 
 
-def function_diagram(p, name):
-    """Row 1: the screens; row 2: the entities. Screen links run over row 1, screen-to-
-    entity links in the gap between the rows (one level each, shortest highest), entity
-    relations under row 2 (one level each, shortest highest)."""
-    spec = MODULES[name]
-    a = Analysis(p, name)
-    screens, ents = spec["screens"], spec["entities"]
-    y1 = 10
-    a.row(y1, [(s, boundary(s)) for s in screens], gap=90)
-    b1 = a.bottom(*screens)
-    links = [(s, e) for s in screens for e in spec["uses"].get(s, [])]
-    y2 = b1 + 60 + 24 * len(links)
-    a.row(y2, [(e, entity(e, spec["ops"].get(e, []))) for e in ents], gap=80)
-    b2 = a.bottom(*ents)
-    cx = lambda k: a.x(k, 0.5)
-    # screen links, just under row 1, above the screen-to-entity runs
-    for i, (s1, s2) in enumerate(spec["nav"]):
-        a.under(s1, s2, b1 + 14 + 8 * i, 0.9, 0.1)
-    # screen -> entity
-    out = {s: sorted([e for s2, e in links if s2 == s], key=cx) for s in screens}
-    inc = {e: sorted([s for s, e2 in links if e2 == e], key=cx) for e in ents}
-    sfrac = {(s, e): f for s in screens for e, f in zip(out[s], spread(len(out[s]), 0.15, 0.85))}
-    efrac = {(s, e): f for e in ents for s, f in zip(inc[e], spread(len(inc[e]), 0.15, 0.5))}
-    order = sorted(links, key=lambda l: abs(a.x(l[0], sfrac[l]) - a.x(l[1], efrac[l])))
-    for k, (s, e) in enumerate(order):
-        sx, ex = a.x(s, sfrac[(s, e)]), a.x(e, efrac[(s, e)])
-        ss, se = a.s[s], a.s[e]
-        if abs(sx - ex) < 4:
-            pts = [(sx, ss.y + ss.h), (sx, (ss.y + ss.h + se.y) // 2), (sx, se.y)]
-        else:
-            lvl = b1 + 40 + 24 * k
-            pts = [(sx, ss.y + ss.h), (sx, lvl), (ex, lvl), (ex, se.y)]
-        a.path(s, e, pts)
-    # entity relations among this function's entities, exactly as in RELS
-    rels = [r for r in RELS if r[0] in ents and r[1] in ents]
-    ends = {}
-    for r in rels:
-        if r[0] == r[1]:
+def _relations(d, keys):
+    """The relations of RELS among the drawn entities: multiplicities at both ends, the
+    diamond on the whole, a name only where shown_name gives one; a self relation is left
+    for Visual Paradigm to draw as its loop."""
+    from tk_design import Net
+    selfs = []
+    for r in RELS:
+        if r[0] not in keys or r[1] not in keys:
             continue
-        ends.setdefault(r[0], []).append((r, 0, cx(r[1])))
-        ends.setdefault(r[1], []).append((r, 1, cx(r[0])))
-    frac = {}
-    order = {id(r): i for i, r in enumerate(rels)}
-    for e, lst in ends.items():
-        # Links are nested, never interleaved: on each side of a class the link to the
-        # nearest class leaves outermost (and, being shortest, runs highest); two links to
-        # one class take opposite orders at their two ends.
-        ecx = cx(e)
-        lst.sort(key=lambda t: (0, -t[2], order[id(t[0])]) if t[2] < ecx else (1, -t[2], -order[id(t[0])]))
-        # over most of the bottom edge (the multiplicity beside each line needs room), not
-        # so far right that the anchor falls off a box VP fits narrower than estimated
-        for (r, side, _), f in zip(lst, spread(len(lst), 0.08, 0.75)):
-            frac[(id(r), side)] = f
-    pairs = [r for r in rels if r[0] != r[1]]
-    pairs.sort(key=lambda r: abs(a.x(r[0], frac[(id(r), 0)]) - a.x(r[1], frac[(id(r), 1)])))
-    for k, r in enumerate(pairs):
-        a.under(r[0], r[1], b2 + 30 + 34 * k, frac[(id(r), 0)], frac[(id(r), 1)],
-                ("", r[2]), ("", r[3]), r[4], agg=r[5])
-    for r in rels:
         if r[0] == r[1]:
-            # Visual Paradigm draws its own loop for a self association: no route given
-            a._assoc(a.cd.link("Association", r[0], r[0], r[4], points=None), ("", r[2]), ("", r[3]), "")
-    return a.cd
+            selfs.append(r)
+            continue
+        name = shown_name(r)
+        d.nets.append(Net("Association", keys[r[0]], keys[r[1]], name, mult=(r[2], r[3]),
+                          ends=({"agg": r[5]} if r[5] else {}, {}), named=bool(name)))
+    return selfs
+
+
+def _loops(d, keys, selfs):
+    """A self relation as a loop on the right edge of its class, its name beside the loop."""
+    for r in selfs:
+        k = keys[r[0]]
+        x, y, w, h = d.box[k]
+        x1, ya, yb = x + w, y + 34, y + 104
+        conn = d.cd.link("Association", k, k, r[4], points=[(x1, ya), (x1 + 44, ya), (x1 + 44, yb), (x1, yb)])
+        conn.label_xy = (x1 + 50 + int(2.7 * len(r[4])) - (int(7.4 * len(r[4])) + 16) // 2, (ya + yb) // 2 - 9)
+        rel = d.p.relations[-1]
+        rel.mult, rel.ends = (r[2], r[3]), ({}, {})
+
+
+def function_diagram(p, name):
+    """Row 1: the screens of the function (in, out, sub components), linked where one
+    opens the other; below, its entity classes with the methods the function needs. A
+    screen is linked to each entity it shows or changes; the entities to one another as
+    in the whole-system entity diagram (RELS). Plain associations only, as in the course
+    sample: no arrow, no stereotype, no id."""
+    from tk_design import Design, Net
+    spec = MODULES[name]
+    d = Design(p, name, gap=70)
+    d.nest_same_row = True
+    d.row(*[(s, boundary(s)) for s in spec["screens"]], gap=110)
+    rows = ROWS[name]
+    assert sorted(e for r in rows for e in r) == sorted(spec["entities"]), name
+    for r in rows:
+        # room right of User for the loop of its self relation
+        d.row(*[(e, entity(e, spec["ops"].get(e, [])), 90 if i and r[i - 1] == "User" else 0)
+                for i, e in enumerate(r)])
+    for s1, s2 in spec["nav"]:
+        d.nets.append(Net("Association", s1, s2))
+    for s, ents in spec["uses"].items():
+        for e in ents:
+            d.nets.append(Net("Association", s, e))
+    keys = {e: e for e in spec["entities"]}
+    selfs = _relations(d, keys)
+    d.build()
+    _loops(d, keys, selfs)
+    return d.cd
 
 
 def _fn(name):
@@ -476,109 +508,24 @@ def _fn(name):
 
 
 def pt_entities(p):
-    """Every entity class of the five analysis diagrams in one picture: key attributes
-    only (the full lists are in PT_1, PT_2, PT_5, PT_6, PT_7), every association named by
-    the field or the Neo4j relationship that holds it. Sources as in those diagrams, plus
-    assistant-service chat/QaSuggestionEntity (PENDING, ACCEPTED, REJECTED). User is one
-    class here: identity-service owns it, workplace-service keeps a copy."""
-    a = Analysis(p, "PT_4_lop_thuc_the")
-    # row 1: answering and knowledge
-    a.row(10, [
-        ("dx", E("QaSuggestionEntity", ["question: String", "answer: String", "status: String",
-                                        "reviewedBy: String"])),
-        ("tn", E("ChatMessageEntity", ["question: String", "answer: String", "status: String",
-                                       "feedback: Integer [0..1]"])),
-        ("td", E("ChatCitationEntity", ["citationIndex: Integer", "pages: String", "snippet: String"])),
-        ("dt", E("DocumentChunkEntity", ["chunkId: String", "content: String", "pageStart: Integer",
-                                         "sectionPath: String"])),
-        ("dk", E("Claim", ["attribute: String", "value: String", "status: String"])),
-        ("tv", E("IngestionTaskEntity", ["kind: Kind", "status: String", "step: Integer"])),
-        ("ar", E("AgentRule")),
-    ], x0=10, gap=70)
-    r1 = ["dx", "tn", "td", "dt", "dk", "tv", "ar"]
-    b1 = a.bottom(*r1)
-
-    # row 2: the classes that refer to User from above it; ChatSessionEntity under
-    # ChatMessageEntity, the version near its chunks and tasks
-    y2 = b1 + 190
-    tn = a.s["tn"]
-    ph_m = E("ChatSessionEntity")
-    x = tn.x + tn.w // 2 - int(a.size(ph_m)[0] * 0.4)
-    for key, name in (("ph", "ChatSessionEntity"), ("mk", "PasswordResetRequestEntity"),
-                      ("nk", "AiAuditLogEntity"), ("tl", "DocumentEntity")):
-        a.at(key, E(name), x, y2)
-        x += a.s[key].w + 60
-    a.at("pb", E("DocumentVersionEntity"), max(x, a.s["dt"].x + a.s["dt"].w // 2), y2)
-    r2 = ["ph", "mk", "nk", "tl", "pb"]
-    b2 = a.bottom(*r2)
-
-    # row 3: User alone, under the gap between its sources on the left and on the right.
-    # Twelve links on one edge of User left no room for the multiplicities: six come down
-    # into its top edge, six leave its bottom edge.
-    into_user = [("ph", 0.5, "0..*", "1", "userEmail"), ("mk", 0.5, "0..*", "1", "userId"),
-                 ("nk", 0.5, "0..*", "1", "userEmail"), ("tl", 0.25, "0..*", "0..1", "ownerEmail"),
-                 ("pb", 0.4, "0..*", "1", "createdById"), ("pb", 0.7, "0..*", "0..1", "reviewedBy")]
-    src_x = lambda l: a.x(l[0], l[1])                     # noqa: E731
-    into_user.sort(key=src_x)
-    centre = (a.s["nk"].x + a.s["nk"].w + a.s["tl"].x) // 2
-    user_m = E("User")
-    uw = a.size(user_m)[0]
-    left = [l for l in into_user if src_x(l) < centre]
-    right = [l for l in into_user if src_x(l) >= centre]
-    y3 = b2 + 30 + 26 * max(len(left), len(right)) + 30
-    a.at("nv_e", user_m, centre - uw // 2, y3)
-    u = a.s["nv_e"]
-    anchors = [int(u.x + u.w * f) for f in spread(len(into_user), 0.08, 0.85)]
-    # coming from the left, the further left the source the lower its run (and mirrored on
-    # the right), so that no run crosses another link's drop
-    level = {id(l): b2 + 30 + 26 * (len(left) - 1 - i) for i, l in enumerate(left)}
-    level.update({id(l): b2 + 30 + 26 * i for i, l in enumerate(right)})
-    for l, ux in zip(into_user, anchors):
-        key, f, m_src, m_user, name = l
-        sx, ss = src_x(l), a.s[key]
-        pts = [(sx, ss.y + ss.h), (sx, level[id(l)]), (ux, level[id(l)]), (ux, u.y)]
-        a.path(key, "nv_e", pts, ("", m_src), ("", m_user), name)
-    b3 = u.y + u.h
-
-    # row 4: workplace, under User
-    # LeaveRequestEntity first: its approver (0..1) and TicketEntity's assignee (0..1) are
-    # then the outermost links under User, with room for the longer multiplicity
-    row4 = [("don", E("LeaveRequestEntity")), ("tb", E("NotificationEntity")),
-            ("luot", E("ApprovalEntity")), ("it", E("TicketEntity"))]
-    width = sum(a.size(m)[0] for _, m in row4) + 55 * (len(row4) - 1)
-    y4 = b3 + 40 + 30 * 3 + 50
-    a.row(y4, row4, x0=max(10, u.x + u.w // 2 - width // 2), gap=55)
-    b4 = a.bottom("tb", "don", "luot", "it")
-
-    # row 1, under the row
-    a.under("dx", "tn", b1 + 30, 0.8, 0.15, ("", "0..1"), ("", "1"), "messageId")
-    a.under("tn", "td", b1 + 30, 0.8, 0.15, ("", "1"), ("", "0..*"), "messageId", agg="Composited")
-    a.under("td", "dt", b1 + 30, 0.75, 0.15, ("", "0..*"), ("", "1"), "chunkId")
-    a.under("dt", "dk", b1 + 30, 0.8, 0.15, ("", "1"), ("", "0..*"), "ASSERTS")
-    # row 2 to row 1: the whole is below its part
-    x = a.x("tn", 0.5)
-    a.path("ph", "tn", [(x, y2), ((x, (y2 + b1) // 2)), (x, b1)], ("", "1"), ("", "0..*"), "sessionId",
-           "Composited", label_at=(x + 8, b1 + 40))
-    # IngestionTaskEntity runs higher than DocumentChunkEntity: its drop is right of the other one
-    for t, f, lvl, agg in (("dt", 0.25, b1 + 75, "Composited"), ("tv", 0.75, b1 + 45, "")):
-        px, tx = a.x("pb", f), a.x(t, 0.5)
-        a.path("pb", t, [(px, y2), (px, lvl), (tx, lvl), (tx, b1)], ("", "1"), ("", "0..*"), "versionId", agg)
-    # DocumentEntity to its versions, just under row 2 (VP draws a link between the sides of
-    # two boxes along their tops); above every link into User
-    a.under("tl", "pb", b2 + 14, 0.75, 0.1, ("", "1"), ("", "1..*"), "documentId", agg="Composited")
-    # User down to row 4
-    a.fan("nv_e", [(t, ("", se), ("", te), n, g, f) for t, se, te, n, g, f in [
-        ("tb", "1", "0..*", "userId", "", 0.5),
-        ("don", "1", "0..*", "user", "", 0.65),
-        ("don", "0..1", "0..*", "approver", "", 0.3),
-        ("luot", "1", "0..*", "actor", "", 0.5),
-        ("it", "1", "0..*", "requester", "", 0.3),
-        ("it", "0..1", "0..*", "assignee", "", 0.6)]], b3 + 40, step=30, lo=0.08, hi=0.85)
-    # row 4, under the row
-    a.under("don", "luot", b4 + 30, 0.85, 0.2, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
-    a.under("it", "luot", b4 + 30, 0.15, 0.8, ("", "1"), ("", "0..*"), "requestId", agg="Composited")
-    return a.cd
-
+    """PT_4: every entity class of the analysis with its attributes, and every relation
+    of RELS. User in the middle row: most relations end at it."""
+    from tk_design import Design
+    d = Design(p, "PT_4_lop_thuc_the", gap=45)
+    d.nest_same_row = True
+    # row 1: a chain, each class next to the one it is related to; row 2: the classes
+    # related to User, each under the row-1 class it belongs to
+    d.row(*[(e, entity(e)) for e in ("QaSuggestion", "ChatMessage", "ChatCitation", "DocumentChunk", "Claim",
+                                     "AgentRule")])
+    d.row(*[(e, entity(e)) for e in ("ChatSession", "AiAuditLog", "DocumentVersion", "IngestionTask", "Document")],
+          gap=60)
+    d.row(*[(e, entity(e)) for e in ("PasswordResetRequest", "User", "Notification")], gap=120)
+    d.row(*[(e, entity(e)) for e in ("LeaveRequest", "Approval", "Ticket")], gap=90)
+    keys = {e: e for e in ENT}
+    selfs = _relations(d, keys)
+    d.build()
+    _loops(d, keys, selfs)
+    return d.cd
 
 
 def _all_params(build):

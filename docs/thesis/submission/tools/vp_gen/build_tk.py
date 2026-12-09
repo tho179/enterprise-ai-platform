@@ -46,6 +46,48 @@ def verify_or_stop() -> None:
         sys.exit("diagrams differ from the code: fix them (the code is right) before building")
 
 
+def record_sizes(svg_dir: Path) -> None:
+    """The class boxes as Visual Paradigm fitted them, for tk_design.py's next layout."""
+    import json
+    from fix_vp_svg import Diagram
+    import tk_design
+    sizes = tk_design._sizes()
+    for svg in [*svg_dir.glob("TK*.svg"), *svg_dir.glob("PT*.svg")]:
+        seen, out = {}, {}
+        for s in Diagram(svg).shapes:
+            if s.kind == "Class" and s.box is not None:
+                k = seen.get(s.name, 0)
+                seen[s.name] = k + 1
+                out[f"{s.name}#{k}"] = [round(s.box.w), round(s.box.h)]
+        sizes[svg.stem] = out
+    tk_design.SIZES.write_text(json.dumps(sizes, indent=1, sort_keys=True), encoding="utf-8")
+
+
+def check_routes(xml: Path, svg_dir: Path) -> None:
+    """Visual Paradigm sometimes drops a bend of a routed connector and pulls its end to a
+    corner of the class: report every connector of a routed design diagram whose bends
+    are not all in the exported drawing."""
+    import re
+    import statistics
+    from fix_vp_svg import DESIGN_ROUTED, Diagram
+    text = xml.read_text(encoding="utf-8")
+    for block in re.findall(r'<Diagram [^>]*name="([^"]+)"[^>]*>(.*?)</Diagram>', text, re.S):
+        name, body = block
+        if name not in DESIGN_ROUTED or not (svg_dir / f"{name}.svg").exists():
+            continue
+        ours = [[(int(x), int(y)) for x, y in re.findall(r'<Point x="(-?\d+)" y="(-?\d+)"/>', pts)]
+                for pts in re.findall(r"<Points>(.*?)</Points>", body)]
+        d = Diagram(svg_dir / f"{name}.svg")
+        drawn = [[k.segments()[0][0]] + [q for _, q in k.segments()] for k in d.conns]
+        dx = statistics.median(o[0][0] - v[0][0] for o, v in zip(ours, drawn))
+        dy = statistics.median(o[0][1] - v[0][1] for o, v in zip(ours, drawn))
+        bad = [o for o, v in zip(ours, drawn)
+               if any(all(abs(p[0] - q[0] - dx) > 2 or abs(p[1] - q[1] - dy) > 2 for q in v) for p in o[1:-1]
+                      if not (len(o) == 3 and (o[0][0] == o[2][0] or o[0][1] == o[2][1])))]
+        for o in bad:
+            print(f"ROUTE LOST in {name}: {o}", file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--only", default="")
@@ -69,6 +111,8 @@ def main() -> None:
     if not any((tmp / "svg").glob("*.svg")):
         sys.exit("Visual Paradigm exported no diagram; the project and figures are unchanged.")
 
+    record_sizes(tmp / "svg")
+    check_routes(tmp / "tk.xml", tmp / "svg")
     for svg in (tmp / "svg").glob("*.svg"):
         if svg.stem.startswith(args.only):
             shutil.copy2(svg, HERE / "vp_svg" / svg.name)

@@ -1420,6 +1420,18 @@ def spread_vertical_links(d: Diagram):
 MULT = re.compile(r"^(\d+|\*|\d+\.\.(\d+|\*))$")
 
 
+def screen_link(d: Diagram, c) -> bool:
+    """An analysis link from a screen (boundary class) to a class: it has no multiplicity."""
+    import pt_bce
+    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
+
+    def owner(pt):
+        return min(classes, key=lambda s: math.hypot(max(s.box.x0 - pt[0], 0, pt[0] - s.box.x1),
+                                                     max(s.box.y0 - pt[1], 0, pt[1] - s.box.y1)))
+    segs = c.segments()
+    return any(owner(p).name in pt_bce.SCREENS for p in (segs[0][0], segs[-1][1]))
+
+
 def take_multiplicities(d: Diagram, named_only=False):
     """Association-end multiplicities: VP emits them as text pairs (from end, to end)
     before the connectors, so the loader takes them for class text. Detach them and
@@ -1433,7 +1445,7 @@ def take_multiplicities(d: Diagram, named_only=False):
     pairs = list(zip(groups[0::2], groups[1::2]))
     # named_only: links without a name carry no multiplicity (a screen's link to an entity)
     conns = [(c, c.segments()[0][0], c.segments()[-1][1]) for c in d.conns if c.kind == "Association"
-             and (c.name or not named_only)]
+             and (c.name or not named_only) and not (d.path.stem.startswith("PT_") and screen_link(d, c))]
 
     def centre(g):
         b = d.group_box(g)
@@ -1533,6 +1545,13 @@ def place_multiplicities_routed(d: Diagram, ends, gap=3.0):
     # the diamonds (and any other small filled mark) at the ends of the connectors
     marks = [b for k in d.conns for el, ox, oy, _, _ in walk(k.g) if local(el.tag) in ("path", "polygon")
              for b in [prim_box(el, ox, oy)] if b is not None and b.w < 30 and b.h < 30]
+    # and the arrowheads (two short lines from one tip)
+    for k in d.conns:
+        heads = k.heads()
+        if heads:
+            xs = [v for p, q in heads for v in (p[0], q[0])]
+            ys = [v for p, q in heads for v in (p[1], q[1])]
+            marks.append(Box(min(xs), min(ys), max(xs), max(ys)))
     placed = []
 
     def conflicts(lab, own):
@@ -1576,10 +1595,99 @@ def place_multiplicities_routed(d: Diagram, ends, gap=3.0):
 AFTER_LAYOUT = []
 # Class diagrams whose connectors pt_bce.py routes itself (no re-layout here).
 ROUTED_BY_HAND = {"PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_the", "PT_5_bce_dang_nhap",
-                  "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it", "TK2_8_lop_backend_nghi_phep"}
+                  "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it"}
+# Design class diagrams routed by tk_design.py: one-way associations, every association
+# with both multiplicities.
+DESIGN_ROUTED = {"TK2_2_lop_backend_tai_lieu", "TK2_3_lop_backend_nap_tai_lieu", "TK2_4_lop_backend_hoi_dap",
+                 "TK2_6_lop_ai_hoi_dap", "TK2_7_lop_backend_cong_ai",
+                 "TK2_8_lop_backend_nghi_phep", "TK2_10_lop_workplace_dung_chung",
+                 "TK2_5_lop_backend_dang_nhap", "TK2_9_lop_backend_yeu_cau_it",
+                 "TK3_1_lop_thuc_the_he_thong",
+                 "PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_the", "PT_5_bce_dang_nhap",
+                 "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it"}
+ROUTED_BY_HAND |= DESIGN_ROUTED
+
+
+def restore_dotted_types(d: Diagram):
+    """Visual Paradigm prints the type Radio.Group of a screen field as "Group" (it takes the
+    dot for a package): write the type back as the code names it, and widen the box to the
+    right if the longer line needs it (its left edge and the connectors stay)."""
+    import tk_design
+    for s in d.shapes:
+        types = tk_design.PAGE_TYPES.get(s.name)
+        if s.kind != "Class" or not types:
+            continue
+        full = {}
+        for pre in ("in", "out", "sub"):
+            for code, typ in types.items():
+                if "." in typ:
+                    full[f"-{pre}{code[0].upper()}{code[1:]} : {typ.rsplit('.', 1)[1]}"] =                         f"-{pre}{code[0].upper()}{code[1:]} : {typ}"
+        need = 0.0
+        b = s.box
+        def texts(el, ox=0.0, oy=0.0, size=13.0):
+            # member texts are groups of their own, placed by matrix(1,0,0,1,x,y)
+            t = el.get("transform") or ""
+            m = re.match(r"(?:translate\(|matrix\(1,0,0,1,)\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\)", t)
+            if m:
+                ox, oy = ox + float(m[1]), oy + float(m[2])
+            size = fnum(el.get("font-size")) if el.get("font-size") else size
+            if local(el.tag) == "text":
+                yield el, ox, oy, size
+            for c in el:
+                yield from texts(c, ox, oy, size)
+
+        for el, ox, oy, size in texts(d.main):
+            if not (b.x0 <= ox + fnum(el.get("x", 0)) <= b.x1 and b.y0 <= oy + fnum(el.get("y", 0)) <= b.y1):
+                continue
+            if el.text and el.text.strip() in full:
+                el.text = full[el.text.strip()]
+                x = ox + fnum(el.get("x", 0))
+                need = max(need, x + text_w(el.text, size) + 6 - b.x1)
+        if need > 0:
+            for el, ox, oy in list(s.prims()):
+                tag = local(el.tag)
+                if tag == "rect" and fnum(el.get("width")) > b.w * 0.6:
+                    el.set("width", fmt(fnum(el.get("width")) + need))
+                elif tag == "line":
+                    for k in ("x1", "x2"):
+                        if abs(ox + fnum(el.get(k)) - b.x1) < 2:
+                            el.set(k, fmt(fnum(el.get(k)) + need))
+
+
+def drop_nav_crosses(d: Diagram):
+    """VP marks the non-navigable end of a one-way association with a cross; UML 2.5
+    (11.5.4) lets a diagram suppress the crosses and show only the arrows, as the
+    textbook figures do. A cross is two short lines that are the diagonals of one box."""
+    for c in d.conns:
+        if c.kind != "Association":
+            continue
+        for grp in list(c.g.iter()):
+            lines = [el for el in grp if local(el.tag) == "line"]
+            def key(el):
+                x1, y1, x2, y2 = (fnum(el.get(a)) for a in ("x1", "y1", "x2", "y2"))
+                return (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)), (x2 - x1) * (y2 - y1)
+            for i, a in enumerate(lines):
+                for b in lines[i + 1:]:
+                    (ba, sa), (bb, sb) = key(a), key(b)
+                    if ba == bb and sa * sb < 0 and (ba[2] - ba[0]) < 20 and (ba[3] - ba[1]) < 20:
+                        grp.remove(a)
+                        grp.remove(b)
+
+
+_KEYWORD = re.compile(r'<text[^>]*>&lt;&lt;component&gt;&gt;</text>(<text[^>]*?) y="(\d+)"')
+
+
+def drop_component_keyword(src: Path):
+    """A component keeps its icon in the corner, which UML 2 takes in place of the
+    keyword, so the text «component» goes and the name moves up to the middle."""
+    text = src.read_text(encoding="utf-8")
+    if "&lt;&lt;component&gt;&gt;" in text:
+        text = _KEYWORD.sub(lambda m: f'{m.group(1)} y="{int(m.group(2)) - 7}"', text)
+        src.write_text(text, encoding="utf-8")
 
 
 def process(src: Path, dst: Path):
+    drop_component_keyword(src)
     d = Diagram(src)
     d.strip_clips()
     name = src.stem
@@ -1592,7 +1700,11 @@ def process(src: Path, dst: Path):
     if name in ROUTED_BY_HAND:
         # pt_bce.py routes every connector itself: keep VP's drawing as it is
         print(name, "class diagram routed by the generator: clips stripped, notes rewritten")
-        if name.startswith("PT_"):
+        if name in DESIGN_ROUTED:
+            restore_dotted_types(d)
+            drop_nav_crosses(d)
+            place_multiplicities_routed(d, take_multiplicities(d))
+        elif name.startswith("PT_"):
             place_multiplicities_routed(d, take_multiplicities(d, named_only=True))
         for hook in AFTER_LAYOUT:
             hook(d)

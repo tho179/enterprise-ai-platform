@@ -20,6 +20,7 @@ from code_model import ClassModel, Member, cypher_file, java_class, java_record,
 from vpgen import Project
 
 import pt_bce
+import tk_design
 import vpgen
 from pathlib import Path
 
@@ -104,7 +105,7 @@ def layered_architecture(p: Project):
                 r, c = divmod(i, row_n)
                 bx = x + (w - inner) // 2 + c * (box_w + gap)
                 cd.cls(f"{layer}_{system}_{i}", ClassModel(name), bx, y + 48 + 44 + r * (box_h + gap),
-                       box_w, box_h, stereotype=stereo, members=False, parent=cell)
+                       box_w, box_h, stereotype="", members=False, parent=cell)
         y += cell_h + 60 + 30
     # every layer depends only on the layer right below it
     for upper, lower in zip(LAYERS, LAYERS[1:]):
@@ -781,10 +782,8 @@ def free_label_spot(c, conns, h=20, pad=10):
 # The analysis class diagrams (PT_*) are drawn by pt_bce.py: screens (boundary classes)
 # and entity classes as the course method draws them, no control class.
 DIAGRAMS = [layered_architecture, package_diagram, *pt_bce.DIAGRAMS,
-            # detailed design of the three functions of chapter 2
-            backend_document, backend_ingestion, ai_question_answering, pt_bce._all_params(backend_leave),
-            tk_entities_system, tk_entities_identity, tk_entities_document, tk_entities_assistant,
-            tk_entities_workplace]
+            # design class diagrams of the functions, and the entity classes (tk_design.py)
+            *tk_design.DIAGRAMS]
 
 
 def main() -> None:
