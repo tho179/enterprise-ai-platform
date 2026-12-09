@@ -277,8 +277,16 @@ def check_sequences():
         for m in seq.msgs:
             if m["kind"] not in ("call", "self"):
                 continue
-            mm = re.match(r"^(\w+)\(", m["text"])
             receiver = parts[m["b"]]
+            if seq.name.startswith("SQ_PT_"):
+                # analysis phase: a message to an entity is a method of it on the analysis class diagram
+                ops = {o for mod in pt_bce.MODULES.values() for o, _ in mod["ops"].get(receiver, [])}
+                for name in re.findall(r"(\w+)\(\)", m["text"]):
+                    n += 1
+                    if name not in ops:
+                        fails.append(f"{seq.name}: {receiver}.{name}() is no method of the analysis class")
+                continue
+            mm = re.match(r"^(\w+)\(", m["text"])
             if not mm or not class_exists(receiver):
                 continue
             n += 1
@@ -475,17 +483,30 @@ def check_design():
 
 # ----------------------------------------------------------------------------- traceability tables
 def check_trace_tables():
-    md = (SUB / "rut_gon" / "chuong_2.md").read_text(encoding="utf-8")
-    fails, n = [], 0
-    for cap in ("Bảng 2.5.", "Bảng 2.7.", "Bảng 2.9."):
-        end = md.index("*" + cap)
-        start = md.rfind("\n\n", 0, md.rfind("| :---", 0, end) - 200)
-        for owner, method in re.findall(r"`(\w+)\.(\w+)`", md[start:end]):
-            if owner[0].isupper() or owner in PYIDX:
-                n += 1
-                if not (has_method(owner, method) or (owner in PYIDX and method in PYIDX[owner].get("__module__", ()))):
-                    fails.append(f"{cap} {owner}.{method} not found")
-    report("Bảng truy vết 2.5, 2.7, 2.9: đường gọi", n, fails)
+    """Each table captioned "Truy vết chức năng …" maps analysis methods to code."""
+    fails, n, caps = [], 0, []
+    for f in ("chuong_2.md", "phu_luc.md"):
+        lines = (SUB / "rut_gon" / f).read_text(encoding="utf-8").split("\n")
+        for i, line in enumerate(lines):
+            m = re.match(r"^\*(Bảng [\dA-Z]+\.\d+)\. Truy vết chức năng", line)
+            if not m:
+                continue
+            caps.append(m[1])
+            j = i - 1
+            while j >= 0 and not lines[j].startswith("|"):
+                j -= 1
+            rows = []
+            while j >= 0 and lines[j].startswith("|"):
+                rows.append(lines[j])
+                j -= 1
+            for owner, method in re.findall(r"`(\w+)\.(\w+)`", "\n".join(rows)):
+                if owner[0].isupper() or owner in PYIDX:
+                    n += 1
+                    if not (has_method(owner, method) or (owner in PYIDX and method in PYIDX[owner].get("__module__", ()))):
+                        fails.append(f"{m[1]} {owner}.{method} not found")
+    if len(caps) != 3:
+        fails.append(f"expected three trace tables, found {caps}")
+    report("Bảng truy vết " + ", ".join(caps) + ": đường gọi", n, fails)
 
 
 def main():

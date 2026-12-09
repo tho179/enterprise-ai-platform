@@ -26,7 +26,8 @@ CH2 = ["H2_1_kien_truc_microservice", "H2_2_phan_ra_chuc_nang", "H2_3_use_case_t
 EXTRA = ["TK_trien_khai", "HD_dang_nhap", "HD_tai_len_nap", "HD_hoi_dap", "HD_nghi_phep", "HD_yeu_cau_it", "TT_phien_ban", "TT_nhiem_vu_nap", "TT_don_nghi", "TT_yeu_cau_it",
          "CSDL_qdrant_redis"]
 SEQUENCES = ["H2_9_tuan_tu_dang_nhap", "SQ_tai_len", "SQ_nap_duyet", "H2_11_tuan_tu_hoi_dap",
-             "SQ_nghi_phep_gui", "SQ_nghi_phep_duyet", "SQ_yeu_cau_it_gui", "SQ_yeu_cau_it_xu_ly"]
+             "SQ_nghi_phep_gui", "SQ_nghi_phep_duyet", "SQ_yeu_cau_it_gui", "SQ_yeu_cau_it_xu_ly",
+             "SQ_PT_hoi_dap", "SQ_PT_nap_tai_lieu", "SQ_PT_nghi_phep"]
 
 
 def export(xml: Path, diagrams: list[str], work: Path, svg_dir: Path) -> None:

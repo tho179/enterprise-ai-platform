@@ -185,7 +185,7 @@ Bảng 3.7 là năm đoạn đầu của câu “Nhiệm kỳ của thành viên
 
 ## 3.6. Tích hợp vào hệ thống
 
-Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng B.5, Phụ lục B.5). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
+Vector 384 chiều được lưu trong Qdrant và đo bằng cosine trên chỉ mục HNSW; payload mang quyền đọc và nhãn để lọc ngay trong truy vấn (Bảng B.8, Phụ lục B.5). Cùng vector đó được ghi vào thuộc tính `Chunk.embedding` của Neo4j.
 
 ## 3.7. KẾT LUẬN
 

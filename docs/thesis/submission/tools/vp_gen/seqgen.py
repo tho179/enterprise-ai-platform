@@ -63,11 +63,12 @@ class _Fragment:
     def operand(self, guard):
         seq = self.seq
         if self.operands:
+            seq.y += max(0, 40 - seq.GAP)   # a tight GAP: keep the last message clear of the divider
             self._close()
             seq.y += 4
         top = seq.y if self.operands else seq.y + 20
         self.operands.append([guard, len(seq.msgs), None, top, None])
-        seq.y = top + 40
+        seq.y = top + seq.GUARD
 
 
     def _close(self):
@@ -79,6 +80,7 @@ class _Fragment:
 class Seq:
     STEP_MIN = 150
     GAP = 40
+    GUARD = 40      # room for an operand's guard above its first message
 
     def __init__(self, name, participants):
         self.name = name

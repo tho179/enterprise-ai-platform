@@ -534,6 +534,128 @@ def it_handle():
 
 ALL += [upload_part, ingest_review_part, leave_submit, leave_review, it_submit, it_handle]
 
+
+# ----------------------------------------------------------------------------- analysis phase
+# Sequence diagrams of the analysis phase: actor, screens (boundary) and the entity classes of
+# the analysis class diagram (pt_bce.MODULES); every call to an entity is one of its methods there.
+
+def chat_analysis():
+    s = Seq("SQ_PT_hoi_dap", [
+        ("Người dùng", "actor"), ("ChatPage", "boundary"), ("CitationModal", "boundary"),
+        ("ChatMessage", "entity"), ("AgentRule", "entity"), ("DocumentChunk", "entity"),
+        ("Claim", "entity"), ("AiAuditLog", "entity")])
+    s.GAP, s.GUARD = 28, 30   # a flatter diagram, so that it turns and prints its text at 4 pt
+    s.call(0, 1, "nhập câu hỏi")
+    s.call(1, 3, "ask()")
+    s.self_call(3, "contextOf()")
+    with s.fragment("alt") as f:
+        f.operand("quá 30 câu hỏi một phút")
+        s.call(3, 7, "audit()")
+        s.ret(3, 1, "báo thử lại sau")
+        f.operand("trong giới hạn")
+        s.call(3, 4, "select_agent_rule()")
+        s.ret(4, 3, "luật phù hợp")
+        with s.fragment("alt") as g:
+            g.operand("luật truy xuất tài liệu")
+            s.call(3, 5, "retrieve_hits()")
+            s.ret(5, 3, "đoạn bằng chứng")
+            g.operand("luật hỏi thuộc tính trong KB")
+            s.call(3, 6, "attribute_values()")
+            s.ret(6, 3, "dữ kiện")
+        s.self_call(3, "viết câu trả lời có trích dẫn hoặc từ chối")
+        s.call(3, 7, "audit()")
+        s.ret(3, 1, "câu trả lời, trích dẫn")
+    s.ret(1, 0, "hiển thị câu trả lời")
+    s.call(0, 1, "bấm một trích dẫn")
+    s.call(1, 2, "mở tệp gốc")
+    s.call(2, 5, "renderChunkPdf()")
+    s.ret(5, 2, "trang có đoạn được tô")
+    s.ret(2, 0, "xem bằng chứng")
+    s.call(0, 1, "đánh giá câu trả lời")
+    s.call(1, 3, "feedback()")
+    return s
+
+
+def upload_analysis():
+    s = Seq("SQ_PT_nap_tai_lieu", [
+        ("Quản lý", "actor"), ("Quản trị viên", "actor"), ("UploadPage", "boundary"),
+        ("ReviewQueuePage", "boundary"), ("GovernancePanel", "boundary"), ("Document", "entity"),
+        ("DocumentVersion", "entity"), ("IngestionTask", "entity"), ("DocumentChunk", "entity")])
+    s.GAP, s.GUARD = 26, 30   # a flatter diagram, so that it turns and prints its text at 4 pt
+    s.call(0, 2, "nhập thông tin, chọn tệp")
+    s.call(2, 5, "upload()")
+    s.call(5, 6, "store()")
+    with s.fragment("alt") as f:
+        f.operand("mã trùng, tệp sai định dạng hoặc quá 25 MB")
+        s.ret(5, 2, "báo lỗi")
+        f.operand("hợp lệ")
+        s.call(5, 7, "submit()")
+        s.ret(5, 2, "mã nhiệm vụ")
+    s.self_call(7, "process()")
+    s.call(7, 8, "buildAiChunks()")
+    with s.fragment("loop") as f:
+        f.operand("đến khi nạp xong")
+        s.call(2, 7, "status()")
+        s.ret(7, 2, "bước, trạng thái")
+    s.ret(2, 0, "phiên bản chờ duyệt")
+    s.call(1, 3, "mở hàng chờ duyệt")
+    s.call(3, 6, "pending()")
+    s.ret(6, 3, "phiên bản chờ duyệt")
+    with s.fragment("alt") as f:
+        f.operand("duyệt")
+        s.call(3, 6, "approve()")
+        s.call(6, 7, "submit()")
+        s.self_call(7, "publish()")
+        s.call(7, 6, "markCurrent()")
+        s.call(7, 8, "dropSupersededVectors()")
+        f.operand("từ chối kèm lý do")
+        s.call(1, 4, "nhập lý do")
+        s.call(4, 6, "reject()")
+    s.ret(6, 3, "kết quả duyệt")
+    return s
+
+
+def leave_analysis():
+    s = Seq("SQ_PT_nghi_phep", [
+        ("Nhân viên", "actor"), ("Người duyệt", "actor"), ("LeavePage", "boundary"),
+        ("ApprovalsPage", "boundary"), ("LeaveRequest", "entity"), ("User", "entity"),
+        ("Approval", "entity"), ("Notification", "entity")])
+    s.GAP, s.GUARD = 26, 30   # a flatter diagram, so that it turns and prints its text at 4 pt
+    s.call(0, 2, "mở Nghỉ phép")
+    s.call(2, 4, "list()")
+    s.call(2, 4, "balance()")
+    s.ret(4, 2, "đơn và số dư")
+    s.call(0, 2, "chọn ngày, nhập lý do")
+    s.call(2, 4, "create()")
+    s.self_call(4, "countWorkingDays()")
+    s.self_call(4, "overlaps()")
+    with s.fragment("alt") as f:
+        f.operand("ngày không hợp lệ hoặc trùng đơn")
+        s.ret(4, 2, "báo lỗi")
+        f.operand("vượt số dư, chưa xác nhận")
+        s.ret(4, 2, "hỏi xác nhận nghỉ không lương")
+        f.operand("hợp lệ")
+        s.call(4, 5, "approversOf()")
+        s.call(4, 7, "notifyUser()")
+        s.ret(4, 2, "đơn chờ duyệt")
+    s.call(1, 3, "mở đơn chờ duyệt")
+    s.call(3, 4, "list()")
+    s.call(3, 6, "history()")
+    s.call(1, 3, "duyệt hoặc từ chối, nhận xét")
+    s.call(3, 4, "approve() / reject()")
+    s.call(4, 5, "canDecide()")
+    with s.fragment("alt") as f:
+        f.operand("không có quyền hoặc đơn đã xử lý")
+        s.ret(4, 3, "báo lỗi")
+        f.operand("hợp lệ")
+        s.call(4, 6, "record()")
+        s.call(4, 7, "notifyUser()")
+        s.ret(4, 3, "đơn đã duyệt hoặc bị từ chối")
+    return s
+
+
+ALL += [chat_analysis, upload_analysis, leave_analysis]
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)

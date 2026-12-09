@@ -42,17 +42,11 @@ Phụ lục gồm các biểu đồ và bảng chi tiết bổ sung cho chính v
 
 api-gateway dùng Spring Boot 4.2 vì Spring Cloud Gateway 2026.0 đòi hỏi bản này; các dịch vụ khác giữ 4.1. Chỉ frontend và api-gateway mở cổng ra ngoài; các dịch vụ còn lại chỉ nghe trong mạng Docker hoặc trên `127.0.0.1`. Ollama chỉ chạy khi bật profile `local-llm`.
 
-Hệ thống chạy bằng Docker Compose trên một máy chủ (Hình A.1): mỗi kho dữ liệu có một volume riêng, bốn dịch vụ Java dùng chung module `platform-common`.
-
-![Biểu đồ triển khai](assets/vp/TK_trien_khai.png)
-
-*Hình A.1. Biểu đồ triển khai.*
-
 ### A.3. Phân rã module và chức năng
 
 ![Sơ đồ phân rã chức năng {xoay}](assets/vp/H2_2_phan_ra_chuc_nang.png)
 
-*Hình A.2. Phân rã hệ thống EAKWP thành 6 module và 47 chức năng.*
+*Hình A.1. Phân rã hệ thống EAKWP thành 6 module và 47 chức năng.*
 
 ### A.4. Use case chi tiết theo module
 
@@ -60,7 +54,7 @@ Hệ thống chạy bằng Docker Compose trên một máy chủ (Hình A.1): m�
 
 ![Use case M1](assets/vp/H2_4_uc_xac_thuc_nguoi_dung.png)
 
-*Hình A.3. Use case của module Xác thực và quản lý người dùng.*
+*Hình A.2. Use case của module Xác thực và quản lý người dùng.*
 
 Use case Đăng nhập kiểm tra email, mật khẩu và trạng thái tài khoản rồi cấp JWT có vai trò; hệ thống nội bộ không có tự đăng ký. Quên mật khẩu và Đổi mật khẩu mở rộng Đăng nhập: yêu cầu quên mật khẩu được quản trị viên xác minh rồi đặt lại hoặc từ chối, người còn mật khẩu tạm phải đổi mật khẩu trước khi dùng hệ thống. Người dùng chỉ tự sửa số điện thoại trong hồ sơ; quản trị viên quản lý tài khoản (email thuộc tên miền công ty) và gán quản lý trực tiếp, không cho tạo vòng lặp quản lý.
 
@@ -68,19 +62,19 @@ Use case Đăng nhập kiểm tra email, mật khẩu và trạng thái tài kho
 
 ![Use case M2 {h=7.8}](assets/vp/H2_5_uc_quan_ly_tai_lieu.png)
 
-*Hình A.4. Use case tra cứu và vòng đời tài liệu.*
+*Hình A.3. Use case tra cứu và vòng đời tài liệu.*
 
 ![Use case M2 quản trị tài liệu](assets/vp/H2_5b_uc_quan_tri_tai_lieu.png)
 
-*Hình A.5. Use case duyệt, gắn nhãn và hiệu lực tài liệu.*
+*Hình A.4. Use case duyệt, gắn nhãn và hiệu lực tài liệu.*
 
-Mọi vai trò xem danh sách, chi tiết, đoạn trích và tệp gốc của tài liệu mình được đọc (Hình A.4). Quản lý và quản trị viên tải lên tài liệu mới hoặc phiên bản mới; chỉ quản trị viên duyệt hoặc từ chối phiên bản (từ chối phải ghi lý do), gắn nhãn mức ràng buộc, độ mật, người phụ trách, hạn rà soát, và ngừng hoặc khôi phục hiệu lực (Hình A.5). Phiên bản chờ duyệt chưa được trợ lý dùng; ngừng hiệu lực gỡ tài liệu khỏi Qdrant và Neo4j nhưng giữ hồ sơ và tệp gốc để tra cứu.
+Mọi vai trò xem danh sách, chi tiết, đoạn trích và tệp gốc của tài liệu mình được đọc (Hình A.3). Quản lý và quản trị viên tải lên tài liệu mới hoặc phiên bản mới; chỉ quản trị viên duyệt hoặc từ chối phiên bản (từ chối phải ghi lý do), gắn nhãn mức ràng buộc, độ mật, người phụ trách, hạn rà soát, và ngừng hoặc khôi phục hiệu lực (Hình A.4). Phiên bản chờ duyệt chưa được trợ lý dùng; ngừng hiệu lực gỡ tài liệu khỏi Qdrant và Neo4j nhưng giữ hồ sơ và tệp gốc để tra cứu.
 
 #### M3. Nạp và xử lý tài liệu
 
 ![Use case M3 {h=5.4}](assets/vp/H2_6_uc_nap_tai_lieu.png)
 
-*Hình A.6. Use case của module Nạp và xử lý tài liệu.*
+*Hình A.5. Use case của module Nạp và xử lý tài liệu.*
 
 Nạp tài liệu chạy bất đồng bộ qua năm bước: đọc tệp và OCR trang quét, chia đoạn theo Chương/Điều, lưu `document_chunks`, nhúng và ghi kho vector cùng đồ thị, rồi đánh dấu `INGESTED`; phiên bản chưa duyệt dừng sau bước thứ ba. Giao diện theo dõi trạng thái theo mã nhiệm vụ; phiên bản `FAILED` được thử lại, phiên bản hiện hành được nạp lại khi đổi bộ chia đoạn.
 
@@ -88,7 +82,7 @@ Nạp tài liệu chạy bất đồng bộ qua năm bước: đọc tệp và O
 
 ![Use case M4](assets/vp/H2_7_uc_hoi_dap_tim_kiem.png)
 
-*Hình A.7. Use case của module Hỏi đáp và tìm kiếm.*
+*Hình A.6. Use case của module Hỏi đáp và tìm kiếm.*
 
 Hỏi đáp trả lời có số trích dẫn trỏ tới đoạn và trang; tìm kiếm ngữ nghĩa trả các đoạn gần nghĩa nhất kèm điểm. Cả hai dùng chung giới hạn tần suất, lọc theo quyền và nhật ký; phiên hội thoại lưu phía máy chủ và người dùng đánh giá được từng câu trả lời.
 
@@ -100,7 +94,7 @@ Trên Hình 2.1, module này gồm ba use case: Giám sát truy vấn AI, Quản
 
 ![Use case M6](assets/vp/H2_8b_uc_van_phong.png)
 
-*Hình A.8. Use case module Nghiệp vụ văn phòng.*
+*Hình A.7. Use case module Nghiệp vụ văn phòng.*
 
 Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép năm mặc định 12 ngày, phần vượt số dư là nghỉ không lương), xem số dư và hủy đơn còn chờ; quản lý trực tiếp duyệt hoặc từ chối, không ai tự duyệt đơn của mình. Người dùng gửi yêu cầu IT kèm tệp đến 10 MB và được AI đề xuất nhóm, mức ưu tiên; Hỗ trợ IT tiếp nhận, xử lý với gợi ý các bước từ kho tri thức; người gửi xác nhận đóng hoặc mở lại. Thông báo được đẩy qua WebSocket; quản lý xem thống kê nghỉ phép và yêu cầu IT của nhân viên mình.
 
@@ -134,13 +128,13 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Biểu đồ lớp phân tích của chức năng Đăng nhập](assets/vp/PT_5_bce_dang_nhap.png)
 
-*Hình A.9. Biểu đồ lớp phân tích chức năng đăng nhập.*
+*Hình A.8. Biểu đồ lớp phân tích chức năng đăng nhập.*
 
 Ở chức năng yêu cầu IT, người dùng tạo và theo dõi yêu cầu ở `TicketsPage`, nơi AI đề xuất nhóm và mức ưu tiên (`outClassification`); nhân viên hỗ trợ IT tiếp nhận, phân loại lại, giải quyết và đóng yêu cầu ở `TicketQueuePage`. Các phương thức về yêu cầu nằm ở `Ticket`; mỗi quyết định được ghi bằng `Approval.record()` và báo bằng `Notification.notifyUser()`.
 
 ![Biểu đồ lớp phân tích của chức năng Gửi và xử lý yêu cầu IT](assets/vp/PT_7_bce_yeu_cau_it.png)
 
-*Hình A.10. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
+*Hình A.9. Biểu đồ lớp phân tích chức năng yêu cầu IT.*
 
 ### A.7. Biểu đồ hoạt động và biểu đồ trạng thái của hai chức năng chính còn lại
 
@@ -148,21 +142,21 @@ Người dùng gửi đơn nghỉ phép (chỉ đếm ngày làm việc, phép n
 
 ![Hoạt động đăng nhập](assets/vp/HD_dang_nhap.png)
 
-*Hình A.11. Biểu đồ hoạt động chức năng đăng nhập.*
+*Hình A.10. Biểu đồ hoạt động chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Hoạt động yêu cầu IT](assets/vp/HD_yeu_cau_it.png)
 
-*Hình A.12. Biểu đồ hoạt động chức năng yêu cầu IT.*
+*Hình A.11. Biểu đồ hoạt động chức năng yêu cầu IT.*
 
 Đề xuất của AI chỉ là gợi ý: người gửi quyết định nhóm và mức ưu tiên cuối cùng, đề xuất được lưu kèm yêu cầu để đo độ chính xác.
 
-Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
+Yêu cầu IT (Hình A.12) có vòng mở lại: yêu cầu đã xử lý hoặc đã đóng được người gửi mở lại thì quay về hàng đợi.
 
 ![Trạng thái yêu cầu IT](assets/vp/TT_yeu_cau_it.png)
 
-*Hình A.13. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
+*Hình A.12. Biểu đồ trạng thái của yêu cầu IT (`it_tickets`).*
 
 ### A.8. Biểu đồ tuần tự của hai chức năng chính còn lại
 
@@ -170,17 +164,17 @@ Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ![Tuần tự đăng nhập](assets/vp/H2_9_tuan_tu_dang_nhap.png)
 
-*Hình A.14. Biểu đồ tuần tự chức năng đăng nhập.*
+*Hình A.13. Biểu đồ tuần tự chức năng đăng nhập.*
 
 #### Gửi và xử lý yêu cầu IT
 
 ![Tuần tự gửi yêu cầu IT](assets/vp/SQ_yeu_cau_it_gui.png)
 
-*Hình A.15. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
+*Hình A.14. Biểu đồ tuần tự chức năng yêu cầu IT (1): gửi yêu cầu.*
 
 ![Tuần tự xử lý yêu cầu IT {xoay}](assets/vp/SQ_yeu_cau_it_xu_ly.png)
 
-*Hình A.16. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
+*Hình A.15. Biểu đồ tuần tự chức năng yêu cầu IT (2): xử lý.*
 
 ## B. BỔ SUNG CHO PHẦN THIẾT KẾ
 
@@ -198,13 +192,13 @@ Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ### B.2. Biểu đồ lớp thiết kế bổ sung
 
-Hình B.1 là phần còn lại của chức năng hỏi đáp (mục 2.4): `ChatPage` gọi `ChatHistoryController` để xem, xóa phiên và đánh giá câu trả lời, dùng `ChatSessionRepository` và `ChatMessageRepository`; `CitationModal` lấy trang có tô sáng từ `DocumentController.chunkHighlightedPdf` của document-service, dùng repository của tài liệu và phiên bản.
+Hình B.1 là phần còn lại của chức năng hỏi đáp (mục 2.5.3): `ChatPage` gọi `ChatHistoryController` để xem, xóa phiên và đánh giá câu trả lời, dùng `ChatSessionRepository` và `ChatMessageRepository`; `CitationModal` lấy trang có tô sáng từ `DocumentController.chunkHighlightedPdf` của document-service, dùng repository của tài liệu và phiên bản.
 
 ![Biểu đồ lớp thiết kế lịch sử hỏi đáp và trích dẫn](assets/vp/TK2_6_lop_backend_lich_su_hoi_dap.png)
 
 *Hình B.1. Biểu đồ lớp thiết kế lịch sử hỏi đáp và trích dẫn.*
 
-Hình B.2 là phần duyệt của chức năng tải lên, nạp và duyệt tài liệu (mục 2.5): `ReviewQueuePage` và `GovernancePanel` gọi `DocumentReviewController` để xem hàng chờ, phê duyệt hoặc từ chối một phiên bản. Phê duyệt gửi nhiệm vụ vào hàng đợi nạp, nên controller cũng phụ thuộc đủ bốn repository và hai client gọi ai-service như Hình 2.14.
+Hình B.2 là phần duyệt của chức năng tải lên, nạp và duyệt tài liệu (mục 2.5.3): `ReviewQueuePage` và `GovernancePanel` gọi `DocumentReviewController` để xem hàng chờ, phê duyệt hoặc từ chối một phiên bản. Phê duyệt gửi nhiệm vụ vào hàng đợi nạp, nên controller cũng phụ thuộc đủ bốn repository và hai client gọi ai-service như Hình 2.17.
 
 ![Biểu đồ lớp thiết kế duyệt tài liệu {xoay}](assets/vp/TK2_3_lop_backend_duyet_tai_lieu.png)
 
@@ -238,6 +232,50 @@ Hình B.2 là phần duyệt của chức năng tải lên, nạp và duyệt t�
 | Gửi và xử lý yêu cầu IT | `TicketsPage`, `TicketQueuePage`, `AiGatewayClient`; `TicketService`, `TicketAttachmentStore`, `ApprovalLog`, `NotificationService`; `User`, `Ticket`, `Approval`, `Notification` | `TicketsPage`, `TicketQueuePage` → `TicketController` → `TicketService`, `NotificationService` → `TicketRepository`, `ApprovalRepository`; ai-service phân loại và gợi ý xử lý | `POST /api/it-requests`, `/classify-preview`; `PATCH /{id}/assign`, `/resolve`, `/close`, `/reopen` | `it_tickets`, `approvals`, `notifications` |
 
 *Bảng B.3. Truy vết hai chức năng ở Phụ lục A.*
+
+Bảng B.4 đến Bảng B.6 nối từng phương thức trên biểu đồ lớp phân tích của ba chức năng chính (Hình 2.5 đến Hình 2.7) với lớp và đường gọi hiện thực nó.
+
+| Lớp trên Hình 2.5 | Phương thức | Hiện thực trong mã |
+| :--- | :--- | :--- |
+| `ChatMessage` | `ask` | `AiGatewayController.chat` → `ChatHistoryService.ask` → `AiGatewayService.chat`: `sanitize`, rồi `forward` (`AiRateLimiter.allow`, `AiAnswerCache.get`, gọi `/api/v1/chat/ask`, `AiAnswerCache.put`) |
+| | `contextOf`; `feedback` | `ChatHistoryService.contextOf`; `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
+| `ChatSession` | `mySessions`; `session` | `ChatHistoryService.mySessions`; `ChatHistoryService.session` |
+| `DocumentChunk` | `retrieve_hits` | `RAGService.retrieve_hits` → `VectorRetriever.search` (Qdrant), `graph_service.graph_search` (Neo4j); `RAGService.ask` → `answer_policy.select_evidence` → `llm_client.chat_completion` |
+| | `renderChunkPdf` | `DocumentController.chunkHighlightedPdf` → `DocumentService.renderChunkPdf` |
+| `AgentRule` | `select_agent_rule` | `RuleBasedAgent.ask` → `rules.match` → `Neo4jStore.select_agent_rule` |
+| `Claim` | `attribute_values` | `KBAttributeTool.__call__` → `Neo4jStore.attribute_values` |
+| `AiAuditLog` | `audit` | `AiGatewayService.audit` cho mọi kết quả (`OK`, `RATE_LIMITED`, `ERROR`) |
+| `ChatPage`, `CitationModal` | thành phần `in`/`out`/`sub` | `pages/ChatPage.tsx`; `components/citations/CitationList.tsx` |
+
+*Bảng B.4. Truy vết chức năng hỏi đáp.*
+
+| Lớp trên Hình 2.6 | Phương thức | Hiện thực trong mã |
+| :--- | :--- | :--- |
+| `Document` | `upload` | `DocumentController.upload` → `DocumentService.upload`: tài liệu, phiên bản 1 và nhiệm vụ nạp trong một giao dịch |
+| `DocumentVersion` | `store` | `DocumentService.store` → `DocumentFormats.checkHeader` (đuôi tệp, byte đầu, kích thước) |
+| | `uploadVersion`; `retry` | `DocumentService.uploadVersion` (sau `requireMayAddVersion`); `DocumentService.retry` |
+| | `pending`; `approve`; `reject` | `DocumentReviewService.pending`; `DocumentReviewController.approve` → `DocumentReviewService.approve`; `DocumentReviewService.reject`, rồi `tellUploader` |
+| | `markCurrent` | `IngestionService.markCurrent` |
+| `IngestionTask` | `status` | `IngestionController.status` → `DocumentService.status` |
+| | `submit`; `sweep` | `IngestionQueue.submit`; `IngestionQueue.sweep` (mỗi phút nộp lại nhiệm vụ `PROCESSING` chưa có worker giữ) |
+| | `process`; `publish` | `IngestionService.process` → `AiParseClient.parse` (`POST /api/v1/extract`); `IngestionService.publish` → `AiIngestClient.ingest` (`POST /api/v1/ingest`) |
+| `DocumentChunk` | `buildAiChunks`; `dropSupersededVectors` | `IngestionService.buildAiChunks`; `IngestionService.dropSupersededVectors` → `AiIngestClient.deleteVersionVectors` |
+| `UploadPage`, `ReviewQueuePage`, `GovernancePanel` | thành phần `in`/`out`/`sub` | `pages/UploadPage.tsx`; `pages/ReviewQueuePage.tsx`; `components/documents/GovernancePanel.tsx` |
+
+*Bảng B.5. Truy vết chức năng nạp tài liệu.*
+
+| Lớp trên Hình 2.7 | Phương thức | Hiện thực trong mã |
+| :--- | :--- | :--- |
+| `LeaveRequest` | `list`; `balance` | `LeaveController.list` → `LeaveService.list` (`mine = true`: đơn của tôi; `false`: đơn chờ duyệt); `LeaveService.balance` → `balanceOf` → `LeaveRequestRepository.sumDays` |
+| | `countWorkingDays`; `overlaps` | `LeaveService.countWorkingDays` (bỏ thứ Bảy, Chủ nhật); `LeaveRequestRepository.overlaps` |
+| | `create`; `cancel` | `LeaveController.create` → `LeaveService.create`; `LeaveService.cancel` → `requirePending`, `ApprovalLog.record` |
+| | `approve`; `reject` | `LeaveController.approve`, `reject` → `LeaveService.decide` → `requirePending`, `ApprovalLog.record`, `NotificationService.notifyUser` |
+| `User` | `canDecide`; `approversOf` | `LeaveService.canDecide`, qua `mayDecide` (khác người gửi, là ADMIN hoặc quản lý trực tiếp); `NotificationService.approversOf` |
+| `Approval` | `record`; `history` | `ApprovalLog.record`; `LeaveService.history` → `ApprovalLog.history` |
+| `Notification` | `notifyUser` | `NotificationService.notifyUser` |
+| `LeavePage`, `ApprovalsPage` | thành phần `in`/`out`/`sub` | `pages/LeavePage.tsx`; `pages/ApprovalsPage.tsx` |
+
+*Bảng B.6. Truy vết chức năng nghỉ phép.*
 
 ### B.4. Sơ đồ thực thể – quan hệ của từng dịch vụ
 
@@ -275,7 +313,7 @@ Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ c�
 | `leave_requests` | `CHECK end_date ≥ start_date`, `total_days > 0`, `0 ≤ unpaid_days ≤ total_days` | `status` ∈ {PENDING, APPROVED, REJECTED, CANCELLED}; `version` chống hai người quyết định cùng lúc |
 | `it_tickets` | `ticket_code` UNIQUE; `CHECK` mức ưu tiên, trạng thái | Mã `IT-<năm>-<số>` lấy từ sequence; `ai_*` giữ đề xuất của AI để so với lựa chọn cuối |
 
-*Bảng B.4. Ràng buộc và miền giá trị của các bảng.*
+*Bảng B.7. Ràng buộc và miền giá trị của các bảng.*
 
 #### Cấu trúc dữ liệu trong Qdrant, Redis và Neo4j
 
@@ -287,7 +325,7 @@ Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ c�
 | `allowed_roles`, `authority`, `domain`, `sensitivity` | `documents` | Lọc quyền, ưu tiên nội bộ, chọn nhà cung cấp LLM |
 | `file_format`, `page_start`, `page_end`, `chunk_index`, `section_path` | `document_versions`, `document_chunks` | Trích dẫn theo trang (PDF) hoặc theo mục (định dạng khác) |
 
-*Bảng B.5. Payload của một điểm trong Qdrant.*
+*Bảng B.8. Payload của một điểm trong Qdrant.*
 
 ![Cấu trúc Qdrant và Redis](assets/vp/CSDL_qdrant_redis.png)
 
@@ -311,7 +349,7 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 | | `PATCH /api/documents/{id}/labels`; `POST /{id}/retire`, `/restore` | document | ADMIN |
 | Tiến trình nạp | `GET /api/ai/status/{taskId}` | document | Đăng nhập |
 
-*Bảng B.6. API công khai qua api-gateway (1): identity-service và document-service.*
+*Bảng B.9. API công khai qua api-gateway (1): identity-service và document-service.*
 
 | Nhóm | Phương thức và đường dẫn | Dịch vụ | Quyền |
 | :--- | :--- | :--- | :--- |
@@ -325,7 +363,7 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 | | `PATCH /api/it-requests/{id}/assign`, `/resolve`, `/classify`; `GET /{id}/suggestions` | workplace | IT_SUPPORT, ADMIN |
 | Thông báo, thống kê | `GET /api/notifications`, `PATCH /{id}/read`, `/read-all`, WebSocket `/ws/notifications`; `GET /api/reports/summary` | workplace | Đăng nhập; MANAGER, ADMIN |
 
-*Bảng B.7. API công khai qua api-gateway (2): assistant-service và workplace-service.*
+*Bảng B.10. API công khai qua api-gateway (2): assistant-service và workplace-service.*
 
 ### B.7. Bố cục giao diện
 
@@ -339,7 +377,7 @@ Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RU
 
 ### B.8. Đối chiếu biểu đồ với mã nguồn
 
-Bảng B.8 là kết quả đối chiếu các biểu đồ với mã nguồn nộp kèm đồ án bằng `verify_diagrams.py`.
+Bảng B.11 là kết quả đối chiếu các biểu đồ với mã nguồn nộp kèm đồ án bằng `verify_diagrams.py`.
 
 | Biểu đồ | Đối chiếu với | Số mục | Lệch |
 | :--- | :--- | ---: | ---: |
@@ -353,7 +391,7 @@ Bảng B.8 là kết quả đối chiếu các biểu đồ với mã nguồn n�
 | Bảng truy vết 2.5, 2.7, 2.9 | Phương thức trên đường gọi | 66 | 0 |
 | Lớp thiết kế (8 biểu đồ) | Thẻ JSX, kiểu TypeScript; trường, kiểu cha, thực thể của repository, đường dẫn trong mã | 208 | 0 |
 
-*Bảng B.8. Kết quả đối chiếu biểu đồ với mã nguồn.*
+*Bảng B.11. Kết quả đối chiếu biểu đồ với mã nguồn.*
 
 ## C. BỔ SUNG CHO CHƯƠNG 4
 

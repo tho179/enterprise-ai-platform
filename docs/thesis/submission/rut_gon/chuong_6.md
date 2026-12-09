@@ -40,7 +40,7 @@ Tệp `.env` phải có mười bí mật: mật khẩu của PostgreSQL, Neo4j 
 
 ### 6.2.2. Khởi động bằng Docker Compose
 
-Lệnh `docker compose up -d --build` build image và khởi động mười hai container theo biểu đồ triển khai (Hình A.1, Phụ lục A.2); lần đầu mất khoảng 10–20 phút vì phải tải image, thư viện và mô hình nhúng `intfloat/multilingual-e5-small`. Các dịch vụ khởi động theo thứ tự phụ thuộc: kho dữ liệu trước, ai-service và bốn dịch vụ Java sau, api-gateway và frontend cuối cùng. Khi `docker compose ps` cho thấy mọi container ở trạng thái `healthy`, giao diện mở tại `http://localhost:3000`. Chỉ frontend (3000) và api-gateway (8080) mở ra ngoài; các cổng quản trị của kho dữ liệu chỉ nghe trên `127.0.0.1`.
+Lệnh `docker compose up -d --build` build image và khởi động mười hai container theo biểu đồ triển khai (Hình 2.28); lần đầu mất khoảng 10–20 phút vì phải tải image, thư viện và mô hình nhúng `intfloat/multilingual-e5-small`. Các dịch vụ khởi động theo thứ tự phụ thuộc: kho dữ liệu trước, ai-service và bốn dịch vụ Java sau, api-gateway và frontend cuối cùng. Khi `docker compose ps` cho thấy mọi container ở trạng thái `healthy`, giao diện mở tại `http://localhost:3000`. Chỉ frontend (3000) và api-gateway (8080) mở ra ngoài; các cổng quản trị của kho dữ liệu chỉ nghe trên `127.0.0.1`.
 
 ### 6.2.3. Cơ sở dữ liệu và tài khoản khởi tạo
 
