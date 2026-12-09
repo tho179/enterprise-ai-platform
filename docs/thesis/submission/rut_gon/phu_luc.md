@@ -198,7 +198,7 @@ Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ### B.2. Biểu đồ lớp thiết kế bổ sung
 
-Các biểu đồ dưới đây theo quy ước của mục 2.3.6: màn hình, controller, lớp truy cập dữ liệu và lớp thực thể; lớp nghiệp vụ không được vẽ, đường gọi qua nó ở Bảng B.2, Bảng B.3 và các biểu đồ tuần tự. Hình B.1 là phần còn lại của chức năng hỏi đáp (mục 2.4): `ChatPage` gọi `ChatHistoryController` để xem, xóa phiên và đánh giá câu trả lời, dùng `ChatSessionRepository` và `ChatMessageRepository`; `CitationModal` lấy trang có tô sáng từ `DocumentController.chunkHighlightedPdf` của document-service, dùng repository của tài liệu và phiên bản.
+Hình B.1 là phần còn lại của chức năng hỏi đáp (mục 2.4): `ChatPage` gọi `ChatHistoryController` để xem, xóa phiên và đánh giá câu trả lời, dùng `ChatSessionRepository` và `ChatMessageRepository`; `CitationModal` lấy trang có tô sáng từ `DocumentController.chunkHighlightedPdf` của document-service, dùng repository của tài liệu và phiên bản.
 
 ![Biểu đồ lớp thiết kế lịch sử hỏi đáp và trích dẫn](assets/vp/TK2_6_lop_backend_lich_su_hoi_dap.png)
 
@@ -339,7 +339,7 @@ Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RU
 
 ### B.8. Đối chiếu biểu đồ với mã nguồn
 
-Bảng B.8 là kết quả lần chạy `verify_diagrams.py` (mục 2.3.6) trên bản mã nộp kèm đồ án. Ở biểu đồ lớp thiết kế, tên lớp, thuộc tính và phương thức do công cụ sinh đọc thẳng từ tệp Java, Python, nên dòng cuối của bảng chỉ đếm những gì được vẽ thêm: kiểu thuộc tính của màn hình, liên kết, tổng quát hóa, phụ thuộc của repository vào lớp thực thể và nhãn phụ thuộc.
+Bảng B.8 là kết quả đối chiếu các biểu đồ với mã nguồn nộp kèm đồ án bằng `verify_diagrams.py`.
 
 | Biểu đồ | Đối chiếu với | Số mục | Lệch |
 | :--- | :--- | ---: | ---: |
