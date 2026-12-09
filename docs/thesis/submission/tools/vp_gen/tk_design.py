@@ -125,6 +125,7 @@ class End:
         self.key, self.side, self.row = key, side, row      # side: "top" | "bottom"; row: of a via
         self.x = 0
         self.far = 0.0
+        self.net_key = None
 
     @property
     def via(self):
@@ -235,6 +236,10 @@ class Design:
         # nest the links between two classes of one row inside the links that leave the
         # row: on an edge, the nearer the other end of such a link, the further out its pin
         self.nest_same_row = False
+        # a dependency between two neighbours of one row runs straight from side to side
+        self.side_links = False
+        # (a, b) -> "left" | "right": the link passes the rows between round that end of them
+        self.via_side = {}
 
     # ------------------------------------------------------------------ content
     def row(self, *items, gap=None):
@@ -305,6 +310,10 @@ class Design:
                 self.box[k][0] = x
                 x += self.box[k][2] + gap
 
+    def _adjacent(self, a, b):
+        keys = [k for k, _ in self.rows[self.rowof[a]][0]]
+        return abs(keys.index(a) - keys.index(b)) == 1
+
     def cx(self, k):
         b = self.box[k]
         return b[0] + b[2] / 2
@@ -315,6 +324,10 @@ class Design:
         gens = {}
         for net in self.nets:
             ra, rb = self.rowof[net.a], self.rowof[net.b]
+            if ra == rb and self.side_links and net.kind == "Dependency" and self._adjacent(net.a, net.b):
+                net.side, net.hops = True, []           # straight across the gap, side to side
+                net.first = net.last = End(net.a, "bottom")
+                continue
             if ra == rb:
                 ea, eb = End(net.a, "bottom"), End(net.b, "bottom")
                 net.first, net.last = ea, eb
@@ -354,6 +367,7 @@ class Design:
             x0, x1 = self.cx(ends[0].key), self.cx(ends[-1].key)
             for i, e in enumerate(ends[1:-1], 1):
                 e.far = x0 + (x1 - x0) * i / (len(ends) - 1)
+                e.net_key = (net.a, net.b)
                 by_row.setdefault(e.row, []).append(e)
         for r, vias in by_row.items():
             keys = sorted((k for k, _ in self.rows[r][0]), key=lambda k: self.box[k][0])
@@ -362,6 +376,10 @@ class Design:
             gaps = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
             slot = {}
             for e in vias:
+                side = self.via_side.get(e.net_key)
+                if side:
+                    slot.setdefault(gaps[0] if side == "left" else gaps[-1], []).append(e)
+                    continue
                 g = min(gaps, key=lambda g: 0 if g[0] <= e.far <= g[1] else min(abs(e.far - g[0]), abs(e.far - g[1])))
                 slot.setdefault(g, []).append(e)
             for (lo, hi), es in slot.items():
@@ -481,6 +499,10 @@ class Design:
 
     def _points(self, net):
         b = self.box
+        if getattr(net, "side", False):
+            (xa, ya, wa, ha), (xb, yb, wb, hb) = b[net.a], b[net.b]
+            y = ya + min(ha, hb) // 2
+            return [(xa + wa, y), (xb, y)] if xa < xb else [(xa, y), (xb + wb, y)]
         if net.hops and len(net.hops) == 1 and not net.hops[0].bots:          # within one row
             hop = net.hops[0]
             y = self.level_y(hop)
@@ -536,6 +558,10 @@ class Design:
         half = int(2.65 * len(text)) + 2
         pts = net.points
         others = [n.points for n in self.nets if n is not net and n.points]
+        if getattr(net, "side", False):
+            (x0, y), (x1, _) = pts[0], pts[-1]
+            net.conn.label_xy = ((x0 + x1) // 2 - box // 2 + 6, y - 19)
+            return
         if net.kind == "Dependency" or not any(p[1] == q[1] for p, q in zip(pts, pts[1:])):
             # beside a vertical run, at the spot nearest its middle that touches no class,
             # trying the longest runs first (a straight link may carry a middle point)
@@ -581,7 +607,7 @@ class Design:
 
 
 # ============================================================================ diagrams
-from code_model import java_calls, java_class, java_interface, py_class, py_module  # noqa: E402
+from code_model import java_calls, java_class, java_interface, java_reach, py_class, py_module  # noqa: E402
 
 
 def JT(rel):
@@ -637,312 +663,272 @@ UPLOAD = ("upload(documentCode: String, title: String, category: String, allowed
           "authority: String, domain: String, sensitivity: String, ownerEmail: String, file: MultipartFile)")
 
 
+class Tiers:
+    """One function drawn in the course's three tiers (the sample report, section 9:
+    pages, then the do*.jsp that handle a request, then DAO classes that extend one DAO
+    class, then the entities): React pages, the controllers that take their requests,
+    the classes that read and write the data (repositories that extend JpaRepository,
+    clients of Redis, files and ai-service), the JPA entities. The services between a
+    controller and its data are not drawn: a controller depends on each data class its
+    shown operations reach through them, and a data class shows the methods so reached
+    (code_model.java_reach, followed through every class of `via`)."""
+
+    def __init__(self, via, dao):
+        self.via = via                  # type -> rel: the classes passed through, not drawn
+        self.dao = dao                  # type -> (rel, interface name or None)
+        self.used: dict[str, set] = {}
+        self.reached: dict[str, set] = {}
+
+    def controller(self, key, rel, ops=None):
+        model = JT(rel)
+        ops = ops or [o.name for o in model.operations if o.visibility == "public"]
+        out, todo, seen = {}, [(rel, tuple(o.split("(")[0] for o in ops))], set()
+        while todo:
+            r, ms = todo.pop()
+            if (r, ms) in seen:
+                continue
+            seen.add((r, ms))
+            calls = java_reach(r, list(ms))
+            for a in JT(r).attributes:
+                if a.name not in calls:
+                    continue
+                if a.type in self.dao:
+                    out.setdefault(a.type, set()).update(calls[a.name])
+                elif a.type in self.via:
+                    todo.append((self.via[a.type], tuple(sorted(calls[a.name]))))
+        for t, ms in out.items():
+            self.used.setdefault(t, set()).update(ms)
+        self.reached[key] = set(out)
+        return K(model, [], ops)
+
+    def model(self, t):
+        rel, name = self.dao[t]
+        m = java_interface(rel, name) if name else JT(rel)
+        used = self.used.get(t, set())
+        return m.keep(None, [o.name for o in m.operations if o.name.split("(")[0] in used])
+
+    def jpa(self):
+        inherited = set().union(*self.used.values()) & set(JPA_OPS) if self.used else set()
+        return jpa(*[o for o in JPA_OPS if o in inherited])
+
+
+def three_tiers(d, t, rows, page_links, data, gens, http=(), rels=()):
+    """rows: [(key, model), ...] per row; data: {key: type} of the drawn data classes;
+    page_links: (page, controller); gens: (repository, entity) pairs."""
+    d.side_links = True
+    for r in rows:
+        d.row(*r[0], gap=r[1]) if isinstance(r, tuple) else d.row(*r)
+    for pg, c in page_links:
+        d.dep(pg, c)
+    key_of = {ty: k for k, ty in data.items()}
+    for c, types in t.reached.items():
+        missing = types - set(key_of)
+        assert not missing, f"{d.name}: {c} reaches {missing}, not drawn"
+        for ty in sorted(types, key=lambda ty: list(data.values()).index(ty)):
+            d.dep(c, key_of[ty])
+    unreached = set(data.values()) - set().union(*t.reached.values())
+    assert not unreached, f"{d.name}: {unreached} drawn but not reached"
+    for r, ent in gens:
+        d.dep(r, ent)
+        d.gen(r, "jpa")
+    for a, b, label in http:
+        d.dep(a, b, label)
+    for args in rels:
+        d.rel(*args)
+    return d.build()
+
+
+DOC = "document-service:document/"
+
+
+def document_tiers():
+    return Tiers({n: DOC + n for n in ("DocumentService", "DocumentReviewService", "IngestionQueue", "IngestionService")},
+                 {n: (DOC + n, None) for n in ("DocumentRepository", "DocumentVersionRepository",
+                                               "DocumentChunkRepository", "IngestionTaskRepository",
+                                               "AiParseClient", "AiIngestClient")})
+
+
+DOC_DATA = {"tr": "IngestionTaskRepository", "dr": "DocumentRepository", "vr": "DocumentVersionRepository",
+            "cr": "DocumentChunkRepository", "pc": "AiParseClient", "ac": "AiIngestClient"}
+
+
+def document_rest(t):
+    """The rows below the controllers, the same in TK2_2 and TK2_3: the repositories, then
+    the entities, JpaRepository and the two ai-service modules under the clients."""
+    return [([(k, t.model(DOC_DATA[k])) for k in ("tr", "dr", "vr", "cr")], 40),
+            ([("ex", module("app/api/v1/extract.py", ["extract_pdf"])), ("te", JT(DOC + "IngestionTaskEntity")),
+              ("de", JT(DOC + "DocumentEntity")), ("ve", JT(DOC + "DocumentVersionEntity")),
+              ("ce", JT(DOC + "DocumentChunkEntity")), ("jpa", t.jpa()),
+              ("ig", module("app/api/v1/ingest.py", ["ingest_chunks", "delete_document_vectors"]))], 16)]
+
+
+DOC_ARGS = dict(gens=[("tr", "te"), ("dr", "de"), ("vr", "ve"), ("cr", "ce")],
+                http=[("pc", "ex", "POST /api/v1/extract"), ("ac", "ig", "POST /api/v1/ingest")],
+                rels=[("de", "ve", "1", "1..*", "documentId", "Composited"),
+                      ("ve", "ce", "1", "0..*", "versionId", "Composited"), ("ve", "te", "1", "0..*", "versionId")])
+
+
 def document_upload(p):
-    """TK2_2: upload a document and review its version (document-service)."""
+    """TK2_2: upload a document or a new version, retry it and follow its ingestion
+    (document-service and the two ai-service endpoints it calls)."""
     d = Design(p, "TK2_2_lop_backend_tai_lieu")
-    D = "document-service:document/"
-    ds = K(JT(D + "DocumentService"), None, [UPLOAD, "uploadVersion", "retry", "status", "createTask",
-                                              "requireMayAddVersion", "initialReviewStatus", "normalizeCode", "store"])
-    rs = K(JT(D + "DocumentReviewService"), None, [
-        "pending", "approve", "reject", "onVersionAwaitingReview", "uploadedByCurrentUser", "tellUploader",
-        "pendingVersion", "createTask", "requireReviewer", "cleanNote"])
-    iq = K(JT(D + "IngestionQueue"), None, ["submit"])
-    repo = Repos([(D + "DocumentService", ds), (D + "DocumentReviewService", rs), (D + "IngestionQueue", iq)])
-    d.row(("up", page("UploadPage")), ("rq", page("ReviewQueuePage")), ("gp", page("GovernancePanel")), gap=70)
-    d.row(("dc", K(JT(D + "DocumentController"), None, [UPLOAD, "uploadVersion", "retry"])),
-          ("rc", K(JT(D + "DocumentReviewController"), None, ["pending", "approve", "reject"])), gap=90)
-    d.row(("ic", JT(D + "IngestionController")), ("iq", iq), gap=90)
-    d.row(("ds", ds), ("rs", rs), gap=70)
-    d.row(("dr", repo(D + "DocumentRepository")), ("vr", repo(D + "DocumentVersionRepository")),
-          ("tr", repo(D + "IngestionTaskRepository")), gap=50)
-    d.row(("de", JT(D + "DocumentEntity")), ("ve", JT(D + "DocumentVersionEntity")),
-          ("jpa", repo.jpa()), ("te", JT(D + "IngestionTaskEntity")), gap=60)
-    d.dep("up", "dc")
-    d.dep("up", "ic")
-    d.dep("rq", "rc")
-    d.dep("gp", "rc")
-    d.field("dc", "ds")
-    d.field("ic", "ds")
-    d.field("rc", "rs")
-    for svc in ("ds", "rs"):
-        for t in ("dr", "vr", "tr", "iq"):
-            d.field(svc, t)
-    d.field("iq", "tr")
-    d.field("iq", "vr")
-    for r, ent in (("dr", "de"), ("vr", "ve"), ("tr", "te")):
-        d.dep(r, ent)
-        d.gen(r, "jpa")
-    d.rel("de", "ve", "1", "1..*", "documentId", "Composited")
-    d.rel("ve", "te", "1", "0..*", "versionId")
-    return d.build()
+    d.via_side[("pc", "ex")] = "left"       # round the repositories, not between them
+    t = document_tiers()
+    ic = t.controller("ic", DOC + "IngestionController")
+    dc = t.controller("dc", DOC + "DocumentController", [UPLOAD, "uploadVersion", "retry"])
+    return three_tiers(d, t, [
+        [("up", page("UploadPage"))],
+        ([("ic", ic), ("pc", t.model("AiParseClient")), ("dc", dc), ("ac", t.model("AiIngestClient"))], 30),
+        *document_rest(t)], [("up", "ic"), ("up", "dc")], DOC_DATA, **DOC_ARGS)
 
 
-def document_ingestion(p):
-    """TK2_3: the ingestion pipeline (document-service and the ai-service endpoints it calls)."""
-    d = Design(p, "TK2_3_lop_backend_nap_tai_lieu")
-    D = "document-service:document/"
-    iq = JT(D + "IngestionQueue")
-    is_ = K(JT(D + "IngestionService"), None, ["process", "publish", "buildAiChunks", "buildPageChunks", "markCurrent",
-                                                "dropSupersededVectors", "fail", "updateTask", "newTaskId"])
-    callers = [(D + "IngestionQueue", iq), (D + "IngestionService", is_)]
-    repo = Repos(callers)
-    aic = JT(D + "AiIngestClient")
-    d.row(("iq", iq), ("is", is_), ("ig", module("app/api/v1/ingest.py", ["ingest_chunks", "delete_document_vectors"])),
-          gap=60)
-    d.row(("pp", serving(JT(D + "PdfProcessor"), callers)), ("pc", serving(JT(D + "AiParseClient"), callers)),
-          ("ac", K(aic, None, ["ingest", "deleteVersionVectors", "indexChanged"])),
-          ("ep", serving(JT("platform-common:messaging/EventPublisher"), [(D + "AiIngestClient", aic)])), gap=50)
-    d.row(("dr", repo(D + "DocumentRepository")), ("vr", repo(D + "DocumentVersionRepository")),
-          ("cr", repo(D + "DocumentChunkRepository")), ("tr", repo(D + "IngestionTaskRepository")), gap=40)
-    d.row(("ex", module("app/api/v1/extract.py", ["extract_pdf"])), ("de", JT(D + "DocumentEntity")),
-          ("ve", JT(D + "DocumentVersionEntity")), ("ce", JT(D + "DocumentChunkEntity")),
-          ("jpa", repo.jpa()), ("te", JT(D + "IngestionTaskEntity")), gap=50)
-    d.field("iq", "is")
-    d.field("iq", "tr")
-    d.field("iq", "vr")
-    for t in ("dr", "vr", "cr", "tr", "pp", "pc", "ac"):
-        d.field("is", t)
-    d.field("ac", "ep")
-    d.dep("pc", "ex", "POST /api/v1/extract")
-    d.dep("ac", "ig", "POST /api/v1/ingest")
-    for r, ent in (("dr", "de"), ("vr", "ve"), ("cr", "ce"), ("tr", "te")):
-        d.dep(r, ent)
-        d.gen(r, "jpa")
-    d.rel("de", "ve", "1", "1..*", "documentId", "Composited")
-    d.rel("ve", "ce", "1", "0..*", "versionId", "Composited")
-    d.rel("ve", "te", "1", "0..*", "versionId")
-    return d.build()
+def document_review(p):
+    """TK2_3: review a new version, approve it (which starts its ingestion) or reject it."""
+    d = Design(p, "TK2_3_lop_backend_duyet_tai_lieu")
+    t = document_tiers()
+    rc = t.controller("rc", DOC + "DocumentReviewController", ["pending", "approve", "reject"])
+    return three_tiers(d, t, [
+        ([("rq", page("ReviewQueuePage")), ("gp", page("GovernancePanel"))], 120),
+        ([("pc", t.model("AiParseClient")), ("rc", rc), ("ac", t.model("AiIngestClient"))], 60),
+        *document_rest(t)], [("rq", "rc"), ("gp", "rc")], DOC_DATA, **DOC_ARGS)
+
+
+AS = "assistant-service:"
+CHAT_REPOS = AS + "chat/ChatRepositories"
+
+
+def chat_tiers():
+    return Tiers({"ChatHistoryService": AS + "chat/ChatHistoryService", "AiGatewayService": AS + "ai/AiGatewayService",
+                  "DocumentService": DOC + "DocumentService"},
+                 {"ChatSessionRepository": (CHAT_REPOS, "ChatSessionRepository"),
+                  "ChatMessageRepository": (CHAT_REPOS, "ChatMessageRepository"),
+                  "ChatCitationRepository": (CHAT_REPOS, "ChatCitationRepository"),
+                  "AiAuditLogRepository": (AS + "ai/AiAuditLogRepository", None),
+                  "AiRateLimiter": (AS + "ai/AiRateLimiter", None), "AiAnswerCache": (AS + "ai/AiAnswerCache", None),
+                  "AiGatewayClient": (AS + "ai/AiGatewayClient", None),
+                  "DocumentChunkRepository": (DOC + "DocumentChunkRepository", None),
+                  "DocumentVersionRepository": (DOC + "DocumentVersionRepository", None),
+                  "DocumentRepository": (DOC + "DocumentRepository", None)})
 
 
 def question_answering(p):
-    """TK2_4: a question in the chat, its history and the cited page (assistant-service)."""
+    """TK2_4: a question in the chat answered through the AI gateway (assistant-service,
+    the answer from ai-service)."""
     d = Design(p, "TK2_4_lop_backend_hoi_dap")
-    A = "assistant-service:"
-    ch = K(JT(A + "chat/ChatHistoryService"), None, ["ask", "contextOf", "mySessions", "session", "feedback", "delete",
-                                                     "ownSession", "citationView"])
-    repo = Repos([(A + "chat/ChatHistoryService", ch)])
-    R = A + "chat/ChatRepositories"
-    d.row(("cp", page("ChatPage")), ("cm", page("CitationModal")), gap=120)
-    d.row(("hc", K(JT(A + "chat/ChatHistoryController"), None, ["sessions", "session", "delete", "feedback"])),
-          ("gc", K(JT(A + "ai/AiGatewayController"), None, ["chat"])),
-          ("dc", K(JT("document-service:document/DocumentController"), None, ["chunkHighlightedPdf"])), gap=60)
-    d.row(("ch", ch), ("gs", K(JT(A + "ai/AiGatewayService"), None, ["chat"])), gap=80)
-    d.row(("sr", repo(R, "ChatSessionRepository")), ("mr", repo(R, "ChatMessageRepository")),
-          ("cr", repo(R, "ChatCitationRepository")), gap=40)
-    d.row(("se", JT(A + "chat/ChatSessionEntity")), ("me", JT(A + "chat/ChatMessageEntity")),
-          ("ce", JT(A + "chat/ChatCitationEntity")), ("jpa", repo.jpa()), gap=50)
-    d.dep("cp", "hc")
-    d.dep("cp", "gc")
-    d.dep("cm", "dc")
-    d.field("hc", "ch")
-    d.field("gc", "ch")
-    d.field("gc", "gs")
-    d.field("ch", "gs")
-    for r, ent in (("sr", "se"), ("mr", "me"), ("cr", "ce")):
-        d.field("ch", r)
-        d.dep(r, ent)
-        d.gen(r, "jpa")
-    d.rel("se", "me", "1", "0..*", "sessionId", "Composited")
-    d.rel("me", "ce", "1", "0..*", "messageId", "Composited")
-    return d.build()
+    t = chat_tiers()
+    gc = t.controller("gc", AS + "ai/AiGatewayController", ["chat"])
+    data = {"ca": "AiAnswerCache", "rl": "AiRateLimiter", "gw": "AiGatewayClient", "au": "AiAuditLogRepository",
+            "sr": "ChatSessionRepository", "mr": "ChatMessageRepository", "cr": "ChatCitationRepository"}
+    return three_tiers(d, t, [
+        [("cp", page("ChatPage"))],
+        ([("ca", t.model("AiAnswerCache")), ("gc", gc), ("rl", t.model("AiRateLimiter"))], 60),
+        ([(k, t.model(data[k])) for k in ("gw", "au", "sr", "mr", "cr")], 40),
+        ([("py", module("app/api/v1/chat.py", ["ask_document_question"])), ("ae", JT(AS + "ai/AiAuditLogEntity")),
+          ("se", JT(AS + "chat/ChatSessionEntity")), ("me", JT(AS + "chat/ChatMessageEntity")),
+          ("ce", JT(AS + "chat/ChatCitationEntity")), ("jpa", t.jpa())], 40)],
+        [("cp", "gc")], data,
+        [("au", "ae"), ("sr", "se"), ("mr", "me"), ("cr", "ce")],
+        http=[("gw", "py", "POST /api/v1/chat/ask")],
+        rels=[("se", "me", "1", "0..*", "sessionId", "Composited"), ("me", "ce", "1", "0..*", "messageId", "Composited")])
 
 
-def ai_gateway(p):
-    """TK2_7: the gateway a question passes on its way to ai-service (assistant-service)."""
-    d = Design(p, "TK2_7_lop_backend_cong_ai")
-    A = "assistant-service:"
-    gs = K(JT(A + "ai/AiGatewayService"), None, ["chat", "sanitize", "forward", "audit"])
-    callers = [(A + "ai/AiGatewayService", gs)]
-    repo = Repos(callers)
-    d.row(("ch", K(JT(A + "chat/ChatHistoryService"), [], ["ask"])))
-    d.row(("gs", gs))
-    d.row(("rl", serving(JT(A + "ai/AiRateLimiter"), callers)), ("ac", serving(JT(A + "ai/AiAnswerCache"), callers)),
-          ("cl", serving(JT(A + "ai/AiGatewayClient"), callers)), ("ar", repo(A + "ai/AiAuditLogRepository")), gap=40)
-    d.row(("py", module("app/api/v1/chat.py", ["ask_document_question"])), ("ae", JT(A + "ai/AiAuditLogEntity")),
-          ("jpa", repo.jpa()), gap=60)
-    d.field("ch", "gs")
-    for t in ("rl", "ac", "cl", "ar"):
-        d.field("gs", t)
-    d.dep("cl", "py", "POST /api/v1/chat/ask")
-    d.dep("ar", "ae")
-    d.gen("ar", "jpa")
-    return d.build()
-
-
-def ai_answering(p):
-    """TK2_6: the agent and the retrieval in ai-service."""
-    d = Design(p, "TK2_6_lop_ai_hoi_dap")
-    P = lambda spec: py_class(spec, typed=True)  # noqa: E731
-    d.row(("chat", module("app/api/v1/chat.py", ["get_rag_service", "get_agent", "ask_document_question",
-                                                  "agent_rules"])))
-    d.row(("ag", K(P("app/agent/agent.py:RuleBasedAgent"), ["rag", "retrieve", "kb_attribute"], ["ask"])))
-    d.row(("per", module("app/agent/perception.py", ["perceive"])), ("rul", module("app/agent/rules.py", ["match"])),
-          ("rt", K(P("app/agent/tools.py:RetrieveTool"), ["name", "rag"], ["__call__"])),
-          ("kt", K(P("app/agent/tools.py:KBAttributeTool"), ["name", "source_type"], ["__call__"])), gap=50)
-    d.row(("rag", K(P("app/rag_service.py:RAGService"), ["retriever", "graph_source_type"], [
-        "ask", "retrieve_hits", "_fuse_hits", "_build_context_and_citations", "_verify_answer"])))
-    d.row(("vr", K(P("app/retriever.py:VectorRetriever"), ["embedding", "qdrant", "reranker"], ["search"])),
-          ("pol", module("app/answer_policy.py", ["select_evidence"])),
-          ("gsv", module("app/knowledge_graph/service.py", ["graph_search", "graph_hit_from_row"])),
-          ("llm", module("app/llm_client.py", ["resolve_llm", "chat_completion"])), gap=50)
-    d.row(("em", K(P("app/embedding_service.py:EmbeddingService"), ["model_name", "model"], ["embed_query"])),
-          ("qd", K(P("app/qdrant_service.py:QdrantService"), ["collection_name", "client"], [])),
-          ("rr", K(P("app/reranker_service.py:RerankerService"), ["enabled"], ["rerank"])),
-          ("ns", K(P("app/knowledge_graph/store.py:Neo4jStore"), ["database", "driver"], [
-              "graph_candidates", "expand_from_chunks", "attribute_values", "select_agent_rule", "agent_rules"])), gap=50)
-    d.dep("chat", "ag")
-    d.dep("chat", "rag")
-    d.field("ag", "rag")
-    d.field("ag", "rt")
-    d.field("ag", "kt")
-    d.dep("ag", "per")
-    d.dep("ag", "rul")
-    d.field("rt", "rag")
-    d.dep("kt", "ns")
-    d.dep("rul", "ns")
-    d.field("rag", "vr")
-    for t in ("pol", "gsv", "llm"):
-        d.dep("rag", t)
-    for t in ("em", "qd", "rr"):
-        d.field("vr", t)
-    d.dep("gsv", "ns")
-    return d.build()
+def chat_history(p):
+    """TK2_6: the chat history, the feedback on an answer and the cited page
+    (assistant-service, the page from document-service)."""
+    d = Design(p, "TK2_6_lop_backend_lich_su_hoi_dap")
+    t = chat_tiers()
+    hc = t.controller("hc", AS + "chat/ChatHistoryController", ["sessions", "session", "delete", "feedback"])
+    dc = t.controller("dc", DOC + "DocumentController", ["chunkHighlightedPdf"])
+    data = {"sr": "ChatSessionRepository", "mr": "ChatMessageRepository", "dr": "DocumentRepository",
+            "vr": "DocumentVersionRepository"}
+    return three_tiers(d, t, [
+        ([("cp", page("ChatPage")), ("cm", page("CitationModal"))], 120),
+        ([("hc", hc), ("dc", dc)], 80),
+        ([(k, t.model(ty)) for k, ty in data.items()], 40),
+        ([("se", JT(AS + "chat/ChatSessionEntity")), ("me", JT(AS + "chat/ChatMessageEntity")), ("jpa", t.jpa()),
+          ("de", JT(DOC + "DocumentEntity")), ("ve", JT(DOC + "DocumentVersionEntity"))], 40)],
+        [("cp", "hc"), ("cm", "dc")], data,
+        [("sr", "se"), ("mr", "me"), ("dr", "de"), ("vr", "ve")],
+        rels=[("se", "me", "1", "0..*", "sessionId", "Composited"), ("de", "ve", "1", "1..*", "documentId", "Composited")])
 
 
 def leave(p):
-    """TK2_8: ask for leave, decide on it and see its history (workplace-service). The
-    shared classes it holds (CurrentAccount, NotificationService, ApprovalLog) are drawn in TK2_10."""
+    """TK2_8: ask for leave, decide on it and see its history (workplace-service)."""
     d = Design(p, "TK2_8_lop_backend_nghi_phep")
     W = "workplace-service:"
-    ls = K(JT(W + "leave/LeaveService"), None, ["list", "balance", "create", "approve", "reject", "cancel", "history",
-                                                "decide", "mayDecide", "canDecide", "balanceOf", "countWorkingDays",
-                                                "requirePending", "find"])
-    callers = [(W + "leave/LeaveService", ls)]
-    repo = Repos(callers)
-    d.row(("lp", page("LeavePage")), ("ap", page("ApprovalsPage")), gap=120)
-    d.row(("lc", JT(W + "leave/LeaveController")))
-    d.row(("ls", ls))
-    d.row(("lr", repo(W + "leave/LeaveRequestRepository")))
-    d.row(("us", JT(W + "user/User")), ("le", JT(W + "leave/LeaveRequestEntity")),
-          ("ae", JT(W + "approval/ApprovalEntity")), ("jpa", repo.jpa()), gap=60)
-    d.dep("lp", "lc")
-    d.dep("ap", "lc")
-    d.field("lc", "ls")
-    d.field("ls", "lr")
-    d.dep("lr", "le")
-    d.gen("lr", "jpa")
-    d.rel("us", "le", "1", "0..*", "user")
-    d.rel("us", "le", "0..1", "0..*", "approver")
-    d.rel("us", "ae", "1", "0..*", "actor")
-    d.rel("le", "ae", "1", "0..*", "requestId", "Composited")
-    return d.build()
-
-
-def workplace_shared(p):
-    """TK2_10: the classes leave and tickets share in workplace-service: who is signed in,
-    the notifications and the approval log, with what they store."""
-    d = Design(p, "TK2_10_lop_workplace_dung_chung")
-    W = "workplace-service:"
-    ca = K(JT(W + "user/CurrentAccount"), None, ["user"])
-    ns = K(JT(W + "notification/NotificationService"), None, ["notifyUser", "notifyRole", "approversOf"])
-    al = K(JT(W + "approval/ApprovalLog"), None, ["record", "history", "truncate"])
-    repo = Repos([(W + "user/CurrentAccount", ca), (W + "notification/NotificationService", ns),
-                  (W + "approval/ApprovalLog", al)])
-    d.row(("ls", K(JT(W + "leave/LeaveService"), [], [])), ("ts", K(JT(W + "ticket/TicketService"), [], [])), gap=200)
-    d.row(("ns", ns), ("al", al), gap=80)
-    d.row(("ca", ca))
-    d.row(("nr", repo(W + "notification/NotificationRepository")), ("ur", repo(W + "user/UserRepository")),
-          ("ar", repo(W + "approval/ApprovalRepository")), gap=50)
-    d.row(("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")),
-          ("ae", JT(W + "approval/ApprovalEntity")), ("jpa", repo.jpa()), gap=60)
-    for svc in ("ls", "ts"):
-        for t in ("ca", "ns", "al"):
-            d.field(svc, t)
-    d.field("ns", "ca")
-    d.field("ns", "nr")
-    d.field("ns", "ur")
-    d.field("ca", "ur")
-    d.field("al", "ar")
-    for r, ent in (("nr", "ne"), ("ur", "us"), ("ar", "ae")):
-        d.dep(r, ent)
-        d.gen(r, "jpa")
-    d.rel("us", "ne", "1", "0..*", "userId")
-    d.rel("us", "ae", "1", "0..*", "actor")
-    return d.build()
+    t = Tiers({"LeaveService": W + "leave/LeaveService", "ApprovalLog": W + "approval/ApprovalLog",
+               "NotificationService": W + "notification/NotificationService",
+               "CurrentAccount": W + "user/CurrentAccount"},
+              {"LeaveRequestRepository": (W + "leave/LeaveRequestRepository", None),
+               "ApprovalRepository": (W + "approval/ApprovalRepository", None),
+               "NotificationRepository": (W + "notification/NotificationRepository", None),
+               "UserRepository": (W + "user/UserRepository", None)})
+    lc = t.controller("lc", W + "leave/LeaveController")
+    data = {"lr": "LeaveRequestRepository", "ar": "ApprovalRepository", "nr": "NotificationRepository",
+            "ur": "UserRepository"}
+    return three_tiers(d, t, [
+        ([("lp", page("LeavePage")), ("ap", page("ApprovalsPage"))], 120),
+        [("lc", lc)],
+        ([(k, t.model(ty)) for k, ty in data.items()], 40),
+        ([("le", JT(W + "leave/LeaveRequestEntity")), ("ae", JT(W + "approval/ApprovalEntity")),
+          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa())], 50)],
+        [("lp", "lc"), ("ap", "lc")], data,
+        [("lr", "le"), ("ar", "ae"), ("nr", "ne"), ("ur", "us")],
+        rels=[("us", "le", "1", "0..*", "user"), ("us", "le", "0..1", "0..*", "approver"),
+              ("us", "ae", "1", "0..*", "actor"), ("le", "ae", "1", "0..*", "requestId", "Composited"),
+              ("us", "ne", "1", "0..*", "userId")])
 
 
 def login(p):
     """TK2_5: sign in, ask for a password reset and change the password (identity-service)."""
     d = Design(p, "TK2_5_lop_backend_dang_nhap")
     I = "identity-service:"
-    au = K(JT(I + "auth/AuthService"), None, ["login", "toResponse"])
-    pr = K(JT(I + "reset/PasswordResetService"), None, ["request", "clean"])
-    ps = K(JT(I + "user/ProfileService"), None, ["changePassword"])
-    ca = K(JT(I + "user/CurrentAccount"), None, ["user"])
-    callers = [(I + "auth/AuthService", au), (I + "reset/PasswordResetService", pr), (I + "user/ProfileService", ps),
-               (I + "user/CurrentAccount", ca)]
-    repo = Repos(callers)
-    d.row(("lp", page("LoginPage")), ("cf", page("ChangePasswordForm")), gap=120)
-    d.row(("ac", K(JT(I + "auth/AuthController"), None, ["login", "forgotPassword"])),
-          ("mc", K(JT(I + "user/MeController"), None, ["changePassword"])), gap=80)
-    d.row(("au", au), ("pr", pr), ("ps", ps), gap=50)
-    d.row(("jw", serving(JT("platform-common:security/JwtService"), callers)), ("ev", serving(
-        JT("platform-common:messaging/EventPublisher"), callers)), ("ca", ca),
-          ("pp", K(JT(I + "user/PasswordPolicy"), None, ["check"])), gap=50)
-    d.row(("ur", repo(I + "user/UserRepository")), ("rr", repo(I + "reset/PasswordResetRequestRepository")), gap=80)
-    d.row(("us", JT(I + "user/User")), ("re", JT(I + "reset/PasswordResetRequestEntity")), ("jpa", repo.jpa()), gap=60)
-    d.dep("lp", "ac")
-    d.dep("cf", "mc")
-    d.field("ac", "au")
-    d.field("ac", "pr")
-    d.field("mc", "ps")
-    d.field("au", "ur")
-    d.field("au", "jw")
-    d.field("pr", "rr")
-    d.field("pr", "ur")
-    d.field("pr", "ev")
-    d.field("ps", "ca")
-    d.field("ps", "ur")
-    d.field("ps", "jw")
-    d.dep("ps", "pp")
-    d.field("ca", "ur")
-    for r, ent in (("ur", "us"), ("rr", "re")):
-        d.dep(r, ent)
-        d.gen(r, "jpa")
-    d.rel("us", "re", "1", "0..*", "userId")
-    return d.build()
+    t = Tiers({"AuthService": I + "auth/AuthService", "PasswordResetService": I + "reset/PasswordResetService",
+               "ProfileService": I + "user/ProfileService", "CurrentAccount": I + "user/CurrentAccount"},
+              {"UserRepository": (I + "user/UserRepository", None),
+               "PasswordResetRequestRepository": (I + "reset/PasswordResetRequestRepository", None)})
+    ac = t.controller("ac", I + "auth/AuthController", ["login", "forgotPassword"])
+    mc = t.controller("mc", I + "user/MeController", ["changePassword"])
+    data = {"rr": "PasswordResetRequestRepository", "ur": "UserRepository"}
+    return three_tiers(d, t, [
+        ([("lp", page("LoginPage")), ("cf", page("ChangePasswordForm"))], 120),
+        ([("ac", ac), ("mc", mc)], 120),
+        ([(k, t.model(ty)) for k, ty in data.items()], 80),
+        ([("re", JT(I + "reset/PasswordResetRequestEntity")), ("jpa", t.jpa()), ("us", JT(I + "user/User"))], 60)],
+        [("lp", "ac"), ("cf", "mc")], data, [("ur", "us"), ("rr", "re")],
+        rels=[("us", "re", "1", "0..*", "userId")])
 
 
 def tickets(p):
-    """TK2_9: open an IT request, let the AI classify it and handle it (workplace-service).
-    The shared classes it calls are drawn in full in TK2_10."""
+    """TK2_9: open an IT request, let the AI classify it and handle it (workplace-service)."""
     d = Design(p, "TK2_9_lop_backend_yeu_cau_it")
+    d.via_side[("cl", "py")] = "right"      # round the repositories, not between them
     W = "workplace-service:"
-    ts = JT(W + "ticket/TicketService")
-    callers = [(W + "ticket/TicketService", ts)]
-    repo = Repos(callers)
-    d.row(("tp", page("TicketsPage")), ("qp", page("TicketQueuePage")), gap=120)
-    d.row(("tc", JT(W + "ticket/TicketController")))
-    d.row(("ts", ts))
-    d.row(("st", serving(JT(W + "ticket/TicketAttachmentStore"), callers)),
-          ("tr", repo(W + "ticket/TicketRepository")),
-          ("cl", serving(JT(W + "ai/AiGatewayClient"), callers)), gap=60)
-    d.row(("us", JT(W + "user/User")), ("te", JT(W + "ticket/TicketEntity")),
-          ("ae", JT(W + "approval/ApprovalEntity")), ("jpa", repo.jpa()),
-          ("py", module("app/api/v1/tickets.py", ["classify_ticket", "suggest_handling"])), gap=50)
-    d.dep("tp", "tc")
-    d.dep("qp", "tc")
-    d.field("tc", "ts")
-    for t in ("st", "tr", "cl"):
-        d.field("ts", t)
-    d.dep("tr", "te")
-    d.gen("tr", "jpa")
-    d.dep("cl", "py", "POST /api/v1/tickets/…")
-    d.rel("us", "te", "1", "0..*", "requester")
-    d.rel("us", "te", "0..1", "0..*", "assignee")
-    d.rel("us", "ae", "1", "0..*", "actor")
-    d.rel("te", "ae", "1", "0..*", "requestId", "Composited")
-    return d.build()
+    t = Tiers({"TicketService": W + "ticket/TicketService", "ApprovalLog": W + "approval/ApprovalLog",
+               "NotificationService": W + "notification/NotificationService",
+               "CurrentAccount": W + "user/CurrentAccount"},
+              {"TicketRepository": (W + "ticket/TicketRepository", None),
+               "ApprovalRepository": (W + "approval/ApprovalRepository", None),
+               "NotificationRepository": (W + "notification/NotificationRepository", None),
+               "UserRepository": (W + "user/UserRepository", None),
+               "TicketAttachmentStore": (W + "ticket/TicketAttachmentStore", None),
+               "AiGatewayClient": (W + "ai/AiGatewayClient", None)})
+    tc = t.controller("tc", W + "ticket/TicketController")
+    data = {"st": "TicketAttachmentStore", "cl": "AiGatewayClient", "tr": "TicketRepository",
+            "ar": "ApprovalRepository", "nr": "NotificationRepository", "ur": "UserRepository"}
+    return three_tiers(d, t, [
+        ([("tp", page("TicketsPage")), ("qp", page("TicketQueuePage"))], 120),
+        ([("st", t.model("TicketAttachmentStore")), ("tc", tc), ("cl", t.model("AiGatewayClient"))], 60),
+        ([(k, t.model(data[k])) for k in ("tr", "ar", "nr", "ur")], 40),
+        ([("te", JT(W + "ticket/TicketEntity")), ("ae", JT(W + "approval/ApprovalEntity")),
+          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa()),
+          ("py", module("app/api/v1/tickets.py", ["classify_ticket", "suggest_handling"]), 470)], 36)],
+        [("tp", "tc"), ("qp", "tc")], data,
+        [("tr", "te"), ("ar", "ae"), ("nr", "ne"), ("ur", "us")],
+        http=[("cl", "py", "POST /api/v1/tickets/…")],
+        rels=[("us", "te", "1", "0..*", "requester"), ("us", "te", "0..1", "0..*", "assignee"),
+              ("us", "ae", "1", "0..*", "actor"), ("te", "ae", "1", "0..*", "requestId", "Composited"),
+              ("us", "ne", "1", "0..*", "userId")])
 
 
 def entities(p):
@@ -990,4 +976,4 @@ def entities(p):
     return d.build()
 
 
-DIAGRAMS = [document_upload, document_ingestion, question_answering, login, ai_gateway, ai_answering, leave, tickets, workplace_shared, entities]
+DIAGRAMS = [document_upload, document_review, question_answering, chat_history, login, leave, tickets, entities]

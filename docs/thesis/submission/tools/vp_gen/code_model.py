@@ -257,6 +257,33 @@ def java_calls(rel: str, methods: list[str]) -> dict[str, set[str]]:
     return out
 
 
+def java_reach(rel: str, methods: list[str]) -> dict[str, set[str]]:
+    """java_calls over the given methods and every method of the same class they call
+    (bare or through this.), followed to the end: field -> the methods called on it."""
+    body = _strip_annotations(_java_text(java_path(rel)))
+    decl = re.compile(r"^[ \t]+(?:(?:public|protected|private|static|final)\s+)*(?:<[^>]+>\s+)?"
+                      r"[\w<>\[\], ?.]+?\s+(\w+)\s*\([^)]*\)\s*(?:throws[^{;]*)?\{", re.M)
+    bodies: dict[str, list[str]] = {}
+    for m in decl.finditer(body):
+        depth, i = 0, m.end() - 1
+        for j in range(i, len(body)):
+            depth += {"{": 1, "}": -1}.get(body[j], 0)
+            if depth == 0:
+                break
+        bodies.setdefault(m.group(1), []).append(body[i:j])
+    todo, seen = [m.split("(")[0] for m in methods], set()
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        for text in bodies.get(name, []):
+            for call in re.findall(r"(?<![\w.])(?:this\.)?(\w+)\s*\(", text):
+                if call in bodies and call not in seen:
+                    todo.append(call)
+    return java_calls(rel, sorted(seen))
+
+
 def _params(params: str, typed: bool = False) -> str:
     names = []
     for param in _split_params(params):

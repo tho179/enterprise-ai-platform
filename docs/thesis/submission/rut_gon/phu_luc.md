@@ -198,35 +198,29 @@ Yêu cầu IT (Hình A.13) có vòng mở lại: yêu cầu đã xử lý hoặc
 
 ### B.2. Biểu đồ lớp thiết kế bổ sung
 
-Các biểu đồ dưới đây theo quy ước của mục 2.3.6. Hình B.1 là phần assistant-service của chức năng hỏi đáp (mục 2.4): màn hình, controller, `ChatHistoryService` và lớp thực thể của phiên hỏi đáp.
+Các biểu đồ dưới đây theo quy ước của mục 2.3.6: màn hình, controller, lớp truy cập dữ liệu và lớp thực thể; lớp nghiệp vụ không được vẽ, đường gọi qua nó ở Bảng B.2, Bảng B.3 và các biểu đồ tuần tự. Hình B.1 là phần còn lại của chức năng hỏi đáp (mục 2.4): `ChatPage` gọi `ChatHistoryController` để xem, xóa phiên và đánh giá câu trả lời, dùng `ChatSessionRepository` và `ChatMessageRepository`; `CitationModal` lấy trang có tô sáng từ `DocumentController.chunkHighlightedPdf` của document-service, dùng repository của tài liệu và phiên bản.
 
-![Biểu đồ lớp thiết kế hỏi đáp phía assistant-service {xoay}](assets/vp/TK2_4_lop_backend_hoi_dap.png)
+![Biểu đồ lớp thiết kế lịch sử hỏi đáp và trích dẫn](assets/vp/TK2_6_lop_backend_lich_su_hoi_dap.png)
 
-*Hình B.1. Biểu đồ lớp thiết kế hỏi đáp phía assistant-service.*
+*Hình B.1. Biểu đồ lớp thiết kế lịch sử hỏi đáp và trích dẫn.*
 
-Hình B.2 nối tiếp Hình B.1: `AiGatewayService.chat` kiểm tra hạn mức bằng `AiRateLimiter.allow`, tìm câu trả lời trong `AiAnswerCache`, gửi câu hỏi tới `chat.py` của ai-service qua `AiGatewayClient.post` và ghi một dòng nhật ký qua `AiAuditLogRepository`.
+Hình B.2 là phần duyệt của chức năng tải lên, nạp và duyệt tài liệu (mục 2.5): `ReviewQueuePage` và `GovernancePanel` gọi `DocumentReviewController` để xem hàng chờ, phê duyệt hoặc từ chối một phiên bản. Phê duyệt gửi nhiệm vụ vào hàng đợi nạp, nên controller cũng phụ thuộc đủ bốn repository và hai client gọi ai-service như Hình 2.14.
 
-![Biểu đồ lớp thiết kế cổng AI](assets/vp/TK2_7_lop_backend_cong_ai.png)
+![Biểu đồ lớp thiết kế duyệt tài liệu {xoay}](assets/vp/TK2_3_lop_backend_duyet_tai_lieu.png)
 
-*Hình B.2. Biểu đồ lớp thiết kế cổng AI của assistant-service.*
+*Hình B.2. Biểu đồ lớp thiết kế duyệt tài liệu.*
 
-Nghỉ phép và yêu cầu IT dùng chung ba lớp của workplace-service (Hình B.3): `CurrentAccount` cho người đang đăng nhập, `NotificationService` gửi thông báo tới một người hoặc một vai trò, `ApprovalLog` ghi và đọc lịch sử quyết định của cả hai loại yêu cầu.
-
-![Biểu đồ lớp dùng chung của workplace-service](assets/vp/TK2_10_lop_workplace_dung_chung.png)
-
-*Hình B.3. Biểu đồ lớp dùng chung của workplace-service.*
-
-Ở chức năng đăng nhập (Hình B.4), `AuthService.login` tìm người dùng bằng `UserRepository.findByEmail`, so mật khẩu và cấp token bằng `JwtService.generateToken`; `PasswordResetService.request` giới hạn số yêu cầu bằng `countByUserIdAndRequestedAtAfter`, lưu yêu cầu và phát sự kiện qua `EventPublisher`. `ChangePasswordForm` gọi `MeController.changePassword`; `ProfileService` kiểm tra mật khẩu mới bằng phương thức tĩnh `PasswordPolicy.check`, nên quan hệ giữa hai lớp là phụ thuộc.
+Ở chức năng đăng nhập (Hình B.3), `LoginPage` gọi `AuthController` để đăng nhập và gửi yêu cầu cấp lại mật khẩu, `ChangePasswordForm` gọi `MeController.changePassword`. Các controller dùng `UserRepository` để tìm và lưu người dùng, `PasswordResetRequestRepository` để giới hạn số yêu cầu (`countByUserIdAndRequestedAtAfter`) và tìm yêu cầu đang chờ; việc so mật khẩu, cấp token và kiểm tra mật khẩu mới nằm ở `AuthService`, `JwtService`, `ProfileService` và `PasswordPolicy`.
 
 ![Biểu đồ lớp thiết kế đăng nhập](assets/vp/TK2_5_lop_backend_dang_nhap.png)
 
-*Hình B.4. Biểu đồ lớp thiết kế chức năng đăng nhập.*
+*Hình B.3. Biểu đồ lớp thiết kế chức năng đăng nhập.*
 
-Ở chức năng yêu cầu IT (Hình B.5), `TicketService` gọi ai-service qua `AiGatewayClient.post` để đề xuất nhóm và mức ưu tiên (`/api/v1/tickets/classify`) và gợi ý cách xử lý (`/api/v1/tickets/suggest`), lưu tệp đính kèm qua `TicketAttachmentStore`; `readable` chỉ cho người gửi và bộ phận IT xem yêu cầu, `requireHandler` chỉ cho bộ phận IT xử lý. Ba lớp dùng chung chỉ hiện qua kiểu thuộc tính, như ở Hình 2.21.
+Ở chức năng yêu cầu IT (Hình B.4), `TicketsPage` và `TicketQueuePage` gửi yêu cầu tới `TicketController`. Controller dùng `TicketAttachmentStore` để lưu và mở tệp đính kèm, `AiGatewayClient` để gọi ai-service đề xuất nhóm, mức ưu tiên (`/api/v1/tickets/classify`) và gợi ý cách xử lý (`/api/v1/tickets/suggest`), cùng bốn repository của yêu cầu, quyết định, thông báo và người dùng. Quy tắc `readable` (chỉ người gửi và bộ phận IT xem yêu cầu) và `requireHandler` (chỉ bộ phận IT xử lý) nằm ở `TicketService`.
 
 ![Biểu đồ lớp thiết kế yêu cầu IT](assets/vp/TK2_9_lop_backend_yeu_cau_it.png)
 
-*Hình B.5. Biểu đồ lớp thiết kế chức năng yêu cầu IT.*
+*Hình B.4. Biểu đồ lớp thiết kế chức năng yêu cầu IT.*
 
 ### B.3. Truy vết từ chức năng sang thiết kế
 
@@ -247,23 +241,23 @@ Nghỉ phép và yêu cầu IT dùng chung ba lớp của workplace-service (Hì
 
 ### B.4. Sơ đồ thực thể – quan hệ của từng dịch vụ
 
-Sơ đồ của từng dịch vụ (Hình B.6 đến Hình B.9) hiện đủ cột và kiểu, kể cả hai bảng `outbox_events` và `processed_events` có ở mọi cơ sở dữ liệu. Công cụ vẽ chỉ có kiểu JDBC chung nên `uuid` hiện thành `char(36)`, `boolean` thành `bit`, `text` thành `clob`. Trong `workplace_db`, `approvals` ghi quyết định của cả hai loại yêu cầu: `request_type` cho biết `request_id` là đơn nghỉ (`LEAVE`) hay yêu cầu IT (`IT`), nên cột này không có khóa ngoại.
+Sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8) hiện đủ cột và kiểu, kể cả hai bảng `outbox_events` và `processed_events` có ở mọi cơ sở dữ liệu. Công cụ vẽ chỉ có kiểu JDBC chung nên `uuid` hiện thành `char(36)`, `boolean` thành `bit`, `text` thành `clob`. Trong `workplace_db`, `approvals` ghi quyết định của cả hai loại yêu cầu: `request_type` cho biết `request_id` là đơn nghỉ (`LEAVE`) hay yêu cầu IT (`IT`), nên cột này không có khóa ngoại.
 
 ![ERD identity_db {h=7.8}](assets/vp/ERD_identity.png)
 
-*Hình B.6. Sơ đồ thực thể – quan hệ của `identity_db`.*
+*Hình B.5. Sơ đồ thực thể – quan hệ của `identity_db`.*
 
 ![ERD document_db {h=11}](assets/vp/ERD_document.png)
 
-*Hình B.7. Sơ đồ thực thể – quan hệ của `document_db`.*
+*Hình B.6. Sơ đồ thực thể – quan hệ của `document_db`.*
 
 ![ERD assistant_db {h=8.1}](assets/vp/ERD_assistant.png)
 
-*Hình B.8. Sơ đồ thực thể – quan hệ của `assistant_db`.*
+*Hình B.7. Sơ đồ thực thể – quan hệ của `assistant_db`.*
 
 ![ERD workplace_db](assets/vp/ERD_workplace.png)
 
-*Hình B.9. Sơ đồ thực thể – quan hệ của `workplace_db`.*
+*Hình B.8. Sơ đồ thực thể – quan hệ của `workplace_db`.*
 
 ### B.5. Ràng buộc, miền giá trị và cấu trúc dữ liệu NoSQL
 
@@ -297,7 +291,7 @@ Sơ đồ của từng dịch vụ (Hình B.6 đến Hình B.9) hiện đủ c�
 
 ![Cấu trúc Qdrant và Redis](assets/vp/CSDL_qdrant_redis.png)
 
-*Hình B.10. Cấu trúc dữ liệu trong Qdrant và Redis.*
+*Hình B.9. Cấu trúc dữ liệu trong Qdrant và Redis.*
 
 Redis giữ ba loại khóa. `ai:rate:{email}:{phút}` đếm số yêu cầu của một người trong một phút và tự hết hạn sau hai phút. `ai:answers:{sha256}` lưu câu trả lời trong 24 giờ; giá trị băm được tính từ phiên bản chỉ mục, vai trò, câu hỏi đã chuẩn hóa và phạm vi tài liệu. `ai:answers:version` là số phiên bản chỉ mục, tăng lên mỗi khi có sự kiện `document.index-changed`.
 
@@ -335,17 +329,17 @@ Lược đồ đồ thị của Neo4j (các loại nút, quan hệ và ba tầng
 
 ### B.7. Bố cục giao diện
 
-Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điều hướng bên trái theo vai trò, thanh tiêu đề, vùng nội dung và thanh trạng thái dịch vụ AI (Hình B.11). Mọi vai trò có Tổng quan, Trợ lý AI, Tìm kiếm, Kho tài liệu, Nghỉ phép, Yêu cầu IT và Hồ sơ; Quản lý có thêm Tải tài liệu, Phê duyệt nghỉ phép, Đề xuất và Thống kê; Hỗ trợ IT có Hàng đợi IT; Quản trị viên có thêm Duyệt tài liệu, Người dùng và Giám sát AI. Màn hình của năm chức năng chính được trình bày ở mục 6.4.
+Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điều hướng bên trái theo vai trò, thanh tiêu đề, vùng nội dung và thanh trạng thái dịch vụ AI (Hình B.10). Mọi vai trò có Tổng quan, Trợ lý AI, Tìm kiếm, Kho tài liệu, Nghỉ phép, Yêu cầu IT và Hồ sơ; Quản lý có thêm Tải tài liệu, Phê duyệt nghỉ phép, Đề xuất và Thống kê; Hỗ trợ IT có Hàng đợi IT; Quản trị viên có thêm Duyệt tài liệu, Người dùng và Giám sát AI. Màn hình của năm chức năng chính được trình bày ở mục 6.4.
 
 ![Bố cục chung {h=9}](assets/ui/06_tong_quan.png)
 
-*Hình B.11. Bố cục chung của giao diện.*
+*Hình B.10. Bố cục chung của giao diện.*
 
 Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RULES` trong `permissions.ts`) và dùng chung cho bộ định tuyến, thanh điều hướng và các nút; dịch vụ phía sau vẫn kiểm tra vai trò ở mỗi yêu cầu.
 
 ### B.8. Đối chiếu biểu đồ với mã nguồn
 
-Bảng B.8 là kết quả lần chạy `verify_diagrams.py` (mục 2.3.6) trên bản mã nộp kèm đồ án. Ở biểu đồ lớp thiết kế, tên lớp, thuộc tính và phương thức do công cụ sinh đọc thẳng từ tệp Java, Python, nên dòng cuối của bảng chỉ đếm những gì được vẽ thêm: kiểu thuộc tính của màn hình, liên kết, tổng quát hóa và nhãn phụ thuộc.
+Bảng B.8 là kết quả lần chạy `verify_diagrams.py` (mục 2.3.6) trên bản mã nộp kèm đồ án. Ở biểu đồ lớp thiết kế, tên lớp, thuộc tính và phương thức do công cụ sinh đọc thẳng từ tệp Java, Python, nên dòng cuối của bảng chỉ đếm những gì được vẽ thêm: kiểu thuộc tính của màn hình, liên kết, tổng quát hóa, phụ thuộc của repository vào lớp thực thể và nhãn phụ thuộc.
 
 | Biểu đồ | Đối chiếu với | Số mục | Lệch |
 | :--- | :--- | ---: | ---: |
@@ -357,7 +351,7 @@ Bảng B.8 là kết quả lần chạy `verify_diagrams.py` (mục 2.3.6) trên
 | Trạng thái | Hằng trạng thái trong mã | 18 | 0 |
 | Thực thể – quan hệ | Bảng, cột sau các migration Flyway | 200 | 0 |
 | Bảng truy vết 2.5, 2.7, 2.9 | Phương thức trên đường gọi | 66 | 0 |
-| Lớp thiết kế (10 biểu đồ) | Thẻ JSX, kiểu TypeScript; trường, kiểu cha, đường dẫn trong mã | 234 | 0 |
+| Lớp thiết kế (8 biểu đồ) | Thẻ JSX, kiểu TypeScript; trường, kiểu cha, thực thể của repository, đường dẫn trong mã | 208 | 0 |
 
 *Bảng B.8. Kết quả đối chiếu biểu đồ với mã nguồn.*
 

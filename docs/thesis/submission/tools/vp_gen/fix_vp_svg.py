@@ -1598,9 +1598,8 @@ ROUTED_BY_HAND = {"PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_th
                   "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it"}
 # Design class diagrams routed by tk_design.py: one-way associations, every association
 # with both multiplicities.
-DESIGN_ROUTED = {"TK2_2_lop_backend_tai_lieu", "TK2_3_lop_backend_nap_tai_lieu", "TK2_4_lop_backend_hoi_dap",
-                 "TK2_6_lop_ai_hoi_dap", "TK2_7_lop_backend_cong_ai",
-                 "TK2_8_lop_backend_nghi_phep", "TK2_10_lop_workplace_dung_chung",
+DESIGN_ROUTED = {"TK2_2_lop_backend_tai_lieu", "TK2_3_lop_backend_duyet_tai_lieu", "TK2_4_lop_backend_hoi_dap",
+                 "TK2_6_lop_backend_lich_su_hoi_dap", "TK2_8_lop_backend_nghi_phep",
                  "TK2_5_lop_backend_dang_nhap", "TK2_9_lop_backend_yeu_cau_it",
                  "TK3_1_lop_thuc_the_he_thong",
                  "PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_the", "PT_5_bce_dang_nhap",

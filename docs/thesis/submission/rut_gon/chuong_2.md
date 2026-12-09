@@ -120,9 +120,9 @@ Biểu đồ gói (Hình 2.4) cho thấy mã nguồn được tổ chức thế 
 
 Biểu đồ lớp phân tích của mỗi chức năng chỉ gồm lớp biên và lớp thực thể. Mỗi màn hình (trang, khung hoặc hộp thoại của giao diện React) là một lớp biên; thuộc tính của nó là các thành phần trên màn hình, có tiền tố `in` (ô nhập), `out` (vùng hiển thị) hoặc `sub` (nút gửi); lớp biên không có phương thức. Phương thức đặt ở lớp thực thể mà kết quả của nó liên quan; nếu kết quả không thuộc một thực thể thì đặt ở thực thể của tham số vào. Lớp thực thể mang tên khái niệm nghiệp vụ (`Document`, `ChatMessage`, `LeaveRequest`…), không mang hậu tố `Entity` của mã, và ứng với một lớp thực thể JPA hoặc một nhãn nút trong Neo4j; thuộc tính chưa ghi kiểu, không có id và khóa ngoại, vì tham chiếu sang lớp khác đã là liên kết. Liên kết giữa các lớp thực thể có bội số ở hai đầu và không ghi tên, trừ khi hai lớp có hai liên kết (người gửi `user` và người duyệt `approver` của đơn nghỉ) hoặc một lớp liên kết với chính nó (`manager` của `User`); hình thoi đặc (hợp thành) dùng khi phần không tồn tại tách khỏi toàn thể, như tin nhắn của một phiên hay đoạn của một phiên bản. Quan hệ giữa các lớp thực thể trong biểu đồ của từng chức năng trùng với biểu đồ lớp thực thể toàn hệ thống (mục 2.3.7). Biểu đồ lớp không vẽ tác nhân, không có stereotype và ghi chú; lớp biên nối với lớp thực thể nó dùng và với màn hình nó mở bằng đường liên kết. Thuộc tính, thành phần giao diện và phương thức lấy đúng theo mã nguồn: tên phương thức là tên phương thức hiện thực nó ở pha thiết kế.
 
-Biểu đồ lớp thiết kế chi tiết dùng đúng tên lớp, thuộc tính và phương thức của mã nguồn: công cụ sinh biểu đồ đọc trực tiếp tệp Java và Python, và dừng lại nếu một thành phần được nêu không còn trong mã, nên biểu đồ luôn khớp với mã. Lớp không mang stereotype; thuộc tính, tham số và giá trị trả về đều có kiểu; `+` là public, `-` private, `#` protected, `~` phạm vi gói. Màn hình giữ các thành phần có tiền tố `in`, `out`, `sub` như ở pha phân tích, kèm kiểu là thành phần Ant Design hoặc kiểu TypeScript của nó; một mô-đun Python được vẽ thành lớp mang tên tệp, các hàm là phương thức. Mỗi biểu đồ chỉ hiện phương thức của chức năng đó, kể cả phương thức private vì đó là nơi đặt quy tắc nghiệp vụ; repository và client chỉ hiện phương thức mà các phương thức ấy gọi, `JpaRepository<T, ID>` chỉ hiện phương thức kế thừa được dùng. Các đường nối đều là ký hiệu UML chuẩn: liên kết một chiều (nét liền, mũi tên mở, bội số ở hai đầu) khi lớp giữ một trường kiểu lớp kia, như controller giữ service, service giữ repository; phụ thuộc (nét đứt, mũi tên mở) khi lớp chỉ dùng lớp kia qua lời gọi HTTP, ghi đường dẫn trên mũi tên, hoặc khi repository đọc ghi lớp thực thể; tổng quát hóa (tam giác rỗng) từ repository tới `JpaRepository<T, ID>`; liên kết giữa các lớp thực thể giữ bội số và hình thoi đặc của pha phân tích, kèm tên trường hiện thực nó. Phương thức có hơn ba tham số được rút gọn bằng “…”, trừ `upload` của tài liệu.
+Biểu đồ lớp thiết kế chi tiết theo cách của mẫu môn học: ba tầng, từ màn hình xuống controller, lớp truy cập dữ liệu rồi lớp thực thể. Màn hình (trang React) giữ các thành phần có tiền tố `in`, `out`, `sub` như ở pha phân tích, kèm kiểu là thành phần Ant Design hoặc kiểu TypeScript của nó. Controller nhận yêu cầu của màn hình, đóng vai trang `do*.jsp` của mẫu, và chỉ hiện các phương thức public mà màn hình gọi. Lớp truy cập dữ liệu đóng vai lớp DAO: repository kế thừa `JpaRepository<T, ID>` như mỗi DAO của mẫu kế thừa lớp `DAO`; cùng tầng này là các client gọi ai-service, kho tệp đính kèm, bộ đệm và bộ đếm trên Redis. Mỗi lớp truy cập dữ liệu chỉ hiện phương thức mà chức năng dùng; `JpaRepository<T, ID>` chỉ hiện phương thức kế thừa được dùng. Lớp nghiệp vụ (service) nằm giữa controller và lớp truy cập dữ liệu không được vẽ, như trong mẫu: controller phụ thuộc mọi lớp truy cập dữ liệu mà phương thức của nó dùng tới qua service, còn đường gọi qua service được trình bày ở biểu đồ tuần tự và bảng truy vết. Công cụ sinh biểu đồ đọc trực tiếp tệp Java và Python, lần theo lời gọi để tính các phụ thuộc đó, và dừng lại nếu một thành phần được nêu không còn trong mã, nên biểu đồ luôn khớp với mã. Lớp không mang stereotype; thuộc tính, tham số và giá trị trả về đều có kiểu; `+` là public, `-` private. Một mô-đun Python được vẽ thành lớp mang tên tệp, các hàm là phương thức. Các đường nối đều là ký hiệu UML chuẩn: phụ thuộc (nét đứt, mũi tên mở) từ màn hình tới controller, từ controller tới lớp truy cập dữ liệu, từ repository tới lớp thực thể nó đọc ghi, và từ client tới mô-đun của ai-service, ghi đường dẫn HTTP trên mũi tên; tổng quát hóa (tam giác rỗng) từ repository tới `JpaRepository<T, ID>`; liên kết giữa các lớp thực thể giữ bội số và hình thoi đặc của pha phân tích, kèm tên trường hiện thực nó. Phương thức có hơn ba tham số được rút gọn bằng “…”.
 
-Độ chính xác của các biểu đồ được kiểm tra tự động: mỗi lần dựng, công cụ `verify_diagrams.py` đối chiếu mọi tên trên biểu đồ với mã nguồn và dừng lại nếu có chỗ lệch. Thành phần màn hình được so với tệp React; thuộc tính và phương thức với lớp Java, Python; tên quan hệ với trường hoặc quan hệ Neo4j; phụ thuộc trong biểu đồ gói với tuyến của api-gateway, client và hàng đợi; bảng và cột của sơ đồ thực thể – quan hệ với migration Flyway; ở biểu đồ lớp thiết kế, kiểu thuộc tính của màn hình với tệp React, mỗi liên kết với trường của lớp, mỗi tổng quát hóa với kiểu cha, mỗi nhãn phụ thuộc với đường dẫn trong mã. Khi biểu đồ và mã khác nhau, mã được coi là đúng. Kết quả ở Bảng B.8.
+Độ chính xác của các biểu đồ được kiểm tra tự động: mỗi lần dựng, công cụ `verify_diagrams.py` đối chiếu mọi tên trên biểu đồ với mã nguồn và dừng lại nếu có chỗ lệch. Thành phần màn hình được so với tệp React; thuộc tính và phương thức với lớp Java, Python; tên quan hệ với trường hoặc quan hệ Neo4j; phụ thuộc trong biểu đồ gói với tuyến của api-gateway, client và hàng đợi; bảng và cột của sơ đồ thực thể – quan hệ với migration Flyway; ở biểu đồ lớp thiết kế, kiểu thuộc tính của màn hình với tệp React, mỗi liên kết với trường của lớp, mỗi tổng quát hóa với kiểu cha, mỗi phụ thuộc của repository với lớp thực thể nó được khai báo, mỗi nhãn phụ thuộc với đường dẫn trong mã. Khi biểu đồ và mã khác nhau, mã được coi là đúng. Kết quả ở Bảng B.8.
 
 Mục 2.4 đến 2.6 trình bày đủ ba chức năng chính theo cùng thứ tự: kịch bản, biểu đồ lớp phân tích, biểu đồ trạng thái, biểu đồ lớp thiết kế chi tiết, biểu đồ hoạt động, biểu đồ tuần tự và bảng truy vết từ phương thức trên lớp thực thể tới mã. Hai chức năng chính còn lại, Đăng nhập và Gửi, xử lý yêu cầu IT, được trình bày theo cùng cách ở Phụ lục A.5 đến A.8 và B.2.
 
@@ -163,11 +163,11 @@ Biểu đồ lớp phân tích (Hình 2.7) gồm hai lớp biên và tám lớp 
 
 *Hình 2.7. Biểu đồ lớp phân tích chức năng hỏi đáp.*
 
-Ở pha thiết kế, các phương thức trên thuộc các lớp dịch vụ. Phía assistant-service (Hình B.1, Phụ lục B.2), `ChatPage` gọi `AiGatewayController` để hỏi và `ChatHistoryController` để xem, đánh giá, xóa phiên; `ChatHistoryService.ask` lấy ngữ cảnh bằng `contextOf`, chuyển câu hỏi cho `AiGatewayService.chat` rồi lưu phiên, tin nhắn và trích dẫn qua ba repository; `CitationModal` lấy trang có tô sáng từ `DocumentController.chunkHighlightedPdf` của document-service. Đường đi của câu hỏi qua `AiRateLimiter`, `AiAnswerCache`, `AiGatewayClient` và nhật ký ở Hình B.2. Phần suy luận ở ai-service (Hình 2.8): `chat.py` giao câu hỏi cho `RuleBasedAgent`; Agent nhận diện câu hỏi (`perception.py`), chọn luật (`rules.py`, đọc luật từ `Neo4jStore`) rồi gọi `RetrieveTool` hoặc `KBAttributeTool`; `RAGService` truy xuất qua `VectorRetriever` và `service.py` của đồ thị tri thức, chọn bằng chứng bằng `answer_policy.py` và gọi LLM qua `llm_client.py`.
+Ở pha thiết kế (Hình 2.8), `ChatPage` gửi câu hỏi tới `AiGatewayController.chat` của assistant-service. Controller phụ thuộc các lớp truy cập dữ liệu mà câu hỏi đi qua: `AiRateLimiter` (bộ đếm trên Redis), `AiAnswerCache` (bộ đệm câu trả lời), `AiGatewayClient` (gọi `POST /api/v1/chat/ask` của ai-service) và các repository ghi nhật ký, phiên, tin nhắn, trích dẫn. Các phương thức của lớp thực thể phân tích ở trên (`ask`, `contextOf`, `audit`…) nằm ở `ChatHistoryService` và `AiGatewayService` giữa controller và các lớp đó, theo đường gọi ở Bảng 2.5. Xem lịch sử, đánh giá câu trả lời và mở trang trích dẫn (`ChatHistoryController`, `DocumentController.chunkHighlightedPdf`) ở Hình B.1 (Phụ lục B.2). Phía sau `chat.py`, ai-service giao câu hỏi cho Agent: nhận diện câu hỏi, chọn luật, truy xuất bằng chứng rồi gọi LLM (Bảng 2.5).
 
-![Biểu đồ lớp thiết kế hỏi đáp phía ai-service {xoay}](assets/vp/TK2_6_lop_ai_hoi_dap.png)
+![Biểu đồ lớp thiết kế hỏi đáp {xoay}](assets/vp/TK2_4_lop_backend_hoi_dap.png)
 
-*Hình 2.8. Biểu đồ lớp thiết kế hỏi đáp phía ai-service.*
+*Hình 2.8. Biểu đồ lớp thiết kế chức năng hỏi đáp.*
 
 Biểu đồ hoạt động (Hình 2.9) chia bốn làn theo bên thực hiện: Người dùng, Frontend, Backend (api-gateway và assistant-service) và ai-service.
 
@@ -226,31 +226,27 @@ Phiên bản tài liệu (Hình 2.12) ở trạng thái Đã nạp có ba trạn
 
 *Hình 2.13. Biểu đồ trạng thái của nhiệm vụ nạp.*
 
-Ở pha thiết kế, các phương thức trên thuộc `DocumentService` và `DocumentReviewService` của document-service, có thêm controller và repository (Hình 2.14); `IngestionQueue`, `IngestionService` và hai client gọi ai-service được trình bày ở Hình 2.15. Quy tắc nghiệp vụ nằm ở phương thức private: `store` kiểm tra đuôi tệp, byte đầu và kích thước; `initialReviewStatus` đặt phiên bản vào trạng thái chờ duyệt; `requireReviewer` và `uploadedByCurrentUser` chặn người không có quyền và việc tự duyệt.
+Ở pha thiết kế, tải lên và theo dõi việc nạp (Hình 2.14) đi từ `UploadPage` tới `DocumentController` (`upload`, `uploadVersion`, `retry`) và `IngestionController.status`; duyệt (Hình B.2, Phụ lục B.2) đi từ `ReviewQueuePage` và `GovernancePanel` tới `DocumentReviewController`. `DocumentController` và `DocumentReviewController` đều phụ thuộc bốn repository và hai client gọi ai-service, vì tải lên, nạp lại và phê duyệt đều gửi nhiệm vụ vào hàng đợi nạp, nơi `AiParseClient` trích xuất tệp (`POST /api/v1/extract`) và `AiIngestClient` ghi, xóa vector (`POST /api/v1/ingest`). Các phương thức của lớp thực thể phân tích nằm ở `DocumentService`, `DocumentReviewService`, `IngestionQueue` và `IngestionService` giữa controller và các lớp đó (Bảng 2.7). Quy tắc nghiệp vụ nằm ở phương thức private của các service: `store` kiểm tra đuôi tệp, byte đầu và kích thước; `initialReviewStatus` đặt phiên bản vào trạng thái chờ duyệt; `requireReviewer` và `uploadedByCurrentUser` chặn người không có quyền và việc tự duyệt.
 
-![Biểu đồ lớp thiết kế chi tiết của tải lên và duyệt tài liệu](assets/vp/TK2_2_lop_backend_tai_lieu.png)
+![Biểu đồ lớp thiết kế tải lên và nạp tài liệu {xoay}](assets/vp/TK2_2_lop_backend_tai_lieu.png)
 
-*Hình 2.14. Biểu đồ lớp thiết kế tải lên và duyệt tài liệu.*
+*Hình 2.14. Biểu đồ lớp thiết kế tải lên và nạp tài liệu.*
 
-![Biểu đồ lớp thiết kế chi tiết của nạp tài liệu {xoay}](assets/vp/TK2_3_lop_backend_nap_tai_lieu.png)
-
-*Hình 2.15. Biểu đồ lớp thiết kế nạp tài liệu.*
-
-Biểu đồ hoạt động (Hình 2.16) đi theo các bước của Bảng 2.6, từ lúc chọn tệp tới khi phiên bản được duyệt.
+Biểu đồ hoạt động (Hình 2.15) đi theo các bước của Bảng 2.6, từ lúc chọn tệp tới khi phiên bản được duyệt.
 
 ![Hoạt động tải lên và nạp](assets/vp/HD_tai_len_nap.png)
 
-*Hình 2.16. Biểu đồ hoạt động chức năng nạp tài liệu.*
+*Hình 2.15. Biểu đồ hoạt động chức năng nạp tài liệu.*
 
-Biểu đồ tuần tự được tách làm hai: tải lên trả ngay mã nhiệm vụ (Hình 2.17), còn nạp, duyệt và công bố chạy nền (Hình 2.18).
+Biểu đồ tuần tự được tách làm hai: tải lên trả ngay mã nhiệm vụ (Hình 2.16), còn nạp, duyệt và công bố chạy nền (Hình 2.17).
 
 ![Tuần tự tải lên](assets/vp/SQ_tai_len.png)
 
-*Hình 2.17. Biểu đồ tuần tự chức năng nạp tài liệu (1): tải lên.*
+*Hình 2.16. Biểu đồ tuần tự chức năng nạp tài liệu (1): tải lên.*
 
 ![Tuần tự nạp và duyệt](assets/vp/SQ_nap_duyet.png)
 
-*Hình 2.18. Biểu đồ tuần tự chức năng nạp tài liệu (2): nạp và duyệt.*
+*Hình 2.17. Biểu đồ tuần tự chức năng nạp tài liệu (2): nạp và duyệt.*
 
 | Lớp trên Hình 2.11 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
@@ -280,41 +276,41 @@ Biểu đồ tuần tự được tách làm hai: tải lên trả ngay mã nhi�
 
 *Bảng 2.8. Kịch bản chức năng nghỉ phép.*
 
-Biểu đồ lớp phân tích (Hình 2.19) gồm hai lớp biên theo hai vai và bốn lớp thực thể. Nhân viên dùng `LeavePage`: chọn khoảng ngày và nhập lý do (`inRange`, `inReason`), lọc theo trạng thái (`inStatusFilter`), xem số dư và danh sách đơn (`outBalance`, `outFilteredLeaves`), gửi hoặc hủy đơn (`subCreate`, `subCancel`). Quản lý dùng `ApprovalsPage`: xem đơn chờ duyệt và lịch sử (`outPending`, `outHistory`), nhập nhận xét (`inComment`) rồi quyết định (`subDecision`). Các phương thức về đơn nằm ở `LeaveRequest` (`list`, `balance`, `countWorkingDays`, `overlaps`, `create`, `cancel`, `approve`, `reject`); việc ai được duyệt (`canDecide`) và ai nhận thông báo (`approversOf`) nằm ở `User` vì đều xét trên người dùng; mỗi quyết định được ghi bằng `Approval.record()` và báo bằng `Notification.notifyUser()`. Mỗi `LeaveRequest` nối với `User` hai lần, qua người gửi (`user`) và người duyệt (`approver`); liên kết `manager` của `User` với chính nó là quản lý trực tiếp.
+Biểu đồ lớp phân tích (Hình 2.18) gồm hai lớp biên theo hai vai và bốn lớp thực thể. Nhân viên dùng `LeavePage`: chọn khoảng ngày và nhập lý do (`inRange`, `inReason`), lọc theo trạng thái (`inStatusFilter`), xem số dư và danh sách đơn (`outBalance`, `outFilteredLeaves`), gửi hoặc hủy đơn (`subCreate`, `subCancel`). Quản lý dùng `ApprovalsPage`: xem đơn chờ duyệt và lịch sử (`outPending`, `outHistory`), nhập nhận xét (`inComment`) rồi quyết định (`subDecision`). Các phương thức về đơn nằm ở `LeaveRequest` (`list`, `balance`, `countWorkingDays`, `overlaps`, `create`, `cancel`, `approve`, `reject`); việc ai được duyệt (`canDecide`) và ai nhận thông báo (`approversOf`) nằm ở `User` vì đều xét trên người dùng; mỗi quyết định được ghi bằng `Approval.record()` và báo bằng `Notification.notifyUser()`. Mỗi `LeaveRequest` nối với `User` hai lần, qua người gửi (`user`) và người duyệt (`approver`); liên kết `manager` của `User` với chính nó là quản lý trực tiếp.
 
 ![Biểu đồ lớp phân tích của chức năng Gửi và duyệt đơn nghỉ phép {h=13}](assets/vp/PT_6_bce_nghi_phep.png)
 
-*Hình 2.19. Biểu đồ lớp phân tích chức năng nghỉ phép.*
+*Hình 2.18. Biểu đồ lớp phân tích chức năng nghỉ phép.*
 
-Đơn vượt số dư không bị chặn mà được hỏi lại: nhân viên đồng ý nghỉ không lương phần vượt thì đơn được gửi lại kèm xác nhận. Đơn nghỉ (Hình 2.20) từ Chờ duyệt chuyển sang Đã duyệt, Bị từ chối (người duyệt) hoặc Đã hủy (nhân viên hủy), đều là trạng thái cuối.
+Đơn vượt số dư không bị chặn mà được hỏi lại: nhân viên đồng ý nghỉ không lương phần vượt thì đơn được gửi lại kèm xác nhận. Đơn nghỉ (Hình 2.19) từ Chờ duyệt chuyển sang Đã duyệt, Bị từ chối (người duyệt) hoặc Đã hủy (nhân viên hủy), đều là trạng thái cuối.
 
 ![Trạng thái đơn nghỉ phép](assets/vp/TT_don_nghi.png)
 
-*Hình 2.20. Biểu đồ trạng thái của đơn nghỉ phép.*
+*Hình 2.19. Biểu đồ trạng thái của đơn nghỉ phép.*
 
-Ở pha thiết kế (Hình 2.21), `LeaveService` của workplace-service có thêm `LeaveController` phía trên và các repository phía dưới; một lớp dịch vụ phục vụ cả hai vai vì cả hai cùng đọc ghi `LeaveRequestEntity` trong một giao dịch. Quy tắc của kịch bản là các phương thức: `countWorkingDays` (bước 3), `balanceOf` (bước 4), `mayDecide` (bước 7, ngoại lệ 7a), `requirePending` (ngoại lệ 7b); kiểm tra trùng đơn là truy vấn `overlaps` của `LeaveRequestRepository`. `CurrentAccount`, `ApprovalLog` và `NotificationService` dùng chung với chức năng yêu cầu IT: ở đây chúng chỉ hiện qua kiểu thuộc tính của `LeaveService`, và được vẽ đủ cùng repository của chúng ở Hình B.3 (Phụ lục B.2).
+Ở pha thiết kế (Hình 2.20), `LeavePage` và `ApprovalsPage` gửi yêu cầu tới `LeaveController` của workplace-service; controller phụ thuộc bốn repository mà các phương thức của nó dùng tới: đơn nghỉ, quyết định duyệt, thông báo và người dùng. Các phương thức của lớp thực thể phân tích nằm ở `LeaveService`, `ApprovalLog` và `NotificationService` giữa controller và các repository (Bảng 2.9). Quy tắc của kịch bản là các phương thức của `LeaveService`: `countWorkingDays` (bước 3), `balanceOf` (bước 4), `mayDecide` (bước 7, ngoại lệ 7a), `requirePending` (ngoại lệ 7b); kiểm tra trùng đơn và tính số ngày đã dùng là truy vấn `overlaps` và `sumDays` của `LeaveRequestRepository`.
 
 ![Biểu đồ lớp thiết kế chi tiết của chức năng nghỉ phép {h=16.3}](assets/vp/TK2_8_lop_backend_nghi_phep.png)
 
-*Hình 2.21. Biểu đồ lớp thiết kế chức năng nghỉ phép.*
+*Hình 2.20. Biểu đồ lớp thiết kế chức năng nghỉ phép.*
 
-Biểu đồ hoạt động (Hình 2.22) đi theo các bước của Bảng 2.8, cả nhánh hỏi lại khi đơn vượt số dư.
+Biểu đồ hoạt động (Hình 2.21) đi theo các bước của Bảng 2.8, cả nhánh hỏi lại khi đơn vượt số dư.
 
 ![Hoạt động nghỉ phép {dai=18}](assets/vp/HD_nghi_phep.png)
 
-*Hình 2.22. Biểu đồ hoạt động chức năng nghỉ phép.*
+*Hình 2.21. Biểu đồ hoạt động chức năng nghỉ phép.*
 
-Người duyệt đơn là quản lý trực tiếp nếu người đó còn hoạt động và còn vai trò Quản lý; nếu không thì là các quản trị viên. Quy tắc này dùng chung khi gửi thông báo, khi duyệt, khi liệt kê đơn chờ và khi xem lịch sử, nên người được báo cũng là người được duyệt. Gửi đơn (Hình 2.23) và duyệt đơn (Hình 2.24) do hai người làm vào hai lúc nên được vẽ thành hai biểu đồ tuần tự.
+Người duyệt đơn là quản lý trực tiếp nếu người đó còn hoạt động và còn vai trò Quản lý; nếu không thì là các quản trị viên. Quy tắc này dùng chung khi gửi thông báo, khi duyệt, khi liệt kê đơn chờ và khi xem lịch sử, nên người được báo cũng là người được duyệt. Gửi đơn (Hình 2.22) và duyệt đơn (Hình 2.23) do hai người làm vào hai lúc nên được vẽ thành hai biểu đồ tuần tự.
 
 ![Tuần tự gửi đơn nghỉ](assets/vp/SQ_nghi_phep_gui.png)
 
-*Hình 2.23. Biểu đồ tuần tự chức năng nghỉ phép (1): gửi đơn.*
+*Hình 2.22. Biểu đồ tuần tự chức năng nghỉ phép (1): gửi đơn.*
 
 ![Tuần tự duyệt đơn nghỉ](assets/vp/SQ_nghi_phep_duyet.png)
 
-*Hình 2.24. Biểu đồ tuần tự chức năng nghỉ phép (2): duyệt đơn.*
+*Hình 2.23. Biểu đồ tuần tự chức năng nghỉ phép (2): duyệt đơn.*
 
-| Lớp trên Hình 2.19 | Phương thức | Hiện thực trong mã |
+| Lớp trên Hình 2.18 | Phương thức | Hiện thực trong mã |
 | :--- | :--- | :--- |
 | `LeaveRequest` | `list`; `balance` | `LeaveController.list` → `LeaveService.list` (`mine = true`: đơn của tôi; `false`: đơn chờ duyệt); `LeaveService.balance` → `balanceOf` → `LeaveRequestRepository.sumDays` |
 | | `countWorkingDays`; `overlaps` | `LeaveService.countWorkingDays` (bỏ thứ Bảy, Chủ nhật); `LeaveRequestRepository.overlaps` |
@@ -344,11 +340,11 @@ PostgreSQL là nguồn dữ liệu gốc; Qdrant và Neo4j dựng lại được
 
 ### 2.7.2. Sơ đồ thực thể – quan hệ
 
-Sơ đồ tổng thể (Hình 2.25) gồm các bảng nghiệp vụ của bốn cơ sở dữ liệu, mỗi bảng chỉ hiện khóa và cột tham chiếu; bảng thuộc cơ sở dữ liệu nào xem ở sơ đồ của từng dịch vụ (Hình B.6 đến Hình B.9, Phụ lục B.4). Quan hệ không nhãn là khóa ngoại trong cùng một cơ sở dữ liệu, xóa theo dây chuyền (`ON DELETE CASCADE`). Bốn quan hệ có nhãn là tham chiếu theo giá trị giữa hai cơ sở dữ liệu, không có khóa ngoại: `user_directory` là bản sao chỉ đọc của `users`; tài liệu, phiên hỏi đáp và trích dẫn trỏ tới người dùng hoặc đoạn qua `owner_email`, `user_email`, `chunk_id`.
+Sơ đồ tổng thể (Hình 2.24) gồm các bảng nghiệp vụ của bốn cơ sở dữ liệu, mỗi bảng chỉ hiện khóa và cột tham chiếu; bảng thuộc cơ sở dữ liệu nào xem ở sơ đồ của từng dịch vụ (Hình B.5 đến Hình B.8, Phụ lục B.4). Quan hệ không nhãn là khóa ngoại trong cùng một cơ sở dữ liệu, xóa theo dây chuyền (`ON DELETE CASCADE`). Bốn quan hệ có nhãn là tham chiếu theo giá trị giữa hai cơ sở dữ liệu, không có khóa ngoại: `user_directory` là bản sao chỉ đọc của `users`; tài liệu, phiên hỏi đáp và trích dẫn trỏ tới người dùng hoặc đoạn qua `owner_email`, `user_email`, `chunk_id`.
 
 ![ERD tổng thể](assets/vp/H2_14_erd_tong_the.png)
 
-*Hình 2.25. Sơ đồ thực thể – quan hệ tổng thể.*
+*Hình 2.24. Sơ đồ thực thể – quan hệ tổng thể.*
 
 Ràng buộc và miền giá trị của các bảng, payload của Qdrant và các khóa Redis ở Phụ lục B.5; lược đồ đồ thị của Neo4j ở mục 4.4.2.
 
@@ -370,7 +366,7 @@ Các dịch vụ gọi nhau qua `/internal/*` của identity-service và `/api/v
 
 Quy ước chung: JSON UTF-8, tải tệp bằng `multipart/form-data`, xác thực bằng `Authorization: Bearer <JWT>`; lỗi có dạng `{"message": "..."}` với mã `400`, `401`, `403`, `404` (kể cả tài nguyên không được phép xem), `409`, `413`, `429`, `502`, `503`; tác vụ dài trả `202` kèm `taskId`.
 
-Bố cục giao diện và cách giao diện áp quyền theo vai trò ở Phụ lục B.7 (Hình B.11); ảnh màn hình các chức năng ở Chương 6.
+Bố cục giao diện và cách giao diện áp quyền theo vai trò ở Phụ lục B.7 (Hình B.10); ảnh màn hình các chức năng ở Chương 6.
 
 ## 2.8. KẾT LUẬN
 

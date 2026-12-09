@@ -454,11 +454,21 @@ def check_design():
                 base = b.name.split("<")[0]
                 if not re.search(rf"\bextends\s+[^{{]*\b{re.escape(base)}\b", source_text(a)):
                     fails.append(f"{d.name}: {a.name} does not extend {base}")
+            elif net.kind == "Dependency" and a.name.endswith("Repository") and not b.name.startswith("JpaRepository"):
+                # a repository reads and writes the entity it is declared for
+                if not re.search(rf"\b{re.escape(a.name)}\b[^{{]*JpaRepository<\s*{re.escape(b.name)}\b", source_text(a)):
+                    fails.append(f"{d.name}: {a.name} is no JpaRepository<{b.name}, …>")
             elif net.kind == "Dependency" and net.label:
                 key = re.sub(r"^(?:GET|POST|PUT|PATCH|DELETE)\s+", "", net.label).rstrip("…").rstrip("/")
                 # a client takes the path from its caller (AiGatewayService.forward("CHAT", "/api/v1/chat/ask"))
-                callers = [c for c in m.values() if any(x.type == a.name for x in c.attributes)]
-                if not any(key in source_text(c) for c in [a, *callers]) and not java_field(a.name, key):
+                # the services that hold the client are not drawn: read every class of its module with such a field
+                texts = [source_text(a)]
+                if a.source and "src/main/java" in a.source:
+                    src = ROOT / a.source.split("src/main/java")[0] / "src/main/java"
+                    field = re.compile(rf"^\s*(?:private|protected|public)?\s*(?:final\s+)?{re.escape(a.name)}\s+\w+\s*;", re.M)
+                    texts += [t for f in src.rglob("*.java")
+                              if field.search(t := f.read_text(encoding="utf-8", errors="ignore"))]
+                if not any(key in t for t in texts) and not java_field(a.name, key):
                     fails.append(f"{d.name}: '{net.label}' not in the code of {a.name} or its callers")
     report("Lớp thiết kế: kiểu thuộc tính màn hình, liên kết, kế thừa, phụ thuộc", n, fails)
 

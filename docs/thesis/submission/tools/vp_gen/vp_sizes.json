@@ -465,9 +465,25 @@
   ]
  },
  "TK2_2_lop_backend_tai_lieu": {
+  "AiIngestClient#0": [
+   672,
+   98
+  ],
+  "AiParseClient#0": [
+   213,
+   64
+  ],
+  "DocumentChunkEntity#0": [
+   151,
+   230
+  ],
+  "DocumentChunkRepository#0": [
+   525,
+   60
+  ],
   "DocumentController#0": [
    599,
-   98
+   77
   ],
   "DocumentEntity#0": [
    195,
@@ -477,17 +493,71 @@
    419,
    43
   ],
-  "DocumentReviewController#0": [
-   531,
-   98
-  ],
-  "DocumentReviewService#0": [
-   569,
+  "DocumentVersionEntity#0": [
+   174,
    353
   ],
-  "DocumentService#0": [
-   493,
-   370
+  "DocumentVersionRepository#0": [
+   422,
+   43
+  ],
+  "IngestionController#0": [
+   364,
+   43
+  ],
+  "IngestionTaskEntity#0": [
+   169,
+   179
+  ],
+  "IngestionTaskRepository#0": [
+   166,
+   40
+  ],
+  "JpaRepository<T, ID>#0": [
+   238,
+   77
+  ],
+  "UploadPage#0": [
+   175,
+   196
+  ],
+  "extract.py#0": [
+   287,
+   43
+  ],
+  "ingest.py#0": [
+   708,
+   60
+  ]
+ },
+ "TK2_3_lop_backend_duyet_tai_lieu": {
+  "AiIngestClient#0": [
+   672,
+   98
+  ],
+  "AiParseClient#0": [
+   213,
+   64
+  ],
+  "DocumentChunkEntity#0": [
+   151,
+   230
+  ],
+  "DocumentChunkRepository#0": [
+   525,
+   60
+  ],
+  "DocumentEntity#0": [
+   195,
+   302
+  ],
+  "DocumentRepository#0": [
+   142,
+   40
+  ],
+  "DocumentReviewController#0": [
+   531,
+   77
   ],
   "DocumentVersionEntity#0": [
    174,
@@ -501,14 +571,6 @@
    130,
    77
   ],
-  "IngestionController#0": [
-   364,
-   64
-  ],
-  "IngestionQueue#0": [
-   292,
-   132
-  ],
   "IngestionTaskEntity#0": [
    169,
    179
@@ -518,16 +580,20 @@
    40
   ],
   "JpaRepository<T, ID>#0": [
-   187,
-   60
+   238,
+   77
   ],
   "ReviewQueuePage#0": [
    186,
    60
   ],
-  "UploadPage#0": [
-   175,
-   196
+  "extract.py#0": [
+   287,
+   43
+  ],
+  "ingest.py#0": [
+   708,
+   60
   ]
  },
  "TK2_3_lop_backend_nap_tai_lieu": {
@@ -601,13 +667,29 @@
   ]
  },
  "TK2_4_lop_backend_hoi_dap": {
+  "AiAnswerCache#0": [
+   514,
+   132
+  ],
+  "AiAuditLogEntity#0": [
+   165,
+   230
+  ],
+  "AiAuditLogRepository#0": [
+   148,
+   40
+  ],
+  "AiGatewayClient#0": [
+   413,
+   64
+  ],
   "AiGatewayController#0": [
    351,
-   98
+   43
   ],
-  "AiGatewayService#0": [
-   351,
-   132
+  "AiRateLimiter#0": [
+   213,
+   81
   ],
   "ChatCitationEntity#0": [
    168,
@@ -617,21 +699,13 @@
    156,
    40
   ],
-  "ChatHistoryController#0": [
-   439,
-   115
-  ],
-  "ChatHistoryService#0": [
-   359,
-   285
-  ],
   "ChatMessageEntity#0": [
    165,
    230
   ],
   "ChatMessageRepository#0": [
    636,
-   77
+   43
   ],
   "ChatPage#0": [
    187,
@@ -642,50 +716,30 @@
    128
   ],
   "ChatSessionRepository#0": [
-   640,
-   60
-  ],
-  "CitationModal#0": [
-   149,
-   77
-  ],
-  "DocumentController#0": [
-   442,
-   64
+   497,
+   43
   ],
   "JpaRepository<T, ID>#0": [
    238,
-   94
+   60
+  ],
+  "chat.py#0": [
+   538,
+   43
   ]
  },
  "TK2_5_lop_backend_dang_nhap": {
   "AuthController#0": [
    544,
-   98
-  ],
-  "AuthService#0": [
-   333,
-   132
+   60
   ],
   "ChangePasswordForm#0": [
    192,
    111
   ],
-  "CurrentAccount#0": [
-   199,
-   81
-  ],
-  "EventPublisher#0": [
-   278,
-   115
-  ],
   "JpaRepository<T, ID>#0": [
    144,
    43
-  ],
-  "JwtService#0": [
-   437,
-   81
   ],
   "LoginPage#0": [
    149,
@@ -693,10 +747,6 @@
   ],
   "MeController#0": [
    531,
-   64
-  ],
-  "PasswordPolicy#0": [
-   192,
    43
   ],
   "PasswordResetRequestEntity#0": [
@@ -706,14 +756,6 @@
   "PasswordResetRequestRepository#0": [
    541,
    60
-  ],
-  "PasswordResetService#0": [
-   274,
-   132
-  ],
-  "ProfileService#0": [
-   424,
-   115
   ],
   "User#0": [
    230,
@@ -786,6 +828,60 @@
    60
   ]
  },
+ "TK2_6_lop_backend_lich_su_hoi_dap": {
+  "ChatHistoryController#0": [
+   439,
+   94
+  ],
+  "ChatMessageEntity#0": [
+   165,
+   230
+  ],
+  "ChatMessageRepository#0": [
+   502,
+   60
+  ],
+  "ChatPage#0": [
+   187,
+   162
+  ],
+  "ChatSessionEntity#0": [
+   169,
+   128
+  ],
+  "ChatSessionRepository#0": [
+   640,
+   60
+  ],
+  "CitationModal#0": [
+   149,
+   77
+  ],
+  "DocumentController#0": [
+   442,
+   43
+  ],
+  "DocumentEntity#0": [
+   195,
+   302
+  ],
+  "DocumentRepository#0": [
+   142,
+   40
+  ],
+  "DocumentVersionEntity#0": [
+   174,
+   353
+  ],
+  "DocumentVersionRepository#0": [
+   190,
+   40
+  ],
+  "JpaRepository<T, ID>#0": [
+   187,
+   77
+  ]
+ },
  "TK2_7_lop_backend_cong_ai": {
   "AiAnswerCache#0": [
    514,
@@ -829,6 +925,10 @@
    165,
    145
   ],
+  "ApprovalRepository#0": [
+   699,
+   43
+  ],
   "ApprovalsPage#0": [
    179,
    94
@@ -839,7 +939,7 @@
   ],
   "LeaveController#0": [
    437,
-   166
+   145
   ],
   "LeavePage#0": [
    217,
@@ -853,13 +953,21 @@
    500,
    94
   ],
-  "LeaveService#0": [
-   437,
-   370
+  "NotificationEntity#0": [
+   165,
+   145
+  ],
+  "NotificationRepository#0": [
+   150,
+   40
   ],
   "User#0": [
    230,
    268
+  ],
+  "UserRepository#0": [
+   270,
+   60
   ]
  },
  "TK2_9_lop_backend_yeu_cau_it": {
@@ -871,9 +979,21 @@
    165,
    145
   ],
+  "ApprovalRepository#0": [
+   699,
+   43
+  ],
   "JpaRepository<T, ID>#0": [
    187,
    60
+  ],
+  "NotificationEntity#0": [
+   165,
+   145
+  ],
+  "NotificationRepository#0": [
+   150,
+   40
   ],
   "TicketAttachmentStore#0": [
    289,
@@ -881,7 +1001,7 @@
   ],
   "TicketController#0": [
    458,
-   268
+   230
   ],
   "TicketEntity#0": [
    174,
@@ -895,10 +1015,6 @@
    489,
    77
   ],
-  "TicketService#0": [
-   458,
-   438
-  ],
   "TicketsPage#0": [
    224,
    196
@@ -906,6 +1022,10 @@
   "User#0": [
    230,
    268
+  ],
+  "UserRepository#0": [
+   270,
+   60
   ],
   "tickets.py#0": [
    359,
