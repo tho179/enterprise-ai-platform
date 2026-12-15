@@ -7,42 +7,29 @@
 * a field holding another class of the diagram is a one-way association: solid line,
   open arrow at the class it refers to, multiplicities at both ends (the field also stays
   in the attribute compartment, as in Hình 6.6);
-* a use that is not a field (an HTTP call, a parameter, a returned type, the entity a
-  repository stores) is a dependency: dashed line, open arrow;
-* a repository extends JpaRepository: generalization, hollow triangle at the parent;
-* relations between entities are those of the analysis (pt_bce.RELS): the field that
-  holds them, multiplicities, the composition diamond on the whole.
+* a class calling another one (page to controller, controller to repository, repository to
+  its entity, a client to ai-service) is a one-way association: solid line, open arrow at the
+  class called, no multiplicity. No diagram of classes has a dashed line (the author's choice);
+* relations between entities are those of the analysis (pt_bce.joined): multiplicities,
+  the composition diamond on the whole.
 
-Layout: classes stand in rows. Every connector leaves the bottom of the upper class and
-enters the top of the lower one (or the bottom of a class of the same row), and runs
-horizontally only in the channel between two rows. In each channel the horizontal runs
-get levels from the vertical-constraint graph of channel routing: a run that has an end
-inside the span of another run must lie above it (an upper end) or below it (a lower
-end), so two connectors cross only where the order of their ends makes it unavoidable.
-A connector that skips a row passes it through the gap between two classes.
+* a repository shows, beside its own methods, the ones it inherits from JpaRepository and
+  the function calls, with the entity and id types it is declared for; the framework
+  interface itself is not drawn.
 
-Visual Paradigm fits each class box to its text: build_tk.py records the real sizes in
-vp_sizes.json after each build, so the second build anchors every line on the real box.
+Layout (compact.py): each controller stands among its pages and the classes it calls, a
+repository used by several controllers between them, an entity beside its repository, so
+that a line joins neighbours. No line carries a name (the author's choice): the field is in
+the class and the paths of the requests are in the API table.
 """
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
-from classgen import ClassDiagram, estimate
-from code_model import ClassModel, Member
+from code_model import REPO, ClassModel, Member, java_class, java_interface, java_reach, py_module
+from compact import FOOT, HEAD, PAD, SIZES, Design, _sizes, business, snap  # noqa: F401  (build_tk.py reads the sizes here)
 import pt_bce
-
-FONT = 13
-SIZES = Path(__file__).with_name("vp_sizes.json")
-
-# Room in a channel: from the upper class to the first run, between runs, from the
-# last run to the lower class (the multiplicities stand beside the vertical ends). With a
-# last segment shorter than about 50 px Visual Paradigm drops the last bend of a line that
-# comes in from the right and pulls its end to the corner of the class.
-TOP, STEP, BOTTOM, EMPTY = 24, 13, 64, 70
-HEAD, FOOT, PAD = 52, 18, 18     # a package round a group of classes: title, bottom, sides
 
 # ----------------------------------------------------------------------------- models
 # Types of the screen components named in pt_bce.SCREENS: the Ant Design component of a
@@ -70,8 +57,55 @@ PAGE_TYPES = {
                     "filtered": "Ticket[]", "create": "Button", "classify": "Button", "reopen": "Button"},
     "TicketQueuePage": {"query": "string", "priorityFilter": "string", "category": "Radio.Group",
                         "priority": "Radio.Group", "comment": "Input.TextArea", "note": "Input.TextArea",
-                        "filtered": "Ticket[]", "assign": "Button", "reclassify": "Button", "resolve": "Button",
+                        "tickets": "Ticket[]", "assign": "Button", "reclassify": "Button", "resolve": "Button",
                         "close": "Button"},
+    "ExternalAiHelp": {"text": "Input.TextArea", "tried": "Input.TextArea", "help": "ExternalHelp | null",
+                       "askExternalAi": "Button"},
+    "ProposeGuide": {"title": "Input", "content": "Input.TextArea", "proposeItGuide": "Button"},
+    "TeamWorkPage": {"search": "string", "filter": "Filter", "counts": "TaskCounts", "onEdit": "Button"},
+    "TaskForm": {"assigneeId": "Select", "title": "Input", "description": "Input.TextArea", "range": "StableRangePicker",
+                 "estimatedHours": "InputNumber", "priority": "PriorityChoice", "create": "Button", "update": "Button"},
+    "TaskDrawer": {"progress": "number", "note": "Input.TextArea", "history": "TaskUpdate[]", "submit": "Button",
+                   "accept": "Button", "return": "Button", "cancel": "Button"},
+    "TimeEntryForm": {"workDate": "StableDatePicker", "hours": "InputNumber", "activity": "Select",
+                      "workItemId": "Select", "note": "Input.TextArea", "save": "Button"},
+    "TimeReview": {"status": "string", "chosen": "string[]", "reason": "Input.TextArea", "review": "Button"},
+    "PeriodForm": {"name": "Input", "range": "StableRangePicker", "selfDue": "StableDatePicker",
+                   "reviewDue": "StableDatePicker", "openPeriod": "Button"},
+    "CriteriaEditor": {"departmentId": "string", "rows": "Criterion[]", "saveCriteria": "Button"},
+    "TeamEvaluationsPage": {"periodId": "string", "status": "string", "search": "string",
+                            "progress": "StatusCount[]", "list": "EvaluationRow[]", "closePeriod": "Button"},
+    "EvaluationDetailPage": {"scores": "Record", "comment": "Input.TextArea", "response": "Input.TextArea",
+                             "detail": "EvaluationDetail", "score": "Button", "answer": "Button"},
+    "ProfilePage": {"phone": "Input", "profile": "Profile", "phone/sub": "Button"},
+    "UsersPage": {"query": "string", "fullName": "Input", "email": "Input", "role": "Radio.Group",
+                  "departmentId": "DepartmentSelect", "users": "User[]", "counts": "UserCounts",
+                  "resetRequests": "PasswordResetRequest[]", "create": "Button", "details": "Button", "status": "Button",
+                  "reset": "Button", "rejectReset": "Button"},
+    "DepartmentManager": {"code": "Input", "name": "Input", "field": "Input", "headId": "Select", "save": "Button",
+                          "remove": "Button"},
+    "ImportEmployees": {"file": "File | null", "result": "ImportResult | null", "run": "Upload"},
+    "DocumentsPage": {"query": "string", "category": "Radio.Group", "status": "Radio.Group",
+                      "documents": "DocumentSummary[]", "retry": "Button", "delete": "Button"},
+    "DocumentDetailPage": {"chunkQuery": "string", "versionFile": "File | null", "document": "DocumentDetail",
+                           "chunks": "DocumentChunk[]", "upload": "Button", "setCurrent": "Button"},
+    "ComparisonPanel": {"relation": "VersionRelation", "targetId": "string", "data": "VersionComparison",
+                        "choose": "Button", "again": "Button"},
+    "SearchPage": {"input": "Input", "documentId": "Select", "topK": "ChoiceButtons", "results": "SearchHit[]",
+                   "runSearch": "Button"},
+    "AiMonitoringPage": {"days": "Segmented", "data": "Monitoring"},
+    "SuggestionQueuePage": {"status": "Segmented", "reason": "Input.TextArea", "list": "QaSuggestion[]",
+                            "accept": "Button", "reject": "Button", "download": "Button"},
+    "ReportsPage": {"year": "ChoiceButtons", "departmentId": "DepartmentSelect", "report": "ReportSummary",
+                    "employees": "EmployeeLeaveFigures[]"},
+    "HolidayCalendar": {"year": "ChoiceButtons", "day": "StableDatePicker", "name": "Input", "add": "Button",
+                        "remove": "Button"},
+    "Topbar": {"notifications": "AppNotification[]", "openNotification": "Button", "markAllRead": "Button"},
+    "MyTasksPage": {"view": "ChoiceButtons", "figures": "PersonFigures", "tasks": "WorkTask[]"},
+    "MyTimePage": {"monday": "string", "sheet": "Timesheet", "removal": "Button"},
+    "TeamFigures": {"range": "StableRangePicker", "departmentId": "DepartmentSelect", "search": "Input.Search",
+                    "query": "PersonFigures[]"},
+    "MyEvaluationsPage": {"query": "EvaluationRow[]"},
 }
 
 
@@ -82,13 +116,13 @@ PAGE_TYPES = {
 
 def page(name: str) -> ClassModel:
     path, comps = pt_bce.SCREENS[name]
-    attrs = [Member(f"{pre}{code[0].upper()}{code[1:]}", PAGE_TYPES[name][code], "private")
+    attrs = [Member(f"{pre}{code[0].upper()}{code[1:]}", PAGE_TYPES[name].get(f"{code}/{pre}") or PAGE_TYPES[name][code], "private")
              for pre, code in comps]
     return ClassModel(name, "", attrs, [], f"frontend/src/{path}")
 
 
 # The methods a repository inherits from Spring Data's JpaRepository<T, ID>; a diagram
-# shows those its services call (verify_diagrams.py checks each against the code).
+# shows those its function calls, T and ID replaced by the types of the repository.
 JPA_OPS = {
     "save": ("save(entity: T)", "T"),
     "saveAll": ("saveAll(entities: Iterable<T>)", "List<T>"),
@@ -97,546 +131,20 @@ JPA_OPS = {
     "findAll": ("findAll()", "List<T>"),
     "delete": ("delete(entity: T)", "void"),
 }
-JPA = "JpaRepository<T, ID>"
 
 
-def jpa(*ops: str) -> ClassModel:
-    return ClassModel(JPA, "", [], [Member(JPA_OPS[o][0], JPA_OPS[o][1], "public") for o in ops],
-                      "org.springframework.data.jpa.repository.JpaRepository")
-
-
-# A JPA entity class is drawn under its business name (ChatSessionEntity as ChatSession),
-# the name of its class in the analysis; its attributes, types and relations stay those
-# of the code. pt_bce.CODE_CLASS maps the business name back to the code class.
-_BUSINESS = re.compile(r"\b(AiAuditLog|Approval|ChatCitation|ChatMessage|ChatSession|DocumentChunk|Document"
-                       r"|DocumentVersion|IngestionTask|LeaveRequest|Notification|PasswordResetRequest"
-                       r"|QaSuggestion|Ticket)Entity\b")
-
-
-def business(text: str) -> str:
-    return _BUSINESS.sub(r"\1", text)
-
-
-def plain(model: ClassModel) -> ClassModel:
-    """The design class without the Spring stereotype code_model reads off the annotation,
-    entity classes under their business names."""
-    def b(members):
-        return [Member(business(m.name), business(m.type), m.visibility) for m in members]
-    return ClassModel(business(model.name), "", b(model.attributes), b(model.operations), model.source)
-
-
-def _sizes() -> dict:
-    try:
-        return json.loads(SIZES.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-
-
-# ----------------------------------------------------------------------------- routing
-class End:
-    """Where a connector meets one side of a channel: a pin on a class edge, or a via
-    (the connector passing a row through the gap between two classes)."""
-
-    def __init__(self, key=None, side=None, row=None):
-        self.key, self.side, self.row = key, side, row      # side: "top" | "bottom"; row: of a via
-        self.x = 0
-        self.far = 0.0
-        self.net_key = None
-
-    @property
-    def via(self):
-        return self.key is None
-
-
-class Hop:
-    """A connector (or several generalizations to one parent) inside one channel."""
-
-    def __init__(self, ch, tops, bots, nets):
-        self.ch, self.tops, self.bots, self.nets = ch, tops, bots, nets
-        self.level = None
-        self.height = 1
-
-    def xs(self):
-        return [e.x for e in self.tops + self.bots]
-
-    def span(self):
-        xs = self.xs()
-        return min(xs), max(xs)
-
-    def straight(self):
-        return len(self.tops) == 1 and len(self.bots) == 1 and abs(self.tops[0].x - self.bots[0].x) <= 1
-
-
-class Net:
-    def __init__(self, kind, a, b, label="", mult=None, ends=None, named=False):
-        self.kind, self.a, self.b, self.label = kind, a, b, label
-        self.mult, self.ends, self.named = mult, ends, named
-        self.hops: list[Hop] = []
-        self.first = self.last = None      # End on the upper class, End on the lower class
-        self.conn = None
-
-
-def _order(n, edges):
-    """A vertex order that keeps as many edges (u before v) as it can (Eades, Lin, Smyth)."""
-    left, right = [], []
-    alive = set(range(n))
-    out = {i: set() for i in range(n)}
-    inc = {i: set() for i in range(n)}
-    for u, v in edges:
-        out[u].add(v)
-        inc[v].add(u)
-    while alive:
-        changed = True
-        while changed:
-            changed = False
-            for v in sorted(alive):
-                if not (out[v] & alive):
-                    right.insert(0, v)
-                    alive.discard(v)
-                    changed = True
-                elif not (inc[v] & alive):
-                    left.append(v)
-                    alive.discard(v)
-                    changed = True
-        if alive:
-            v = max(sorted(alive), key=lambda u: len(out[u] & alive) - len(inc[u] & alive))
-            left.append(v)
-            alive.discard(v)
-    return left + right
-
-
-def assign_levels(hops, gap=10):
-    """Levels of the horizontal runs in one channel (0 = highest); returns the count."""
-    runs = [h for h in hops if not h.straight()]
-    n = len(runs)
-    spans = [h.span() for h in runs]
-    edges = set()
-    for i, hi in enumerate(runs):
-        for j, (lo, up) in enumerate(spans):
-            if i == j:
-                continue
-            if any(lo < e.x < up for e in hi.tops):
-                edges.add((i, j))                       # i above j
-            if any(lo < e.x < up for e in hi.bots):
-                edges.add((j, i))                       # j above i
-    order = _order(n, edges)
-    pos = {v: k for k, v in enumerate(order)}
-    keep = [(u, v) for u, v in edges if pos[u] < pos[v]]
-    preds = {v: [u for u, w in keep if w == v] for v in range(n)}
-    level = {}
-    for v in order:
-        lv = max([level[u] + runs[v].height for u in preds[v]] or [runs[v].height - 1])
-        while any(abs(l2 - lv) < max(runs[v].height, runs[u].height) and
-                  spans[u][0] - gap < spans[v][1] and spans[v][0] - gap < spans[u][1]
-                  for u, l2 in level.items()):
-            lv += 1
-        level[v] = lv
-    for v, h in enumerate(runs):
-        h.level = level[v]
-    return max(level.values()) + 1 if level else 0
-
-
-class Design:
-    """One design class diagram: rows of classes, connectors routed in the channels."""
-
-    def __init__(self, project, name, gap=50, x0=10, y0=10):
-        self.p, self.name = project, name
-        self.cd = ClassDiagram(project, name, font=FONT)
-        self.rows: list[tuple[list, int]] = []
-        self.models: dict[str, ClassModel] = {}
-        self.nets: list[Net] = []
-        self.gap, self.x0, self.y0 = gap, x0, y0
-        self.cache = _sizes().get(name, {})
-        self.box = {}                  # key -> [x, y, w, h]
-        self.frames = []               # (label, keys): a package drawn round those classes
-        # nest the links between two classes of one row inside the links that leave the
-        # row: on an edge, the nearer the other end of such a link, the further out its pin
-        self.nest_same_row = False
-        # a dependency between two neighbours of one row runs straight from side to side
-        self.side_links = False
-        # (a, b) -> "left" | "right": the link passes the rows between round that end of them
-        self.via_side = {}
-        # between two horizontal runs of a channel
-        self.step = STEP
-
-    # ------------------------------------------------------------------ content
-    def row(self, *items, gap=None):
-        """items: (key, model) or (key, model, extra space before it)."""
-        out = []
-        for it in items:
-            key, model = it[0], it[1]
-            self.models[key] = plain(model)
-            out.append((key, it[2] if len(it) > 2 else 0))
-        self.rows.append((out, gap or self.gap))
-
-    def field(self, a, b, many=False, ma="1"):
-        """a has a field of type b (or a collection of b): one-way association a -> b."""
-        self.nets.append(Net("Association", a, b, mult=(ma, "0..*" if many else "1"),
-                             ends=({"nav": "false"}, {"nav": "true"})))
-
-    def rel(self, a, b, ma, mb, name, agg=""):
-        """A relation of the analysis (pt_bce.RELS): named by its field, diamond on a."""
-        self.nets.append(Net("Association", a, b, name, mult=(ma, mb),
-                             ends=({"agg": agg} if agg else {}, {}), named=True))
-
-    def dep(self, a, b, label="", along=False):
-        """along: the label stands on a horizontal run, clear of the lines crossing it
-        (where the vertical runs are packed, as under User in TK3_1)."""
-        net = Net("Dependency", a, b, label)
-        net.along = along
-        self.nets.append(net)
-
-    def gen(self, child, parent):
-        self.nets.append(Net("Generalization", child, parent))
-
-    def frame(self, label, *keys):
-        self.frames.append((label, keys))
-
-    # ------------------------------------------------------------------ sizes
-    def size(self, key):
-        m = self.models[key]
-        same = [k for k in self.order if self.models[k].name == m.name]
-        cached = self.cache.get(f"{m.name}#{same.index(key)}")
-        if cached:
-            # 2 px over the fitted size: given exactly that size, Visual Paradigm drops the
-            # end points of the dependencies into the class and pulls them to its corner
-            return cached[0] + 2, cached[1] + 2
-        w, h = estimate(m, "", True, FONT)
-        return max(int(w * 0.82), int(len(m.name) * 8.2 + 26)), h
-
-    # ------------------------------------------------------------------ layout
-    def build(self):
-        self.order = [k for r, _ in self.rows for k, _ in r]
-        self.rowof = {k: i for i, (r, _) in enumerate(self.rows) for k, _ in r}
-        for k in self.order:
-            w, h = self.size(k)
-            self.box[k] = [0, 0, w, h]
-        self._place_x()
-        self._hops()
-        self._vias()
-        self._pins()
-        levels = {c: assign_levels([h for h in self.all_hops if h.ch == c]) for c in range(len(self.rows))}
-        self._place_y(levels)
-        self._draw()
-        return self.cd
-
-    def _place_x(self):
-        widths = []
-        for r, gap in self.rows:
-            widths.append(sum(self.box[k][2] + dx for k, dx in r) + gap * (len(r) - 1))
-        self.width = max(widths)
-        for (r, gap), rw in zip(self.rows, widths):
-            x = self.x0 + (self.width - rw) // 2
-            for k, dx in r:
-                x += dx
-                self.box[k][0] = x
-                x += self.box[k][2] + gap
-
-    def _adjacent(self, a, b):
-        keys = [k for k, _ in self.rows[self.rowof[a]][0]]
-        return abs(keys.index(a) - keys.index(b)) == 1
-
-    def cx(self, k):
-        b = self.box[k]
-        return b[0] + b[2] / 2
-
-    def _hops(self):
-        """Split each connector into its hops, one per channel it crosses."""
-        self.all_hops = []
-        gens = {}
-        for net in self.nets:
-            ra, rb = self.rowof[net.a], self.rowof[net.b]
-            if ra == rb and self.side_links and net.kind == "Dependency" and self._adjacent(net.a, net.b):
-                net.side, net.hops = True, []           # straight across the gap, side to side
-                net.first = net.last = End(net.a, "bottom")
-                continue
-            if ra == rb:
-                ea, eb = End(net.a, "bottom"), End(net.b, "bottom")
-                net.first, net.last = ea, eb
-                net.hops = [Hop(ra, [ea, eb], [], [net])]
-                self.all_hops += net.hops
-                continue
-            up, lo = (net.a, net.b) if ra < rb else (net.b, net.a)
-            r0, r1 = min(ra, rb), max(ra, rb)
-            first = End(up, "bottom")
-            if net.kind == "Generalization":
-                # one triangle: every generalization to a parent from one row shares its pin
-                key = (net.b, r0, r1)
-                if key in gens:
-                    hop = gens[key]
-                    hop.tops.append(first)
-                    hop.nets.append(net)
-                    net.first, net.last, net.hops = first, hop.bots[0], [hop]
-                    continue
-            ends = [first] + [End(row=r) for r in range(r0 + 1, r1)] + [End(lo, "top")]
-            net.first, net.last = ends[0], ends[-1]
-            net.hops = [Hop(r0 + i, [ends[i]], [ends[i + 1]], [net]) for i in range(len(ends) - 1)]
-            if net.kind == "Generalization" and r1 == r0 + 1:
-                gens[(net.b, r0, r1)] = net.hops[0]
-            self.all_hops += net.hops
-        for net in self.nets:
-            if net.named or getattr(net, "along", False):   # the name stands above the run: two levels
-                for h in net.hops:
-                    h.height = 2
-
-    def _vias(self):
-        """A connector passing a row goes through the gap nearest its straight line."""
-        by_row = {}
-        for net in self.nets:
-            if len(net.hops) < 2:
-                continue
-            ends = [net.hops[0].tops[0]] + [h.bots[0] for h in net.hops]
-            x0, x1 = self.cx(ends[0].key), self.cx(ends[-1].key)
-            for i, e in enumerate(ends[1:-1], 1):
-                e.far = x0 + (x1 - x0) * i / (len(ends) - 1)
-                e.net_key = (net.a, net.b)
-                by_row.setdefault(e.row, []).append(e)
-        for r, vias in by_row.items():
-            keys = sorted((k for k, _ in self.rows[r][0]), key=lambda k: self.box[k][0])
-            edges = [self.x0 - 40] + [v for k in keys for v in (self.box[k][0], self.box[k][0] + self.box[k][2])] \
-                + [self.x0 + self.width + 40]
-            gaps = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
-            slot = {}
-            for e in vias:
-                side = self.via_side.get(e.net_key)
-                if side:
-                    slot.setdefault(gaps[0] if side == "left" else gaps[-1], []).append(e)
-                    continue
-                g = min(gaps, key=lambda g: 0 if g[0] <= e.far <= g[1] else min(abs(e.far - g[0]), abs(e.far - g[1])))
-                slot.setdefault(g, []).append(e)
-            for (lo, hi), es in slot.items():
-                es.sort(key=lambda e: e.far)
-                for i, e in enumerate(es):
-                    e.x = int(lo + (hi - lo) * (i + 1) / (len(es) + 1))
-
-    def _pins(self):
-        sides = {}
-        for h in self.all_hops:
-            for e in h.tops + h.bots:
-                if not e.via:
-                    sides.setdefault((e.key, e.side), [])
-                    if e not in sides[(e.key, e.side)]:
-                        sides[(e.key, e.side)].append(e)
-        for e in (e for es in sides.values() for e in es):
-            e.x = self.cx(e.key)
-
-        def other(e):
-            for h in self.all_hops:
-                if e in h.tops or e in h.bots:
-                    rest = [o for o in h.tops + h.bots if o is not e and (e in h.bots) != (o in h.bots)]
-                    if not rest:            # a link inside one row: the other class of the row
-                        rest = [o for o in h.tops if o is not e]
-                    return sum(o.x for o in rest) / len(rest)
-            return e.x
-
-        same_row = {id(e) for h in self.all_hops if not h.bots for e in h.tops}
-
-        for _ in range(3):
-            for (k, side), es in sides.items():
-                for e in es:
-                    e.far = other(e)
-                    if self.nest_same_row and id(e) in same_row:
-                        d = e.far - self.cx(e.key)
-                        e.far = (1e6 - abs(d)) * (1 if d >= 0 else -1)
-                es.sort(key=lambda e: (e.far, id(e.far)))
-                x, _, w, _ = self.box[k]
-                fr = pt_bce.spread(len(es), 0.12, 0.88) if len(es) > 1 else [0.5]
-                for e, f in zip(es, fr):
-                    e.x = int(x + w * f)
-            self._straighten(sides)
-
-    def _straighten(self, sides):
-        """A hop between two pins alone on their edges runs straight down where it can."""
-        def free(e):
-            return e.via or len(sides[(e.key, e.side)]) == 1
-
-        def rng(e):
-            if e.via:
-                return e.x, e.x
-            x, _, w, _ = self.box[e.key]
-            return x + 16, x + w - 16
-        for h in self.all_hops:
-            if len(h.tops) != 1 or len(h.bots) != 1:
-                continue
-            a, b = h.tops[0], h.bots[0]
-            if free(a) and free(b):
-                lo, hi = max(rng(a)[0], rng(b)[0]), min(rng(a)[1], rng(b)[1])
-                if lo <= hi:
-                    x = int(min(max((a.x + b.x) / 2, lo), hi))
-                    if not a.via:
-                        a.x = x
-                    if not b.via:
-                        b.x = x
-            elif free(a) and not a.via and rng(a)[0] <= b.x <= rng(a)[1]:
-                a.x = b.x
-            elif free(b) and not b.via and rng(b)[0] <= a.x <= rng(b)[1]:
-                b.x = a.x
-
-    def _place_y(self, levels):
-        framed = {self.rowof[keys[0]] for _, keys in self.frames}
-        y = self.y0
-        self.row_y, self.row_h, self.chan_top, self.frame_bottom = [], [], [], {}
-        for i, (r, _) in enumerate(self.rows):
-            if i in framed:
-                y += HEAD
-            for k, _ in r:
-                self.box[k][1] = y
-            h = max(self.box[k][3] for k, _ in r)
-            self.row_y.append(y)
-            self.row_h.append(h)
-            self.chan_top.append(y + h)
-            n = levels.get(i, 0)
-            nxt = y + h + (TOP + (n - 1) * self.step + BOTTOM if n else EMPTY)
-            if i in framed:
-                # the package closes under the links drawn between its own classes
-                inner = [hp.level for hp in self.all_hops if hp.ch == i and not hp.bots and hp.level is not None]
-                bottom = y + h + (TOP + max(inner) * self.step + FOOT if inner else FOOT)
-                self.frame_bottom[i] = bottom
-                nxt = max(nxt, bottom + 24)
-            y = nxt
-
-    def level_y(self, hop):
-        return self.chan_top[hop.ch] + TOP + hop.level * self.step
-
-    # ------------------------------------------------------------------ drawing
-    def _draw(self):
-        parent = {}
-        self.frame_sides = []           # (x, top, bottom) of each side of a package
-        for n, (label, keys) in enumerate(self.frames):
-            i = self.rowof[keys[0]]
-            assert all(self.rowof[k] == i for k in keys), f"frame {label}: one row only"
-            x0 = min(self.box[k][0] for k in keys) - PAD
-            x1 = max(self.box[k][0] + self.box[k][2] for k in keys) + PAD
-            y0 = self.row_y[i] - HEAD
-            pkg = self.cd.package(f"pkg{n}", label, x0, y0, x1 - x0, self.frame_bottom[i] - y0)
-            self.frame_sides += [(x0, y0, self.frame_bottom[i]), (x1, y0, self.frame_bottom[i])]
-            for k in keys:
-                parent[k] = pkg
-        for k in self.order:
-            x, y, w, h = self.box[k]
-            self.cd.cls(k, self.models[k], x, y, w, h, stereotype="", fit=True, parent=parent.get(k))
-        for net in self.nets:
-            self._connect(net)
-        for net in self.nets:
-            if net.label:
-                self._label(net)
-
-    def _points(self, net):
-        b = self.box
-        if getattr(net, "side", False):
-            (xa, ya, wa, ha), (xb, yb, wb, hb) = b[net.a], b[net.b]
-            y = ya + min(ha, hb) // 2
-            return [(xa + wa, y), (xb, y)] if xa < xb else [(xa, y), (xb + wb, y)]
-        if net.hops and len(net.hops) == 1 and not net.hops[0].bots:          # within one row
-            hop = net.hops[0]
-            y = self.level_y(hop)
-            ea, eb = net.first, net.last
-            return [(ea.x, b[ea.key][1] + b[ea.key][3]), (ea.x, y), (eb.x, y), (eb.x, b[eb.key][1] + b[eb.key][3])]
-        first = net.first
-        pts = [(first.x, b[first.key][1] + b[first.key][3])]
-        x = first.x
-        for hop in net.hops:
-            nxt = hop.bots[0]
-            if hop.level is not None and not hop.straight():
-                y = self.level_y(hop)
-                pts += [(x, y), (nxt.x, y)]
-            x = nxt.x
-        last = net.last
-        pts.append((last.x, b[last.key][1]))
-        return pts
-
-    @staticmethod
-    def _clean(pts):
-        out = []
-        for p in pts:
-            if out and p == out[-1]:
-                continue
-            if len(out) >= 2 and (out[-2][0] == out[-1][0] == p[0] or out[-2][1] == out[-1][1] == p[1]):
-                out[-1] = p
-                continue
-            out.append(p)
-        if len(out) == 2:          # Visual Paradigm re-anchors a connector of two points
-            (x0, y0), (x1, y1) = out
-            out.insert(1, ((x0 + x1) // 2, (y0 + y1) // 2))
-        return out
-
-    def _connect(self, net):
-        pts = self._clean(self._points(net))
-        upper = net.first.key
-        src, dst = (net.b, net.a) if net.kind == "Generalization" else (net.a, net.b)
-        if self.rowof[net.a] != self.rowof[net.b] and src != upper:
-            pts = pts[::-1]
-        net.conn = self.cd.link(net.kind, src, dst, net.label if net.named or net.kind == "Dependency" else "",
-                                points=pts)
-        net.points = pts
-        if net.kind == "Association":
-            rel = self.p.relations[-1]
-            rel.mult = net.mult
-            rel.ends = net.ends
-
-    def _label(self, net):
-        """The name above the longest horizontal run, where no other line passes it;
-        a dependency's label beside the vertical end at its arrow."""
-        text = net.label
-        box = int(7.4 * len(text)) + 16
-        half = int(2.65 * len(text)) + 2
-        pts = net.points
-        others = [n.points for n in self.nets if n is not net and n.points]
-        if getattr(net, "side", False):
-            (x0, y), (x1, _) = pts[0], pts[-1]
-            net.conn.label_xy = ((x0 + x1) // 2 - box // 2 + 6, y - 19)
-            return
-        if (net.kind == "Dependency" and not getattr(net, "along", False)) \
-                or not any(p[1] == q[1] for p, q in zip(pts, pts[1:])):
-            # beside a vertical run, at the spot nearest its middle that touches no class,
-            # trying the longest runs first (a straight link may carry a middle point)
-            runs, k = [], 0
-            while k < len(pts) - 1:
-                j = k
-                while j + 1 < len(pts) and pts[j + 1][0] == pts[k][0]:
-                    j += 1
-                if j > k:
-                    runs.append((abs(pts[j][1] - pts[k][1]), pts[k], pts[j]))
-                k = max(j, k + 1)
-            boxes = list(self.box.values())
-
-            def free(lx, ly):
-                return not any(lx < bx + bw + 4 and lx + 7.4 * len(text) > bx - 4 and ly - 12 < by + bh
-                               and ly + 12 > by for bx, by, bw, bh in boxes)
-            for _, (x, ya), (_, yb) in sorted(runs, reverse=True):
-                lo, hi = sorted((ya, yb))
-                mid = (lo + hi) // 2
-                for ymid in sorted(range(lo + 14, hi - 13, 4), key=lambda v: abs(v - mid)):
-                    if free(x + 8, ymid):
-                        net.conn.label_xy = (x + 8 + half - box // 2, ymid - 9)
-                        return
-            _, (x, ya), (_, yb) = max(runs)
-            ymid = (ya + yb) // 2
-            net.conn.label_xy = (x + 8 + half - box // 2, ymid - 9)
-            return
-        runs = sorted(((abs(p[0] - q[0]), p, q) for p, q in zip(pts, pts[1:]) if p[1] == q[1]), reverse=True)
-        for _, p, q in runs:
-            y = p[1]
-            lo, hi = min(p[0], q[0]), max(p[0], q[0])
-            crossing = [s[0] for o in others for s, t in zip(o, o[1:])
-                        if s[0] == t[0] and min(s[1], t[1]) <= y and max(s[1], t[1]) >= y - 18]
-            crossing += [x for x, top, bottom in getattr(self, "frame_sides", []) if top <= y and bottom >= y - 18]
-            mid = (lo + hi) // 2
-            for pad in (10, 6, 3):
-                spots = [cx for cx in range(lo + half + pad, hi - half - pad + 1, 2)
-                         if not any(cx - half - pad <= x <= cx + half + pad for x in crossing)]
-                if spots:
-                    cx = min(spots, key=lambda c: abs(c - mid))
-                    on_frame = any(y - 21 <= fb <= y + 1 for fb in self.frame_bottom.values())
-                    net.conn.label_xy = (cx - box // 2 + 6, y + 2 if on_frame else y - 19)
-                    return
-        print(f"{self.name}: no free spot for the name {text!r}")
+def inherited(model: ClassModel, used: set) -> list[Member]:
+    """The methods of JPA_OPS among `used`, with the types of `JpaRepository<T, ID>` the
+    interface is declared with."""
+    src = (REPO / model.source).read_text(encoding="utf-8")
+    head = re.search(rf"\binterface\s+{model.name}\b[^{{]*?JpaRepository<\s*(\w+)\s*,\s*(\w+)\s*>", src)
+    if head is None:
+        return []
+    typed = lambda s: re.sub(r"\bID\b", head[2], re.sub(r"\bT\b", business(head[1]), s))  # noqa: E731
+    return [Member(typed(sig), typed(ret), "public") for op, (sig, ret) in JPA_OPS.items() if op in used]
 
 
 # ============================================================================ diagrams
-from code_model import java_calls, java_class, java_interface, java_reach, py_class, py_module  # noqa: E402
-
-
 def JT(rel):
     return java_class(rel, typed=True)
 
@@ -645,49 +153,10 @@ def K(model, attributes=None, operations=None):
     return model.keep(attributes, operations)
 
 
-def uses(callers, type_name):
-    """The methods the shown operations of callers [(rel, model)] call on their fields of
-    type type_name (code_model.java_calls)."""
-    out = set()
-    for rel, model in callers:
-        calls = java_calls(rel, [o.name for o in model.operations])
-        for a in model.attributes:
-            if a.type == type_name:
-                out |= calls.get(a.name, set())
-    return out
-
-
-def serving(model, callers):
-    """A class that serves the function: the operations the callers call on it."""
-    used = uses(callers, model.name)
-    return model.keep(None, [o.name for o in model.operations if o.name.split("(")[0] in used])
-
-
 def module(rel, ops, name=None):
     """An ai-service module drawn as a class named by its file (chat.py): its functions."""
     m = py_module(rel, typed=True)
     return ClassModel(name or Path(rel).name, "", [], m.keep([], ops).operations, m.source)
-
-
-class Repos:
-    """The repositories of one diagram: each with the methods of its own the function
-    calls, and one JpaRepository with the inherited ones it calls."""
-
-    def __init__(self, callers):
-        self.callers, self.inherited = callers, set()
-
-    def __call__(self, rel, name=None):
-        model = java_interface(rel, name) if name else JT(rel)
-        used = uses(self.callers, model.name)
-        self.inherited |= used & set(JPA_OPS)
-        return model.keep(None, [o.name for o in model.operations if o.name.split("(")[0] in used])
-
-    def jpa(self):
-        return jpa(*[o for o in JPA_OPS if o in self.inherited])
-
-
-UPLOAD = ("upload(documentCode: String, title: String, category: String, allowedRoles: String, "
-          "authority: String, domain: String, sensitivity: String, ownerEmail: String, file: MultipartFile)")
 
 
 class Tiers:
@@ -732,300 +201,432 @@ class Tiers:
         rel, name = self.dao[t]
         m = java_interface(rel, name) if name else JT(rel)
         used = self.used.get(t, set())
-        return m.keep(None, [o.name for o in m.operations if o.name.split("(")[0] in used])
-
-    def jpa(self):
-        inherited = set().union(*self.used.values()) & set(JPA_OPS) if self.used else set()
-        return jpa(*[o for o in JPA_OPS if o in inherited])
-
-
-def self_loop(d, key, name, ma, mb):
-    """A self association (User.managerId) as a loop on the right edge of the class, its
-    name beside the loop; drawn after the layout, as pt_bce._loops does."""
-    x, y, w, h = d.box[key]
-    x1, ya, yb = x + w, y + 34, y + 104
-    conn = d.cd.link("Association", key, key, name, points=[(x1, ya), (x1 + 44, ya), (x1 + 44, yb), (x1, yb)])
-    conn.label_xy = (x1 + 50 + int(2.7 * len(name)) - (int(7.4 * len(name)) + 16) // 2, (ya + yb) // 2 - 9)
-    rel = d.p.relations[-1]
-    rel.mult, rel.ends = (ma, mb), ({}, {})
+        own = {o.name.split("(")[0] for o in m.operations}
+        out = m.keep(None, [o.name for o in m.operations if o.name.split("(")[0] in used])
+        out.operations += inherited(m, used - own)
+        return out
 
 
-def three_tiers(d, t, rows, page_links, data, gens, http=(), rels=(), loops=()):
-    """rows: [(key, model), ...] per row; data: {key: type} of the drawn data classes;
-    page_links: (page, controller); gens: (repository, entity) pairs."""
-    d.side_links = True
-    for r in rows:
-        d.row(*r[0], gap=r[1]) if isinstance(r, tuple) else d.row(*r)
+def name_only(rel):
+    """An entity on a design class diagram: its attributes and its relations are on the
+    entity class diagram of the same service (TK3_*)."""
+    return K(JT(rel), [], [])
+
+
+def held_pages(drawn):
+    """(page, component inside it) among the drawn pages: the page, or a component of it that
+    is not drawn, holds <Component> in its code."""
+    src = REPO / "frontend/src"
+    files = {f.stem: f.read_text(encoding="utf-8") for f in src.rglob("*.tsx") if ".test" not in f.name}
+    drawn, out = set(drawn), []
+    for whole in sorted(drawn):
+        todo, seen = [whole], set()
+        while todo:
+            name = todo.pop()
+            for tag in sorted(set(re.findall(r"<([A-Z]\w+)", files.get(name, ""))) - seen - {whole}):
+                seen.add(tag)
+                if tag in drawn:
+                    out.append((whole, tag))
+                else:
+                    todo.append(tag)
+    return out
+
+
+def relations(names):
+    """The relations between the drawn entities, the same as on the entity diagrams:
+    (class, other, their multiplicities, field, the diamond on the first)."""
+    return [r for r in (*pt_bce.joined(), *(c[:5] + ("",) for c in pt_bce.COUNTED))
+            if r[0] != r[1] and {r[0], r[1]} <= set(names)]
+
+
+def service(d, t, pages, controllers, data, entities, page_links, gens, http=(), rels=None, modules=()):
+    """The design class diagram of one service: its pages, its controllers, the classes that
+    read and write the data, its entities. pages, controllers, entities, modules: {key: model};
+    data: {key: type} of the data classes; page_links: (page, controller); gens: (repository,
+    entity) pairs; rels: the relations between the entities, if not those of pt_bce.RELS.
+    Association: a class works through another one, or an entity refers to another one (with
+    multiplicities); composition: a component inside a page, an entity deleted with another
+    one; aggregation: a whole whose parts live on without it."""
+    d.add(**pages, **controllers, **{k: t.model(ty) for k, ty in data.items()}, **dict(modules), **entities)
     for pg, c in page_links:
-        d.dep(pg, c)
+        d.use(pg, c)
+    page_key = {m.name: k for k, m in pages.items()}
+    for whole, part in held_pages(page_key):
+        d.part(page_key[whole], page_key[part])
     key_of = {ty: k for k, ty in data.items()}
     for c, types in t.reached.items():
         missing = types - set(key_of)
         assert not missing, f"{d.name}: {c} reaches {missing}, not drawn"
         for ty in sorted(types, key=lambda ty: list(data.values()).index(ty)):
-            d.dep(c, key_of[ty])
+            d.use(c, key_of[ty])
     unreached = set(data.values()) - set().union(*t.reached.values())
     assert not unreached, f"{d.name}: {unreached} drawn but not reached"
     for r, ent in gens:
-        d.dep(r, ent)
-        d.gen(r, "jpa")
+        d.use(r, ent)
     for a, b, label in http:
-        d.dep(a, b, label)
-    for args in rels:
-        d.rel(*args)
-    cd = d.build()
-    for args in loops:
-        self_loop(d, *args)
-    return cd
+        d.use(a, b, label)
+    ent_key = {d.models[k].name: k for k in entities}
+    for a, b, *rest in rels or relations(ent_key):
+        d.rel(ent_key[a], ent_key[b], *rest)
+    return d.build()
 
 
-DOC = "document-service:document/"
+def pages(**names):
+    return {k: page(n) for k, n in names.items()}
 
 
-def document_tiers():
-    return Tiers({n: DOC + n for n in ("DocumentService", "DocumentReviewService", "IngestionQueue", "IngestionService")},
-                 {n: (DOC + n, None) for n in ("DocumentRepository", "DocumentVersionRepository",
-                                               "DocumentChunkRepository", "IngestionTaskRepository",
-                                               "AiParseClient", "AiIngestClient")})
-
-
-DOC_DATA = {"tr": "IngestionTaskRepository", "dr": "DocumentRepository", "vr": "DocumentVersionRepository",
-            "cr": "DocumentChunkRepository", "pc": "AiParseClient", "ac": "AiIngestClient"}
-
-
-def document_rest(t):
-    """The rows below the controllers, the same in TK2_2 and TK2_3: the repositories, then
-    the entities, JpaRepository and the two ai-service modules under the clients."""
-    return [([(k, t.model(DOC_DATA[k])) for k in ("tr", "dr", "vr", "cr")], 40),
-            ([("ex", module("app/api/v1/extract.py", ["extract_pdf"])), ("te", JT(DOC + "IngestionTaskEntity")),
-              ("de", JT(DOC + "DocumentEntity")), ("ve", JT(DOC + "DocumentVersionEntity")),
-              ("ce", JT(DOC + "DocumentChunkEntity")), ("jpa", t.jpa()),
-              ("ig", module("app/api/v1/ingest.py", ["ingest_chunks", "delete_document_vectors"]))], 16)]
-
-
-DOC_ARGS = dict(gens=[("tr", "te"), ("dr", "de"), ("vr", "ve"), ("cr", "ce")],
-                http=[("pc", "ex", "POST /api/v1/extract"), ("ac", "ig", "POST /api/v1/ingest")],
-                rels=[("de", "ve", "1", "1..*", "documentId", "Composited"),
-                      ("ve", "ce", "1", "0..*", "versionId", "Composited"), ("ve", "te", "1", "0..*", "versionId")])
-
-
-def document_upload(p):
-    """TK2_2: upload a document or a new version, retry it and follow its ingestion
-    (document-service and the two ai-service endpoints it calls)."""
-    d = Design(p, "TK2_2_lop_backend_tai_lieu")
-    d.via_side[("pc", "ex")] = "left"       # round the repositories, not between them
-    t = document_tiers()
-    ic = t.controller("ic", DOC + "IngestionController")
-    dc = t.controller("dc", DOC + "DocumentController", [UPLOAD, "uploadVersion", "retry"])
-    return three_tiers(d, t, [
-        [("up", page("UploadPage"))],
-        ([("ic", ic), ("pc", t.model("AiParseClient")), ("dc", dc), ("ac", t.model("AiIngestClient"))], 30),
-        *document_rest(t)], [("up", "ic"), ("up", "dc")], DOC_DATA, **DOC_ARGS)
-
-
-def document_review(p):
-    """TK2_3: review a new version, approve it (which starts its ingestion) or reject it."""
-    d = Design(p, "TK2_3_lop_backend_duyet_tai_lieu")
-    t = document_tiers()
-    rc = t.controller("rc", DOC + "DocumentReviewController", ["pending", "approve", "reject"])
-    return three_tiers(d, t, [
-        ([("rq", page("ReviewQueuePage")), ("gp", page("GovernancePanel"))], 120),
-        ([("pc", t.model("AiParseClient")), ("rc", rc), ("ac", t.model("AiIngestClient"))], 60),
-        *document_rest(t)], [("rq", "rc"), ("gp", "rc")], DOC_DATA, **DOC_ARGS)
-
-
-AS = "assistant-service:"
+I, DOC, AS, W, S = "identity-service:", "document-service:document/", "assistant-service:", "workplace-service:", "work-service:"
+F, EV = "work-service:feed/", "work-service:evaluation/"
 CHAT_REPOS = AS + "chat/ChatRepositories"
+USER = "platform-directory:user/User"
+LEADER = ("us", "0..1", "0..*")           # the manager of a user is a user
+CLIENT = ("platform-common:ai/AiGatewayClient", None)
 
 
-def chat_tiers():
-    return Tiers({"ChatHistoryService": AS + "chat/ChatHistoryService", "AiGatewayService": AS + "ai/AiGatewayService",
-                  "DocumentService": DOC + "DocumentService"},
-                 {"ChatSessionRepository": (CHAT_REPOS, "ChatSessionRepository"),
-                  "ChatMessageRepository": (CHAT_REPOS, "ChatMessageRepository"),
-                  "ChatCitationRepository": (CHAT_REPOS, "ChatCitationRepository"),
-                  "AiAuditLogRepository": (AS + "ai/AiAuditLogRepository", None),
-                  "AiRateLimiter": (AS + "ai/AiRateLimiter", None), "AiAnswerCache": (AS + "ai/AiAnswerCache", None),
-                  "AiGatewayClient": (AS + "ai/AiGatewayClient", None),
-                  "DocumentChunkRepository": (DOC + "DocumentChunkRepository", None),
-                  "DocumentVersionRepository": (DOC + "DocumentVersionRepository", None),
-                  "DocumentRepository": (DOC + "DocumentRepository", None)})
-
-
-def question_answering(p):
-    """TK2_4: a question in the chat answered through the AI gateway (assistant-service,
-    the answer from ai-service)."""
-    d = Design(p, "TK2_4_lop_backend_hoi_dap")
-    t = chat_tiers()
-    gc = t.controller("gc", AS + "ai/AiGatewayController", ["chat"])
-    data = {"ca": "AiAnswerCache", "rl": "AiRateLimiter", "gw": "AiGatewayClient", "au": "AiAuditLogRepository",
-            "sr": "ChatSessionRepository", "mr": "ChatMessageRepository", "cr": "ChatCitationRepository"}
-    return three_tiers(d, t, [
-        [("cp", page("ChatPage"))],
-        ([("ca", t.model("AiAnswerCache")), ("gc", gc), ("rl", t.model("AiRateLimiter"))], 60),
-        ([(k, t.model(data[k])) for k in ("gw", "au", "sr", "mr", "cr")], 40),
-        ([("py", module("app/api/v1/chat.py", ["ask_document_question"])), ("ae", JT(AS + "ai/AiAuditLogEntity")),
-          ("se", JT(AS + "chat/ChatSessionEntity")), ("me", JT(AS + "chat/ChatMessageEntity")),
-          ("ce", JT(AS + "chat/ChatCitationEntity")), ("jpa", t.jpa())], 40)],
-        [("cp", "gc")], data,
-        [("au", "ae"), ("sr", "se"), ("mr", "me"), ("cr", "ce")],
-        http=[("gw", "py", "POST /api/v1/chat/ask")],
-        rels=[("se", "me", "1", "0..*", "sessionId", "Composited"), ("me", "ce", "1", "0..*", "messageId", "Composited")])
-
-
-def chat_history(p):
-    """TK2_6: the chat history, the feedback on an answer and the cited page
-    (assistant-service, the page from document-service)."""
-    d = Design(p, "TK2_6_lop_backend_lich_su_hoi_dap")
-    t = chat_tiers()
-    hc = t.controller("hc", AS + "chat/ChatHistoryController", ["sessions", "session", "delete", "feedback"])
-    dc = t.controller("dc", DOC + "DocumentController", ["chunkHighlightedPdf"])
-    data = {"sr": "ChatSessionRepository", "mr": "ChatMessageRepository", "dr": "DocumentRepository",
-            "vr": "DocumentVersionRepository"}
-    return three_tiers(d, t, [
-        ([("cp", page("ChatPage")), ("cm", page("CitationModal"))], 120),
-        ([("hc", hc), ("dc", dc)], 80),
-        ([(k, t.model(ty)) for k, ty in data.items()], 40),
-        ([("se", JT(AS + "chat/ChatSessionEntity")), ("me", JT(AS + "chat/ChatMessageEntity")), ("jpa", t.jpa()),
-          ("de", JT(DOC + "DocumentEntity")), ("ve", JT(DOC + "DocumentVersionEntity"))], 40)],
-        [("cp", "hc"), ("cm", "dc")], data,
-        [("sr", "se"), ("mr", "me"), ("dr", "de"), ("vr", "ve")],
-        rels=[("se", "me", "1", "0..*", "sessionId", "Composited"), ("de", "ve", "1", "1..*", "documentId", "Composited")])
-
-
-def leave(p):
-    """TK2_8: ask for leave, decide on it and see its history (workplace-service)."""
-    d = Design(p, "TK2_8_lop_backend_nghi_phep")
-    W = "workplace-service:"
-    t = Tiers({"LeaveService": W + "leave/LeaveService", "ApprovalLog": W + "approval/ApprovalLog",
-               "NotificationService": W + "notification/NotificationService",
-               "CurrentAccount": W + "user/CurrentAccount"},
-              {"LeaveRequestRepository": (W + "leave/LeaveRequestRepository", None),
-               "ApprovalRepository": (W + "approval/ApprovalRepository", None),
-               "NotificationRepository": (W + "notification/NotificationRepository", None),
-               "UserRepository": (W + "user/UserRepository", None)})
-    lc = t.controller("lc", W + "leave/LeaveController")
-    data = {"lr": "LeaveRequestRepository", "ar": "ApprovalRepository", "nr": "NotificationRepository",
-            "ur": "UserRepository"}
-    return three_tiers(d, t, [
-        ([("lp", page("LeavePage")), ("ap", page("ApprovalsPage"))], 120),
-        [("lc", lc)],
-        ([(k, t.model(ty)) for k, ty in data.items()], 40),
-        ([("le", JT(W + "leave/LeaveRequestEntity")), ("ae", JT(W + "approval/ApprovalEntity")),
-          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa(), 70)], 50)],
-        [("lp", "lc"), ("ap", "lc")], data,
-        [("lr", "le"), ("ar", "ae"), ("nr", "ne"), ("ur", "us")],
-        rels=[("us", "le", "1", "0..*", "user"), ("us", "le", "0..1", "0..*", "approver"),
-              ("us", "ae", "1", "0..*", "actor"), ("le", "ae", "1", "0..*", "requestId", "Composited"),
-              ("us", "ne", "1", "0..*", "userId")],
-        loops=[("us", "managerId", "0..1", "0..*")])
-
-
-def login(p):
-    """TK2_5: sign in, ask for a password reset and change the password (identity-service)."""
-    d = Design(p, "TK2_5_lop_backend_dang_nhap")
-    I = "identity-service:"
+def identity_design(p):
+    """TK2_2: identity-service. AccountCheckController and UserDirectoryController have no
+    page: the gateway and the other services call them."""
+    d = Design(p, "TK2_2_lop_thiet_ke_identity")
     t = Tiers({"AuthService": I + "auth/AuthService", "PasswordResetService": I + "reset/PasswordResetService",
-               "ProfileService": I + "user/ProfileService", "CurrentAccount": I + "user/CurrentAccount"},
+               "ProfileService": I + "user/ProfileService", "CurrentAccount": I + "user/CurrentAccount",
+               "UserService": I + "user/UserService", "EmployeeImportService": I + "user/EmployeeImportService",
+               "DepartmentService": I + "department/DepartmentService"},
               {"UserRepository": (I + "user/UserRepository", None),
-               "PasswordResetRequestRepository": (I + "reset/PasswordResetRequestRepository", None)})
-    ac = t.controller("ac", I + "auth/AuthController", ["login", "forgotPassword"])
-    mc = t.controller("mc", I + "user/MeController", ["changePassword"])
-    data = {"rr": "PasswordResetRequestRepository", "ur": "UserRepository"}
-    return three_tiers(d, t, [
-        ([("lp", page("LoginPage")), ("cf", page("ChangePasswordForm"))], 120),
-        ([("ac", ac), ("mc", mc)], 120),
-        ([(k, t.model(ty)) for k, ty in data.items()], 80),
-        ([("re", JT(I + "reset/PasswordResetRequestEntity")), ("jpa", t.jpa()), ("us", JT(I + "user/User"))], 60)],
-        [("lp", "ac"), ("cf", "mc")], data, [("ur", "us"), ("rr", "re")],
-        rels=[("us", "re", "1", "0..*", "userId"), ("us", "re", "0..1", "0..*", "handledBy")],
-        loops=[("us", "managerId", "0..1", "0..*")])
+               "PasswordResetRequestRepository": (I + "reset/PasswordResetRequestRepository", None),
+               "DepartmentRepository": (I + "department/DepartmentRepository", None)})
+    ctl = {"ac": t.controller("ac", I + "auth/AuthController"), "mc": t.controller("mc", I + "user/MeController"),
+           "uc": t.controller("uc", I + "user/UserController"),
+           "pc": t.controller("pc", I + "reset/PasswordResetController"),
+           "dc": t.controller("dc", I + "department/DepartmentController"),
+           "cc": t.controller("cc", I + "user/AccountCheckController"),
+           "xc": t.controller("xc", I + "user/UserDirectoryController")}
+
+    d.corners(dict(
+        cf=(224, 0), xc=(576, 24), pp=(40, 32), cc=(920, 40), ur=(608, 144), mc=(16, 168), dc=(1144, 184),
+        ac=(0, 312), dr=(1096, 336), dm=(1544, 352), lp=(160, 432), re=(488, 432), us=(752, 432), de=(936, 432),
+        rr=(352, 536), pc=(952, 536), up=(1400, 536), uc=(768, 704), ie=(1392, 848)))
+    d.ports[("ur", "uc")] = ("bottom", 272)
+    d.ports[("uc", "ur")] = ("top", 112)
+    d.ports[("ur", "pc")] = ("right", 216)
+    d.ports[("pc", "ur")] = ("top", 112)
+    return service(d, t, pages(lp="LoginPage", cf="ChangePasswordForm", pp="ProfilePage", up="UsersPage",
+                               ie="ImportEmployees", dm="DepartmentManager"), ctl,
+                   {"ur": "UserRepository", "rr": "PasswordResetRequestRepository", "dr": "DepartmentRepository"},
+                   {"us": name_only(I + "user/User"), "re": name_only(I + "reset/PasswordResetRequestEntity"),
+                    "de": name_only(I + "department/Department")},
+                   [("lp", "ac"), ("cf", "mc"), ("pp", "mc"), ("up", "uc"), ("up", "pc"), ("ie", "uc"), ("dm", "dc")],
+                   [("ur", "us"), ("rr", "re"), ("dr", "de")])
 
 
-def tickets(p):
-    """TK2_9: open an IT request, let the AI classify it and handle it (workplace-service)."""
-    d = Design(p, "TK2_9_lop_backend_yeu_cau_it")
-    d.via_side[("cl", "py")] = "right"      # round the repositories, not between them
-    W = "workplace-service:"
-    t = Tiers({"TicketService": W + "ticket/TicketService", "ApprovalLog": W + "approval/ApprovalLog",
-               "NotificationService": W + "notification/NotificationService",
-               "CurrentAccount": W + "user/CurrentAccount"},
-              {"TicketRepository": (W + "ticket/TicketRepository", None),
+def document_design(p):
+    """TK2_3: document-service; its clients call three modules of ai-service. CitationModal
+    opens from ChatPage, but the cited page comes from this service."""
+    d = Design(p, "TK2_3_lop_thiet_ke_document")
+    t = Tiers({n: DOC + n for n in ("DocumentService", "DocumentReviewService", "DocumentComparisonService",
+                                    "IngestionQueue", "IngestionService")},
+              {n: (DOC + n, None) for n in ("DocumentRepository", "DocumentVersionRepository", "DocumentChunkRepository",
+                                            "IngestionTaskRepository", "AiParseClient", "AiIngestClient",
+                                            "AiCompareClient", "AiFieldClient")})
+    ctl = {"dc": t.controller("dc", DOC + "DocumentController"),
+           "rc": t.controller("rc", DOC + "DocumentReviewController"),
+           "ic": t.controller("ic", DOC + "IngestionController")}
+
+    d.corners(dict(
+        ig=(730, 0), fi=(40, 40), ac=(730, 104), fc=(0, 130), co=(800, 256), dp=(0, 264), cm=(300, 312),
+        cc=(740, 338), ex=(976, 436), pc=(704, 444), dc=(0, 446), dr=(904, 548), rc=(1480, 548), de=(704, 588),
+        vr=(752, 716), pg=(0, 808), ve=(704, 952), rq=(1550, 1030), cr=(920, 1040), ce=(744, 1044),
+        up=(400, 1128), cp=(1480, 1150), tr=(920, 1164), te=(704, 1168), gp=(1740, 1190), dd=(152, 1224),
+        ic=(960, 1292)))
+    return service(d, t, pages(dp="DocumentsPage", dd="DocumentDetailPage", cm="CitationModal", up="UploadPage",
+                               pg="ProposeGuide", rq="ReviewQueuePage", gp="GovernancePanel", cp="ComparisonPanel"), ctl,
+                   {"dr": "DocumentRepository", "vr": "DocumentVersionRepository", "cr": "DocumentChunkRepository",
+                    "tr": "IngestionTaskRepository", "cc": "AiCompareClient", "pc": "AiParseClient",
+                    "ac": "AiIngestClient", "fc": "AiFieldClient"},
+                   {"de": name_only(DOC + "DocumentEntity"), "ve": name_only(DOC + "DocumentVersionEntity"),
+                    "ce": name_only(DOC + "DocumentChunkEntity"), "te": name_only(DOC + "IngestionTaskEntity")},
+                   [("dp", "dc"), ("dd", "dc"), ("cm", "dc"), ("up", "dc"), ("up", "ic"), ("pg", "dc"), ("rq", "rc"),
+                    ("gp", "rc"), ("cp", "rc")], [("dr", "de"), ("vr", "ve"), ("cr", "ce"), ("tr", "te")],
+                   http=[("fc", "fi", "POST /api/v1/suggest-fields"), ("cc", "co", "POST /api/v1/compare"),
+                         ("pc", "ex", "POST /api/v1/extract"), ("ac", "ig", "POST /api/v1/ingest")],
+                   modules={"fi": module("app/api/v1/fields.py", ["suggest_fields"]),
+                            "co": module("app/api/v1/compare.py", ["compare_upload"]),
+                            "ex": module("app/api/v1/extract.py", ["extract_pdf"]),
+                            "ig": module("app/api/v1/ingest.py", ["ingest_chunks", "delete_document_vectors"])})
+
+
+def assistant_design(p):
+    """TK2_4: assistant-service; the answer comes from ai-service through AiGatewayClient."""
+    d = Design(p, "TK2_4_lop_thiet_ke_assistant")
+    t = Tiers({"ChatHistoryService": AS + "chat/ChatHistoryService", "AiGatewayService": AS + "ai/AiGatewayService",
+               "QaSuggestionService": AS + "chat/QaSuggestionService"},
+              {**{n: (CHAT_REPOS, n) for n in ("ChatSessionRepository", "ChatMessageRepository", "ChatCitationRepository",
+                                               "QaSuggestionRepository")},
+               **{n: (AS + "ai/" + n, None) for n in ("AiAuditLogRepository", "AiRateLimiter", "AiAnswerCache",
+                                                      "AiMonitoringService")}, "AiGatewayClient": CLIENT})
+    ctl = {"gc": t.controller("gc", AS + "ai/AiGatewayController"),
+           "hc": t.controller("hc", AS + "chat/ChatHistoryController"),
+           "qc": t.controller("qc", AS + "chat/QaSuggestionController")}
+
+    d.corners(dict(
+        gr=(1240, 0), sq=(560, 8), qc=(776, 16), ge=(1520, 152), mr=(840, 160), ca=(72, 240), me=(1552, 256),
+        ce=(1728, 256), sr=(872, 312), se=(1552, 360), au=(176, 448), mp=(680, 448), ae=(0, 472),
+        cp=(1016, 496), hc=(1296, 496), gc=(584, 568), rl=(304, 592), cr=(1280, 664), gw=(200, 752),
+        sp=(696, 752), mo=(920, 752), py=(56, 888)))
+    d.ports[("hc", "gr")] = ("top", 408)
+    return service(d, t, pages(cp="ChatPage", sp="SearchPage", sq="SuggestionQueuePage", mp="AiMonitoringPage"), ctl,
+                   {"sr": "ChatSessionRepository", "mr": "ChatMessageRepository", "cr": "ChatCitationRepository",
+                    "gr": "QaSuggestionRepository", "au": "AiAuditLogRepository", "rl": "AiRateLimiter",
+                    "ca": "AiAnswerCache", "gw": "AiGatewayClient", "mo": "AiMonitoringService"},
+                   {"se": name_only(AS + "chat/ChatSessionEntity"), "me": name_only(AS + "chat/ChatMessageEntity"),
+                    "ce": name_only(AS + "chat/ChatCitationEntity"), "ge": name_only(AS + "chat/QaSuggestionEntity"),
+                    "ae": name_only(AS + "ai/AiAuditLogEntity")},
+                   [("cp", "gc"), ("cp", "hc"), ("sp", "gc"), ("mp", "gc"), ("sq", "qc")],
+                   [("sr", "se"), ("mr", "me"), ("cr", "ce"), ("gr", "ge"), ("au", "ae")],
+                   http=[("gw", "py", "POST /api/v1/chat/ask")],
+                   modules={"py": module("app/api/v1/chat.py", ["ask_document_question", "scope_counts"])})
+
+
+def workplace_design(p):
+    """TK2_5: workplace-service. WorkFeedController has no page: work-service calls it."""
+    d = Design(p, "TK2_5_lop_thiet_ke_workplace")
+    t = Tiers({"LeaveService": W + "leave/LeaveService", "HolidayCalendar": W + "holiday/HolidayCalendar",
+               "TicketService": W + "ticket/TicketService", "ReportService": W + "report/ReportService",
+               "ApprovalLog": W + "approval/ApprovalLog", "NotificationService": W + "notification/NotificationService",
+               "CurrentAccount": "platform-directory:user/CurrentAccount"},
+              {"LeaveRequestRepository": (W + "leave/LeaveRequestRepository", None),
+               "PublicHolidayRepository": (W + "holiday/PublicHolidayRepository", None),
+               "TicketRepository": (W + "ticket/TicketRepository", None),
+               "TicketAttachmentStore": (W + "ticket/TicketAttachmentStore", None),
+               "ReportQueries": (W + "report/ReportQueries", None), "AiGatewayClient": CLIENT,
                "ApprovalRepository": (W + "approval/ApprovalRepository", None),
                "NotificationRepository": (W + "notification/NotificationRepository", None),
-               "UserRepository": (W + "user/UserRepository", None),
-               "TicketAttachmentStore": (W + "ticket/TicketAttachmentStore", None),
-               "AiGatewayClient": (W + "ai/AiGatewayClient", None)})
-    tc = t.controller("tc", W + "ticket/TicketController")
-    data = {"st": "TicketAttachmentStore", "cl": "AiGatewayClient", "tr": "TicketRepository",
-            "ar": "ApprovalRepository", "nr": "NotificationRepository", "ur": "UserRepository"}
-    return three_tiers(d, t, [
-        ([("tp", page("TicketsPage")), ("qp", page("TicketQueuePage"))], 120),
-        ([("st", t.model("TicketAttachmentStore")), ("tc", tc), ("cl", t.model("AiGatewayClient"))], 60),
-        ([(k, t.model(data[k])) for k in ("tr", "ar", "nr", "ur")], 40),
-        ([("te", JT(W + "ticket/TicketEntity")), ("ae", JT(W + "approval/ApprovalEntity")),
-          ("ne", JT(W + "notification/NotificationEntity")), ("us", JT(W + "user/User")), ("jpa", t.jpa(), 70),
-          ("py", module("app/api/v1/tickets.py", ["classify_ticket", "suggest_handling"]), 400)], 36)],
-        [("tp", "tc"), ("qp", "tc")], data,
-        [("tr", "te"), ("ar", "ae"), ("nr", "ne"), ("ur", "us")],
-        http=[("cl", "py", "POST /api/v1/tickets/…")],
-        rels=[("us", "te", "1", "0..*", "requester"), ("us", "te", "0..1", "0..*", "assignee"),
-              ("us", "ae", "1", "0..*", "actor"), ("te", "ae", "1", "0..*", "requestId", "Composited"),
-              ("us", "ne", "1", "0..*", "userId")],
-        loops=[("us", "managerId", "0..1", "0..*")])
+               "UserRepository": ("platform-directory:user/UserRepository", None)})
+    ctl = {"hc": t.controller("hc", W + "holiday/HolidayController"), "lc": t.controller("lc", W + "leave/LeaveController"),
+           "tc": t.controller("tc", W + "ticket/TicketController"),
+           "nc": t.controller("nc", W + "notification/NotificationController"),
+           "pc": t.controller("pc", W + "report/ReportController"), "fc": t.controller("fc", W + "feed/WorkFeedController")}
+
+    d.corners(dict(
+        rq=(232, 0), py=(1584, 16), tp=(1240, 32), st=(880, 64), ai=(1544, 168), pc=(368, 224), rp=(48, 232),
+        tc=(1112, 288), nc=(424, 344), ur=(776, 344), xp=(1744, 368), tb=(152, 392), nr=(464, 480),
+        qp=(1744, 528), ne=(800, 632), us=(992, 632), te=(1152, 632), tr=(1320, 640), le=(920, 736),
+        ae=(1096, 736), lc=(280, 792), lp=(0, 824), ar=(904, 840), lr=(936, 936), he=(776, 1008),
+        ap=(336, 1016), hp=(112, 1032), hr=(584, 1128), fc=(1304, 1128), hc=(240, 1208)))
+    d.ports[("us", "ur")] = ("top", 24)
+    d.ports[("ur", "us")] = ("bottom", 240)
+    d.ports[("ur", "lc")] = ("bottom", 24)
+    d.ports[("us", "le")] = ("bottom", 16)
+    d.ports[("le", "us")] = ("top", 88)
+    d.ports[("he", "le")] = ("top", 80)
+    d.ports[("us", "ae")] = ("bottom", 72)
+    d.ports[("ae", "us")] = ("left", 16)
+    d.ports[("ae", "le")] = ("left", 32)
+    d.ports[("le", "ae")] = ("right", 32)
+    return service(d, t, pages(hp="HolidayCalendar", lp="LeavePage", ap="ApprovalsPage", tp="TicketsPage",
+                               qp="TicketQueuePage", xp="ExternalAiHelp", rp="ReportsPage", tb="Topbar"), ctl,
+                   {"hr": "PublicHolidayRepository", "lr": "LeaveRequestRepository", "ar": "ApprovalRepository",
+                    "nr": "NotificationRepository", "ur": "UserRepository", "rq": "ReportQueries",
+                    "tr": "TicketRepository", "st": "TicketAttachmentStore", "ai": "AiGatewayClient"},
+                   {"he": name_only(W + "holiday/PublicHoliday"), "le": name_only(W + "leave/LeaveRequestEntity"),
+                    "ae": name_only(W + "approval/ApprovalEntity"), "ne": name_only(W + "notification/NotificationEntity"),
+                    "us": name_only(USER), "te": name_only(W + "ticket/TicketEntity")},
+                   [("hp", "hc"), ("lp", "lc"), ("ap", "lc"), ("tp", "tc"), ("qp", "tc"), ("xp", "tc"), ("rp", "pc"),
+                    ("tb", "nc")],
+                   [("hr", "he"), ("lr", "le"), ("ar", "ae"), ("nr", "ne"), ("ur", "us"), ("tr", "te")],
+                   http=[("ai", "py", "POST /api/v1/tickets/…")],
+                   modules={"py": module("app/api/v1/tickets.py",
+                                         ["classify_ticket", "suggest_handling", "external_help_draft", "external_help"])})
+
+
+# The classes of work-service and the copies it keeps (HandledTicket, ApprovedLeave).
+WORK_RELS = [
+    ("WorkTask", "TaskUpdate", "1", "0..*", "task", "Composited"),
+    ("WorkTask", "TimeEntry", "0..1", "0..*", "task"),
+    ("HandledTicket", "TimeEntry", "0..1", "0..*", "ticket"),
+    ("User", "TaskUpdate", "1", "0..*", "actor"),
+    ("User", "WorkTask", "1..2", "0..*", "creator, assignee"),
+    ("User", "TimeEntry", "1..2", "0..*", "user, reviewer"),
+    ("User", "HandledTicket", "0..1", "0..*", "assigneeId"),
+    ("User", "ApprovedLeave", "1", "0..*", "userId"),
+    ("User", "Evaluation", "1..2", "0..*", "employee, reviewer"),
+    ("EvaluationPeriod", "Evaluation", "1", "0..*", "period"),
+    ("Evaluation", "EvaluationScore", "1", "0..*", "evaluation", "Composited"),
+    ("TimeEntry", "PublicHoliday", "0..*", "0..1", "workDate"),             # WorkCalendar counts the working days
+    ("EvaluationCriterion", "User", "0..*", "0..*", "departmentId"),        # CriteriaService.inForce(departmentId of the employee)
+]
+
+
+def work_design(p):
+    """TK2_6: work-service."""
+    d = Design(p, "TK2_6_lop_thiet_ke_work")
+    t = Tiers({"TaskService": S + "task/TaskService", "TimeService": S + "timesheet/TimeService",
+               "WorkCalendar": S + "timesheet/WorkCalendar", "EvaluationService": EV + "EvaluationService",
+               "CriteriaService": EV + "CriteriaService", "FigureService": S + "figures/FigureService",
+               "TeamScope": S + "team/TeamScope", "CurrentAccount": "platform-directory:user/CurrentAccount"},
+              {"WorkTaskRepository": (S + "task/WorkTaskRepository", None),
+               "TaskUpdateRepository": (S + "task/TaskUpdateRepository", None),
+               "TimeEntryRepository": (S + "timesheet/TimeEntryRepository", None),
+               "HandledTicketRepository": (F + "HandledTicketRepository", None),
+               "PublicHolidayRepository": (F + "PublicHolidayRepository", None),
+               "ApprovedLeaveRepository": (F + "ApprovedLeaveRepository", None),
+               "EvaluationPeriodRepository": (EV + "EvaluationPeriodRepository", None),
+               "EvaluationRepository": (EV + "EvaluationRepository", None),
+               "EvaluationCriterionRepository": (EV + "EvaluationCriterionRepository", None),
+               "FigureQueries": (S + "figures/FigureQueries", None),
+               "UserRepository": ("platform-directory:user/UserRepository", None)})
+    ctl = {"ic": t.controller("ic", S + "timesheet/TimeController"), "tc": t.controller("tc", S + "task/TaskController"),
+           "pc": t.controller("pc", S + "team/PeopleController"), "fc": t.controller("fc", S + "figures/FigureController"),
+           "ec": t.controller("ec", EV + "EvaluationController")}
+
+    d.corners(dict(
+        le=(720, 0), lr=(944, 0), er=(752, 96), ef=(1736, 120), mt=(1528, 168), ph=(856, 304), ic=(1336, 304),
+        vr=(0, 320), te=(824, 400), pe=(992, 400), ve=(440, 496), de=(216, 504), us=(696, 512), ke=(864, 512),
+        kr=(1056, 512), pr=(88, 600), wr=(960, 600), se=(432, 608), we=(800, 616), rv=(1704, 624),
+        he=(768, 744), tp=(264, 752), hr=(944, 760), pf=(504, 768), tc=(1432, 776), ce=(48, 800), ur=(768, 872),
+        ec=(0, 936), ke2=(704, 1032), pc=(1016, 1032), tf=(1264, 1032), tw=(1584, 1032), td=(1816, 1056),
+        cr=(656, 1136), fg=(1528, 1176), dp=(288, 1224), me=(40, 1232), my=(1840, 1264), fq=(520, 1272),
+        fc=(1208, 1312)))
+    d.ports[("tw", "rv")] = ("right", 20)
+    d.ports[("rv", "tw")] = ("right", 60)
+    return service(d, t, pages(mt="MyTimePage", ef="TimeEntryForm", rv="TimeReview", tw="TeamWorkPage", tf="TaskForm",
+                               td="TaskDrawer", my="MyTasksPage", fg="TeamFigures", me="MyEvaluationsPage",
+                               dp="EvaluationDetailPage", tp="TeamEvaluationsPage", pf="PeriodForm", ce="CriteriaEditor"),
+                   ctl,
+                   {"er": "TimeEntryRepository", "kr": "HandledTicketRepository", "lr": "ApprovedLeaveRepository",
+                    "ph": "PublicHolidayRepository", "wr": "WorkTaskRepository", "hr": "TaskUpdateRepository",
+                    "ur": "UserRepository", "fq": "FigureQueries", "pr": "EvaluationPeriodRepository",
+                    "vr": "EvaluationRepository", "cr": "EvaluationCriterionRepository"},
+                   {"te": name_only(S + "timesheet/TimeEntry"), "ke": name_only(F + "HandledTicket"),
+                    "le": name_only(F + "ApprovedLeave"), "pe": name_only(F + "PublicHoliday"),
+                    "we": name_only(S + "task/WorkTask"), "he": name_only(S + "task/TaskUpdate"), "us": name_only(USER),
+                    "de": name_only(EV + "EvaluationPeriod"), "ve": name_only(EV + "Evaluation"),
+                    "se": name_only(EV + "EvaluationScore"), "ke2": name_only(EV + "EvaluationCriterion")},
+                   [("mt", "ic"), ("ef", "ic"), ("rv", "ic"), ("tw", "tc"), ("tf", "tc"), ("tf", "pc"), ("td", "tc"),
+                    ("my", "tc"), ("my", "fc"), ("fg", "fc"), ("me", "ec"), ("dp", "ec"), ("tp", "ec"), ("pf", "ec"),
+                    ("ce", "ec")],
+                   [("er", "te"), ("kr", "ke"), ("lr", "le"), ("ph", "pe"), ("wr", "we"), ("hr", "he"), ("ur", "us"),
+                    ("pr", "de"), ("vr", "ve"), ("cr", "ke2")],
+                   rels=WORK_RELS)
+
+
+# ------------------------------------------------------------------ entity classes
+# Entity of the analysis -> the class of the code; Claim and AgentRule are Neo4j nodes, not classes.
+TABLES = {
+    "identity": {"User": I + "user/User", "Department": I + "department/Department",
+                 "PasswordResetRequest": I + "reset/PasswordResetRequestEntity"},
+    "document": {"Document": DOC + "DocumentEntity", "DocumentVersion": DOC + "DocumentVersionEntity",
+                 "DocumentChunk": DOC + "DocumentChunkEntity", "IngestionTask": DOC + "IngestionTaskEntity"},
+    "assistant": {"ChatSession": AS + "chat/ChatSessionEntity", "ChatMessage": AS + "chat/ChatMessageEntity",
+                  "ChatCitation": AS + "chat/ChatCitationEntity", "QaSuggestion": AS + "chat/QaSuggestionEntity",
+                  "AiAuditLog": AS + "ai/AiAuditLogEntity"},
+    "workplace": {"LeaveRequest": W + "leave/LeaveRequestEntity", "Approval": W + "approval/ApprovalEntity",
+                  "Ticket": W + "ticket/TicketEntity", "Notification": W + "notification/NotificationEntity",
+                  "PublicHoliday": W + "holiday/PublicHoliday"},
+    "work": {"WorkTask": S + "task/WorkTask", "TaskUpdate": S + "task/TaskUpdate", "TimeEntry": S + "timesheet/TimeEntry",
+             "EvaluationPeriod": EV + "EvaluationPeriod", "Evaluation": EV + "Evaluation",
+             "EvaluationScore": EV + "EvaluationScore", "EvaluationCriterion": EV + "EvaluationCriterion"},
+}
+ENTITY = {e: rel for es in TABLES.values() for e, rel in es.items()}
+
+
+def service_entities(p, name, svc, others=(), copies=None):
+    """The entity classes of one service with every attribute, its type and their relations.
+    others: {class of another service: attributes shown} that this service names by value;
+    copies: {entity: class of this service}, the copies it keeps of data of other services."""
+    d = Design(p, name)
+    copies = copies or {}
+    d.add(**{e: JT(rel) for e, rel in {**TABLES[svc], **copies}.items()},
+          **{e: K(JT(ENTITY[e]), list(attrs), []) for e, attrs in dict(others).items()})
+    for a, b, ma, mb, fields, agg in (*pt_bce.joined(), *(c[:5] + ("",) for c in pt_bce.COUNTED)):
+        if a == b or not {a, b} <= set(d.models) or {a, b} <= set(dict(others)):
+            continue
+        d.rel(a, b, ma, mb, fields, agg)
+    return d
+
+
+def identity_entities(p):
+    """TK3_2."""
+    d = service_entities(p, "TK3_2_lop_thuc_the_identity", "identity")
+    d.corners({
+        "PasswordResetRequest": (0, 0), "User": (232, 40), "Department": (0, 224)})
+    d.loop("User", *LEADER[1:])
+    return d.build()
+
+
+def document_entities(p):
+    """TK3_3: User is a class of identity-service, named by its e-mail."""
+    d = service_entities(p, "TK3_3_lop_thuc_the_document", "document", {"User": ["id", "email"]})
+    d.corners({
+        "IngestionTask": (0, 0), "DocumentVersion": (216, 0), "Document": (464, 64), "DocumentChunk": (0, 240),
+        "User": (464, 424)})
+    return d.build()
+
+
+def assistant_entities(p):
+    """TK3_4: User, Document and DocumentChunk are classes of other services."""
+    d = service_entities(p, "TK3_4_lop_thuc_the_assistant", "assistant",
+                         {"User": ["id", "email"], "Document": ["id", "documentCode"],
+                          "DocumentChunk": ["id", "documentId", "versionId"]})
+    d.corners({
+        "ChatCitation": (0, 0), "ChatMessage": (232, 0), "QaSuggestion": (464, 0), "Document": (712, 48),
+        "ChatSession": (320, 288), "User": (552, 288), "AiAuditLog": (712, 168), "DocumentChunk": (40, 320)})
+    return d.build()
+
+
+def workplace_entities(p):
+    """TK3_5: the users are the copy this service keeps."""
+    d = service_entities(p, "TK3_5_lop_thuc_the_workplace", "workplace", copies={"User": USER})
+    d.corners({
+        "Notification": (56, 72), "User": (288, 0), "Ticket": (632, 120), "LeaveRequest": (168, 360),
+        "Approval": (400, 360), "PublicHoliday": (0, 456)})
+    d.loop("User", *LEADER[1:])
+    return d.build()
+
+
+def work_entities(p):
+    """TK3_6: with the classes it copies from other services (User, PublicHoliday,
+    ApprovedLeave, HandledTicket)."""
+    d = Design(p, "TK3_6_lop_thuc_the_work")
+    d.add(up=JT(S + "task/TaskUpdate"), wt=JT(S + "task/WorkTask"), te=JT(S + "timesheet/TimeEntry"),
+          ht=JT(F + "HandledTicket"), al=JT(F + "ApprovedLeave"), us=JT(USER), ph=JT(F + "PublicHoliday"),
+          cr=JT(S + "evaluation/EvaluationCriterion"), pe=JT(S + "evaluation/EvaluationPeriod"),
+          ev=JT(S + "evaluation/Evaluation"), sc=JT(S + "evaluation/EvaluationScore"))
+    d.corners({
+        "sc": (120, 0), "al": (336, 64), "cr": (544, 32), "ev": (120, 224), "us": (376, 224), "up": (720, 224),
+        "wt": (720, 440), "pe": (0, 576), "ht": (240, 576), "te": (480, 576), "ph": (512, 904)})
+    key = {d.models[k].name: k for k in d.order}
+    for a, b, *rest in WORK_RELS:
+        d.rel(key[a], key[b], *rest)
+    d.loop(*LEADER)
+    return d.build()
 
 
 def entities(p):
-    """TK3_1: the entity classes of every service, each service a package. Inside a service
-    the relations are those of the analysis (pt_bce.RELS); between services there is no
-    foreign key: a class that names a class of another service by value (an e-mail, an id)
-    depends on it, the label naming the field."""
-    d = Design(p, "TK3_1_lop_thuc_the_he_thong", gap=30)
-    d.step = 12          # a page high: one pixel less between the runs keeps its text at 4 pt
-    E = lambda rel: JT(rel)  # noqa: E731
-    I, D, A, W = "identity-service:", "document-service:document/", "assistant-service:", "workplace-service:"
-    sp = 2 * PAD + 30          # between two packages of one row
-    d.row(("ui", E(I + "user/User")), ("rs", E(I + "reset/PasswordResetRequestEntity"), 90),
-          ("doc", E(D + "DocumentEntity"), sp), ("ver", E(D + "DocumentVersionEntity")),
-          ("chk", E(D + "DocumentChunkEntity")), ("tsk", E(D + "IngestionTaskEntity")))
-    d.row(("aud", E(A + "ai/AiAuditLogEntity")), ("ses", E(A + "chat/ChatSessionEntity"), 80),   # the user.upserted link passes clear of the tab
-          ("msg", E(A + "chat/ChatMessageEntity")), ("cit", E(A + "chat/ChatCitationEntity")),
-          ("sug", E(A + "chat/QaSuggestionEntity")))
-    d.row(("note", E(W + "notification/NotificationEntity")), ("uw", E(W + "user/User")),
-          ("lv", E(W + "leave/LeaveRequestEntity"), 90), ("apr", E(W + "approval/ApprovalEntity")),
-          ("tk", E(W + "ticket/TicketEntity")))
-    d.frame("identity-service", "ui", "rs")
-    d.frame("document-service", "doc", "ver", "chk", "tsk")
-    d.frame("assistant-service", "aud", "ses", "msg", "cit", "sug")
-    d.frame("workplace-service", "note", "uw", "lv", "apr", "tk")
-    d.rel("ui", "rs", "1", "0..*", "userId")
-    d.rel("ui", "rs", "0..1", "0..*", "handledBy")
-    d.rel("doc", "ver", "1", "1..*", "documentId", "Composited")
-    d.rel("ver", "chk", "1", "0..*", "versionId", "Composited")
-    d.rel("ver", "tsk", "1", "0..*", "versionId")
-    d.rel("ses", "msg", "1", "0..*", "sessionId", "Composited")
-    d.rel("msg", "cit", "1", "0..*", "messageId", "Composited")
-    d.rel("msg", "sug", "1", "0..1", "messageId")
-    d.rel("uw", "note", "1", "0..*", "userId")
-    d.rel("uw", "lv", "1", "0..*", "user")
-    d.rel("uw", "lv", "0..1", "0..*", "approver")
-    d.rel("uw", "apr", "1", "0..*", "actor")
-    d.rel("uw", "tk", "1", "0..*", "requester")
-    d.rel("uw", "tk", "0..1", "0..*", "assignee")
-    d.rel("lv", "apr", "1", "0..*", "requestId", "Composited")
-    d.rel("tk", "apr", "1", "0..*", "requestId", "Composited")
-    d.dep("cit", "chk", "chunkId", along=True)
-    d.dep("uw", "ui", "user.upserted")
-    d.dep("doc", "ui", "ownerEmail, createdBy", along=True)
-    d.dep("ver", "ui", "createdBy, reviewedBy", along=True)
-    d.dep("ses", "ui", "userEmail", along=True)
-    d.dep("aud", "ui", "userEmail", along=True)
-    d.dep("sug", "ui", "reviewedBy", along=True)
-    d.dep("aud", "doc", "documentId", along=True)
-    cd = d.build()
-    self_loop(d, "ui", "managerId", "0..1", "0..*")
-    self_loop(d, "uw", "managerId", "0..1", "0..*")
-    return cd
+    """TK3_1: the entity classes of the whole system.
+    Each class shows its id and its main attributes with their types; all of them are on the
+    diagram of its service (TK3_2 to TK3_6). The copies a service keeps of the users, holidays,
+    leave requests and tickets of another one are one class here."""
+    d = Design(p, "TK3_1_lop_thuc_the_he_thong")
+    def shown(e):
+        m = JT(ENTITY[e])
+        key = [x.name for x in m.attributes if x.name == "id"]
+        return K(m, key + [a for a in pt_bce.ENT[e]], [])
+    d.add(**{e: shown(e) for e in ENTITY})
+    d.corners(WHOLE_SYSTEM)
+    pt_bce._relations(d, ENTITY)
+    return d.build()
 
 
-DIAGRAMS = [document_upload, document_review, question_answering, chat_history, login, leave, tickets, entities]
+# Where the classes of TK3_1 stand.
+WHOLE_SYSTEM = {
+    "IngestionTask": (400, 0), "ChatCitation": (16, 256), "DocumentChunk": (200, 176),
+    "DocumentVersion": (392, 176), "Document": (592, 168), "ChatMessage": (96, 448), "ChatSession": (320, 392),
+    "AiAuditLog": (640, 384), "EvaluationCriterion": (832, 352), "EvaluationScore": (1048, 352),
+    "QaSuggestion": (288, 544), "User": (456, 568), "Department": (832, 504), "Evaluation": (1024, 520),
+    "LeaveRequest": (0, 664), "Approval": (224, 696), "PasswordResetRequest": (776, 664),
+    "EvaluationPeriod": (1048, 744), "Ticket": (328, 864), "Notification": (552, 808),
+    "TaskUpdate": (712, 832), "WorkTask": (592, 1000), "PublicHoliday": (136, 1088), "TimeEntry": (384, 1120)}
+
+
+DIAGRAMS = [identity_design, document_design, assistant_design, workplace_design, work_design, entities,
+            identity_entities, document_entities, assistant_entities, workplace_entities, work_entities]

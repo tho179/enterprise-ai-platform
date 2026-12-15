@@ -2,9 +2,10 @@
 // Works with the 2025+ Browser ("Query" UI): every result is a frame; tables are cut from the
 // frame, graphs are exported with the frame's own "Download as PNG".
 //   NEO4J_PASSWORD=... node docs/thesis/submission/tools/neo4j_capture/capture_kb_v3.cjs <out_dir> [name...]
+// Needs playwright-core: see the top of tools/capture_ui.cjs.
 // Every query reads only what ai-service/app/knowledge_graph/cypher/*.cypher wrote.
 const path = require('path')
-const { chromium } = require(path.resolve(__dirname, '../../../../../frontend/node_modules/playwright-core'))
+const { chromium } = require('playwright-core')
 
 const OUT = process.argv[2]
 const ONLY = process.argv.slice(3)
@@ -25,6 +26,8 @@ const SHOTS = [
     q: "MATCH p=(:Entity)-[:SAME_AS|POSSIBLY_SAME_AS]->(:Entity) RETURN p " +
        "UNION MATCH (e:Entity) WHERE EXISTS { (e)-[:SAME_AS|POSSIBLY_SAME_AS]-() } " +
        "MATCH p=(:Document)-[:HAS_CHUNK]->(:Chunk)-[:MENTIONS]->(e) WITH e, collect(p)[0..3] AS ps UNWIND ps AS p RETURN p" },
+  { name: 'neo4j_g5_phien_ban', view: 'graph',
+    q: "MATCH p=(:Document)-[:DUPLICATE_OF|SIMILAR_TO|NEW_VERSION_OF]->(:Document) RETURN p" },
   { name: 'neo4j_schema_v3', view: 'graph', q: 'CALL db.schema.visualization()', style: false },
   // ---- tables
   { name: 'neo4j_luat_suy_dien', view: 'table',
@@ -54,7 +57,7 @@ const SHOTS = [
        "RETURN d.title AS tai_lieu, c.chunk_id AS ma_doan, c.page_start AS trang, c.section_path AS duong_dan_muc, " +
        "[(c)-[:MENTIONS]->(e:Entity) | e.name] AS thuc_the" },
   { name: 'neo4j_trung_lap_phien_ban', view: 'table', width: 1300,
-    q: "MATCH (a:Document)-[r:DUPLICATE_OF|SIMILAR_TO|NEW_VERSION_OF]->(b:Document) " +
+    q: "MATCH (a:Document)-[r:DUPLICATE_OF|NEW_VERSION_OF]->(b:Document) " +
        "RETURN type(r) AS canh, a.title AS tai_lieu, b.title AS tai_lieu_kia, " +
        "round(r.overlap, 2) AS do_chong_lap, coalesce(a.is_current, true) AND a.duplicate_of IS NULL AS con_dung " +
        "ORDER BY canh, tai_lieu" },

@@ -4,10 +4,12 @@ python ch2_diagrams.py -> ch2.xml, then ImportXML + ExportXML (images).
 Content follows the running code: the Java services behind api-gateway (Spring Boot),
 ai-service (FastAPI), each service's Flyway schema (ADR 0015).
 """
+import json
 import sys
 
 sys.path.insert(0, ".")
-from vpgen import BLUE, ORANGE, WHITE, Project, Shape, new_id, q  # noqa: E402
+from erd_layout import ErdDesign, table_size  # noqa: E402
+from vpgen import BLUE, ORANGE, Project, Shape, new_id, q  # noqa: E402
 
 p = Project()
 UW, UH = 250, 44  # use case size
@@ -69,28 +71,6 @@ def usecase_diagram(name, title, groups, left, right, links, incl=(), ext=(), ge
     return d
 
 
-def sequence(name, lifelines, messages, note_text=None, gap=40, width=150, step=170):
-    d = p.diagram(name, "InteractionDiagram")
-    height = 70 + gap * len(messages) + 20
-    shapes = []
-    for i, label in enumerate(lifelines):
-        el = p.el("InteractionLifeLine", label)
-        shapes.append(d.add(Shape(el, 10 + i * step, 10, width, height)))
-    for k, (a, b, text) in enumerate(messages):
-        y = 75 + k * gap
-        xa, xb = shapes[a].cx(), shapes[b].cx()
-        rel = p.rel("Message", shapes[a].el, shapes[b].el, text)
-        if a == b:
-            pts = [(xa, y - 8), (xa + 30, y - 8), (xa + 30, y + 8), (xa, y + 8)]
-            d.connect(rel, shapes[a], shapes[b], points=pts, label_xy=(xa + 36, y - 6))
-            continue
-        lx = min(xa, xb) + 12
-        d.connect(rel, shapes[a], shapes[b], points=[(xa, y), (xb, y)], label_xy=(lx, y - 17))
-    if note_text:
-        note(d, note_text, 10, height + 20, min(len(lifelines) * step - 20, 900), 40)
-    return d
-
-
 # ---------------------------------------------------------------------------
 # H2.1 Microservice architecture
 # ---------------------------------------------------------------------------
@@ -102,75 +82,89 @@ def comp(key, label, x, y, w=260, h=64):
     C[key] = d.add(Shape(p.el("Component", label), x, y, w, h))
 
 
-# Microservice split (ADR 0015). Each Java service sits above its own database (database
-# per service), with the database box on the right of its column so the calls to
-# ai-service and to the file store run down the free left part; RabbitMQ is on the top
-# row, Redis beside assistant-service. Every link runs through a gap between boxes.
-comp("browser", "Trình duyệt (người dùng)", 20, 8)
-comp("fe", "frontend: React SPA + Nginx (:3000)", 420, 8)
-comp("gw", "api-gateway: Spring Cloud Gateway (:8080)", 860, 8, 300)
-comp("mq", "RabbitMQ (enterprise.events)", 1500, 8)
-for key, label, x in (("id", "identity-service (:8081)", 20), ("doc", "document-service (:8082)", 420),
-                      ("wp", "workplace-service (:8084)", 860), ("as", "assistant-service (:8083)", 1260)):
-    comp(key, label, x, 228)
-comp("redis", "Redis 7 (rate limit, bộ đệm)", 1660, 228)
-for key, label, x in (("idb", "PostgreSQL: identity_db", 20), ("ddb", "PostgreSQL: document_db", 420),
-                      ("wdb", "PostgreSQL: workplace_db", 860), ("adb", "PostgreSQL: assistant_db", 1260)):
-    comp(key, label, x + 80, 448, 180)
-comp("files", "Kho tệp gốc (volume uploads)", 420, 668)
-comp("wfiles", "Tệp đính kèm (volume workplace_uploads)", 1300, 668, 300)
-comp("ai", "ai-service: FastAPI (:8001)", 860, 668)
-comp("qdrant", "Qdrant (vector 384 chiều)", 420, 888)
-comp("model", "Mô hình nhúng + reranker", 860, 888)
-comp("neo4j", "Neo4j 5 (đồ thị tri thức)", 1260, 888)
-comp("llm", "LLM: API ngoài hoặc Ollama", 1660, 888)
+# Five Java services, each above its own database (ADR 0015, 0018), five columns wide so that
+# the text prints at 4 pt. Above the services: the gateway's calls and the two internal
+# REST paths; below: one trunk to RabbitMQ and one to ai-service.
+COLUMN = {k: 10 + i * 310 for i, k in enumerate(("id", "doc", "as", "wp", "wk"))}
+W = 250
+comp("browser", "Trình duyệt", 10, 8, W)
+comp("fe", "frontend: Nginx (:3000)", 320, 8, W)
+comp("gw", "api-gateway (:8080)", 630, 8, W)
+for key, label in (("id", "identity-service (:8081)"), ("doc", "document-service (:8082)"),
+                   ("as", "assistant-service (:8083)"), ("wp", "workplace-service (:8084)"),
+                   ("wk", "work-service (:8085)")):
+    comp(key, label, COLUMN[key], 270, W)
+for svc, db in (("id", "identity_db"), ("doc", "document_db"), ("as", "assistant_db"), ("wp", "workplace_db"),
+                ("wk", "work_db")):
+    comp(svc + "db", db, COLUMN[svc] + 50, 400, 150, 50)
+for svc, key, label in (("doc", "files", "Tệp gốc (volume)"), ("as", "redis", "Redis 7"),
+                        ("wp", "wfiles", "Tệp đính kèm (volume)")):
+    comp(key, label, COLUMN[svc] + 10, 490, 190, 50)
+comp("mq", "RabbitMQ", COLUMN["id"], 670, W)
+comp("ai", "ai-service (:8001)", COLUMN["as"], 670, W)
+for key, label, svc in (("qdrant", "Qdrant (vector 384 chiều)", "doc"), ("model", "Mô hình nhúng, reranker", "as"),
+                        ("neo4j", "Neo4j 5 (đồ thị tri thức)", "wp"), ("llm", "LLM: API ngoài, Ollama", "wk")):
+    comp(key, label, COLUMN[svc], 820, W)
 
 
 def dep(a, b, label, pts, lxy=None):
     d.connect(p.rel("Dependency", C[a].el, C[b].el, label), C[a], C[b], points=pts, label_xy=lxy)
 
 
-dep("browser", "fe", "HTTPS", [(280, 40), (420, 40)], (318, 14))
-dep("fe", "gw", "/api, /ws", [(680, 40), (860, 40)], (724, 14))
-dep("gw", "id", "/api/auth, /api/users, /api/me", [(880, 72), (150, 228)], (330, 150))
-dep("gw", "doc", "/api/documents", [(950, 72), (560, 228)], (640, 104))
-dep("gw", "wp", "/api/leave-requests, /api/it-requests, /ws", [(1010, 72), (1010, 228)], (1018, 122))
-dep("gw", "as", "/api/ai, /api/chat", [(1120, 72), (1390, 228)], (1268, 104))
-dep("id", "mq", "user.upserted, user.email-changed, notification.requested", [(260, 228), (1500, 56)], (400, 182))
-dep("doc", "mq", "document.index-changed, notification.requested", [(660, 228), (1500, 66)], (1150, 152))
-dep("mq", "wp", "user.upserted, notification.requested", [(1520, 72), (1110, 228)], (1150, 196))
-dep("mq", "as", "document.index-changed, user.email-changed", [(1640, 72), (1500, 228)], (1590, 120))
-dep("as", "redis", "INCR, bộ đệm", [(1520, 260), (1660, 260)], (1546, 234))
-for svc, db in (("id", "idb"), ("doc", "ddb"), ("wp", "wdb"), ("as", "adb")):
-    x = C[db].x + 90
-    dep(svc, db, "JDBC", [(x, 292), (x, 448)], (x + 6, 360))
-dep("doc", "files", "đọc/ghi tệp", [(440, 292), (440, 668)], (446, 560))
-dep("wp", "wfiles", "đọc/ghi tệp đính kèm", [(1110, 292), (1110, 330), (1380, 620), (1380, 668)], (1250, 600))
-dep("wp", "id", "/internal/users", [(910, 292), (910, 320), (250, 320), (250, 292)], (270, 324))
-dep("mq", "doc", "user.email-changed", [(1540, 72), (1540, 92), (640, 205), (640, 228)], (700, 210))
-dep("doc", "ai", "/api/v1/extract, /ingest", [(660, 292), (880, 668)], (620, 590))
-dep("wp", "ai", "/api/v1/tickets/*", [(880, 292), (900, 668)], (760, 410))
-dep("as", "ai", "/api/v1/chat/ask, /search", [(1290, 292), (1110, 668)], (1180, 590))
-dep("ai", "qdrant", "gRPC/HTTP", [(880, 732), (600, 888)], (640, 790))
-dep("ai", "model", "nạp trong tiến trình", [(990, 732), (990, 888)], (996, 800))
-dep("ai", "neo4j", "Bolt + Cypher", [(1100, 732), (1360, 888)], (1236, 790))
-dep("ai", "llm", "HTTP", [(1120, 716), (1760, 888)], (1560, 812))
+def at(key, dx):
+    return COLUMN[key] + dx
+
+
+dep("browser", "fe", "HTTP", [(260, 40), (320, 40)], (266, 14))
+dep("fe", "gw", "/api, /ws", [(570, 40), (630, 40)], (566, 14))
+for svc, label in (("id", "/api/auth, /users"), ("doc", "/api/documents"), ("as", "/api/ai, /api/chat"),
+                   ("wp", "/api/leave-requests, …"), ("wk", "/api/work, /evaluations")):
+    x = at(svc, 125)
+    x0, y = {"id": (660, 112), "doc": (705, 145), "as": (755, 170), "wp": (805, 145), "wk": (850, 112)}[svc]
+    dep("gw", svc, label, [(x0, 72), (x0, y), (x, y), (x, 270)] if x != x0 else [(x, 72), (x, y), (x, 270)], (x + 8, 130))
+dep("wk", "id", "/internal/users", [(at("wk", 60), 270), (at("wk", 60), 190), (at("id", 170), 190), (at("id", 170), 270)],
+    (at("doc", 170), 170))
+dep("wp", "id", "/internal/users", [(at("wp", 40), 270), (at("wp", 40), 225), (at("id", 215), 225), (at("id", 215), 270)],
+    (at("doc", 170), 205))
+dep("wk", "wp", "/internal/work-feed", [(at("wk", 30), 270), (at("wk", 30), 235), (at("wp", 200), 235), (at("wp", 200), 270)],
+    (at("wp", 170), 215))
+for svc in COLUMN:
+    dep(svc, svc + "db", "JDBC" if svc == "id" else "", [(at(svc, 125), 334), (at(svc, 125), 365), (at(svc, 125), 400)],
+        (at(svc, 133), 358))
+for svc, key in (("doc", "files"), ("as", "redis"), ("wp", "wfiles")):
+    dep(svc, key, "", [(at(svc, 30), 334), (at(svc, 30), 410), (at(svc, 30), 490)])
+# every service publishes to and reads from the exchange enterprise.events: one trunk
+for svc in COLUMN:
+    x = at(svc, 235)
+    dep(svc, "mq", "AMQP" if svc == "id" else "", [(x, 334), (x, 500), (x, 670)] if svc == "id"
+        else [(x, 334), (x, 580), (at("id", 180), 580), (at("id", 180), 670)], (x - 52, 560))
+for svc, dx in (("doc", 215), ("as", 215), ("wp", 215)):
+    x = at(svc, dx)
+    dep(svc, "ai", "REST /api/v1" if svc == "wp" else "", [(x, 334), (x, 632), (at("as", 125), 632), (at("as", 125), 670)],
+        (at("as", 133), 640))
+for key, svc, label in (("qdrant", "doc", "HTTP"), ("neo4j", "wp", "Bolt"), ("llm", "wk", "HTTP")):
+    x0, x1 = at("as", {"qdrant": 60, "neo4j": 190, "llm": 220}[key]), at(svc, 125)
+    y = 790 if key == "neo4j" else 765
+    dep("ai", key, label, [(x0, 734), (x0, y), (x1, y), (x1, 820)], (x1 + 8, 795))
+dep("ai", "model", "trong tiến trình", [(at("as", 125), 734), (at("as", 125), 780), (at("as", 125), 820)], (at("as", 80), 770))
 
 # ---------------------------------------------------------------------------
 # H2.2 Functional decomposition
 # ---------------------------------------------------------------------------
 d = p.diagram("H2_2_phan_ra_chuc_nang", "ClassDiagram")
 modules = [
-    ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu", "Gán quản lý trực tiếp"]),
+    ("M1. Xác thực và người dùng", ["Đăng nhập", "Hồ sơ, đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem danh sách người dùng", "Tạo tài khoản", "Sửa thông tin, vai trò", "Khóa, đặt lại mật khẩu", "Gán quản lý trực tiếp", "Nhập nhân viên từ Excel", "Quản lý phòng ban"]),
     ("M2. Quản lý tài liệu", ["Xem và lọc tài liệu", "Xem chi tiết, phiên bản", "Xem đoạn trích", "Xem tệp gốc", "Tải lên tài liệu", "Tải phiên bản mới", "Đặt phiên bản hiện hành", "Xóa tài liệu", "Gắn nhãn tài liệu", "Duyệt / từ chối phiên bản", "Ngừng hiệu lực / khôi phục"]),
     ("M3. Nạp và xử lý tài liệu", ["Trích xuất đa định dạng, OCR", "Phân đoạn theo cấu trúc", "Nhúng, ghi Qdrant, Neo4j", "Theo dõi tiến trình", "Thử lại bản lỗi", "Nạp lại bản hiện hành"]),
     ("M4. Hỏi đáp và tìm kiếm", ["Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa", "Xem trích dẫn trên PDF", "Xem vết xử lý Agent", "Ưu tiên quy định nội bộ", "Lịch sử, đánh giá câu trả lời", "Trả lời lặp lại từ bộ đệm"]),
     ("M5. Giám sát và tri thức", ["Xem nhật ký truy vấn AI", "Kiểm tra trạng thái AI", "Quản trị KB đồ thị", "Đánh giá truy xuất", "Giám sát AI", "Duyệt đề xuất câu hỏi"]),
     # workplace-service: leave, IT requests, notifications, reports
-    ("M6. Nghiệp vụ văn phòng", ["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn", "Duyệt / từ chối đơn nghỉ", "Gửi yêu cầu IT, AI phân loại", "Tiếp nhận, phân loại lại", "Gợi ý xử lý từ kho tri thức", "Xử lý xong, đóng, mở lại", "Thông báo thời gian thực", "Thống kê đội ngũ"]),
+    ("M6. Nghiệp vụ văn phòng", ["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn", "Duyệt / từ chối đơn nghỉ", "Gửi yêu cầu IT, AI phân loại", "Tiếp nhận, phân loại lại", "Gợi ý xử lý từ kho tri thức", "Hỏi AI bên ngoài", "Xử lý xong, đóng, mở lại", "Lưu cách xử lý vào kho", "Quản lý ngày nghỉ lễ", "Thông báo thời gian thực", "Thống kê đội ngũ"]),
+    # work-service: tasks, working time, periodic evaluation (ADR 0018)
+    ("M7. Công việc và đánh giá", ["Giao, sửa, hủy việc", "Cập nhật tiến độ, nộp kết quả", "Nghiệm thu hoặc trả lại", "Ghi giờ làm", "Xác nhận giờ làm", "Xem chỉ số của mình, đội", "Đặt tiêu chí đánh giá", "Mở, đóng kỳ đánh giá", "Tự đánh giá, phản hồi", "Quản lý chấm điểm"]),
 ]
-root = d.add(Shape(p.el("Class", "Hệ thống EAKWP"), 577, 10, 260, 44))
-mw, gap = 210, 24
+root = d.add(Shape(p.el("Class", "Hệ thống EAKWP"), 632, 10, 260, 44))
+mw, gap = 206, 14
 for i, (mname, funcs) in enumerate(modules):
     mx = 10 + i * (mw + gap)
     m = d.add(Shape(p.el("Class", mname), mx, 100, mw, 44))
@@ -189,12 +183,13 @@ for i, (mname, funcs) in enumerate(modules):
 d = p.diagram("H2_3_use_case_tong_quan", "UseCaseDiagram")
 system = p.el("System", "Hệ thống EAKWP")
 labels = ["Đăng nhập", "Tra cứu tài liệu, xem PDF", "Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa",
-          "Gửi đơn nghỉ phép, yêu cầu IT",
+          "Gửi đơn nghỉ phép, yêu cầu IT", "Thực hiện việc, ghi giờ, tự đánh giá",
           "Xử lý yêu cầu IT",
           "Duyệt đơn nghỉ của đội ngũ", "Tải lên tài liệu", "Duyệt câu hỏi đề xuất",
-          "Duyệt tài liệu, gắn nhãn, hiệu lực", "Quản lý người dùng, gán quản lý", "Quản lý tài liệu và phiên bản",
+          "Giao việc, xác nhận giờ, chấm điểm",
+          "Duyệt tài liệu, gắn nhãn, hiệu lực", "Quản lý người dùng, gán quản lý", "Mở kỳ đánh giá, đặt tiêu chí", "Quản lý tài liệu và phiên bản",
           "Nạp và xử lý tài liệu", "Giám sát truy vấn AI", "Quản trị cơ sở tri thức đồ thị"]
-GROUP_GAP = {5: 20, 6: 40, 9: 60}   # a little air between the use cases of each actor
+GROUP_GAP = {6: 20, 7: 40, 11: 60}   # a little air between the use cases of each actor
 S = d.add(Shape(system, 260, 10, 380, 40 + len(labels) * 60 + 80))
 U = {}
 extra = 0
@@ -215,7 +210,8 @@ for child, parent in [("manager", "user"), ("it", "user"), ("admin", "manager")]
 for a, u in [
     ("user", "Đăng nhập"), ("user", "Tra cứu tài liệu, xem PDF"), ("user", "Hỏi đáp có trích dẫn"),
     ("user", "Tìm kiếm ngữ nghĩa"), ("user", "Gửi đơn nghỉ phép, yêu cầu IT"),
-    ("it", "Xử lý yêu cầu IT"),
+    ("user", "Thực hiện việc, ghi giờ, tự đánh giá"), ("it", "Xử lý yêu cầu IT"),
+    ("manager", "Giao việc, xác nhận giờ, chấm điểm"), ("admin", "Mở kỳ đánh giá, đặt tiêu chí"),
     ("manager", "Duyệt đơn nghỉ của đội ngũ"), ("manager", "Tải lên tài liệu"), ("manager", "Duyệt câu hỏi đề xuất"),
     ("admin", "Duyệt tài liệu, gắn nhãn, hiệu lực"), ("admin", "Quản lý người dùng, gán quản lý"),
     ("admin", "Quản lý tài liệu và phiên bản"), ("admin", "Nạp và xử lý tài liệu"), ("admin", "Giám sát truy vấn AI"),
@@ -223,6 +219,7 @@ for a, u in [
     ("ai", "Nạp và xử lý tài liệu"), ("ai", "Hỏi đáp có trích dẫn"), ("ai", "Tìm kiếm ngữ nghĩa"),
     ("ai", "Gửi đơn nghỉ phép, yêu cầu IT"), ("ai", "Xử lý yêu cầu IT"),
     ("ai", "Quản trị cơ sở tri thức đồ thị"), ("llm", "Hỏi đáp có trích dẫn"),
+    ("llm", "Xử lý yêu cầu IT"),
 ]:
     d.connect(p.rel("Association", A[a].el, U[u].el), A[a], U[u])
 
@@ -232,12 +229,13 @@ for a, u in [
 usecase_diagram(
     "H2_4_uc_xac_thuc_nguoi_dung", "M1. Xác thực và quản lý người dùng",
     # No self-registration (ADR 0012): the administrator gives accounts with a temporary password.
-    [["Đăng nhập", "Đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem, sửa hồ sơ cá nhân", "Quản lý tài khoản"],
-     ["Tạo tài khoản", "Sửa thông tin, đổi vai trò", "Gán quản lý trực tiếp", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"]],
+    [["Đăng nhập", "Đổi mật khẩu", "Quên mật khẩu (gửi yêu cầu)", "Xem, sửa hồ sơ cá nhân", "Quản lý tài khoản", "Quản lý phòng ban"],
+     ["Tạo tài khoản", "Nhập nhân viên từ Excel", "Sửa thông tin, đổi vai trò", "Gán quản lý trực tiếp", "Đặt lại mật khẩu", "Khóa / mở khóa tài khoản"]],
     ["Người dùng", "Quản trị viên"], [],
-    [("Người dùng", "Đăng nhập"), ("Người dùng", "Xem, sửa hồ sơ cá nhân"), ("Quản trị viên", "Quản lý tài khoản")],
+    [("Người dùng", "Đăng nhập"), ("Người dùng", "Xem, sửa hồ sơ cá nhân"), ("Quản trị viên", "Quản lý tài khoản"),
+     ("Quản trị viên", "Quản lý phòng ban")],
     ext=[("Đổi mật khẩu", "Đăng nhập"), ("Quên mật khẩu (gửi yêu cầu)", "Đăng nhập"),
-         ("Tạo tài khoản", "Quản lý tài khoản"),
+         ("Tạo tài khoản", "Quản lý tài khoản"), ("Nhập nhân viên từ Excel", "Quản lý tài khoản"),
          ("Sửa thông tin, đổi vai trò", "Quản lý tài khoản"), ("Gán quản lý trực tiếp", "Quản lý tài khoản"),
          ("Đặt lại mật khẩu", "Quản lý tài khoản"),
          ("Khóa / mở khóa tài khoản", "Quản lý tài khoản")],
@@ -325,20 +323,39 @@ usecase_diagram(
 # Hỗ trợ IT is an employee and inherits from Người dùng (final layout: fix_vp_svg.LAYOUTS).
 usecase_diagram(
     "H2_8b_uc_van_phong", "M6. Nghiệp vụ văn phòng",
-    [["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn chờ duyệt", "Duyệt / từ chối đơn nghỉ", "Xem thống kê đội ngũ",
-      "Nhận thông báo"],
+    [["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn", "Duyệt / từ chối đơn nghỉ", "Xem thống kê đội ngũ",
+      "Nhận thông báo", "Quản lý ngày nghỉ lễ"],
      ["Gửi yêu cầu IT", "AI đề xuất nhóm, mức ưu tiên", "Đóng / mở lại yêu cầu", "Tiếp nhận, phân loại lại",
-      "Gợi ý xử lý từ kho tri thức", "Xử lý xong yêu cầu"]],
-    ["Người dùng", "Hỗ trợ IT", "Quản lý", "Quản trị viên"], ["Dịch vụ AI"],
-    [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn chờ duyệt"),
+      "Gợi ý xử lý từ kho tri thức", "Hỏi AI bên ngoài", "Xử lý xong yêu cầu", "Đưa cách xử lý vào kho tri thức"]],
+    ["Người dùng", "Hỗ trợ IT", "Quản lý", "Quản trị viên"], ["Dịch vụ AI", "Mô hình ngôn ngữ (LLM)"],
+    [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn"),
      ("Người dùng", "Gửi yêu cầu IT"), ("Người dùng", "Đóng / mở lại yêu cầu"), ("Người dùng", "Nhận thông báo"),
      ("Quản lý", "Duyệt / từ chối đơn nghỉ"), ("Quản lý", "Xem thống kê đội ngũ"),
      ("Hỗ trợ IT", "Tiếp nhận, phân loại lại"), ("Hỗ trợ IT", "Xử lý xong yêu cầu"),
-     ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức")],
+     ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức"),
+     ("Mô hình ngôn ngữ (LLM)", "Hỏi AI bên ngoài"), ("Quản trị viên", "Quản lý ngày nghỉ lễ")],
     ext=[("AI đề xuất nhóm, mức ưu tiên", "Gửi yêu cầu IT"),
-         ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại")],
+         ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại"),
+         ("Hỏi AI bên ngoài", "Tiếp nhận, phân loại lại"),
+         ("Đưa cách xử lý vào kho tri thức", "Xử lý xong yêu cầu")],
     gen=[("Quản lý", "Người dùng"), ("Hỗ trợ IT", "Người dùng"), ("Quản trị viên", "Quản lý")],
     note_text="Đơn nghỉ do quản lý trực tiếp duyệt; người chưa có quản lý (hoặc quản lý bị khóa) do quản trị viên duyệt.",
+)
+
+# M7 (work-service): the direct manager or the head of the department gives work and
+# scores; the system's figures are for reference only.
+usecase_diagram(
+    "H2_8c_uc_cong_viec_danh_gia", "M7. Công việc và đánh giá",
+    [["Cập nhật tiến độ, nộp kết quả", "Ghi giờ làm", "Xem chỉ số của mình", "Tự đánh giá, phản hồi kết quả",
+      "Giao, sửa, hủy việc", "Nghiệm thu hoặc trả lại", "Xác nhận giờ làm", "Xem chỉ số của đội",
+      "Chấm điểm nhân viên", "Đặt tiêu chí đánh giá", "Mở, đóng kỳ đánh giá"]],
+    ["Người dùng", "Quản lý", "Quản trị viên"], [],
+    [("Người dùng", "Cập nhật tiến độ, nộp kết quả"), ("Người dùng", "Ghi giờ làm"),
+     ("Người dùng", "Xem chỉ số của mình"), ("Người dùng", "Tự đánh giá, phản hồi kết quả"),
+     ("Quản lý", "Giao, sửa, hủy việc"), ("Quản lý", "Nghiệm thu hoặc trả lại"), ("Quản lý", "Xác nhận giờ làm"),
+     ("Quản lý", "Xem chỉ số của đội"), ("Quản lý", "Chấm điểm nhân viên"), ("Quản lý", "Đặt tiêu chí đánh giá"),
+     ("Quản trị viên", "Mở, đóng kỳ đánh giá")],
+    gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")],
 )
 
 # ---------------------------------------------------------------------------
@@ -371,10 +388,10 @@ usecase_diagram(
 usecase_diagram(
     "UC_nghi_phep", "Gửi và duyệt đơn nghỉ phép",
     # the direct manager decides, the administrators for someone without one (Bảng 2.6)
-    [[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Nhận thông báo", 2)],
+    [[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn", 1), ("Nhận thông báo", 2)],
      [("Duyệt / từ chối đơn nghỉ", 1)]],
     ["Người dùng"], ["Quản lý", "Quản trị viên"],
-    [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn chờ duyệt"),
+    [("Người dùng", "Gửi đơn nghỉ phép"), ("Người dùng", "Xem số dư, hủy đơn"),
      ("Người dùng", "Nhận thông báo"), ("Quản lý", "Duyệt / từ chối đơn nghỉ"),
      ("Quản trị viên", "Duyệt / từ chối đơn nghỉ")],
 )
@@ -391,243 +408,44 @@ usecase_diagram(
     "UC_yeu_cau_it", "Gửi và xử lý yêu cầu IT",
     [[("Gửi yêu cầu IT", 0), ("Đóng / mở lại yêu cầu", 1), ("Tiếp nhận, phân loại lại", 2.25),
       ("Xử lý xong yêu cầu", 3.25)],
-     [("AI đề xuất nhóm, mức ưu tiên", 0), ("Gợi ý xử lý từ kho tri thức", 2.25)]],
-    ["Người dùng", "Hỗ trợ IT"], ["Dịch vụ AI"],
+     [("AI đề xuất nhóm, mức ưu tiên", 0), ("Gợi ý xử lý từ kho tri thức", 1.75), ("Hỏi AI bên ngoài", 2.75),
+      ("Đưa cách xử lý vào kho tri thức", 3.75)]],
+    ["Người dùng", "Hỗ trợ IT"], ["Dịch vụ AI", "Mô hình ngôn ngữ (LLM)"],
     [("Người dùng", "Gửi yêu cầu IT"), ("Người dùng", "Đóng / mở lại yêu cầu"),
      ("Hỗ trợ IT", "Tiếp nhận, phân loại lại"), ("Hỗ trợ IT", "Xử lý xong yêu cầu"),
-     ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức")],
+     ("Dịch vụ AI", "AI đề xuất nhóm, mức ưu tiên"), ("Dịch vụ AI", "Gợi ý xử lý từ kho tri thức"),
+     ("Mô hình ngôn ngữ (LLM)", "Hỏi AI bên ngoài")],
     ext=[("AI đề xuất nhóm, mức ưu tiên", "Gửi yêu cầu IT"),
-         ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại")],
+         ("Gợi ý xử lý từ kho tri thức", "Tiếp nhận, phân loại lại"),
+         ("Hỏi AI bên ngoài", "Tiếp nhận, phân loại lại"),
+         ("Đưa cách xử lý vào kho tri thức", "Xử lý xong yêu cầu")],
     gen=[("Hỗ trợ IT", "Người dùng")],
 )
 
-# ---------------------------------------------------------------------------
-# H2.9 - H2.11 Sequence diagrams
-# ---------------------------------------------------------------------------
-sequence(
-    "H2_9_tuan_tu_dang_nhap",
-    ["Người dùng", "LoginPage", "AuthController", "AuthService", "UserRepository", "JwtService"],
-    [
-        (0, 1, "nhập email, mật khẩu"),
-        (1, 2, "POST /api/auth/login"),
-        (2, 3, "login(request)"),
-        (3, 4, "findByEmail(email)"),
-        (4, 3, "User"),
-        (3, 3, "BCrypt.matches, kiểm tra active"),
-        (3, 5, "generateToken(email, role)"),
-        (5, 3, "JWT (hết hạn 1 giờ)"),
-        (3, 2, "AuthResponse"),
-        (2, 1, "200 OK {token, role, fullName}"),
-        (1, 0, "lưu phiên, chuyển tới trang theo vai trò"),
-    ],
+usecase_diagram(
+    "UC_giao_viec", "Giao việc và ghi giờ làm",
+    [[("Cập nhật tiến độ", 0), ("Nộp kết quả", 1), ("Ghi giờ làm", 2)],
+     [("Giao, sửa, hủy việc", 0), ("Nghiệm thu hoặc trả lại", 1), ("Xác nhận giờ làm", 2)]],
+    ["Người dùng"], ["Quản lý"],
+    [("Người dùng", "Cập nhật tiến độ"), ("Người dùng", "Nộp kết quả"), ("Người dùng", "Ghi giờ làm"),
+     ("Quản lý", "Giao, sửa, hủy việc"), ("Quản lý", "Nghiệm thu hoặc trả lại"), ("Quản lý", "Xác nhận giờ làm")],
 )
-sequence(
-    "H2_10_tuan_tu_tai_len_nap",
-    ["Quản trị viên", "DocumentController", "DocumentService", "IngestionService (@Async)", "ai-service", "Qdrant", "PostgreSQL"],
-    [
-        (0, 1, "POST /api/documents/upload (PDF)"),
-        (1, 2, "upload(code, title, ...)"),
-        (2, 6, "kiểm tra mã trùng, lưu tệp, SHA-256"),
-        (2, 6, "INSERT documents, version PROCESSING"),
-        (2, 3, "process(taskId)"),
-        (2, 1, "UploadTicket {taskId}"),
-        (1, 0, "202 Accepted"),
-        (3, 4, "POST /api/v1/extract (bước 1-2)"),
-        (4, 3, "trang, chunk, highlight"),
-        (3, 6, "lưu document_chunks (bước 3)"),
-        (3, 4, "POST /api/v1/ingest (bước 4)"),
-        (4, 5, "upsert vector + payload"),
-        (4, 3, "số vector đã ghi"),
-        (3, 6, "INGESTED, đặt hiện hành (bước 5)"),
-        (0, 1, "GET /api/ai/status/{taskId}"),
-        (1, 0, "bước 5/5, INGESTED"),
-    ],
-    gap=36, step=160,
-)
-sequence(
-    "H2_11_tuan_tu_hoi_dap",
-    ["Người dùng", "ChatPage", "AiGatewayService", "Redis", "ai-service (Agent)", "Qdrant / Neo4j", "LLM", "ai_audit_logs"],
-    [
-        (0, 1, "nhập câu hỏi"),
-        (1, 2, "POST /api/ai/chat + JWT"),
-        (2, 3, "INCR ai:rate:{email}:{phút}"),
-        (3, 2, "số lần trong phút"),
-        (2, 4, "POST /chat/ask + user_roles"),
-        (4, 5, "tìm vector + đồ thị, lọc quyền"),
-        (5, 4, "đoạn ứng viên"),
-        (4, 4, "rerank, chọn bằng chứng"),
-        (4, 6, "ngữ cảnh [n] + câu hỏi"),
-        (6, 4, "câu trả lời có [n]"),
-        (4, 2, "answer, citations, agent_trace"),
-        (2, 7, "ghi nhật ký (OK, latency)"),
-        (2, 1, "200 OK"),
-        (1, 0, "câu trả lời + trích dẫn"),
-    ],
-    gap=36, step=150, width=140,
+usecase_diagram(
+    "UC_danh_gia", "Đánh giá định kỳ",
+    [[("Tự đánh giá", 0), ("Phản hồi kết quả", 1), ("Mở, đóng kỳ đánh giá", 2.25)],
+     [("Xem chỉ số tham khảo", 0), ("Chấm điểm nhân viên", 1), ("Đặt tiêu chí đánh giá", 2.25)]],
+    ["Người dùng", "Quản trị viên"], ["Quản lý"],
+    [("Người dùng", "Tự đánh giá"), ("Người dùng", "Phản hồi kết quả"), ("Quản trị viên", "Mở, đóng kỳ đánh giá"),
+     ("Quản lý", "Chấm điểm nhân viên"), ("Quản lý", "Đặt tiêu chí đánh giá")],
+    ext=[("Xem chỉ số tham khảo", "Chấm điểm nhân viên")],
 )
 
 # ---------------------------------------------------------------------------
-# H2.12 Activity: document version lifecycle
-# ---------------------------------------------------------------------------
-d = p.diagram("H2_12_hoat_dong_vong_doi_phien_ban", "ActivityDiagram")
-N = {}
-
-
-def node(key, kind, label, x, y, w=260, h=44, cap=None):
-    N[key] = d.add(Shape(p.el(kind, label), x, y, w, h, caption=cap))
-
-
-node("start", "InitialNode", "", 230, 10, 20, 20, cap=(260, 10, 10, 10))
-node("up", "ActivityAction", "Tải lên tệp hoặc phiên bản mới", 110, 60)
-node("save", "ActivityAction", "Lưu tệp, tạo phiên bản và nhiệm vụ nạp", 110, 134)
-node("ext", "ActivityAction", "Trích xuất, OCR, chia đoạn; lưu document_chunks", 110, 208, 280)
-node("dec", "DecisionNode", "", 230, 290, 40, 40, cap=(280, 302, 110, 16))
-node("pend", "ActivityAction", "INGESTED, chờ duyệt; báo người duyệt", 110, 364, 280)
-node("dec2", "DecisionNode", "", 230, 446, 40, 40, cap=(280, 458, 110, 16))
-node("pub", "ActivityAction", "Ghi vector vào Qdrant, đồng bộ Neo4j", 110, 520, 280)
-node("ok", "ActivityAction", "Đặt hiện hành; xóa vector bản cũ và bộ đệm câu trả lời", 70, 594, 360)
-node("end", "ActivityFinalNode", "", 238, 680, 24, 24, cap=(268, 682, 10, 10))
-node("fail", "ActivityAction", "FAILED, lưu lý do lỗi", 480, 290, 230)
-node("retry", "ActivityAction", "Quản trị viên chọn Thử lại", 480, 208, 230)
-node("rej", "ActivityAction", "REJECTED, ghi lý do từ chối", 480, 446, 230)
-node("end2", "ActivityFinalNode", "", 583, 530, 24, 24, cap=(613, 532, 10, 10))
-
-
-def flow(a, b, label="", pts=None):
-    d.connect(p.rel("ControlFlow", N[a].el, N[b].el, label), N[a], N[b], points=pts)
-
-
-flow("start", "up")
-flow("up", "save")
-flow("save", "ext")
-flow("ext", "dec")
-flow("dec", "pend", "[xong]")
-flow("dec", "fail", "[lỗi]")
-flow("fail", "retry")
-flow("retry", "ext")
-flow("pend", "dec2")
-flow("dec2", "pub", "[duyệt]")
-flow("dec2", "rej", "[từ chối]")
-flow("rej", "end2")
-flow("pub", "ok")
-flow("ok", "end")
-
-# ---------------------------------------------------------------------------
-# H2.13 Class diagram: layers of the backend
-# ---------------------------------------------------------------------------
-d = p.diagram("H2_13_lop_thiet_ke_backend", "ClassDiagram")
-K = {}
-
-
-def cls(key, label, x, y, w=210, h=40):
-    K[key] = d.add(Shape(p.el("Class", label), x, y, w, h))
-
-
-cls("dc", "DocumentController", 20, 20)
-cls("ic", "IngestionController", 250, 20)
-cls("ac", "AiGatewayController", 750, 20)
-cls("uc", "UserController", 1000, 20)
-cls("auc", "AuthController", 1240, 20)
-cls("ds", "DocumentService", 20, 130)
-cls("is", "IngestionService", 250, 130)
-cls("as", "AiGatewayService", 750, 130)
-cls("us", "UserService", 1000, 130)
-cls("aus", "AuthService", 1240, 130)
-cls("pdf", "PdfProcessor", 20, 250)
-cls("parse", "AiParseClient", 250, 250)
-cls("ing", "AiIngestClient", 480, 250)
-cls("rl", "AiRateLimiter", 750, 250)
-cls("agc", "AiGatewayClient", 1000, 250)
-cls("jwt", "JwtService", 1240, 250)
-cls("dr", "DocumentRepository", 20, 420)
-cls("vr", "DocumentVersionRepository", 250, 420, 230)
-cls("cr", "DocumentChunkRepository", 500, 420)
-cls("tr", "IngestionTaskRepository", 730, 420)
-cls("arr", "AiAuditLogRepository", 960, 420)
-cls("urr", "UserRepository", 1190, 420)
-for a, b in [("dc", "ds"), ("ic", "ds"), ("ac", "as"), ("uc", "us"), ("auc", "aus"),
-             ("ds", "is"), ("ds", "pdf"), ("is", "parse"), ("is", "ing"), ("as", "rl"), ("as", "agc"),
-             ("aus", "jwt"), ("ds", "vr"), ("is", "cr"),
-             ("as", "arr"), ("us", "urr")]:
-    d.connect(p.rel("Dependency", K[a].el, K[b].el), K[a], K[b])
-# DocumentService -> DocumentRepository routed left of PdfProcessor
-d.connect(p.rel("Dependency", K["ds"].el, K["dr"].el), K["ds"], K["dr"],
-          points=[(20, 150), (8, 150), (8, 440), (20, 440)])
-d.connect(p.rel("Dependency", K["is"].el, K["tr"].el), K["is"], K["tr"],
-          points=[(460, 145), (718, 145), (718, 440), (730, 440)])
-d.connect(p.rel("Dependency", K["aus"].el, K["urr"].el), K["aus"], K["urr"],
-          points=[(1450, 150), (1464, 150), (1464, 440), (1400, 440)])
-
-# ---------------------------------------------------------------------------
-# ERDs (section 2.11.2): one overview of the four service databases with the
-# keys and references only, then one full diagram per service database.
+# ERDs: one overview of four service databases with the keys and references only, then
+# one full diagram per service database. No table stands alone: each has its foreign keys or
+# the references by value the code holds.
 # Columns follow the Flyway migrations of each service (ADR 0015).
 # ---------------------------------------------------------------------------
-T = {}
-COL = {}
-d = None
-
-
-def table(key, name, cols, x, y, w=250):
-    t = p.el("DBTable", name)
-    for cname, ctype, length, pk, nullable in cols:
-        COL[(key, cname)] = p.el("DBColumn", cname, parent=t, type=ctype, length=36 if ctype == "char" else length,
-                                 primaryKey=pk, nullable=nullable)
-    T[key] = d.add(Shape(t, x, y, w, 26 + 19 * len(cols), fill=ORANGE))
-
-
-def foreign_key(parent, child, column, points=None):
-    """Logical 1 - 0..* relationship; the FK column is bound so VP marks it as a foreign key."""
-    sp = lambda n, v: f'<StringProperty displayName="{n}" name="{n}" value={q(v)}/>'  # noqa: E731
-    fk = p.rel("DBForeignKey", T[parent].el, T[child].el, extra=sp("fromMultiplicity", "1") + sp("toMultiplicity", "0..*"))
-    COL[(child, column)].extra += (
-        f'<ModelsProperty displayName="Foreign Key Constraints" name="foreignKeyConstraints"><Model composite="true" '
-        f'considerDefaultProperties="true" displayModelType="Foreign Key Constraint" id={q(new_id())} modelType="DBForeignKeyConstraint">'
-        f'<ModelProperties><ModelRefProperty displayName="Foreign Key" name="foreignKey"><ModelRef id={q(fk.id)}/></ModelRefProperty>'
-        f'<ModelRefProperty displayName="Ref Column" name="refColumn"><ModelRef id={q(COL[(parent, PK[parent])].id)}/></ModelRefProperty>'
-        f'</ModelProperties></Model></ModelsProperty>')
-    d.connect(fk, T[parent], T[child], points=points)
-
-
-def logical(parent, child, label, many="0..*", points=None, label_xy=None):
-    """Reference between two databases (no physical foreign key): a named relationship."""
-    sp = lambda n, v: f'<StringProperty displayName="{n}" name="{n}" value={q(v)}/>'  # noqa: E731
-    rel = p.rel("DBForeignKey", T[parent].el, T[child].el, label,
-                extra=sp("fromMultiplicity", "1") + sp("toMultiplicity", many))
-    d.connect(rel, T[parent], T[child], points=points, label_xy=label_xy)
-
-
-def box_of(key):
-    s = T[key]
-    return s.x, s.y, s.w, s.h
-
-
-def loop_right(key, top=20, bottom=60, out=28):
-    """A self foreign key as a loop on the right edge of the table."""
-    x, y, w, h = box_of(key)
-    return [(x + w, y + top), (x + w + out, y + top), (x + w + out, y + bottom), (x + w, y + bottom)]
-
-
-def loop_below(key, left=150, right=200, down=26):
-    """A self foreign key as a loop under the bottom edge of the table."""
-    x, y, w, h = box_of(key)
-    return [(x + left, y + h), (x + left, y + h + down), (x + right, y + h + down), (x + right, y + h)]
-
-
-def twin(parent, child, shift=40):
-    """The second foreign key between two tables, beside the straight first one."""
-    px, py, pw, ph = box_of(parent)
-    cx, cy, cw, ch = box_of(child)
-    if px == cx:                                   # one above the other
-        x = px + pw // 2 + shift
-        start, end = (py, cy + ch) if cy < py else (py + ph, cy)   # from the parent's edge
-        return [(x, start), (x, (start + end) // 2), (x, end)]
-    # diagonal neighbours: from the side of the parent facing the child, a step down, into its top
-    x0 = px + pw if cx > px else px
-    xs = x0 + (36 if cx > px else -36)
-    return [(x0, py + ph - 14), (xs, py + ph - 14), (xs, cy + 30), (cx if cx > px else cx + cw, cy + 30)]
-
-
 # VP CE only knows generic JDBC types: uuid -> char(36), boolean -> bit, text -> clob.
 V, I, B, TX, TS, BI, DT, SI, DB = "varchar", "integer", "bit", "clob", "timestamp", "bigint", "date", "smallint", "double"
 UID = "char"
@@ -635,7 +453,7 @@ COLS = {
     "users": [
         ("id", UID, 0, True, False), ("email", V, 255, False, False), ("full_name", V, 255, False, False),
         ("password", V, 255, False, False), ("role", V, 255, False, False), ("active", B, 0, False, True),
-        ("manager_id", UID, 0, False, True), ("position", V, 120, False, True), ("department", V, 120, False, True),
+        ("manager_id", UID, 0, False, True), ("position", V, 120, False, True), ("department_id", UID, 0, False, True),
         ("phone", V, 30, False, True), ("must_change_password", B, 0, False, False),
         ("password_changed_at", TS, 0, False, True), ("created_at", TS, 0, False, False),
         ("updated_at", TS, 0, False, True)],
@@ -643,11 +461,6 @@ COLS = {
         ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("note", V, 500, False, True),
         ("status", V, 16, False, False), ("requested_at", TS, 0, False, False), ("handled_by", V, 255, False, True),
         ("handled_at", TS, 0, False, True), ("resolution_note", V, 500, False, True)],
-    "outbox": [
-        ("id", UID, 0, True, False), ("event_type", V, 100, False, False), ("envelope", TX, 0, False, False),
-        ("created_at", TS, 0, False, False), ("published_at", TS, 0, False, True), ("attempts", I, 0, False, False)],
-    "processed": [
-        ("event_id", UID, 0, True, False), ("event_type", V, 100, False, False), ("processed_at", TS, 0, False, False)],
     "documents": [
         ("id", UID, 0, True, False), ("document_code", V, 64, False, False), ("title", V, 255, False, False),
         ("category", V, 64, False, False), ("allowed_roles", V, 255, False, False), ("authority", V, 32, False, False),
@@ -662,7 +475,11 @@ COLS = {
         ("page_count", I, 0, False, False), ("chunk_count", I, 0, False, False), ("file_hash", V, 64, False, False),
         ("file_name", V, 255, False, False), ("storage_path", V, 1024, False, False),
         ("error_message", V, 2000, False, True), ("created_by", V, 255, False, False),
-        ("created_by_id", UID, 0, False, True), ("created_at", TS, 0, False, False)],
+        ("created_by_id", UID, 0, False, True), ("created_at", TS, 0, False, False),
+        ("comparison", TX, 0, False, True), ("comparison_verdict", V, 16, False, True), ("compared_at", TS, 0, False, True),
+        ("relation", V, 16, False, True), ("relation_target", V, 64, False, True),
+        ("relation_target_title", V, 255, False, True), ("relation_by", V, 255, False, True),
+        ("relation_at", TS, 0, False, True)],
     "tasks": [
         ("id", V, 64, True, False), ("document_id", UID, 0, False, False), ("version_id", UID, 0, False, False),
         ("kind", V, 16, False, False), ("status", V, 32, False, False), ("step", I, 0, False, False),
@@ -696,6 +513,53 @@ COLS = {
         ("title", V, 255, False, True), ("pages", V, 64, False, True), ("section_path", V, 1000, False, True),
         ("snippet", TX, 0, False, False), ("source_type", V, 16, False, True), ("source_uri", V, 1024, False, True),
         ("authority", V, 32, False, True)],
+    "departments": [
+        ("id", UID, 0, True, False), ("code", V, 32, False, False), ("name", V, 120, False, False),
+        ("field", V, 120, False, True), ("head_id", UID, 0, False, True), ("created_at", TS, 0, False, False)],
+    "holidays": [("day", DT, 0, True, False), ("name", V, 120, False, False)],
+    "leaves": [
+        ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("start_date", DT, 0, False, False),
+        ("end_date", DT, 0, False, False)],
+    "handled": [
+        ("id", UID, 0, True, False), ("ticket_code", V, 32, False, False), ("title", V, 300, False, False),
+        ("priority", V, 16, False, False), ("status", V, 16, False, False), ("assignee_id", UID, 0, False, False),
+        ("created_at", TS, 0, False, False), ("assigned_at", TS, 0, False, True), ("resolved_at", TS, 0, False, True),
+        ("reopen_count", I, 0, False, False)],
+    "work": [
+        ("id", UID, 0, True, False), ("version", BI, 0, False, False), ("title", V, 200, False, False),
+        ("description", V, 4000, False, True), ("creator_id", UID, 0, False, False), ("assignee_id", UID, 0, False, False),
+        ("priority", V, 16, False, False), ("status", V, 16, False, False), ("start_date", DT, 0, False, False),
+        ("due_date", DT, 0, False, False), ("estimated_hours", DB, 0, False, False), ("progress", I, 0, False, False),
+        ("result_note", V, 2000, False, True), ("submitted_at", TS, 0, False, True), ("completed_at", TS, 0, False, True),
+        ("created_at", TS, 0, False, False)],
+    "updates": [
+        ("id", UID, 0, True, False), ("task_id", UID, 0, False, False), ("actor_id", UID, 0, False, False),
+        ("action", V, 16, False, False), ("progress", I, 0, False, False), ("note", V, 2000, False, True),
+        ("created_at", TS, 0, False, False)],
+    "time": [
+        ("id", UID, 0, True, False), ("version", BI, 0, False, False), ("user_id", UID, 0, False, False),
+        ("work_date", DT, 0, False, False), ("hours", DB, 0, False, False), ("activity", V, 16, False, False),
+        ("task_id", UID, 0, False, True), ("ticket_id", UID, 0, False, True), ("note", V, 500, False, True),
+        ("status", V, 16, False, False), ("reviewer_id", UID, 0, False, True), ("review_note", V, 500, False, True),
+        ("reviewed_at", TS, 0, False, True), ("created_at", TS, 0, False, False)],
+    "criteria": [
+        ("id", UID, 0, True, False), ("department_id", UID, 0, False, True), ("name", V, 200, False, False),
+        ("description", V, 500, False, True), ("weight", I, 0, False, False), ("sort_order", I, 0, False, False)],
+    "periods": [
+        ("id", UID, 0, True, False), ("name", V, 120, False, False), ("start_date", DT, 0, False, False),
+        ("end_date", DT, 0, False, False), ("self_due", DT, 0, False, False), ("review_due", DT, 0, False, False),
+        ("status", V, 16, False, False), ("created_at", TS, 0, False, False), ("closed_at", TS, 0, False, True)],
+    "evaluations": [
+        ("id", UID, 0, True, False), ("version", BI, 0, False, False), ("period_id", UID, 0, False, False),
+        ("employee_id", UID, 0, False, False), ("reviewer_id", UID, 0, False, True), ("status", V, 16, False, False),
+        ("self_comment", V, 2000, False, True), ("self_submitted_at", TS, 0, False, True),
+        ("manager_comment", V, 2000, False, True), ("reviewed_at", TS, 0, False, True), ("figures", TX, 0, False, True),
+        ("final_score", DB, 0, False, True), ("employee_agrees", B, 0, False, True),
+        ("employee_response", V, 2000, False, True), ("responded_at", TS, 0, False, True)],
+    "scores": [
+        ("id", UID, 0, True, False), ("evaluation_id", UID, 0, False, False), ("name", V, 200, False, False),
+        ("description", V, 500, False, True), ("weight", I, 0, False, False), ("sort_order", I, 0, False, False),
+        ("self_score", I, 0, False, True), ("manager_score", I, 0, False, True)],
     "leave": [
         ("id", UID, 0, True, False), ("user_id", UID, 0, False, False), ("start_date", DT, 0, False, False),
         ("end_date", DT, 0, False, False), ("total_days", DB, 0, False, False),
@@ -710,7 +574,8 @@ COLS = {
         ("resolution_note", V, 5000, False, True), ("attachment_name", V, 255, False, True),
         ("attachment_path", V, 1024, False, True), ("attachment_size", BI, 0, False, True),
         ("attachment_type", V, 128, False, True), ("created_at", TS, 0, False, False), ("assigned_at", TS, 0, False, True),
-        ("resolved_at", TS, 0, False, True), ("closed_at", TS, 0, False, True), ("version", BI, 0, False, False)],
+        ("resolved_at", TS, 0, False, True), ("closed_at", TS, 0, False, True), ("reopen_count", I, 0, False, False),
+        ("version", BI, 0, False, False)],
     "approvals": [
         ("id", UID, 0, True, False), ("request_type", V, 8, False, False), ("request_id", UID, 0, False, False),
         ("actor_id", UID, 0, False, False), ("decision", V, 16, False, False), ("comment", V, 2000, False, True),
@@ -720,135 +585,231 @@ COLS = {
         ("body", V, 1000, False, False), ("href", V, 255, False, True), ("is_read", B, 0, False, False),
         ("created_at", TS, 0, False, False)],
 }
-COLS["directory"] = [c for c in COLS["users"] if c[0] != "password"]
-TABLE = {"users": "users", "resets": "password_reset_requests", "outbox": "outbox_events",
-         "processed": "processed_events", "documents": "documents", "versions": "document_versions",
+# the copy of the accounts in workplace_db and work_db: no password, the department by name too
+COLS["directory"] = [c for col in COLS["users"] if col[0] != "password"
+                     for c in ([("department", V, 120, False, True), col, ("department_head_id", UID, 0, False, True)]
+                               if col[0] == "department_id" else [col])]
+TABLE = {"users": "users", "resets": "password_reset_requests", "documents": "documents", "versions": "document_versions",
          "tasks": "ingestion_tasks", "chunks": "document_chunks", "audit": "ai_audit_logs",
          "sessions": "chat_sessions", "suggestions": "qa_suggestions", "messages": "chat_messages",
          "citations": "chat_citations", "directory": "user_directory", "leave": "leave_requests",
-         "tickets": "it_tickets", "approvals": "approvals", "notifs": "notifications"}
+         "tickets": "it_tickets", "approvals": "approvals", "notifs": "notifications",
+         "departments": "departments", "holidays": "public_holidays", "leaves": "approved_leaves",
+         "handled": "handled_tickets", "work": "work_tasks", "updates": "task_updates", "time": "time_entries",
+         "criteria": "evaluation_criteria", "periods": "evaluation_periods", "evaluations": "evaluations",
+         "scores": "evaluation_scores"}
 PK = {k: next(c[0] for c in cols if c[3]) for k, cols in COLS.items()}
-WIDE = {"citations": 270, "tickets": 260}
+
+# The tables of each database. `outbox_events` and `processed_events` (the same two in
+# every database, related to no table) are described in the text of appendix B.4.
+DATABASES = {
+    "identity_db": ["departments", "users", "resets"],
+    "document_db": ["documents", "versions", "chunks", "tasks"],
+    "assistant_db": ["sessions", "messages", "citations", "suggestions", "audit"],
+    "workplace_db": ["directory", "leave", "tickets", "approvals", "notifs", "holidays"],
+    "work_db": ["directory", "work", "updates", "time", "handled", "leaves", "holidays", "criteria", "periods",
+                "evaluations", "scores"],
+}
+# Foreign keys: (parent, child, column), as the Flyway migrations declare them
+# (verify_diagrams.py compares the two lists). A nullable column makes the parent optional.
+FKS = {
+    "identity_db": [("departments", "users", "department_id"), ("users", "departments", "head_id"),
+                    ("users", "users", "manager_id"), ("users", "resets", "user_id")],
+    "document_db": [("documents", "versions", "document_id"), ("documents", "chunks", "document_id"),
+                    ("versions", "chunks", "version_id"), ("documents", "tasks", "document_id"),
+                    ("versions", "tasks", "version_id")],
+    "assistant_db": [("sessions", "messages", "session_id"), ("messages", "citations", "message_id"),
+                     ("messages", "suggestions", "message_id")],
+    "workplace_db": [("directory", "leave", "user_id"), ("directory", "leave", "approver_id"),
+                     ("directory", "tickets", "requester_id"), ("directory", "tickets", "assignee_id"),
+                     ("directory", "approvals", "actor_id"), ("directory", "notifs", "user_id")],
+    "work_db": [("directory", "work", "creator_id"), ("directory", "work", "assignee_id"),
+                ("work", "updates", "task_id"), ("directory", "updates", "actor_id"),
+                ("directory", "time", "user_id"), ("directory", "time", "reviewer_id"), ("work", "time", "task_id"),
+                ("handled", "time", "ticket_id"), ("periods", "evaluations", "period_id"),
+                ("directory", "evaluations", "employee_id"), ("directory", "evaluations", "reviewer_id"),
+                ("evaluations", "scores", "evaluation_id")],
+}
+# a UNIQUE foreign key: at most one child
+ONE_CHILD = {("suggestions", "message_id")}
+# References by value inside one database, without a foreign key: (parent, child, label,
+# multiplicity at the parent, at the child). The label is the column that holds the value.
+BY_VALUE = {
+    "identity_db": [("users", "resets", "handled_by", "0..1", "0..*")],
+    "document_db": [("documents", "versions", "relation_target", "0..1", "0..*")],
+    "assistant_db": [("users_ref", "sessions", "user_email", "1", "0..*"), ("users_ref", "audit", "user_email", "1", "0..*"),
+                     ("users_ref", "suggestions", "reviewed_by", "0..1", "0..*"),
+                     ("documents_ref", "audit", "document_id", "0..1", "0..*"),
+                     ("documents_ref", "citations", "document_id", "0..1", "0..*")],
+    "workplace_db": [("directory", "directory", "manager_id", "0..1", "0..*"),
+                     ("directory", "directory", "department_head_id", "0..1", "0..*"),
+                     ("leave", "approvals", "request_id", "0..1", "0..*"),
+                     ("tickets", "approvals", "request_id", "0..1", "0..*"),
+                     # the holidays between start_date and end_date (HolidayCalendar.workingDays)
+                     ("holidays", "leave", "day", "0..*", "0..*")],
+    "work_db": [("directory", "directory", "manager_id", "0..1", "0..*"),
+                ("directory", "directory", "department_head_id", "0..1", "0..*"),
+                ("directory", "handled", "assignee_id", "1", "0..*"), ("directory", "leaves", "user_id", "1", "0..*"),
+                ("directory", "criteria", "department_id", "0..*", "0..*"),
+                # the day of an entry may be a holiday (WorkCalendar.days)
+                ("holidays", "time", "work_date", "0..1", "0..*")],
+}
+# Tables of another service that assistant_db points to: their keys only.
+OUTSIDE = {"users_ref": ("users (identity_db)", ["id", "email"], "users"),
+           "documents_ref": ("documents (document_db)", ["id", "document_code"], "documents")}
 
 
-def layout(rows, cols_of, name_of, gap_x=40, gap_y=60):
-    """Place the tables row by row; rows: [[key, ...], ...]."""
-    y = 20
-    for row in rows:
-        x, tallest = 20, 0
-        for key in row:
-            cols = cols_of(key)
-            w = WIDE.get(key, 250)
-            table(key, name_of(key), cols, x, y, w)
-            x += w + gap_x
-            tallest = max(tallest, 26 + 19 * len(cols))
-        y += tallest + gap_y
+def fk_relation(parent, child, column, label):
+    nullable = next(c[4] for c in COLS[child] if c[0] == column)
+    return (parent, child, label, "0..1" if nullable else "1",
+            "0..1" if (child, column) in ONE_CHILD else "0..*", column)
 
 
-# Overview: the business tables of the four databases with their keys and reference
-# columns only (full columns in the per-service diagrams). Plain names: the
-# per-service diagrams of the same project carry the database-qualified ones.
+def relations_of(db, shown=None):
+    """(parent, child, label, parent end, child end, foreign key column or None). A foreign
+    key is named only where a second relation joins the same two tables (or the table itself).
+    `shown`: only the relations held by these (table, column)."""
+    fks = [r for r in FKS[db] if shown is None or (r[1], r[2]) in shown]
+    values = [r for r in BY_VALUE[db] if shown is None or (r[1], r[2]) in shown]
+    pairs = [frozenset(r[:2]) for r in fks + values]
+    return [fk_relation(a, b, col, col if a == b or pairs.count(frozenset((a, b))) > 1 else "") for a, b, col in fks] + \
+        [(*r, None) for r in values]
+
+
+def draw_erd(name, tables, relations, place):
+    """tables: key -> (title, columns); place(d) sets the corner of each table."""
+    e = ErdDesign(name)
+    for key, (title, cols) in tables.items():
+        e.table(key, *table_size(title, cols))
+    e.place = place
+    nets = [(e.relation(a, b, label), (a, b, label, pm, cm, col)) for a, b, label, pm, cm, col in relations]
+    e.build()
+    d = p.diagram(name, "ERDiagram")
+    shapes, columns = {}, {}
+    for key, (title, cols) in tables.items():
+        t = p.el("DBTable", title)
+        for cname, ctype, length, pk, nullable in cols:
+            columns[(key, cname)] = p.el("DBColumn", cname, parent=t, type=ctype, length=36 if ctype == "char" else length,
+                                         primaryKey=pk, nullable=nullable)
+        shapes[key] = d.add(Shape(t, *e.box[key], fill=ORANGE))
+    sp = lambda n, v: f'<StringProperty displayName="{n}" name="{n}" value={q(v)}/>'  # noqa: E731
+    for net, (a, b, label, pm, cm, col) in nets:
+        rel = p.rel("DBForeignKey", shapes[a].el, shapes[b].el, label,
+                    extra=sp("fromMultiplicity", pm) + sp("toMultiplicity", cm))
+        if col:         # the column is bound to the relation, so VP marks it as a foreign key
+            columns[(b, col)].extra += (
+                f'<ModelsProperty displayName="Foreign Key Constraints" name="foreignKeyConstraints"><Model composite="true" '
+                f'considerDefaultProperties="true" displayModelType="Foreign Key Constraint" id={q(new_id())} '
+                f'modelType="DBForeignKeyConstraint"><ModelProperties>'
+                f'<ModelRefProperty displayName="Foreign Key" name="foreignKey"><ModelRef id={q(rel.id)}/></ModelRefProperty>'
+                f'<ModelRefProperty displayName="Ref Column" name="refColumn"><ModelRef id={q(columns[(a, PK[a])].id)}/>'
+                f'</ModelRefProperty></ModelProperties></Model></ModelsProperty>')
+        conn = d.connect(rel, shapes[a], shapes[b], points=net.points)
+        if net.at:
+            conn.name_at = net.at
+            conn.label_xy = (int(net.at[0]) - (int(7.4 * len(label)) + 16) // 2, int(net.at[1]) - 9)
+    return e
+
+
+def service_erd(name, db, place):
+    tables = {k: (f"{db}.{TABLE[k]}", COLS[k]) for k in DATABASES[db]}
+    for key in {k for r in BY_VALUE[db] for k in r[:2]} - set(tables):
+        title, shown, source = OUTSIDE[key]
+        tables[key] = (title, [c for c in COLS[source] if c[0] in shown])
+    return draw_erd(name, tables, relations_of(db), place)
+
+
+# Overview: the business tables of the four databases of modules M1-M6 (work_db: ERD_work) with
+# their keys and main reference columns only (all columns in the diagram of each service). Plain
+# names: the per-service diagrams of the same project carry the database-qualified ones.
 BRIEF = {
-    "users": ["id", "email", "role", "manager_id"], "resets": ["id", "user_id", "handled_by"],
-    "directory": ["id", "email", "manager_id"], "leave": ["id", "user_id", "approver_id", "status"],
+    "departments": ["id", "code", "head_id"], "holidays": ["day", "name"],
+    "users": ["id", "email", "manager_id", "department_id"], "resets": ["id", "user_id", "handled_by"],
+    "directory": ["id", "email", "manager_id"], "leave": ["id", "user_id", "approver_id", "start_date", "end_date"],
     "approvals": ["id", "request_type", "request_id", "actor_id"], "notifs": ["id", "user_id"],
     "tickets": ["id", "ticket_code", "requester_id", "assignee_id", "status"],
     "documents": ["id", "document_code", "owner_email"], "versions": ["id", "document_id", "version_number", "is_current"],
     "chunks": ["id", "document_id", "version_id", "chunk_id"], "tasks": ["id", "document_id", "version_id", "status"],
     "sessions": ["id", "user_email"], "messages": ["id", "session_id"], "citations": ["id", "message_id", "chunk_id"],
-    "suggestions": ["id", "message_id", "status"], "audit": ["id", "user_email", "action"],
+    "suggestions": ["id", "message_id", "status"], "audit": ["id", "user_email", "document_id"],
 }
-# Grid chosen so that every drawn relationship joins two neighbouring cells.
-GRID = [["resets", "users", "leave", "notifs"],
-        ["documents", "sessions", "directory", "approvals"],
-        ["versions", "messages", "suggestions", "tickets"],
-        ["tasks", "chunks", "citations", "audit"]]
+ACROSS = [("users", "directory", "bản sao", "1", "0..1", None), ("users", "documents", "owner_email", "0..1", "0..*", None),
+          ("users", "sessions", "user_email", "1", "0..*", None), ("users", "audit", "user_email", "1", "0..*", None),
+          ("documents", "audit", "document_id", "0..1", "0..*", None),
+          ("chunks", "citations", "chunk_id", "0..1", "0..*", None)]
 
 
-def brief(key):
-    by_name = {c[0]: c for c in COLS[key]}
-    return [by_name[n] for n in BRIEF[key]]
+def overview():
+    tables = {k: (TABLE[k], [c for n in names for c in COLS[k] if c[0] == n]) for k, names in BRIEF.items()}
+    shown = {(k, n) for k, names in BRIEF.items() for n in names} | {("leave", "day")}
+    relations = [r for db in DATABASES if db != "work_db" for r in relations_of(db, shown) if r[0] in BRIEF]
+    return draw_erd("H2_14_erd_tong_the", tables, relations + ACROSS, place_overview)
 
 
-T, COL = {}, {}
-d = p.diagram("H2_14_erd_tong_the", "ERDiagram")
-CW, GX, GY = 215, 75, 70
-X0, y = 50, 50          # a margin on the left and on top for the links routed round the grid
-for row in GRID:
-    for i, key in enumerate(row):
-        table(key, TABLE[key], brief(key), X0 + i * (CW + GX), y, CW)
-    y += max(26 + 19 * len(BRIEF[k]) for k in row) + GY
-for parent, child, column in [("users", "resets", "user_id"), ("documents", "versions", "document_id"),
-                              ("versions", "chunks", "version_id"), ("versions", "tasks", "version_id"),
-                              ("sessions", "messages", "session_id"), ("messages", "citations", "message_id"),
-                              ("messages", "suggestions", "message_id"), ("directory", "leave", "user_id"),
-                              ("directory", "tickets", "requester_id"), ("directory", "approvals", "actor_id"),
-                              ("directory", "notifs", "user_id")]:
-    foreign_key(parent, child, column)
-# the second foreign key between two tables, the self key of users, and the keys from a
-# chunk and a task to their document, which skip the version row: routed round the boxes
-foreign_key("directory", "leave", "approver_id", twin("directory", "leave"))
-foreign_key("directory", "tickets", "assignee_id", twin("directory", "tickets"))
-foreign_key("users", "users", "manager_id", loop_right("users"))
-_dx, _dy, _dw, _dh = box_of("documents")
-_tx, _ty, _tw, _th = box_of("tasks")
-foreign_key("documents", "tasks", "document_id", [(_dx, _dy + _dh - 14), (_dx - 26, _dy + _dh - 14),
-                                                  (_dx - 26, _ty + 30), (_tx, _ty + 30)])
-_cx, _cy, _cw, _ch = box_of("chunks")
-_gx = _dx + _dw + GX // 2
-foreign_key("documents", "chunks", "document_id", [(_dx + _dw, _dy + _dh - 14), (_gx, _dy + _dh - 14),
-                                                   (_gx, _cy + 30), (_cx, _cy + 30)])
-logical("users", "directory", "bản sao", many="1")
-logical("users", "documents", "owner_email")
-logical("users", "sessions", "user_email")
-logical("chunks", "citations", "chunk_id")
-# the administrator who handled a reset request, kept by e-mail: under the user_id key
-_sx, _sy, _sw, _sh = box_of("resets")
-_hy = _sy + _sh - 12
-logical("users", "resets", "handled_by", points=[(box_of("users")[0], _hy), (_sx + _sw, _hy)],
-        label_xy=(_sx + _sw + 6, _hy + 4))
-# the audit log names its user by e-mail: round the right of the grid and over its top
-_ax, _ay, _aw, _ah = box_of("audit")
-_ux, _uy, _uw, _uh = box_of("users")
-_rx, _top = _ax + _aw + 30, _uy - 28
-logical("users", "audit", "user_email", points=[(_ux + _uw // 2 + 40, _uy), (_ux + _uw // 2 + 40, _top),
-                                                (_rx, _top), (_rx, _ay + 30), (_ax + _aw, _ay + 30)],
-        label_xy=(_ux + _uw + 140, _top - 20))
+def place_overview(d):
+    """The documents on the left, the chat beside them, the accounts in the middle, the office on the right."""
+    x, y = 0, 0
+    rows = (["tasks", "departments", "resets", "holidays"],
+            ["documents", "audit", "users", "leave"],
+            ["versions", "sessions", "directory", "approvals"],
+            ["chunks", "messages", "notifs", "tickets"],
+            ["citations", "suggestions"])
+    for row in rows:
+        for key in row:
+            d.stack(0, y, key)
+        y = d.low(*row) + 64
+    for n, gap in enumerate((88, 80, 120, 0)):
+        column = [row[n] for row in rows if n < len(row)]
+        d.shift(column, dx=x)
+        x = d.right(*column) + gap
+    d.shift(["notifs"], dx=72)          # room for the loop of user_directory
 
 
-def service_erd(name, db, rows, fks):
-    global d, T, COL
-    T, COL = {}, {}
-    d = p.diagram(name, "ERDiagram")
-    layout(rows, lambda k: COLS[k], lambda k: f"{db}.{TABLE[k]}")
-    for parent, child, column in fks:
-        foreign_key(parent, child, column)
+def place_identity(d):
+    d.line(0, 0, "departments", "users", "resets", gap=120, align="middle")
 
 
-service_erd("ERD_identity", "identity_db", [["users", "resets"], ["outbox", "processed"]],
-            [("users", "resets", "user_id")])
-foreign_key("users", "users", "manager_id", loop_below("users"))
-_ux, _uy, _uw, _uh = box_of("users")
-_sx, _sy, _sw, _sh = box_of("resets")
-logical("users", "resets", "handled_by", points=[(_ux + _uw, _sy + _sh + 30), (_sx + 60, _sy + _sh + 30),
-                                                (_sx + 60, _sy + _sh)],
-        label_xy=(_sx + 80, _sy + _sh + 14))
-service_erd("ERD_document", "document_db", [["tasks", "documents", "chunks"], ["outbox", "versions", "processed"]],
-            [("documents", "versions", "document_id"), ("documents", "tasks", "document_id"),
-             ("documents", "chunks", "document_id"), ("versions", "chunks", "version_id"),
-             ("versions", "tasks", "version_id")])
-service_erd("ERD_assistant", "assistant_db",
-            [["sessions", "messages", "citations", "suggestions"], ["audit", "outbox", "processed"]],
-            [("sessions", "messages", "session_id"), ("messages", "citations", "message_id"),
-             ("messages", "suggestions", "message_id")])
-service_erd("ERD_workplace", "workplace_db",
-            [["leave", "directory", "tickets"], ["approvals", "notifs", "outbox", "processed"]],
-            [("directory", "leave", "user_id"), ("directory", "leave", "approver_id"),
-             ("directory", "tickets", "requester_id"), ("directory", "tickets", "assignee_id"),
-             ("directory", "approvals", "actor_id"), ("directory", "notifs", "user_id")])
-# approvals.request_id points at a leave request or a ticket (request_type): explained
-# in the text, not drawn.
+def place_document(d):
+    d.line(0, 0, "documents", "versions", gap=130, align="middle")
+    d.stack(d.right("versions") + 110, 0, "chunks", "tasks", gap=72)
+
+
+def place_assistant(d):
+    d.stack(0, 0, "sessions", "users_ref", 88, "audit", gap=64)
+    x = d.right("sessions", "users_ref", "audit") + 130
+    d.stack(x, 0, "messages", "suggestions", gap=72)
+    d.stack(d.right("messages", "suggestions") + 120, 0, "citations", "documents_ref", gap=72)
+
+
+def place_workplace(d):
+    d.stack(0, 0, "notifs", "leave", "holidays", gap=56)
+    x = d.right("notifs", "leave") + 130
+    d.stack(x, 24, "directory", "approvals", gap=96)
+    d.stack(d.right("directory") + 190, 24, "tickets")
+
+
+def place_work(d):
+    d.stack(0, 0, "handled", "time", "holidays", gap=64)
+    x1 = d.right("handled", "time") + 120
+    d.stack(x1, 0, "leaves", "directory", "work", gap=80)
+    x2 = d.right("directory", "work") + 170
+    d.stack(x2, 0, "criteria", "evaluations", "updates", gap=72)
+    d.stack(d.right("evaluations") + 100, d.box["evaluations"][1], "periods", "scores", gap=56)
+
+
+overview()
+service_erd("ERD_identity", "identity_db", place_identity)
+service_erd("ERD_document", "document_db", place_document)
+service_erd("ERD_assistant", "assistant_db", place_assistant)
+service_erd("ERD_workplace", "workplace_db", place_workplace)
+service_erd("ERD_work", "work_db", place_work)
 
 
 open("ch2.xml", "w", encoding="utf-8").write(p.xml())
+# where the name of each relation of the diagrams routed here stands (fix_vp_svg.place_names)
+with open("ch2.lines.json", "w", encoding="utf-8") as handle:
+    json.dump({x.name: [dict(name=c.rel.name, mult=None,
+                             at=[c.name_at[0] - c.points[0][0], c.name_at[1] - c.points[0][1]]
+                             if getattr(c, "name_at", None) else None) for c in x.conns]
+               for x in p.diagrams if x.dtype == "ERDiagram"}, handle)
 print("diagrams:", [x.name for x in p.diagrams])

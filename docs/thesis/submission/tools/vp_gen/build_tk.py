@@ -63,17 +63,18 @@ def record_sizes(svg_dir: Path) -> None:
     tk_design.SIZES.write_text(json.dumps(sizes, indent=1, sort_keys=True), encoding="utf-8")
 
 
-def check_routes(xml: Path, svg_dir: Path) -> None:
+def check_routes(xml: Path, svg_dir: Path, routed=None) -> None:
     """Visual Paradigm sometimes drops a bend of a routed connector and pulls its end to a
-    corner of the class: report every connector of a routed design diagram whose bends
-    are not all in the exported drawing."""
+    corner of the class: put back the route of every connector of a routed diagram whose
+    bends are not all in the exported drawing; report those that cannot be redrawn."""
+    import math
     import re
     import statistics
-    from fix_vp_svg import DESIGN_ROUTED, Diagram
+    from fix_vp_svg import DESIGN_ROUTED, Diagram, get_tr, model_lines, restore_route, set_tr
     text = xml.read_text(encoding="utf-8")
     for block in re.findall(r'<Diagram [^>]*name="([^"]+)"[^>]*>(.*?)</Diagram>', text, re.S):
         name, body = block
-        if name not in DESIGN_ROUTED or not (svg_dir / f"{name}.svg").exists():
+        if name not in (routed or DESIGN_ROUTED) or not (svg_dir / f"{name}.svg").exists():
             continue
         ours = [[(int(x), int(y)) for x, y in re.findall(r'<Point x="(-?\d+)" y="(-?\d+)"/>', pts)]
                 for pts in re.findall(r"<Points>(.*?)</Points>", body)]
@@ -81,11 +82,35 @@ def check_routes(xml: Path, svg_dir: Path) -> None:
         drawn = [[k.segments()[0][0]] + [q for _, q in k.segments()] for k in d.conns]
         dx = statistics.median(o[0][0] - v[0][0] for o, v in zip(ours, drawn))
         dy = statistics.median(o[0][1] - v[0][1] for o, v in zip(ours, drawn))
-        bad = [o for o, v in zip(ours, drawn)
-               if any(all(abs(p[0] - q[0] - dx) > 2 or abs(p[1] - q[1] - dy) > 2 for q in v) for p in o[1:-1]
-                      if not (len(o) == 3 and (o[0][0] == o[2][0] or o[0][1] == o[2][1])))]
-        for o in bad:
-            print(f"ROUTE LOST in {name}: {o}", file=sys.stderr)
+
+        def straight(o):
+            """The axis that keeps its value along a line drawn as one straight run, else None."""
+            return next((i for i in (0, 1) if len(o) == 3 and o[0][i] == o[2][i]), None)
+
+        def off_by(o, k):
+            """How far a straight line stands from its place: Visual Paradigm moves some to the top of a class."""
+            i = straight(o)
+            p, q = max(k.segments(), key=lambda g: math.dist(*g))      # the shaft, not the head
+            return (o[0][i] - (dx, dy)[i]) - (p[i] + q[i]) / 2
+
+        def moved(o, v, k):
+            if straight(o) is not None:
+                return abs(off_by(o, k)) > 3
+            return any(all(abs(p[0] - q[0] - dx) > 2 or abs(p[1] - q[1] - dy) > 2 for q in v) for p in o[1:-1])
+        bad = [(o, k) for o, v, k in zip(ours, drawn, d.conns) if moved(o, v, k)]
+        arrow = {id(k): m.get("arrow") for k, m in model_lines(d)} if bad else {}
+        for o, k in bad:
+            if restore_route(k, [(x - dx, y - dy) for x, y in o], arrow[id(k)]):
+                print(f"route put back in {name}: {o}")
+            elif straight(o) is not None:           # a line with a diamond: the whole of it moves
+                t, by = list(get_tr(k.g) or (0.0, 0.0)), off_by(o, k)
+                t[straight(o)] += by
+                set_tr(k.g, *t)
+                print(f"line moved by {by:.0f} px in {name}: {o}")
+            else:
+                print(f"ROUTE LOST in {name}: {o}", file=sys.stderr)
+        if bad:
+            d.write(svg_dir / f"{name}.svg")
 
 
 def main() -> None:

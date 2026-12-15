@@ -1,12 +1,104 @@
 {
- "PT_1_bce_hoi_dap": {
+ "PT_1_lop_phan_tich_identity": {
+  "ChangePasswordForm#0": [
+   152,
+   111
+  ],
+  "Department#0": [
+   83,
+   149
+  ],
+  "DepartmentManager#0": [
+   136,
+   128
+  ],
+  "ImportEmployees#0": [
+   120,
+   77
+  ],
+  "LoginPage#0": [
+   100,
+   128
+  ],
+  "PasswordResetRequest#0": [
+   159,
+   166
+  ],
+  "ProfilePage#0": [
+   82,
+   77
+  ],
+  "User#0": [
+   142,
+   404
+  ],
+  "UsersPage#0": [
+   118,
+   247
+  ]
+ },
+ "PT_2_lop_phan_tich_document": {
+  "ComparisonPanel#0": [
+   121,
+   111
+  ],
+  "Document#0": [
+   112,
+   302
+  ],
+  "DocumentChunk#0": [
+   163,
+   200
+  ],
+  "DocumentDetailPage#0": [
+   141,
+   128
+  ],
+  "DocumentVersion#0": [
+   122,
+   319
+  ],
+  "DocumentsPage#0": [
+   112,
+   128
+  ],
+  "GovernancePanel#0": [
+   120,
+   77
+  ],
+  "IngestionTask#0": [
+   98,
+   183
+  ],
+  "ProposeGuide#0": [
+   123,
+   77
+  ],
+  "ReviewQueuePage#0": [
+   127,
+   60
+  ],
+  "UploadPage#0": [
+   112,
+   196
+  ],
+  "User#0": [
+   142,
+   162
+  ]
+ },
+ "PT_3_lop_phan_tich_assistant": {
   "AgentRule#0": [
    126,
    98
   ],
   "AiAuditLog#0": [
-   81,
-   132
+   89,
+   166
+  ],
+  "AiMonitoringPage#0": [
+   122,
+   60
   ],
   "ChatCitation#0": [
    88,
@@ -22,7 +114,7 @@
   ],
   "ChatSession#0": [
    93,
-   115
+   132
   ],
   "CitationModal#0": [
    96,
@@ -36,39 +128,21 @@
    118,
    166
   ],
+  "QaSuggestion#0": [
+   114,
+   149
+  ],
+  "SearchPage#0": [
+   97,
+   111
+  ],
+  "SuggestionQueuePage#0": [
+   153,
+   128
+  ],
   "User#0": [
    142,
-   145
-  ]
- },
- "PT_2_bce_nap_tai_lieu": {
-  "Document#0": [
-   99,
-   166
-  ],
-  "DocumentChunk#0": [
-   163,
-   166
-  ],
-  "DocumentVersion#0": [
-   122,
-   268
-  ],
-  "GovernancePanel#0": [
-   120,
-   77
-  ],
-  "IngestionTask#0": [
-   98,
-   183
-  ],
-  "ReviewQueuePage#0": [
-   127,
-   60
-  ],
-  "UploadPage#0": [
-   112,
-   196
+   162
   ]
  },
  "PT_4_lop_thuc_the": {
@@ -100,6 +174,10 @@
    80,
    94
   ],
+  "Department#0": [
+   83,
+   77
+  ],
   "Document#0": [
    99,
    145
@@ -111,6 +189,22 @@
   "DocumentVersion#0": [
    122,
    145
+  ],
+  "Evaluation#0": [
+   126,
+   145
+  ],
+  "EvaluationCriterion#0": [
+   130,
+   77
+  ],
+  "EvaluationPeriod#0": [
+   117,
+   128
+  ],
+  "EvaluationScore#0": [
+   112,
+   94
   ],
   "IngestionTask#0": [
    98,
@@ -128,38 +222,36 @@
    159,
    94
   ],
+  "PublicHoliday#0": [
+   96,
+   60
+  ],
   "QaSuggestion#0": [
    99,
    77
+  ],
+  "TaskUpdate#0": [
+   84,
+   94
   ],
   "Ticket#0": [
    110,
    179
   ],
-  "User#0": [
-   142,
-   145
-  ]
- },
- "PT_5_bce_dang_nhap": {
-  "ChangePasswordForm#0": [
-   152,
-   111
-  ],
-  "LoginPage#0": [
-   100,
+  "TimeEntry#0": [
+   80,
    128
   ],
-  "PasswordResetRequest#0": [
-   159,
-   115
-  ],
   "User#0": [
    142,
-   234
+   162
+  ],
+  "WorkTask#0": [
+   102,
+   162
   ]
  },
- "PT_6_bce_nghi_phep": {
+ "PT_5_lop_phan_tich_workplace": {
   "Approval#0": [
    84,
    132
@@ -168,35 +260,37 @@
    105,
    94
   ],
+  "ExternalAiHelp#0": [
+   113,
+   94
+  ],
+  "HolidayCalendar#0": [
+   113,
+   111
+  ],
   "LeavePage#0": [
    115,
    145
   ],
   "LeaveRequest#0": [
-   132,
-   285
+   115,
+   268
   ],
   "Notification#0": [
-   82,
-   115
+   98,
+   166
   ],
-  "User#0": [
-   142,
-   183
-  ]
- },
- "PT_7_bce_yeu_cau_it": {
-  "Approval#0": [
-   84,
+  "PublicHoliday#0": [
+   98,
    132
   ],
-  "Notification#0": [
-   82,
-   115
+  "ReportsPage#0": [
+   100,
+   94
   ],
   "Ticket#0": [
-   110,
-   353
+   124,
+   387
   ],
   "TicketQueuePage#0": [
    120,
@@ -206,62 +300,114 @@
    106,
    196
   ],
+  "Topbar#0": [
+   128,
+   77
+  ],
   "User#0": [
    142,
+   234
+  ]
+ },
+ "PT_6_lop_phan_tich_work": {
+  "CriteriaEditor#0": [
+   104,
+   77
+  ],
+  "Department#0": [
+   83,
+   77
+  ],
+  "Evaluation#0": [
+   126,
+   285
+  ],
+  "EvaluationCriterion#0": [
+   130,
+   115
+  ],
+  "EvaluationDetailPage#0": [
+   143,
+   128
+  ],
+  "EvaluationPeriod#0": [
+   117,
+   166
+  ],
+  "EvaluationScore#0": [
+   112,
+   115
+  ],
+  "MyEvaluationsPage#0": [
+   133,
+   43
+  ],
+  "MyTasksPage#0": [
+   96,
+   77
+  ],
+  "MyTimePage#0": [
+   90,
+   77
+  ],
+  "PeriodForm#0": [
+   102,
+   111
+  ],
+  "PublicHoliday#0": [
+   96,
+   81
+  ],
+  "TaskDrawer#0": [
+   84,
    145
+  ],
+  "TaskForm#0": [
+   114,
+   162
+  ],
+  "TaskUpdate#0": [
+   84,
+   132
+  ],
+  "TeamEvaluationsPage#0": [
+   148,
+   128
+  ],
+  "TeamFigures#0": [
+   100,
+   94
+  ],
+  "TeamWorkPage#0": [
+   108,
+   94
+  ],
+  "Ticket#0": [
+   110,
+   179
+  ],
+  "TimeEntry#0": [
+   80,
+   251
+  ],
+  "TimeEntryForm#0": [
+   107,
+   128
+  ],
+  "TimeReview#0": [
+   86,
+   94
+  ],
+  "User#0": [
+   142,
+   234
+  ],
+  "WorkTask#0": [
+   102,
+   302
   ]
  },
  "TK2_0_bieu_do_goi": {},
- "TK2_10_lop_workplace_dung_chung": {
-  "ApprovalEntity#0": [
-   165,
-   145
-  ],
-  "ApprovalLog#0": [
-   407,
-   115
-  ],
-  "ApprovalRepository#0": [
-   699,
-   43
-  ],
-  "CurrentAccount#0": [
-   199,
-   98
-  ],
-  "JpaRepository<T, ID>#0": [
-   187,
-   60
-  ],
-  "LeaveService#0": [
-   94,
-   40
-  ],
-  "NotificationEntity#0": [
-   165,
-   145
-  ],
-  "NotificationRepository#0": [
-   150,
-   40
-  ],
-  "NotificationService#0": [
-   364,
-   166
-  ],
-  "TicketService#0": [
-   94,
-   40
-  ],
-  "User#0": [
-   230,
-   268
-  ],
-  "UserRepository#0": [
-   270,
-   60
-  ]
- },
  "TK2_1_kien_truc_phan_tang": {
   "*Repository#0": [
    168,
@@ -319,11 +465,11 @@
    168,
    50
   ],
-  "EventPublisher#0": [
+  "EvaluationService#0": [
    168,
    50
   ],
-  "IngestionQueue#0": [
+  "EventPublisher#0": [
    168,
    50
   ],
@@ -355,7 +501,7 @@
    168,
    50
   ],
-  "PostgreSQL (4 CSDL)#0": [
+  "PostgreSQL (5 CSDL)#0": [
    168,
    50
   ],
@@ -391,6 +537,14 @@
    168,
    50
   ],
+  "TaskController#0": [
+   168,
+   50
+  ],
+  "TaskService#0": [
+   168,
+   50
+  ],
   "T\u1ec7p g\u1ed1c#0": [
    168,
    50
@@ -399,15 +553,7 @@
    168,
    50
   ],
-  "UserController#0": [
-   168,
-   50
-  ],
   "UserDirectorySync#0": [
-   168,
-   50
-  ],
-  "UserService#0": [
    168,
    50
   ],
@@ -464,271 +610,11 @@
    50
   ]
  },
- "TK2_2_lop_backend_tai_lieu": {
-  "AiIngestClient#0": [
-   575,
-   98
-  ],
-  "AiParseClient#0": [
-   213,
-   64
-  ],
-  "Document#0": [
-   195,
-   302
-  ],
-  "DocumentChunk#0": [
-   132,
-   230
-  ],
-  "DocumentChunkRepository#0": [
-   492,
-   60
-  ],
-  "DocumentController#0": [
-   599,
-   77
-  ],
-  "DocumentRepository#0": [
-   419,
+ "TK2_2_lop_thiet_ke_identity": {
+  "AccountCheckController#0": [
+   447,
    43
   ],
-  "DocumentVersion#0": [
-   174,
-   353
-  ],
-  "DocumentVersionRepository#0": [
-   390,
-   43
-  ],
-  "IngestionController#0": [
-   364,
-   43
-  ],
-  "IngestionTask#0": [
-   169,
-   179
-  ],
-  "IngestionTaskRepository#0": [
-   166,
-   40
-  ],
-  "JpaRepository<T, ID>#0": [
-   238,
-   77
-  ],
-  "UploadPage#0": [
-   175,
-   196
-  ],
-  "extract.py#0": [
-   287,
-   43
-  ],
-  "ingest.py#0": [
-   708,
-   60
-  ]
- },
- "TK2_3_lop_backend_duyet_tai_lieu": {
-  "AiIngestClient#0": [
-   575,
-   98
-  ],
-  "AiParseClient#0": [
-   213,
-   64
-  ],
-  "Document#0": [
-   195,
-   302
-  ],
-  "DocumentChunk#0": [
-   132,
-   230
-  ],
-  "DocumentChunkRepository#0": [
-   492,
-   60
-  ],
-  "DocumentRepository#0": [
-   142,
-   40
-  ],
-  "DocumentReviewController#0": [
-   531,
-   77
-  ],
-  "DocumentVersion#0": [
-   174,
-   353
-  ],
-  "DocumentVersionRepository#0": [
-   536,
-   60
-  ],
-  "GovernancePanel#0": [
-   130,
-   77
-  ],
-  "IngestionTask#0": [
-   169,
-   179
-  ],
-  "IngestionTaskRepository#0": [
-   166,
-   40
-  ],
-  "JpaRepository<T, ID>#0": [
-   238,
-   77
-  ],
-  "ReviewQueuePage#0": [
-   186,
-   60
-  ],
-  "extract.py#0": [
-   287,
-   43
-  ],
-  "ingest.py#0": [
-   708,
-   60
-  ]
- },
- "TK2_3_lop_backend_nap_tai_lieu": {
-  "AiIngestClient#0": [
-   672,
-   115
-  ],
-  "AiParseClient#0": [
-   213,
-   64
-  ],
-  "DocumentChunkEntity#0": [
-   151,
-   230
-  ],
-  "DocumentChunkRepository#0": [
-   525,
-   60
-  ],
-  "DocumentEntity#0": [
-   195,
-   302
-  ],
-  "DocumentRepository#0": [
-   142,
-   40
-  ],
-  "DocumentVersionEntity#0": [
-   174,
-   353
-  ],
-  "DocumentVersionRepository#0": [
-   422,
-   43
-  ],
-  "EventPublisher#0": [
-   278,
-   115
-  ],
-  "IngestionQueue#0": [
-   342,
-   217
-  ],
-  "IngestionService#0": [
-   784,
-   319
-  ],
-  "IngestionTaskEntity#0": [
-   169,
-   179
-  ],
-  "IngestionTaskRepository#0": [
-   475,
-   43
-  ],
-  "JpaRepository<T, ID>#0": [
-   238,
-   77
-  ],
-  "PdfProcessor#0": [
-   593,
-   77
-  ],
-  "extract.py#0": [
-   287,
-   43
-  ],
-  "ingest.py#0": [
-   708,
-   60
-  ]
- },
- "TK2_4_lop_backend_hoi_dap": {
-  "AiAnswerCache#0": [
-   514,
-   132
-  ],
-  "AiAuditLog#0": [
-   165,
-   230
-  ],
-  "AiAuditLogRepository#0": [
-   148,
-   40
-  ],
-  "AiGatewayClient#0": [
-   413,
-   64
-  ],
-  "AiGatewayController#0": [
-   351,
-   43
-  ],
-  "AiRateLimiter#0": [
-   213,
-   81
-  ],
-  "ChatCitation#0": [
-   168,
-   247
-  ],
-  "ChatCitationRepository#0": [
-   156,
-   40
-  ],
-  "ChatMessage#0": [
-   165,
-   230
-  ],
-  "ChatMessageRepository#0": [
-   604,
-   43
-  ],
-  "ChatPage#0": [
-   187,
-   162
-  ],
-  "ChatSession#0": [
-   169,
-   128
-  ],
-  "ChatSessionRepository#0": [
-   464,
-   43
-  ],
-  "JpaRepository<T, ID>#0": [
-   238,
-   60
-  ],
-  "chat.py#0": [
-   538,
-   43
-  ]
- },
- "TK2_5_lop_backend_dang_nhap": {
   "AuthController#0": [
    544,
    60
@@ -737,9 +623,25 @@
    192,
    111
   ],
-  "JpaRepository<T, ID>#0": [
-   144,
-   43
+  "Department#0": [
+   83,
+   40
+  ],
+  "DepartmentController#0": [
+   431,
+   94
+  ],
+  "DepartmentManager#0": [
+   136,
+   128
+  ],
+  "DepartmentRepository#0": [
+   381,
+   145
+  ],
+  "ImportEmployees#0": [
+   182,
+   77
   ],
   "LoginPage#0": [
    149,
@@ -747,299 +649,667 @@
   ],
   "MeController#0": [
    531,
-   43
+   77
+  ],
+  "PasswordResetController#0": [
+   382,
+   60
   ],
   "PasswordResetRequest#0": [
-   180,
-   162
+   159,
+   40
   ],
   "PasswordResetRequestRepository#0": [
    509,
-   60
+   111
+  ],
+  "ProfilePage#0": [
+   118,
+   77
   ],
   "User#0": [
-   230,
-   285
+   80,
+   40
+  ],
+  "UserController#0": [
+   573,
+   213
+  ],
+  "UserDirectoryController#0": [
+   236,
+   60
   ],
   "UserRepository#0": [
-   337,
-   77
-  ]
- },
- "TK2_6_lop_ai_hoi_dap": {
-  "EmbeddingService#0": [
-   219,
-   81
-  ],
-  "KBAttributeTool#0": [
-   518,
-   81
-  ],
-  "Neo4jStore#0": [
-   546,
-   149
-  ],
-  "QdrantService#0": [
-   134,
-   60
-  ],
-  "RAGService#0": [
-   572,
-   149
-  ],
-  "RerankerService#0": [
-   254,
-   64
-  ],
-  "RetrieveTool#0": [
-   286,
-   81
-  ],
-  "RuleBasedAgent#0": [
-   352,
-   98
-  ],
-  "VectorRetriever#0": [
-   403,
-   98
-  ],
-  "answer_policy.py#0": [
-   390,
-   43
-  ],
-  "chat.py#0": [
-   538,
-   94
-  ],
-  "llm_client.py#0": [
-   377,
-   60
-  ],
-  "perception.py#0": [
-   228,
-   43
-  ],
-  "rules.py#0": [
-   391,
-   43
-  ],
-  "service.py#0": [
-   493,
-   60
-  ]
- },
- "TK2_6_lop_backend_lich_su_hoi_dap": {
-  "ChatHistoryController#0": [
-   439,
-   94
-  ],
-  "ChatMessage#0": [
-   165,
+   416,
    230
   ],
-  "ChatMessageRepository#0": [
-   469,
+  "UsersPage#0": [
+   276,
+   247
+  ]
+ },
+ "TK2_3_lop_thiet_ke_document": {
+  "AiCompareClient#0": [
+   487,
+   64
+  ],
+  "AiFieldClient#0": [
+   514,
+   64
+  ],
+  "AiIngestClient#0": [
+   575,
+   115
+  ],
+  "AiParseClient#0": [
+   213,
+   64
+  ],
+  "CitationModal#0": [
+   149,
+   77
+  ],
+  "ComparisonPanel#0": [
+   182,
+   111
+  ],
+  "Document#0": [
+   80,
+   40
+  ],
+  "DocumentChunk#0": [
+   114,
+   40
+  ],
+  "DocumentChunkRepository#0": [
+   492,
+   94
+  ],
+  "DocumentController#0": [
+   599,
+   298
+  ],
+  "DocumentDetailPage#0": [
+   192,
+   128
+  ],
+  "DocumentRepository#0": [
+   482,
+   128
+  ],
+  "DocumentReviewController#0": [
+   531,
+   179
+  ],
+  "DocumentVersion#0": [
+   122,
+   40
+  ],
+  "DocumentVersionRepository#0": [
+   665,
+   196
+  ],
+  "DocumentsPage#0": [
+   228,
+   128
+  ],
+  "GovernancePanel#0": [
+   130,
+   77
+  ],
+  "IngestionController#0": [
+   364,
+   43
+  ],
+  "IngestionTask#0": [
+   98,
+   40
+  ],
+  "IngestionTaskRepository#0": [
+   456,
+   94
+  ],
+  "ProposeGuide#0": [
+   171,
+   77
+  ],
+  "ReviewQueuePage#0": [
+   186,
    60
+  ],
+  "UploadPage#0": [
+   175,
+   196
+  ],
+  "compare.py#0": [
+   309,
+   43
+  ],
+  "extract.py#0": [
+   287,
+   43
+  ],
+  "fields.py#0": [
+   435,
+   43
+  ],
+  "ingest.py#0": [
+   587,
+   60
+  ]
+ },
+ "TK2_4_lop_thiet_ke_assistant": {
+  "AiAnswerCache#0": [
+   576,
+   149
+  ],
+  "AiAuditLog#0": [
+   81,
+   40
+  ],
+  "AiAuditLogRepository#0": [
+   439,
+   60
+  ],
+  "AiGatewayClient#0": [
+   413,
+   81
+  ],
+  "AiGatewayController#0": [
+   366,
+   128
+  ],
+  "AiMonitoringPage#0": [
+   128,
+   60
+  ],
+  "AiMonitoringService#0": [
+   259,
+   64
+  ],
+  "AiRateLimiter#0": [
+   213,
+   81
+  ],
+  "ChatCitation#0": [
+   88,
+   40
+  ],
+  "ChatCitationRepository#0": [
+   583,
+   60
+  ],
+  "ChatHistoryController#0": [
+   439,
+   111
+  ],
+  "ChatMessage#0": [
+   94,
+   40
+  ],
+  "ChatMessageRepository#0": [
+   604,
+   111
   ],
   "ChatPage#0": [
    187,
    162
   ],
   "ChatSession#0": [
-   169,
-   128
+   89,
+   40
   ],
   "ChatSessionRepository#0": [
    608,
+   128
+  ],
+  "QaSuggestion#0": [
+   99,
+   40
+  ],
+  "QaSuggestionController#0": [
+   397,
+   94
+  ],
+  "QaSuggestionRepository#0": [
+   567,
+   94
+  ],
+  "SearchPage#0": [
+   148,
+   111
+  ],
+  "SuggestionQueuePage#0": [
+   153,
+   128
+  ],
+  "chat.py#0": [
+   538,
    60
-  ],
-  "CitationModal#0": [
-   149,
-   77
-  ],
-  "Document#0": [
-   195,
-   302
-  ],
-  "DocumentController#0": [
-   442,
-   43
-  ],
-  "DocumentRepository#0": [
-   142,
-   40
-  ],
-  "DocumentVersion#0": [
-   174,
-   353
-  ],
-  "DocumentVersionRepository#0": [
-   190,
-   40
-  ],
-  "JpaRepository<T, ID>#0": [
-   187,
-   77
   ]
  },
- "TK2_7_lop_backend_cong_ai": {
-  "AiAnswerCache#0": [
-   514,
-   132
-  ],
-  "AiAuditLogEntity#0": [
-   165,
-   230
-  ],
-  "AiAuditLogRepository#0": [
-   148,
-   40
-  ],
+ "TK2_5_lop_thiet_ke_workplace": {
   "AiGatewayClient#0": [
    413,
    64
   ],
-  "AiGatewayService#0": [
-   548,
-   183
-  ],
-  "AiRateLimiter#0": [
-   213,
-   81
-  ],
-  "ChatHistoryService#0": [
-   347,
-   43
-  ],
-  "JpaRepository<T, ID>#0": [
-   144,
-   43
-  ],
-  "chat.py#0": [
-   538,
-   43
-  ]
- },
- "TK2_8_lop_backend_nghi_phep": {
   "Approval#0": [
-   165,
-   145
+   80,
+   40
   ],
   "ApprovalRepository#0": [
    666,
-   43
+   60
   ],
   "ApprovalsPage#0": [
    179,
    94
   ],
-  "JpaRepository<T, ID>#0": [
-   187,
-   60
+  "ExternalAiHelp#0": [
+   172,
+   94
+  ],
+  "HolidayCalendar#0": [
+   156,
+   111
+  ],
+  "HolidayController#0": [
+   281,
+   77
   ],
   "LeaveController#0": [
-   437,
-   145
+   558,
+   162
   ],
   "LeavePage#0": [
    217,
    145
   ],
   "LeaveRequest#0": [
-   167,
-   247
+   99,
+   40
   ],
   "LeaveRequestRepository#0": [
-   500,
+   584,
+   145
+  ],
+  "Notification#0": [
+   82,
+   40
+  ],
+  "NotificationController#0": [
+   276,
+   77
+  ],
+  "NotificationRepository#0": [
+   525,
    94
   ],
-  "Notification#0": [
-   165,
-   145
-  ],
-  "NotificationRepository#0": [
-   150,
+  "PublicHoliday#0": [
+   96,
    40
   ],
-  "User#0": [
-   230,
-   268
+  "PublicHolidayRepository#0": [
+   512,
+   111
   ],
-  "UserRepository#0": [
-   270,
-   60
-  ]
- },
- "TK2_9_lop_backend_yeu_cau_it": {
-  "AiGatewayClient#0": [
-   413,
-   64
-  ],
-  "Approval#0": [
-   165,
-   145
-  ],
-  "ApprovalRepository#0": [
-   666,
-   43
-  ],
-  "JpaRepository<T, ID>#0": [
-   187,
+  "ReportController#0": [
+   573,
    60
   ],
-  "Notification#0": [
-   165,
-   145
+  "ReportQueries#0": [
+   516,
+   166
   ],
-  "NotificationRepository#0": [
-   150,
-   40
+  "ReportsPage#0": [
+   248,
+   94
   ],
   "Ticket#0": [
-   174,
-   400
+   80,
+   40
   ],
   "TicketAttachmentStore#0": [
    289,
    98
   ],
   "TicketController#0": [
-   458,
-   230
+   562,
+   281
   ],
   "TicketQueuePage#0": [
    141,
    213
   ],
   "TicketRepository#0": [
-   456,
-   77
+   297,
+   128
   ],
   "TicketsPage#0": [
    224,
    196
   ],
+  "Topbar#0": [
+   206,
+   77
+  ],
   "User#0": [
-   230,
-   268
+   80,
+   40
   ],
   "UserRepository#0": [
    270,
-   60
+   77
+  ],
+  "WorkFeedController#0": [
+   295,
+   77
   ],
   "tickets.py#0": [
    359,
+   94
+  ]
+ },
+ "TK2_6_lop_thiet_ke_work": {
+  "ApprovedLeave#0": [
+   108,
+   40
+  ],
+  "ApprovedLeaveRepository#0": [
+   481,
+   43
+  ],
+  "CriteriaEditor#0": [
+   152,
+   77
+  ],
+  "Evaluation#0": [
+   80,
+   40
+  ],
+  "EvaluationController#0": [
+   573,
+   230
+  ],
+  "EvaluationCriterion#0": [
+   130,
+   40
+  ],
+  "EvaluationCriterionRepository#0": [
+   519,
    60
+  ],
+  "EvaluationDetailPage#0": [
+   167,
+   128
+  ],
+  "EvaluationPeriod#0": [
+   117,
+   40
+  ],
+  "EvaluationPeriodRepository#0": [
+   308,
+   94
+  ],
+  "EvaluationRepository#0": [
+   497,
+   111
+  ],
+  "EvaluationScore#0": [
+   112,
+   40
+  ],
+  "FigureController#0": [
+   578,
+   60
+  ],
+  "FigureQueries#0": [
+   482,
+   81
+  ],
+  "HandledTicket#0": [
+   99,
+   40
+  ],
+  "HandledTicketRepository#0": [
+   564,
+   60
+  ],
+  "MyEvaluationsPage#0": [
+   170,
+   43
+  ],
+  "MyTasksPage#0": [
+   168,
+   77
+  ],
+  "MyTimePage#0": [
+   135,
+   77
+  ],
+  "PeopleController#0": [
+   202,
+   43
+  ],
+  "PeriodForm#0": [
+   199,
+   111
+  ],
+  "PublicHoliday#0": [
+   96,
+   40
+  ],
+  "PublicHolidayRepository#0": [
+   441,
+   43
+  ],
+  "TaskController#0": [
+   578,
+   196
+  ],
+  "TaskDrawer#0": [
+   158,
+   145
+  ],
+  "TaskForm#0": [
+   200,
+   162
+  ],
+  "TaskUpdate#0": [
+   84,
+   40
+  ],
+  "TaskUpdateRepository#0": [
+   421,
+   60
+  ],
+  "TeamEvaluationsPage#0": [
+   171,
+   128
+  ],
+  "TeamFigures#0": [
+   215,
+   94
+  ],
+  "TeamWorkPage#0": [
+   151,
+   94
+  ],
+  "TimeController#0": [
+   523,
+   145
+  ],
+  "TimeEntry#0": [
+   80,
+   40
+  ],
+  "TimeEntryForm#0": [
+   191,
+   128
+  ],
+  "TimeEntryRepository#0": [
+   638,
+   145
+  ],
+  "TimeReview#0": [
+   130,
+   94
+  ],
+  "User#0": [
+   80,
+   40
+  ],
+  "UserRepository#0": [
+   617,
+   94
+  ],
+  "WorkTask#0": [
+   80,
+   40
+  ],
+  "WorkTaskRepository#0": [
+   699,
+   128
   ]
  },
  "TK3_1_lop_thuc_the_he_thong": {
   "AiAuditLog#0": [
-   165,
-   230
+   122,
+   128
   ],
   "Approval#0": [
    165,
+   111
+  ],
+  "ChatCitation#0": [
+   112,
+   128
+  ],
+  "ChatMessage#0": [
+   122,
    145
+  ],
+  "ChatSession#0": [
+   169,
+   94
+  ],
+  "Department#0": [
+   89,
+   94
+  ],
+  "Document#0": [
+   144,
+   162
+  ],
+  "DocumentChunk#0": [
+   132,
+   145
+  ],
+  "DocumentVersion#0": [
+   131,
+   162
+  ],
+  "Evaluation#0": [
+   171,
+   162
+  ],
+  "EvaluationCriterion#0": [
+   130,
+   94
+  ],
+  "EvaluationPeriod#0": [
+   142,
+   145
+  ],
+  "EvaluationScore#0": [
+   148,
+   111
+  ],
+  "IngestionTask#0": [
+   109,
+   111
+  ],
+  "LeaveRequest#0": [
+   160,
+   162
+  ],
+  "Notification#0": [
+   94,
+   111
+  ],
+  "PasswordResetRequest#0": [
+   180,
+   111
+  ],
+  "PublicHoliday#0": [
+   102,
+   60
+  ],
+  "QaSuggestion#0": [
+   105,
+   94
+  ],
+  "TaskUpdate#0": [
+   165,
+   111
+  ],
+  "Ticket#0": [
+   155,
+   196
+  ],
+  "TimeEntry#0": [
+   136,
+   145
+  ],
+  "User#0": [
+   199,
+   179
+  ],
+  "WorkTask#0": [
+   152,
+   179
+  ]
+ },
+ "TK3_2_lop_thuc_the_identity": {
+  "Department#0": [
+   165,
+   128
+  ],
+  "PasswordResetRequest#0": [
+   180,
+   162
+  ],
+  "User#0": [
+   230,
+   302
+  ]
+ },
+ "TK3_3_lop_thuc_the_document": {
+  "Document#0": [
+   195,
+   302
+  ],
+  "DocumentChunk#0": [
+   151,
+   251
+  ],
+  "DocumentVersion#0": [
+   180,
+   489
+  ],
+  "IngestionTask#0": [
+   169,
+   179
+  ],
+  "User#0": [
+   87,
+   60
+  ]
+ },
+ "TK3_4_lop_thuc_the_assistant": {
+  "AiAuditLog#0": [
+   165,
+   230
   ],
   "ChatCitation#0": [
    168,
@@ -1054,20 +1324,26 @@
    128
   ],
   "Document#0": [
-   195,
-   302
+   144,
+   60
   ],
   "DocumentChunk#0": [
-   132,
-   230
+   122,
+   77
   ],
-  "DocumentVersion#0": [
+  "QaSuggestion#0": [
    174,
-   353
+   213
   ],
-  "IngestionTask#0": [
-   169,
-   179
+  "User#0": [
+   87,
+   60
+  ]
+ },
+ "TK3_5_lop_thuc_the_workplace": {
+  "Approval#0": [
+   165,
+   145
   ],
   "LeaveRequest#0": [
    167,
@@ -1077,129 +1353,63 @@
    165,
    145
   ],
-  "PasswordResetRequest#0": [
-   180,
-   162
-  ],
-  "QaSuggestion#0": [
-   174,
-   213
+  "PublicHoliday#0": [
+   102,
+   60
   ],
   "Ticket#0": [
    174,
-   400
+   417
   ],
   "User#0": [
    230,
-   268
-  ],
-  "User#1": [
-   230,
-   285
+   302
   ]
  },
- "TK3_2_lop_thuc_the_identity": {
-  "OutboxEvent#0": [
-   178,
-   146
+ "TK3_6_lop_thuc_the_work": {
+  "ApprovedLeave#0": [
+   133,
+   94
   ],
-  "PasswordResetRequestEntity#0": [
-   195,
-   180
+  "Evaluation#0": [
+   201,
+   298
   ],
-  "ProcessedEvent#0": [
-   182,
-   95
+  "EvaluationCriterion#0": [
+   131,
+   128
+  ],
+  "EvaluationPeriod#0": [
+   165,
+   179
+  ],
+  "EvaluationScore#0": [
+   148,
+   162
+  ],
+  "HandledTicket#0": [
+   174,
+   196
+  ],
+  "PublicHoliday#0": [
+   102,
+   60
+  ],
+  "TaskUpdate#0": [
+   165,
+   145
+  ],
+  "TimeEntry#0": [
+   174,
+   264
   ],
   "User#0": [
    230,
-   303
-  ]
- },
- "TK3_3_lop_thuc_the_document": {
-  "DocumentChunkEntity#0": [
-   151,
-   248
+   302
   ],
-  "DocumentEntity#0": [
-   195,
-   320
-  ],
-  "DocumentVersionEntity#0": [
-   174,
-   371
-  ],
-  "IngestionTaskEntity#0": [
-   169,
-   197
-  ],
-  "OutboxEvent#0": [
-   178,
-   146
-  ],
-  "ProcessedEvent#0": [
+  "WorkTask#0": [
    182,
-   95
-  ]
- },
- "TK3_4_lop_thuc_the_assistant": {
-  "AiAuditLogEntity#0": [
-   165,
-   248
-  ],
-  "ChatCitationEntity#0": [
-   168,
-   265
-  ],
-  "ChatMessageEntity#0": [
-   165,
-   248
-  ],
-  "ChatSessionEntity#0": [
-   169,
-   146
-  ],
-  "OutboxEvent#0": [
-   178,
-   146
-  ],
-  "ProcessedEvent#0": [
-   182,
-   95
-  ],
-  "QaSuggestionEntity#0": [
-   174,
-   231
-  ]
- },
- "TK3_5_lop_thuc_the_workplace": {
-  "ApprovalEntity#0": [
-   165,
-   163
-  ],
-  "LeaveRequestEntity#0": [
-   167,
-   265
-  ],
-  "NotificationEntity#0": [
-   165,
-   163
-  ],
-  "OutboxEvent#0": [
-   178,
-   146
-  ],
-  "ProcessedEvent#0": [
-   182,
-   95
-  ],
-  "TicketEntity#0": [
-   174,
-   418
-  ],
-  "User#0": [
-   230,
-   286
+   319
   ]
  }
 }

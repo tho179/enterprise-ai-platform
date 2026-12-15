@@ -846,8 +846,16 @@ class ThesisDocx:
         border_paragraph(p, "left", "1A73E8", 18, 8)
         add_inline(p, line, math_size=math_size)
 
+    def _before_save(self):
+        """Hook for subclasses: last changes to the whole document."""
+
     def _list_item(self, text: str, level: int, number: Optional[int] = None):
         p = self._new_para("Normal")
+        before = p._p.getprevious()
+        if before is not None and before.tag == p._p.tag:      # the line that introduces a list stays with it
+            lead = type(p)(before, p._parent)
+            if lead.text.rstrip().endswith(":"):
+                lead.paragraph_format.keep_with_next = True
         pf = p.paragraph_format
         pf.first_line_indent = Cm(-0.4)
         pf.left_indent = Cm(0.75 + 0.6 * level)
@@ -988,6 +996,11 @@ class ThesisDocx:
         set_update_fields(self.doc)
         set_core_properties(self.doc, self.cover_title)
         out_path.parent.mkdir(parents=True, exist_ok=True)
+        # "a) So sánh chức năng": a part title stays with what it introduces.
+        for p in self.doc.paragraphs:
+            if len(p.text) <= 110 and re.match(r"[a-zđ]\) ", p.text) and not p.text.rstrip().endswith("."):
+                p.paragraph_format.keep_with_next = True
+        self._before_save()
         self.doc.save(str(out_path))
         return out_path
 

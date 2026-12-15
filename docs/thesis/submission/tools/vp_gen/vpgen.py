@@ -187,6 +187,7 @@ class Conn:
         self.a, self.b = a, b
         self.points = points
         self.label_xy = label_xy
+        self.font = 11
 
     def xml(self, z, depth=3) -> str:
         pad = "\t" * depth
@@ -195,7 +196,7 @@ class Conn:
         ys = [p[1] for p in pts]
         x, y = min(xs), min(ys)
         w, h = max(1, max(xs) - x), max(1, max(ys) - y)
-        label_w = max(20, int(7.4 * len(self.rel.name)) + 16)
+        label_w = max(20, int(7.4 * self.font / 11 * len(self.rel.name)) + 16)
         t = 0.38 if self.rel.kind in ("Include", "Extend") else 0.5
         mx = pts[0][0] + (pts[-1][0] - pts[0][0]) * t
         my = pts[0][1] + (pts[-1][1] - pts[0][1]) * t
@@ -208,7 +209,7 @@ class Conn:
             f'{pad}\t\t<IntegerProperty displayName="ZOrder" name="zOrder" value="{z}"/>\n'
             f'{pad}\t\t<ModelRefProperty displayName="Meta Model Element" name="metaModelElement"><ModelRef id={q(self.rel.id)}/></ModelRefProperty>\n'
             f'{pad}\t</DiagramElementProperties>\n'
-            f'{pad}\t<ElementFont color="Cr:0,0,0,255" name="Dialog" size="11" style="0"/>\n'
+            f'{pad}\t<ElementFont color="Cr:0,0,0,255" name="Dialog" size="{self.font}" style="0"/>\n'
             f'{pad}\t<Line cap="0" color="Cr:0,0,0,255" transparency="0" weight="1.0"><Stroke/></Line>\n'
             f'{pad}\t<Caption height="16" side="None" visible="true" width="{label_w}" x="{lx}" y="{ly}"/>\n'
             f'{pad}\t<Points>{points}</Points>\n'

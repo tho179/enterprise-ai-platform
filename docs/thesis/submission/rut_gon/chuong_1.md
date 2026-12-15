@@ -1,168 +1,400 @@
 # MỞ ĐẦU
 
-Đồ án trình bày quá trình phân tích, thiết kế, xây dựng và đánh giá EAKWP, một hệ thống chạy trong mạng nội bộ doanh nghiệp, trả lời câu hỏi tiếng Việt về tài liệu của công ty kèm trích dẫn nguồn và xử lý hai nghiệp vụ văn phòng là đơn nghỉ phép và yêu cầu hỗ trợ IT. Phần Mở đầu nêu bối cảnh và lý do chọn đề tài, mục tiêu, đối tượng và phạm vi, phương pháp nghiên cứu, đóng góp của đề tài và bố cục của quyển.
+Đồ án trình bày quá trình phân tích, thiết kế, xây dựng và đánh giá EAKWP, hệ thống chạy trong mạng nội bộ doanh nghiệp, trả lời câu hỏi tiếng Việt về tài liệu của công ty kèm trích dẫn nguồn và xử lý các nghiệp vụ văn phòng. Phần Mở đầu nêu bối cảnh, mục tiêu, đối tượng và phạm vi, phương pháp, đóng góp và bố cục của quyển.
 
 ## • Bối cảnh và lý do chọn đề tài
 
-Trong các doanh nghiệp, khối lượng tài liệu nội bộ (điều lệ, nội quy lao động, quy chế tài chính, chính sách, hướng dẫn kỹ thuật) ngày càng lớn và thay đổi theo từng phiên bản. Việc khai thác nguồn tri thức này phần lớn vẫn dựa vào thao tác thủ công: mở thư mục, tìm theo từ khóa, đọc lướt văn bản. Cách làm đó tốn thời gian, dễ dùng nhầm phiên bản cũ và dồn câu hỏi lặp lại về bộ phận Nhân sự và Công nghệ thông tin. Bên cạnh đó, các yêu cầu nghiệp vụ hằng ngày như xin nghỉ phép hay yêu cầu hỗ trợ kỹ thuật thường được xử lý tách rời khỏi việc tra cứu quy định liên quan.
+Tài liệu nội bộ (điều lệ, nội quy, quy chế, hướng dẫn) ngày càng nhiều và thay đổi theo từng phiên bản, nhưng việc tra cứu phần lớn vẫn là mở thư mục, tìm theo từ khóa và đọc lướt. Cách làm đó tốn thời gian, dễ dùng nhầm bản cũ và dồn câu hỏi lặp lại về bộ phận Nhân sự và IT. Xin nghỉ phép hay báo sự cố máy tính lại nằm ở nơi khác, tách khỏi chính các quy định liên quan.
 
-Các mô hình ngôn ngữ lớn (LLM) hiểu và trả lời câu hỏi bằng ngôn ngữ tự nhiên rất tốt, nhưng khi dùng trực tiếp trong doanh nghiệp gặp ba trở ngại: mô hình không biết tài liệu nội bộ, có thể bịa ra câu trả lời nghe hợp lý (ảo giác), và không cho biết căn cứ của câu trả lời. Kỹ thuật sinh có tăng cường truy xuất (RAG) [@rag] giải quyết các trở ngại này bằng cách chỉ cho mô hình trả lời từ những đoạn tài liệu đã tìm được và kèm trích dẫn tới đúng đoạn đó; khi kết hợp thêm đồ thị tri thức (GraphRAG) [@graphrag], hệ thống còn khai thác được quan hệ giữa các văn bản, chẳng hạn văn bản nào sửa đổi hay thay thế văn bản nào.
-
-Xuất phát từ nhu cầu đó, nhóm thực hiện đề tài “Hệ thống quản lý tri thức doanh nghiệp và xử lý yêu cầu nghiệp vụ ứng dụng RAG và AI tạo sinh”, gọi tắt là EAKWP (Enterprise AI Knowledge Workspace Platform): một nền tảng nội bộ vừa trả lời câu hỏi về tài liệu của công ty có trích dẫn nguồn, vừa xử lý hai nghiệp vụ văn phòng thường gặp trên cùng một giao diện.
+Mô hình ngôn ngữ lớn (LLM) trả lời tự nhiên nhưng có ba trở ngại khi dùng trong doanh nghiệp: không biết tài liệu nội bộ, có thể bịa và không cho biết căn cứ. RAG (sinh có tăng cường truy xuất) [@rag] chỉ cho LLM trả lời từ những đoạn tài liệu đã tìm được; GraphRAG [@graphrag] thêm đồ thị tri thức để khai thác quan hệ giữa các văn bản, chẳng hạn văn bản nào thay thế văn bản nào. Từ nhu cầu đó, nhóm thực hiện đề tài “Hệ thống quản lý tri thức doanh nghiệp và xử lý yêu cầu nghiệp vụ ứng dụng RAG và AI tạo sinh”, gọi tắt là EAKWP (Enterprise AI Knowledge Workspace Platform).
 
 ## • Mục tiêu nghiên cứu
 
-Mục tiêu tổng quát: xây dựng EAKWP, hệ thống quản lý tri thức doanh nghiệp hỏi đáp có trích dẫn trên tài liệu nội bộ tiếng Việt và xử lý yêu cầu nghiệp vụ, ứng dụng RAG, tìm kiếm vector, đồ thị tri thức và AI tạo sinh.
+Mục tiêu tổng quát: xây dựng hệ thống hỏi đáp có trích dẫn trên tài liệu nội bộ tiếng Việt và xử lý yêu cầu nghiệp vụ, chạy được trong mạng nội bộ. Mục tiêu cụ thể:
 
-Mục tiêu cụ thể:
-
-- Phân tích, thiết kế và hiện thực hệ thống theo kiến trúc microservice: bốn dịch vụ nghiệp vụ Spring Boot, một dịch vụ AI FastAPI, cổng API và các kho dữ liệu, đóng gói bằng Docker Compose.
-- Xây dựng pipeline biến tài liệu (PDF có lớp chữ, PDF quét qua OCR, DOCX, XLSX, Markdown, HTML, TXT) thành các đoạn giữ nguyên cấu trúc Chương – Điều – Khoản, có số trang để trích dẫn.
-- Chọn mô hình học sâu cho biểu diễn ngữ nghĩa văn bản tiếng Việt bằng thực nghiệm khi chỉ có CPU.
-- Xây dựng cơ sở tri thức đồ thị trên Neo4j, trong đó tri thức miền và luật suy diễn được viết bằng Cypher; kết hợp truy xuất vector và đồ thị (GraphRAG).
-- Xây dựng Agent hỏi đáp chọn chiến lược truy xuất theo luật và từ chối khi không đủ căn cứ.
-- Hỗ trợ hai nghiệp vụ văn phòng: đơn nghỉ phép do quản lý trực tiếp duyệt; yêu cầu hỗ trợ IT được AI đề xuất phân loại và gợi ý cách xử lý từ kho tri thức.
-- Đánh giá hệ thống bằng bộ câu hỏi có đáp án và kiểm thử tự động.
+- MT1. Phân tích, thiết kế và hiện thực hệ thống theo kiến trúc microservice, đóng gói bằng Docker Compose.
+- MT2. Biến tài liệu nhiều định dạng, kể cả bản quét, thành các đoạn giữ cấu trúc Chương – Điều – Khoản và số trang.
+- MT3. Chọn mô hình học sâu biểu diễn văn bản tiếng Việt bằng thực nghiệm, có thử tinh chỉnh trên dữ liệu tiếng Việt.
+- MT4. Xây dựng cơ sở tri thức đồ thị trên Neo4j và kết hợp truy xuất vector với đồ thị (GraphRAG).
+- MT5. Xây dựng Agent chọn cách truy xuất theo luật và từ chối khi không đủ căn cứ.
+- MT6. Hỗ trợ đơn nghỉ phép, yêu cầu hỗ trợ IT, giao việc, ghi giờ làm và đánh giá định kỳ.
+- MT7. Đánh giá hệ thống bằng bộ câu hỏi có đáp án và kiểm thử tự động.
 
 ## • Đối tượng và phạm vi nghiên cứu
 
 Đối tượng nghiên cứu:
 
-- Tài liệu nội bộ doanh nghiệp bằng tiếng Việt: văn bản có lớp chữ và văn bản quét, văn bản pháp quy chia Chương, Điều, Khoản; một số trang web công khai làm nguồn tham khảo.
-- Các kỹ thuật trích xuất văn bản và OCR, mô hình nhúng văn bản (bi-encoder) và mô hình chấm lại (cross-encoder), cơ sở dữ liệu vector Qdrant, cơ sở dữ liệu đồ thị Neo4j, LLM, Agent dựa trên luật.
-- Kiến trúc microservice và các quy trình nghiệp vụ nghỉ phép, hỗ trợ IT.
+- Tài liệu nội bộ tiếng Việt: văn bản có lớp chữ, văn bản quét, văn bản chia Chương, Điều, Khoản.
+- Các kỹ thuật OCR, nhúng văn bản, chấm lại, cơ sở dữ liệu vector, đồ thị tri thức, LLM và Agent.
+- Kiến trúc microservice và quy trình nghiệp vụ văn phòng.
 
 Phạm vi nghiên cứu:
 
-- Hệ thống chạy trong mạng nội bộ trên một máy chủ, chỉ dùng CPU; tài liệu mật chỉ được gửi tới mô hình chạy cục bộ.
-- Hỏi đáp có trích dẫn (tài liệu, phiên bản, đường dẫn mục, trang) trên tài liệu đã được quản trị viên duyệt; quyền đọc tài liệu xét theo vai trò.
-- Nghiệp vụ văn phòng giới hạn ở đơn nghỉ phép và yêu cầu hỗ trợ IT.
-- Mô hình học sâu dùng trọng số có sẵn, được chọn bằng thực nghiệm; không tinh chỉnh.
+- Hệ thống chạy trên một máy chủ, chỉ dùng CPU; tài liệu mật chỉ gửi tới mô hình cục bộ.
+- Hỏi đáp trên tài liệu đã được quản trị viên duyệt; quyền đọc xét theo vai trò, chưa xét theo phòng ban.
+- Không huấn luyện mô hình từ đầu, không tinh chỉnh LLM; không tính lương, không chấm công bằng thiết bị.
 
 ## • Phương pháp nghiên cứu
 
-- Phương pháp lý thuyết: nghiên cứu kiến trúc microservice và các mẫu thiết kế của nó [@richardson], Transformer [@vaswani] và học tương phản cho biểu diễn câu [@sbert], RAG và đồ thị tri thức [@kgsurvey], Agent và học tăng cường.
-- Phương pháp phân tích và thiết kế hướng đối tượng: dùng UML [@uml] với biểu đồ use case, kịch bản, biểu đồ tuần tự, hoạt động, trạng thái, biểu đồ lớp phân tích và thiết kế, sơ đồ thực thể – quan hệ.
-- Phương pháp thực nghiệm: so sánh các mô hình nhúng bằng Recall@k, MRR và độ trễ trên dữ liệu thật; đánh giá đầu–cuối trên bộ 100 câu hỏi có đáp án; so sánh Agent luật với chính sách học bằng bandit.
-- Phương pháp kỹ nghệ phần mềm: kiểm thử tự động cho từng dịch vụ, chạy trong quy trình tích hợp liên tục trước mỗi lần hợp nhất mã.
+- Lý thuyết: kiến trúc microservice [@richardson], Transformer [@vaswani], học tương phản cho biểu diễn câu [@sbert], RAG, đồ thị tri thức [@kgsurvey] và học tăng cường [@ucb].
+- Phân tích và thiết kế hướng đối tượng bằng UML [@uml].
+- Thực nghiệm: so sánh mô hình bằng Recall@k, MRR và độ trễ; đánh giá đầu–cuối trên bộ 100 câu hỏi có đáp án; so sánh Agent luật với chính sách học.
+- Kỹ nghệ phần mềm: kiểm thử tự động cho từng dịch vụ và tích hợp liên tục.
 
 ## • Đóng góp của đề tài
 
-Đề tài có bốn đóng góp chính:
+- Một hệ thống hoàn chỉnh gồm 13 container, chạy bằng một lệnh, có 821 kiểm thử tự động.
+- Một pipeline tài liệu tiếng Việt giữ cấu trúc Chương – Điều – Khoản, trích dẫn mở tới đúng vùng trên tệp gốc.
+- Một cơ sở tri thức đồ thị trong đó bản thể, luật suy diễn và luật của Agent là dữ liệu viết bằng Cypher; mỗi kết luận ghi lại luật đã đưa ra nó.
+- Các lựa chọn mô hình được quyết định bằng số đo trên dữ liệu thật, kể cả các phương án bị loại.
 
-- Một hệ thống hoàn chỉnh theo kiến trúc microservice (bốn dịch vụ Spring Boot, một dịch vụ AI, cổng API, năm kho dữ liệu), chạy được bằng một lệnh Docker Compose, có kiểm thử tự động cho từng dịch vụ.
-- Một pipeline đưa tài liệu tiếng Việt nhiều định dạng (kể cả bản quét) thành các đoạn giữ cấu trúc Chương – Điều – Khoản, mỗi đoạn có số trang để trích dẫn mở tới đúng vùng trên tệp gốc.
-- Một cơ sở tri thức đồ thị trong Neo4j, trong đó bản thể, luật suy diễn và luật của Agent là dữ liệu viết bằng Cypher; cơ sở tri thức gộp nhiều nguồn và xử lý trùng lặp, nhiều phiên bản, tên gọi khác nhau và mâu thuẫn dữ kiện.
-- Các lựa chọn mô hình được quyết định bằng số đo trên dữ liệu thật: chọn mô hình nhúng và mô hình chấm lại cho tiếng Việt khi chỉ có CPU, so sánh Agent luật với chính sách học bằng bandit [@ucb].
-
-Về khoa học, đề tài cho thấy một cách tổ chức cơ sở tri thức trong đó bản thể, luật suy diễn và luật của Agent là dữ liệu trong Neo4j và được truy vấn bằng Cypher, mỗi kết luận ghi lại luật đã đưa ra nó; đồng thời so sánh bằng số đo các lựa chọn mô hình cho văn bản tiếng Việt, kể cả các phương án bị loại (bỏ dấu khi nhúng, học tăng cường thay cho luật).
-
-Về thực tiễn, nhân viên hỏi bằng tiếng Việt và nhận câu trả lời kèm trích dẫn mở tới đúng vùng trên tệp gốc. Trên bộ 100 câu, hệ thống đạt 93 câu (14/18 câu hỏi tự nhiên có đáp án), phần truy xuất và Agent mất trung bình 0,78 giây mỗi câu, trả lời có LLM có trung vị 3,6 giây (mục 5.7). Đơn nghỉ phép và yêu cầu IT được xử lý ngay trên cùng hệ thống, yêu cầu IT được gợi ý cách xử lý từ kho tri thức.
+Về thực tiễn, trên bộ 100 câu hỏi Agent trả lời đạt 96 câu; đơn nghỉ, yêu cầu IT, công việc và đánh giá được xử lý trên cùng hệ thống.
 
 ## • Bố cục của quyển
 
-Ngoài Mở đầu, Kết luận, Tài liệu tham khảo và Phụ lục, quyển gồm sáu chương:
-
-- Chương 1. Tổng quan: bối cảnh, mục tiêu, phạm vi, yêu cầu, giải pháp tổng thể.
-- Chương 2. Phân tích, thiết kế microservice: UML, cơ sở dữ liệu và API.
-- Chương 3. Học sâu cho biểu diễn ngữ nghĩa: chọn mô hình nhúng và chấm lại.
-- Chương 4. KB đồ thị và GraphRAG: pipeline tài liệu, KB Cypher, gộp nguồn.
-- Chương 5. Tích hợp hệ thống, Agent hỏi đáp, học tăng cường; đánh giá đầu–cuối.
-- Chương 6. Cài đặt, triển khai và kết quả chạy hệ thống.
-
-Phụ lục chứa các biểu đồ, bảng và ảnh màn hình chi tiết của Chương 2, 4, 5 và 6 (use case chi tiết, kịch bản, biểu đồ hoạt động và trạng thái, biểu đồ thực thể theo từng dịch vụ, bảng ràng buộc dữ liệu và API, các bảng đo chi tiết).
+- Chương 1. Tổng quan: bài toán, khảo sát các hệ thống hiện có, giải pháp.
+- Chương 2. Phân tích và thiết kế hệ thống.
+- Chương 3. Học sâu cho biểu diễn ngữ nghĩa: mô hình, dữ liệu, tinh chỉnh, so sánh.
+- Chương 4. RAG, đồ thị tri thức và GraphRAG: cách xây dựng, cách hoạt động, đánh giá.
+- Chương 5. Tích hợp, Agent và kiểm thử, đánh giá toàn hệ thống.
+- Chương 6. Cài đặt, triển khai và kết quả chạy.
 
 <!-- PAGEBREAK -->
 
 # CHƯƠNG 1. TỔNG QUAN VỀ BÀI TOÁN QUẢN LÝ TRI THỨC DOANH NGHIỆP VÀ HỆ THỐNG EAKWP
 
-Chương này đặt bài toán mà EAKWP giải quyết: đặc điểm của tài liệu nội bộ và nghiệp vụ văn phòng trong doanh nghiệp, nguồn dữ liệu của đề tài, các nhóm người dùng và yêu cầu chính. Mục tiêu, đối tượng và phạm vi nghiên cứu đã nêu ở Mở đầu. Tiếp đó chương khảo sát các hướng giải pháp hỏi đáp trên tài liệu hiện có, giới thiệu giải pháp đề xuất và điểm mới của đề tài, làm cơ sở cho phần phân tích và thiết kế ở Chương 2.
+Chương này nêu bài toán quản lý tri thức và nghiệp vụ văn phòng, điểm lại các thế hệ hệ thống đã được dùng, khảo sát tám hệ thống hiện có về chức năng, công nghệ và cách dùng AI, so sánh chúng để tìm khoảng trống, rồi đề xuất giải pháp EAKWP.
 
-## 1.1. Bối cảnh và nhu cầu thực tế
+## 1.1. Bài toán và nhu cầu thực tế
 
-Tài liệu doanh nghiệp tồn tại ở nhiều định dạng: PDF có lớp chữ, PDF quét từ bản giấy (có khi dùng phông chữ cũ TCVN3, VNI), tệp Word, Excel, trang web. Văn bản pháp quy có cấu trúc Chương – Điều – Khoản; một câu trả lời đúng phải giữ được ngữ cảnh đó và chỉ ra được trang. Mỗi tài liệu lại có nhiều phiên bản; chỉ phiên bản hiện hành, đã được người có thẩm quyền duyệt, mới được dùng làm căn cứ.
+a) Đặc điểm của tài liệu nội bộ
 
-Nhu cầu hỏi đáp trực tiếp với kho tri thức ngày càng lớn: thay vì tìm thủ công, người dùng đặt câu hỏi bằng tiếng Việt và nhận câu trả lời dựa trên tài liệu kèm nguồn để tự kiểm chứng. Đồng thời, doanh nghiệp đòi hỏi tài liệu chỉ đến đúng người có quyền đọc, kể cả khi đi qua câu trả lời của AI, và tài liệu mật không được gửi ra dịch vụ AI bên ngoài.
+- Nhiều định dạng: PDF có lớp chữ, PDF quét từ bản giấy, phông chữ cũ TCVN3 và VNI, Word, Excel, trang web.
+- Có cấu trúc Chương – Điều – Khoản: câu trả lời đúng phải chỉ ra được điều nào, trang nào.
+- Nhiều phiên bản: chỉ bản hiện hành, đã được người có thẩm quyền duyệt, mới là căn cứ.
+- Nhiều mức mật: có tài liệu không được gửi ra dịch vụ bên ngoài.
 
-Bên cạnh tra cứu, doanh nghiệp còn có những nghiệp vụ lặp lại như xin nghỉ phép hay báo sự cố máy tính. Các nghiệp vụ này có người gửi, người duyệt hoặc người xử lý, trạng thái và lịch sử, và thường liên quan tới chính các quy định trong tài liệu (số ngày phép, quy trình xử lý sự cố). Vì vậy cần một nền tảng vừa khai thác được tri thức trong tài liệu, vừa xử lý được các nghiệp vụ đó.
+b) Hai câu hỏi minh họa
 
-## 1.2. Doanh nghiệp và nguồn dữ liệu của đề tài
+- “Hội đồng Quản trị gồm bao nhiêu thành viên?”. Đáp án “từ 03 đến 11 thành viên” nằm trong hai bản điều lệ, hai quy chế nội bộ và Luật Doanh nghiệp. Cụm “Hội đồng Quản trị” có ở hàng trăm đoạn, bên cạnh là những con số khác rất dễ nhầm, như Ủy ban Kiểm toán “từ 02 thành viên” hay Hội đồng thành viên “từ 03 đến 07 thành viên”. Trả lời đúng là tìm ra đúng điều khoản và dẫn văn bản nội bộ đang áp dụng.
+- “Vốn điều lệ hiện nay là bao nhiêu?”. Tài liệu qua các năm ghi mười hai con số khác nhau, chỉ một con số là hiện hành. Tìm đúng đoạn chưa đủ, hệ thống còn phải biết bản nào thay thế bản nào.
 
-Tài liệu nội bộ của doanh nghiệp thường không được công bố, nên đề tài dùng các văn bản mà Công ty Cổ phần Hàng tiêu dùng Masan (Masan Consumer) công bố công khai trên trang web của công ty, mục Quan hệ cổ đông – Công bố thông tin (https://masanconsumer.com/quan-he-co-dong/cong-bo-thong-tin/thong-tin-cong-bo/). Đây là những loại văn bản mà một doanh nghiệp vận hành hằng ngày: điều lệ và các lần sửa đổi, nội quy lao động, thỏa ước lao động tập thể, quy chế quản trị, quy trình nghiệp vụ. Trong đề tài, các văn bản này đóng vai tài liệu nội bộ của một doanh nghiệp giả định, được giữ nguyên, chỉ dùng cho mục đích học tập; đề tài không đại diện cho công ty. Bảng 1.1 tóm tắt nguồn dữ liệu.
+Câu thứ nhất được theo dõi xuyên suốt Chương 3 và Chương 4.
 
-| Nhóm | Số tệp | Số trang | Nội dung |
-| :--- | ---: | ---: | :--- |
-| Điều lệ công ty | 3 | 121 | Điều lệ các năm 2021, 2025, 2026 |
-| Phụ lục sửa đổi điều lệ | 22 | 72 | Các lần sửa đổi, bổ sung điều lệ |
-| Nhân sự và lao động | 3 | 53 | Nội quy lao động, thỏa ước lao động tập thể, chính sách nhân quyền |
-| Quy chế và quy trình | 7 | 149 | Quy chế quản trị công ty, quy chế hoạt động Hội đồng quản trị, quản trị rủi ro, an ninh thông tin; quy trình đánh giá nhà cung cấp, giải quyết khiếu nại, xử lý vụ việc |
-| Cộng (PDF) | 35 | 395 | 352 trang (89%) là ảnh quét, không có lớp chữ |
-| Trang web công khai | 10 | – | Giới thiệu chung, quan hệ cổ đông, công bố thông tin, báo cáo thường niên, đại hội đồng cổ đông, thông tin tài chính, tài liệu doanh nghiệp, tài liệu, phát triển bền vững, thông cáo báo chí |
+c) Nghiệp vụ đi kèm
 
-*Bảng 1.1. Nguồn dữ liệu của đề tài.*
+Xin nghỉ phép, báo sự cố máy tính, giao việc và đánh giá đều có người gửi, người duyệt, trạng thái, lịch sử và thường cần chính các quy định trong tài liệu (số ngày phép, quy trình xử lý sự cố). Vì vậy cần một nền tảng vừa khai thác tri thức vừa xử lý nghiệp vụ.
 
-Hình 1.1 là mục Tài liệu doanh nghiệp – Điều lệ công ty trên trang web đó, nơi lấy ba bản điều lệ. Riêng năm 2026, công ty đã công bố ba lần cập nhật điều lệ (21/01, 10/02 và 26/06), mỗi lần một tệp PDF. Đề tài lấy mỗi năm một bản; bản 2026 là bản cập nhật ngày 26/06/2026, sau đợt phát hành cổ phiếu cho người lao động. Trang Tài liệu doanh nghiệp cũng là một trong 10 trang web của KB2.
+d) Người dùng và yêu cầu chính
 
-![Trang điều lệ công ty trên masanconsumer.com {h=6.5}](assets/du_lieu/trang_web_masan_dieu_le.png)
+| Người dùng | Cần gì ở hệ thống |
+| :--- | :--- |
+| Nhân viên | Hỏi bằng tiếng Việt, nhận câu trả lời có nguồn; gửi đơn nghỉ, yêu cầu IT; xem việc được giao |
+| Hỗ trợ IT | Hàng đợi yêu cầu đã phân loại sẵn, có gợi ý cách xử lý |
+| Quản lý | Duyệt đơn của nhân viên mình; giao việc, xác nhận giờ, đánh giá trên số liệu |
+| Quản trị viên | Kiểm soát tài liệu nào được dùng để trả lời, ai được đọc, AI đã trả lời gì |
 
-*Hình 1.1. Mục Điều lệ công ty trên masanconsumer.com.*
+*Bảng 1.1. Nhu cầu của bốn nhóm người dùng.*
 
-Dữ liệu này đặt ra đúng những khó khăn của tài liệu doanh nghiệp thật (Hình 1.2: bên trái là bản dự thảo điều lệ có lớp chữ, trang 4; bên phải là nội quy lao động dạng ảnh quét, trang 6). Chỉ 2 trong 35 tệp có lớp chữ trên mọi trang; các tệp còn lại là bản quét toàn bộ hoặc gần như toàn bộ, phải nhận dạng ký tự (OCR) trước khi dùng. Văn bản chia Chương – Điều – Khoản, có tiêu đề và mã hiệu lặp lại ở đầu mỗi trang. Cùng một điều lệ có ba bản theo năm và hơn hai mươi phụ lục sửa đổi, nên hệ thống phải biết bản nào đang có hiệu lực. 35 tệp PDF được nạp vào kho tài liệu và cơ sở tri thức KB1; 10 trang web tạo thành KB2 (mục 4.4.1).
+Ba yêu cầu xuyên suốt: trả lời phải có căn cứ, không đủ căn cứ thì từ chối; mỗi người chỉ thấy nội dung mình được đọc, kể cả trong câu trả lời của AI; tài liệu mật không rời mạng nội bộ. Đề tài dùng các văn bản Công ty Cổ phần Hàng tiêu dùng Masan công bố trên trang web của công ty làm tài liệu nội bộ của một doanh nghiệp giả định, chỉ cho mục đích học tập.
 
-![Hai trang tài liệu thật {h=10.5}](assets/du_lieu/trang_tai_lieu_masan.png)
+## 1.2. Các thế hệ hệ thống quản lý tri thức
 
-*Hình 1.2. Trang có lớp chữ và trang ảnh quét.*
+Trước khi có trợ lý AI, doanh nghiệp đã dùng nhiều loại hệ thống để lưu và tìm tài liệu. Mỗi thế hệ giải quyết được một điểm yếu của thế hệ trước và để lại một điểm yếu mới.
 
-## 1.3. Bài toán cần giải quyết
+Xét câu hỏi “Vốn điều lệ hiện nay là bao nhiêu?”:
 
-Đề tài giải quyết hai nhóm bài toán.
+- Thư mục dùng chung, wiki và phần mềm quản lý tài liệu trả về danh sách tệp hoặc trang; người hỏi tự mở từng bản để đối chiếu.
+- Chatbot theo kịch bản trả lời đúng nếu đã có người soạn sẵn câu này và nhớ sửa mỗi lần vốn thay đổi.
+- Trợ lý RAG trả lời được ngay, nhưng đoạn giống câu hỏi nhất có thể nằm trong bản điều lệ đã hết hiệu lực.
+- Trợ lý GraphRAG biết các bản điều lệ là những phiên bản của cùng một văn bản, nếu đồ thị có ghi quan hệ đó.
 
-Thứ nhất là quản lý và khai thác tri thức. Hệ thống tiếp nhận tài liệu do quản lý hoặc quản trị viên tải lên, chờ quản trị viên duyệt, rồi đưa qua pipeline: trích xuất văn bản (có OCR cho trang quét), nhận cấu trúc Chương – Điều – Khoản, chia đoạn, gắn metadata, nhúng vector và lập chỉ mục trong Qdrant và Neo4j. Khi có câu hỏi, hệ thống dùng hybrid retrieval (truy xuất kết hợp vector và đồ thị), chọn bằng chứng, sinh câu trả lời bằng LLM kèm trích dẫn, hoặc từ chối khi không đủ căn cứ.
+| Thế hệ | Cách lưu và tìm | Giải quyết được | Còn thiếu |
+| :--- | :--- | :--- | :--- |
+| 1. Thư mục dùng chung | Tệp trong thư mục mạng; tìm theo tên tệp | Mọi người lấy được cùng một tệp | Không biết bản nào mới; phải nhớ tệp ở đâu |
+| 2. Wiki nội bộ | Trang web do nhân viên viết; tìm theo từ khóa | Dễ viết, dễ liên kết, có lịch sử sửa | Nội dung tự do, ít kiểm duyệt; tệp gốc nằm ngoài |
+| 3. Quản lý tài liệu (DMS) | Tệp kèm phiên bản, quyền, luồng duyệt; tìm toàn văn | Kiểm soát phiên bản và quyền đọc | Trả về cả tệp, người dùng tự đọc để tìm ý |
+| 4. Chatbot theo kịch bản | Câu hỏi mẫu gắn câu trả lời soạn sẵn | Trả lời ngay bằng hội thoại | Chỉ trả lời câu đã soạn; tốn công cập nhật |
+| 5. Trợ lý RAG | Đoạn văn bản và vector; LLM viết câu trả lời | Hiểu câu hỏi tự nhiên, trả lời kèm nguồn | Không phân biệt bản cũ với bản hiện hành; khó giải thích |
+| 6. Trợ lý GraphRAG | Thêm đồ thị các thực thể và quan hệ | Dùng được quan hệ giữa văn bản | Dựng đồ thị bằng LLM tốn kém, khó kiểm tra |
 
-Thứ hai là xử lý yêu cầu nghiệp vụ. Nhân viên gửi đơn nghỉ phép và yêu cầu hỗ trợ IT; đơn nghỉ được chuyển tới quản lý trực tiếp của người gửi; yêu cầu IT được AI đề xuất nhóm và mức ưu tiên, nhân viên hỗ trợ IT tiếp nhận và được gợi ý cách xử lý lấy từ kho tri thức. Người liên quan được thông báo ngay khi có việc hoặc có kết quả.
+*Bảng 1.2. Sáu thế hệ hệ thống quản lý tri thức.*
 
-Ngoài phạm vi: quyền đọc theo phòng ban, tinh chỉnh mô hình trên dữ liệu doanh nghiệp, triển khai nhiều máy chủ; các hướng này được nêu ở phần Kết luận. Danh sách chức năng chi tiết theo sáu module ở mục 2.2.2.
+Các hệ thống hiện nay phần lớn thuộc thế hệ 5 và đang thêm đồ thị hoặc Agent. Mục 1.3 khảo sát tám hệ thống đại diện.
 
-## 1.4. Người dùng và yêu cầu nghiệp vụ
+## 1.3. Khảo sát các hệ thống hiện có
 
-Hệ thống có bốn vai trò người dùng: Người dùng (nhân viên) xem tài liệu được phép, hỏi đáp, gửi đơn nghỉ và yêu cầu IT; Hỗ trợ IT xử lý yêu cầu IT; Quản lý duyệt đơn nghỉ của nhân viên mình quản lý trực tiếp và tải lên tài liệu mình phụ trách; Quản trị viên quản lý tài khoản, duyệt tài liệu và quản trị AI. Vai trò kế thừa nhau theo thứ tự đó; Dịch vụ AI và LLM là hai tác nhân hệ thống. Quyền chi tiết của từng tác nhân ở Bảng 2.2.
+Tám hệ thống được chọn gồm bốn nhóm: nền tảng làm việc quốc tế (Confluence với Rovo, Microsoft 365 Copilot, Notion AI), nền tảng quản trị của Việt Nam (MISA AMIS), công cụ chuyên hỏi đáp tài liệu (Glean, Gemini Notebook) và mã nguồn mở tự cài (Dify, AnythingLLM). Mỗi hệ thống được xét theo bốn mục: a) giới thiệu, b) chức năng, c) công nghệ và cách dùng AI, d) ưu, nhược điểm. Thông tin lấy từ trang web và tài liệu chính thức của hãng; điều hãng không công bố được ghi “không nêu”.
 
-Yêu cầu chức năng được gom thành sáu module (M1 xác thực và người dùng, M2 quản lý tài liệu, M3 nạp và xử lý tài liệu, M4 hỏi đáp và tìm kiếm, M5 giám sát và tri thức, M6 nghiệp vụ văn phòng), mô hình hóa bằng use case ở mục 2.2.4 (phân rã chức năng và use case chi tiết ở Phụ lục A). Ba yêu cầu xuyên suốt là: câu trả lời phải dựa trên tài liệu đã duyệt, kèm trích dẫn tới tài liệu, phiên bản, mục và trang, không đủ căn cứ thì từ chối; mỗi người chỉ thấy tài liệu vai trò mình được đọc, kể cả trong câu trả lời của AI; đơn nghỉ đi tới đúng quản lý trực tiếp. Yêu cầu phi chức năng gồm bảo mật, an toàn AI, tin cậy, hiệu năng (trung vị thời gian trả lời không quá 5 giây, p95 không quá 10 giây) và triển khai bằng một lệnh; cách đáp ứng ở Bảng A.1.
+### 1.3.1. Confluence với Rovo
 
-## 1.5. Khảo sát các giải pháp hiện có
+a) Giới thiệu: Confluence là nơi soạn và lưu tài liệu nội bộ của Atlassian; Rovo là phần AI dùng chung cho Confluence và Jira (support.atlassian.com/rovo).
 
-Các giải pháp hỏi đáp trên tài liệu doanh nghiệp hiện nay thuộc bốn hướng.
+![Rovo trả lời kèm nguồn {h=6.6}](assets/khao_sat/ks_rovo.png)
 
-RAG truyền thống [@rag] cắt tài liệu thành đoạn, nhúng thành vector và đưa các đoạn gần câu hỏi nhất cho LLM sinh câu trả lời. Cách này đơn giản và là nền của hầu hết các hệ thống hiện có, nhưng chỉ dựa vào độ tương đồng ngữ nghĩa: hai phiên bản của cùng một quy định, hay một điều khoản đã bị sửa và văn bản sửa nó, đều trông “liên quan” như nhau, và đoạn cắt theo độ dài cố định có thể trộn hai điều khoản.
+*Hình 1.1. Rovo trả lời câu hỏi kèm nguồn (ảnh của hãng).*
 
-GraphRAG [@graphrag] và LightRAG bổ sung đồ thị tri thức. GraphRAG dùng LLM trích thực thể và quan hệ, gom đồ thị thành cộng đồng rồi tóm tắt sẵn, nhắm tới câu hỏi tổng quát; LightRAG truy xuất ở hai mức (thực thể và chủ đề) và cập nhật chỉ mục dần. Cả hai dựng đồ thị bằng LLM nên tốn chi phí, mỗi lần trích có thể khác nhau, và không mang tri thức về hiệu lực văn bản như bản nào đang được áp dụng.
+b) Chức năng:
 
-Các nền tảng tri thức thương mại như Confluence với Rovo và Notion AI trả lời câu hỏi trên nội dung của chính nền tảng, chỉ dùng trang mà người hỏi có quyền xem và chỉ ra trang nguồn. Đổi lại, dữ liệu được xử lý trên đám mây của nhà cung cấp, và tài liệu phải nằm trong nền tảng đó.
+- Tìm kiếm trên Confluence, Jira và ứng dụng ngoài; hỏi đáp bằng hội thoại; thẻ giải thích thuật ngữ nội bộ.
+- Agent tự cấu hình và Studio để dựng luồng tự động.
+- Gói Premium của Confluence có luồng duyệt trang trước khi xuất bản; yêu cầu hỗ trợ IT nằm ở sản phẩm riêng là Jira Service Management.
 
-Các nền tảng mã nguồn mở như Dify và AnythingLLM cho phép tự triển khai một trợ lý RAG trong mạng nội bộ: Dify có tìm kiếm lai vector và toàn văn kèm mô hình chấm lại, AnythingLLM tổ chức tài liệu theo không gian làm việc, có trích dẫn và phân quyền nhiều người dùng. Đây là bộ công cụ chung: phần hiểu cấu trúc văn bản pháp quy tiếng Việt, xác định bản đang hiệu lực hay quy trình duyệt tài liệu trước khi làm căn cứ, người dùng phải tự xây.
+c) Công nghệ và cách dùng AI:
 
-| Hướng | Điểm mạnh | Khoảng trống so với bài toán của đề tài |
+- Teamwork Graph là đồ thị nối nội dung, con người và công việc, dùng làm ngữ cảnh cho tìm kiếm và Agent.
+- Bộ nối đưa dữ liệu từ Google Drive, SharePoint, GitHub, Teams, Figma… vào cùng chỉ mục.
+- Câu hỏi được chuyển tới LLM do Atlassian tự chạy hoặc của OpenAI, Anthropic, Google; câu trả lời chỉ lấy từ nội dung người hỏi được xem và kèm nguồn.
+
+d) Ưu, nhược điểm:
+
+- Ưu: đồ thị có sẵn từ dữ liệu làm việc, nhiều bộ nối, quyền đọc được giữ khi hỏi AI.
+- Nhược: chỉ chạy trên đám mây; bản cài tại chỗ phải đồng bộ dữ liệu lên đám mây mới dùng được Rovo; không nêu cách xử lý văn bản hết hiệu lực.
+
+### 1.3.2. Microsoft 365 Copilot
+
+a) Giới thiệu: trợ lý AI trong bộ Microsoft 365, làm việc trên thư, tệp, cuộc họp và đoạn chat của tổ chức (learn.microsoft.com/copilot).
+
+![Copilot Search {h=6.4}](assets/khao_sat/ks_copilot.png)
+
+*Hình 1.2. Tìm kiếm trên dữ liệu của tổ chức bằng Copilot (ảnh của hãng).*
+
+b) Chức năng:
+
+- Hỏi đáp, tìm kiếm, tóm tắt, soạn thảo ngay trong Word, Excel, Outlook, Teams.
+- SharePoint giữ phiên bản tệp và có thể bắt buộc duyệt; người đọc chỉ thấy bản đã duyệt mới nhất.
+- Giao việc bằng Planner; duyệt đơn nghỉ hay bàn hỗ trợ IT phải tự dựng bằng Power Automate, Copilot Studio.
+
+c) Công nghệ và cách dùng AI:
+
+- Semantic index: chỉ mục từ vựng và vector của toàn bộ tệp Word, PowerPoint, PDF, OneNote trong SharePoint, lập ở mức tổ chức và mức người dùng.
+- Một câu hỏi đi qua bốn bước: lấy dữ liệu liên quan từ Microsoft Graph và semantic index, ghép vào câu lệnh, gửi tới LLM (OpenAI, Anthropic hoặc mô hình do Microsoft vận hành), hậu xử lý rồi trả lời kèm nguồn.
+- Chỉ dùng dữ liệu người hỏi có quyền xem, tôn trọng nhãn bảo mật; dữ liệu khách hàng không dùng để huấn luyện.
+
+d) Ưu, nhược điểm:
+
+- Ưu: gắn liền công cụ văn phòng quen thuộc, tìm cả từ khóa lẫn ngữ nghĩa, phân quyền chặt.
+- Nhược: dữ liệu nằm trên đám mây của Microsoft; nghiệp vụ phải tự dựng; tổ chức không chọn được mô hình nhúng hay ngưỡng truy xuất.
+
+### 1.3.3. Notion AI
+
+a) Giới thiệu: Notion là không gian làm việc gồm trang, bảng và dự án; Notion AI thêm hỏi đáp và soạn thảo (notion.com/help/enterprise-search).
+
+![Notion AI {h=6.6}](assets/khao_sat/ks_notion.png)
+
+*Hình 1.3. Chọn phạm vi nguồn khi hỏi Notion AI (ảnh của hãng).*
+
+b) Chức năng:
+
+- Enterprise Search trả lời từ không gian làm việc và các ứng dụng đã nối: Slack, Teams, Google Drive, Jira.
+- Người hỏi chọn phạm vi nguồn; chế độ Research đọc nhiều nguồn và viết báo cáo.
+- Quản lý dự án, công việc bằng bảng; không có nghiệp vụ nghỉ phép hay hỗ trợ IT dựng sẵn.
+
+c) Công nghệ và cách dùng AI:
+
+- Nội dung được nhúng và lưu trong cơ sở dữ liệu vector; quyền được kiểm tra ngay lúc hỏi.
+- LLM của OpenAI, Anthropic và Google; câu trả lời ghi nguồn; dữ liệu khách hàng không dùng để huấn luyện.
+
+d) Ưu, nhược điểm:
+
+- Ưu: viết, lưu và hỏi trên cùng một nơi; nối được nhiều ứng dụng.
+- Nhược: chỉ có trên đám mây, tìm kiếm doanh nghiệp chỉ ở gói cao; không có bước duyệt tài liệu trước khi AI sử dụng.
+
+### 1.3.4. MISA AMIS
+
+a) Giới thiệu: nền tảng quản trị doanh nghiệp của Việt Nam gồm năm nhóm (tài chính, bán hàng, nhân sự, văn phòng số, sản xuất) với hơn 40 ứng dụng (amis.misa.vn). Đây là hệ thống gần nhất với phần nghiệp vụ của đề tài.
+
+![MISA AMIS OneAI {h=6.2}](assets/khao_sat/ks_misa.png)
+
+*Hình 1.4. Nạp tài liệu cho trợ lý của AMIS OneAI (ảnh của hãng).*
+
+b) Chức năng:
+
+- AMIS Chấm công: tạo và duyệt đơn nghỉ trên web và điện thoại. AMIS Công việc: giao việc, theo dõi tiến độ, biểu đồ Gantt, Kanban.
+- AMIS Đánh giá: kỳ đánh giá theo tiêu chí và năng lực. AMIS Quy trình: kéo–thả quy trình duyệt, có thư viện hơn 500 mẫu.
+- AMIS OneAI: tạo trợ lý trả lời theo tài liệu của doanh nghiệp, tải tệp Word, Excel, PDF hoặc dán liên kết, chia sẻ cho nhóm.
+
+c) Công nghệ và cách dùng AI:
+
+- Chọn giữa GPT, Gemini, Claude, Grok và MISA AI; có lớp che tên công ty, số điện thoại, email trước khi gửi đi.
+- AI còn gợi ý phân công công việc, tiêu chí đánh giá và tóm tắt điểm mạnh, điểm cần cải thiện của nhân viên.
+- Hãng không nêu cách truy xuất, việc trích dẫn nguồn và việc lọc câu trả lời theo quyền.
+
+d) Ưu, nhược điểm:
+
+- Ưu: nghiệp vụ đầy đủ, giao diện tiếng Việt, hợp quy định trong nước.
+- Nhược: chạy hoàn toàn trên đám mây; phần hỏi đáp tài liệu là công cụ riêng, không nêu cách kiểm chứng câu trả lời.
+
+### 1.3.5. Glean
+
+a) Giới thiệu: nền tảng tìm kiếm và trợ lý AI cho doanh nghiệp, đặt trên các ứng dụng sẵn có của tổ chức thay vì thay thế chúng (glean.com/enterprise-search).
+
+b) Chức năng:
+
+- Một ô tìm kiếm cho mọi ứng dụng đã nối; trợ lý trả lời có trích dẫn; Agent làm việc nhiều bước.
+- Không có nghiệp vụ dựng sẵn cho đơn nghỉ hay đánh giá.
+
+c) Công nghệ và cách dùng AI:
+
+- Bộ nối lấy nội dung, quyền và thông tin con người từ từng nguồn đưa vào đồ thị Enterprise Graph; quyền của mỗi nguồn được giữ nguyên trong chỉ mục.
+- Tìm kiếm lai từ khóa và ngữ nghĩa, dùng đồ thị để xếp hạng theo người hỏi, rồi đưa cho LLM viết câu trả lời (RAG).
+
+d) Ưu, nhược điểm:
+
+- Ưu: gần nhất với GraphRAG trong các sản phẩm thương mại; phủ nhiều nguồn dữ liệu.
+- Nhược: phụ thuộc chất lượng và bộ nối của hệ thống nguồn; không nêu cách biết văn bản nào còn hiệu lực.
+
+### 1.3.6. Gemini Notebook
+
+a) Giới thiệu: công cụ nghiên cứu tài liệu của Google, trước đây tên là NotebookLM; mỗi sổ là một tập nguồn do người dùng tự thêm (workspace.google.com/products/notebooklm).
+
+![Gemini Notebook {h=6.6}](assets/khao_sat/ks_gemini_notebook.png)
+
+*Hình 1.5. Ba vùng Nguồn, Hỏi đáp và Studio của Gemini Notebook (ảnh của hãng).*
+
+b) Chức năng:
+
+- Hỏi đáp và tóm tắt chỉ trong các nguồn của sổ; bấm vào số trích dẫn để mở đoạn gốc.
+- Studio tạo bản tóm tắt âm thanh, video, sơ đồ tư duy, báo cáo, bài kiểm tra từ cùng nguồn.
+- Bản doanh nghiệp cho phép 300 nguồn mỗi sổ, mỗi nguồn tối đa 500 MB hoặc 500.000 từ.
+
+c) Công nghệ và cách dùng AI:
+
+- Dùng mô hình Gemini; câu trả lời bám vào nguồn đã chọn. Cách cắt đoạn và truy xuất không nêu.
+- Dữ liệu của bản doanh nghiệp nằm trong dự án Google Cloud của khách hàng.
+
+d) Ưu, nhược điểm:
+
+- Ưu: trích dẫn tới đúng đoạn rất rõ, đọc tài liệu dài tốt, dễ dùng.
+- Nhược: nguồn là bản sao tại lúc thêm, không tự cập nhật; làm việc theo từng sổ, không phải kho chung của công ty có duyệt và phiên bản; không có nghiệp vụ.
+
+### 1.3.7. Dify
+
+a) Giới thiệu: nền tảng mã nguồn mở để tự dựng ứng dụng LLM, từ chatbot tới Agent, bằng cách nối các khối trên màn hình (docs.dify.ai).
+
+![Dify {h=6.8}](assets/khao_sat/ks_dify.png)
+
+*Hình 1.6. Chọn cách truy xuất cho kho tri thức của Dify (ảnh của hãng).*
+
+b) Chức năng:
+
+- Tạo kho tri thức từ tệp, dựng luồng xử lý và Agent, xuất thành trang web hoặc API.
+- Nghiệp vụ văn phòng và luồng duyệt tài liệu phải tự dựng.
+
+c) Công nghệ và cách dùng AI:
+
+- Cắt đoạn kiểu chung hoặc cha–con: đoạn con để tìm, đoạn cha để đưa cho LLM.
+- Hai cách lập chỉ mục: bằng mô hình nhúng, hoặc tiết kiệm bằng mười từ khóa cho mỗi đoạn.
+- Ba cách tìm: vector, toàn văn, lai; mặc định lấy 3 đoạn, mô hình chấm lại tắt.
+- Bản tự cài dùng Docker Compose với PostgreSQL, Redis, Weaviate, tối thiểu 2 nhân CPU và 4 GB RAM.
+
+d) Ưu, nhược điểm:
+
+- Ưu: chạy được trong mạng nội bộ, thấy và chỉnh được từng bước của RAG.
+- Nhược: là bộ công cụ chứ chưa phải hệ thống dùng ngay; cắt đoạn theo độ dài, không hiểu Điều, Khoản; không nêu phiên bản và hiệu lực văn bản.
+
+### 1.3.8. AnythingLLM
+
+a) Giới thiệu: trợ lý tài liệu mã nguồn mở (giấy phép MIT), có bản cài trên máy cá nhân và bản Docker cho nhiều người (docs.anythingllm.com).
+
+![AnythingLLM {h=6.4}](assets/khao_sat/ks_anythingllm.png)
+
+*Hình 1.7. AnythingLLM tóm tắt một tệp PDF và nêu nguồn (ảnh của hãng).*
+
+b) Chức năng:
+
+- Tài liệu nhóm theo không gian làm việc; hỏi đáp có trích dẫn; Agent tìm web, đọc tệp.
+- Bản Docker có ba vai trò: quản trị, quản lý và người dùng thường chỉ hỏi được trong không gian được thêm vào.
+
+c) Công nghệ và cách dùng AI:
+
+- Mô hình nhúng chạy sẵn trên CPU, vector lưu trong LanceDB ngay trong ứng dụng; mỗi câu hỏi lấy khoảng 4 đến 6 đoạn.
+- LLM chạy cục bộ (Ollama, LM Studio) hoặc gọi dịch vụ ngoài (OpenAI, Anthropic, Gemini…).
+
+d) Ưu, nhược điểm:
+
+- Ưu: cài nhanh, nhẹ (2 GB RAM), giữ được dữ liệu tại chỗ.
+- Nhược: chỉ tìm theo độ giống vector; không nêu phiên bản, duyệt tài liệu; không có nghiệp vụ.
+
+## 1.4. So sánh và khoảng trống
+
+a) So sánh chức năng
+
+| Hệ thống | Kèm nguồn | Lọc theo quyền | Duyệt tài liệu | Biết hiệu lực | Nghỉ phép | Hỗ trợ IT | Giao việc | Đánh giá |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Confluence, Rovo | Có | Có | Gói Premium | – | – | Sản phẩm riêng | Jira | – |
+| Microsoft 365 Copilot | Có | Có | Qua SharePoint | Bản mới nhất | Tự dựng | Tự dựng | Planner | – |
+| Notion AI | Có | Có | – | – | – | – | Có | – |
+| MISA AMIS | – | – | – | – | Có | Tự dựng | Có | Có |
+| Glean | Có | Có | – | – | – | – | – | – |
+| Gemini Notebook | Có | Theo sổ | – | – | – | – | – | – |
+| Dify | Có | Một phần | – | – | Tự dựng | Tự dựng | – | – |
+| AnythingLLM | Có | Theo nhóm | – | – | – | – | – | – |
+| EAKWP | Có | Có | Có | Có | Có | Có | Có | Có |
+
+*Bảng 1.3. So sánh chức năng (–: không có hoặc hãng không nêu).*
+
+b) So sánh công nghệ và triển khai
+
+| Hệ thống | Nơi chạy | Kho tìm kiếm | Nguồn dữ liệu | Mã nguồn |
+| :--- | :--- | :--- | :--- | :--- |
+| Confluence, Rovo | Đám mây Atlassian | Teamwork Graph và chỉ mục | Confluence, Jira, bộ nối | Đóng |
+| Microsoft 365 Copilot | Đám mây Microsoft | Semantic index, Microsoft Graph | Thư, tệp, chat của tổ chức | Đóng |
+| Notion AI | Đám mây Notion | Cơ sở dữ liệu vector | Trang Notion, bộ nối | Đóng |
+| MISA AMIS | Đám mây MISA | Không nêu | Tệp tải lên, liên kết | Đóng |
+| Glean | Không nêu | Chỉ mục lai, Enterprise Graph | Bộ nối tới ứng dụng | Đóng |
+| Gemini Notebook | Đám mây Google | Không nêu | Nguồn thêm vào từng sổ | Đóng |
+| Dify | Đám mây hoặc tự cài | Weaviate (mặc định) | Tệp tải lên | Mở |
+| AnythingLLM | Máy cá nhân, Docker | LanceDB (mặc định) | Tệp tải lên, trang web | Mở (MIT) |
+| EAKWP | Docker Compose nội bộ | Qdrant và Neo4j | Tài liệu đã duyệt, trang web tin cậy | Tự xây dựng |
+
+*Bảng 1.4. So sánh công nghệ và cách triển khai.*
+
+c) So sánh cách dùng AI
+
+| Hệ thống | Cách tìm đoạn | Dùng đồ thị | LLM | Khi không đủ căn cứ |
+| :--- | :--- | :--- | :--- | :--- |
+| Confluence, Rovo | Không nêu chi tiết | Đồ thị công việc | Atlassian tự chạy, OpenAI, Anthropic, Google | Không nêu |
+| Microsoft 365 Copilot | Từ vựng và vector | Microsoft Graph | OpenAI, Anthropic, Microsoft | Không nêu |
+| Notion AI | Vector | Không | OpenAI, Anthropic, Google | Không nêu |
+| MISA AMIS | Không nêu | Không nêu | GPT, Gemini, Claude, Grok, MISA AI | Không nêu |
+| Glean | Lai từ khóa và ngữ nghĩa | Enterprise Graph | Không nêu | Không nêu |
+| Gemini Notebook | Không nêu | Không nêu | Gemini | Chỉ dựa trên nguồn của sổ |
+| Dify | Vector, toàn văn hoặc lai; chấm lại tùy chọn | Không | Tự chọn | Tự cấu hình ngưỡng |
+| AnythingLLM | Vector | Không | Tự chọn, có cục bộ | Lọc đoạn có điểm thấp |
+| EAKWP | Vector, từ khóa và đồ thị; luôn chấm lại | Đồ thị văn bản có phiên bản, luật suy diễn | Tự chọn; tài liệu mật chỉ dùng LLM cục bộ | Cổng điểm và luật từ chối, kiểm tra lại câu trả lời |
+
+*Bảng 1.5. So sánh cách dùng AI.*
+
+d) Khoảng trống
+
+- Dữ liệu tại chỗ và nghiệp vụ chưa đi cùng nhau: nền tảng có nghiệp vụ hoặc phân quyền tốt đều chạy trên đám mây; nền tảng chạy tại chỗ lại chỉ là công cụ hỏi đáp.
+- Hiệu lực văn bản bị bỏ qua: đồ thị của Rovo, Copilot và Glean nối người với công việc, không nối bản cũ với bản thay thế nó.
+- Văn bản tiếng Việt có Chương, Điều, Khoản bị cắt theo độ dài như văn bản thường, nên đoạn trích dễ lẫn hai điều khoản.
+- Câu trả lời khó kiểm chứng phía sau: không hệ thống nào công bố số đo chất lượng truy xuất trên tiếng Việt hay luật quyết định khi nào từ chối.
+
+## 1.5. Giải pháp đề xuất và điểm mới
+
+EAKWP lấp các khoảng trống trên bằng một hệ thống chạy hoàn toàn trong mạng nội bộ: giao diện React, năm dịch vụ nghiệp vụ Spring Boot sau một api-gateway, một dịch vụ AI bằng Python và năm kho dữ liệu.
+
+| Khoảng trống | EAKWP làm gì | Trình bày ở |
 | :--- | :--- | :--- |
-| RAG truyền thống | Đơn giản, nhanh, dễ triển khai | Không phân biệt bản hiện hành với bản cũ; đoạn cắt cố định trộn điều khoản |
-| GraphRAG, LightRAG | Đồ thị thực thể; trả lời câu hỏi tổng quát | Đồ thị do LLM dựng, tốn chi phí và khó kiểm tra; không xét hiệu lực văn bản |
-| Confluence (Rovo), Notion AI | Theo quyền xem; có trang nguồn; tích hợp sẵn | Xử lý trên đám mây; chỉ nội dung trong nền tảng |
-| Dify, AnythingLLM | Tự triển khai; tìm kiếm lai, chấm lại, trích dẫn | Công cụ chung, chưa có tri thức về văn bản pháp quy và quy trình duyệt |
-| EAKWP | Chạy tại chỗ; trích dẫn tới trang; KB luật Cypher; duyệt trước khi nạp | Quy mô một máy; bộ đánh giá còn nhỏ (mục Kết luận) |
+| Tại chỗ và có nghiệp vụ | Một lệnh Docker Compose; nghỉ phép, hỗ trợ IT, công việc, đánh giá dùng chung tài khoản và kho tri thức | Chương 2, 6 |
+| Hiệu lực văn bản | Tài liệu phải được duyệt; đồ thị ghi phiên bản, quan hệ thay thế, trùng lặp và mâu thuẫn | Chương 4 |
+| Cấu trúc Chương, Điều, Khoản | Cắt đoạn theo cấu trúc văn bản; mỗi đoạn giữ đường dẫn mục và trang | Chương 4 |
+| Chất lượng trên tiếng Việt | So sánh và tinh chỉnh mô hình nhúng, công bố số đo | Chương 3 |
+| Kiểm chứng và từ chối | Agent theo luật lưu trong đồ thị; từ chối khi bằng chứng yếu; ghi vết từng bước | Chương 5 |
 
-*Bảng 1.2. So sánh các hướng giải pháp.*
+*Bảng 1.6. Khoảng trống và giải pháp của EAKWP.*
 
-## 1.6. Giải pháp đề xuất và điểm mới
+Ba điểm mới so với các hệ thống đã khảo sát:
 
-Giải pháp gồm bốn lớp (Hình 2.2): giao diện React 19; lớp nghiệp vụ gồm api-gateway và bốn dịch vụ Spring Boot (identity, document, assistant, workplace); lớp AI là ai-service (FastAPI) với pipeline tài liệu, mô hình nhúng E5-Small, cross-encoder, hybrid retrieval, KB đồ thị và Agent, LLM chọn theo độ mật của tài liệu; lớp lưu trữ gồm PostgreSQL, Redis, RabbitMQ, Qdrant và Neo4j, tất cả chạy bằng Docker Compose.
+- Luật là dữ liệu. Bản thể, luật giải quyết mâu thuẫn và luật của Agent nằm trong Neo4j và chạy bằng Cypher, sửa được mà không cần sửa chương trình.
+- Đồ thị được dựng từ cấu trúc văn bản và luật, không nhờ LLM đoán quan hệ, nên dựng nhanh, lặp lại được và kiểm tra được.
+- Mỗi lựa chọn có số đo: mô hình nhúng, mô hình chấm lại, cách truy xuất và chính sách của Agent đều được so sánh.
 
-So với các hướng đã khảo sát ở mục 1.5, đề tài đi thêm ba bước:
+## 1.6. KẾT LUẬN
 
-- Tri thức và luật là dữ liệu trong cơ sở tri thức. Bản thể, luật giải quyết mâu thuẫn và luật của Agent được lưu trong Neo4j và suy diễn bằng truy vấn Cypher, không nằm rải rác trong mã chương trình. Cơ sở tri thức gộp tài liệu PDF nội bộ, trang web và tài liệu tải lên, xử lý trùng lặp, nhiều phiên bản, song ngữ, tên gọi khác nhau và mâu thuẫn dữ kiện.
-- Câu trả lời phải có căn cứ. Hybrid retrieval vector và đồ thị, chấm lại bằng cross-encoder, rồi Agent dựa trên luật chọn chiến lược cho từng câu hỏi và từ chối khi bằng chứng không đạt ngưỡng. Pipeline chia đoạn theo cấu trúc Chương – Điều – Khoản thay vì theo độ dài cố định, nên đoạn trích không trộn hai điều khoản.
-- Kiến trúc microservice sát với vận hành thực tế: mỗi dịch vụ một cơ sở dữ liệu, sự kiện qua RabbitMQ theo mẫu outbox, phần AI tách thành dịch vụ Python riêng; mọi lựa chọn mô hình và chính sách được kiểm chứng bằng số đo.
-
-## 1.7. KẾT LUẬN
-
-Chương 1 đã nêu bối cảnh, nguồn dữ liệu, bài toán, người dùng, yêu cầu và giải pháp đề xuất của EAKWP; Chương 2 phân tích và thiết kế chi tiết hệ thống đó.
+Chương đã nêu bài toán, sáu thế hệ hệ thống quản lý tri thức và tám hệ thống hiện có. Không hệ thống nào có đủ hỏi đáp có căn cứ, quản trị hiệu lực tài liệu và nghiệp vụ văn phòng trên một nền tảng chạy tại chỗ. Đó là mục tiêu của EAKWP.
 
 <!-- PAGEBREAK -->

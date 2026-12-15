@@ -2,7 +2,7 @@
 
 Hình 3.x  quality (Recall@1, @10) and query time of the four embedding models: models_ab.json.
 Hình 3.x  MRR of the four embedding models alone (A) and with the cross-encoder (AB): Bảng 3.4, 3.5.
-Hình 6.x  pass rate of each question group against its floor on the 100-question set (28/11/2026).
+Hình 6.x  pass rate of each question group against its floor on the 100-question set (13/12/2026).
 
 Colours: one blue hue, light for "before" and dark for "after" (an ordinal pair, so it
 also reads in grey print); the floor is a near-black tick. Run from the submission folder:
@@ -104,11 +104,11 @@ def pass_rate_chart(path):
     rows = [  # group, passed, total, floor
         ("Điều khoản PDF của KB1", 20, 20, 0.95),
         ("Điều khoản tài liệu tải lên", 30, 30, 0.95),
-        ("Câu gốc có đáp án", 14, 18, 0.70),
+        ("Câu tự nhiên có đáp án", 17, 20, 0.75),
         ("Mốc thời gian web KB2", 15, 15, 0.90),
-        ("Ngoài phạm vi", 12, 15, 0.80),
+        ("Ngoài phạm vi", 12, 13, 0.84),
         ("Thuộc tính một giá trị", 2, 2, 1.00),
-        ("Toàn bộ", 93, 100, 0.90),
+        ("Toàn bộ", 96, 100, 0.92),
     ]
     fig, ax = plt.subplots(figsize=(15 * CM, 7.6 * CM))
     n = len(rows)

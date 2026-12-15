@@ -16,8 +16,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[5]
 # The Java services are Maven modules (ADR 0015); a class is looked up in this order,
-# so user/User and ai/AiGatewayClient resolve to identity- and assistant-service.
+# so user/User resolves to identity-service.
 JAVA_MODULES = ["identity-service", "document-service", "assistant-service", "platform-common",
+                "platform-directory", "work-service",
                 "workplace-service", "api-gateway"]
 JAVA_ROOTS = [REPO / "backend" / m / "src/main/java/com/tho/enterpriseai" for m in JAVA_MODULES]
 JAVA_ROOT = JAVA_ROOTS[0]
@@ -130,7 +131,7 @@ def _strip_annotations(text: str) -> str:
     return "".join(out)
 
 
-_DECL = r"public\s+(?:final\s+|abstract\s+)?(class|interface|record|enum)\s+(\w+)"
+_DECL = r"(?:public\s+)?\b(?:final\s+|abstract\s+)?(class|interface|record|enum)\s+(\w+)"
 
 
 def _java_text(path: Path) -> str:
@@ -149,13 +150,6 @@ def _record_components(model: ClassModel, body: str) -> ClassModel:
         ptype, pname = param.strip().rsplit(None, 1)
         model.attributes.append(Member(pname, _simple(ptype), "private"))
     return model
-
-
-def java_record(rel: str, name: str) -> ClassModel:
-    """A record nested in a holder class (LeaveDtos.CreateLeaveRequest): its components."""
-    path = java_path(rel)
-    body = _strip_annotations(_java_text(path))
-    return _record_components(ClassModel(name, "DTO", source=path.relative_to(REPO).as_posix()), body)
 
 
 def java_class(rel: str, typed: bool = False) -> ClassModel:
@@ -225,15 +219,6 @@ def java_interface(rel: str, name: str, typed: bool = True) -> ClassModel:
     for m in re.finditer(r"^\s+(?:default\s+)?([\w<>\[\], ?.]+?)\s+(\w+)\s*\(([^)]*)\)\s*;", inner, re.M):
         model.operations.append(Member(f"{m.group(2)}({_params(m.group(3), typed)})", _simple(m.group(1)), "public"))
     return model
-
-
-def java_extends(rel: str, name: str | None = None) -> list[str]:
-    """The supertypes a class or interface extends (JpaRepository<User, UUID> -> JpaRepository)."""
-    body = _strip_annotations(_java_text(java_path(rel)))
-    name = name or rel.rsplit("/", 1)[-1]
-    head = re.search(rf"\b(?:class|interface)\s+{name}\b([^{{]*)\{{", body)
-    ext = re.search(r"\bextends\s+(.*?)(?:\bimplements\b|$)", head.group(1), re.S) if head else None
-    return [re.sub(r"<.*", "", t).strip() for t in _split_params(ext.group(1))] if ext else []
 
 
 def java_calls(rel: str, methods: list[str]) -> dict[str, set[str]]:
@@ -389,18 +374,6 @@ def py_module(rel: str, name: str | None = None, typed: bool = False) -> ClassMo
             if isinstance(target, ast.Name) and target.id.isupper():
                 typ = _ann(item.annotation) if isinstance(item, ast.AnnAssign) else _value_type(item.value)
                 model.attributes.append(Member(target.id, typ, "public"))
-    return model
-
-
-def cypher_file(name: str, keep: list[str] | None = None) -> ClassModel:
-    """A .cypher file of the KB as a «Cypher» class; its named blocks are the operations."""
-    path = PY_ROOT / "app/knowledge_graph/cypher" / name
-    blocks = re.findall(r"//\s*:name\s+(\w+)", path.read_text(encoding="utf-8"))
-    missing = [b for b in keep or [] if b not in blocks]
-    if missing:
-        raise KeyError(f"{name}: no block {missing}")
-    model = ClassModel(name, "Cypher", source=path.relative_to(REPO).as_posix())
-    model.operations = [Member(b, "", "public") for b in (keep or blocks)]
     return model
 
 

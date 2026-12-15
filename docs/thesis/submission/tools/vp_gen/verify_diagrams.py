@@ -9,28 +9,26 @@ Checked, per kind of diagram (the data each generator draws from):
                               class that carries it out; association names in an entity's
                               fields or a Neo4j relationship; each function's entity relations
                               equal to those of the whole-system entity diagram
-  package diagram             unit dependencies recomputed from routes, clients, listeners
-                              and imports
+  package diagram             every module of the system; the calls and libraries among them
   layered architecture        every class named exists
   sequence diagrams           every message naming a method exists in the receiving class
   state diagrams              every upper-case state value is a constant in the code
-  entity-relationship         tables and columns equal the schema: the live PostgreSQL when
-                              Docker runs, else the Flyway migrations
+  entity-relationship         tables and columns equal the schema the Flyway migrations build
   traceability tables         every `Class.method` in tables 2.5, 2.7 and 2.9 exists
   design classes (tk_design)  members are read from the code as the diagrams are built; here:
                               every type of a screen attribute is a JSX tag of the screen or a
                               type of frontend/src; every association drawn from a field is a
                               field of that type; every relation name a field of an end;
-                              every generalization a supertype in the code; every dependency
-                              label (a path, an event, a field) in the code of its source
+                              every generalization a supertype in the code; every path on a
+                              line to ai-service in the code of the client or of its callers
 """
 from __future__ import annotations
 
 import ast
 import re
-import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -148,13 +146,13 @@ def check_analysis():
 
 
 def drawn_relations(build):
-    """The associations drawn between two entity classes: (sorted pair, shown name)."""
+    """The associations drawn between two entity classes, as sorted pairs."""
     from collections import Counter
     p = vpgen.Project()
     cd = build(p)
     names = {s.el.name for s in cd.shapes.values()}
     ents = names & set(pt_bce.ENT)
-    rels = Counter((tuple(sorted((r.src.name, r.dst.name))), r.name or "") for r in p.relations
+    rels = Counter(tuple(sorted((r.src.name, r.dst.name))) for r in p.relations
                    if r.kind == "Association" and r.src.name in ents and r.dst.name in ents)
     return rels, ents
 
@@ -164,14 +162,23 @@ def check_relations():
     fails, n = [], 0
     for build in pt_bce.DIAGRAMS:
         rels, ents = drawn_relations(build)
-        expected = Counter((tuple(sorted((a, b))), pt_bce.shown_name(r)) for r in pt_bce.RELS
-                           for a, b in [(r[0], r[1])] if a in ents and b in ents)
+        # two classes are joined by one line, whatever the number of fields that join them in the code
+        expected = Counter({tuple(sorted(r[:2])) for r in (*pt_bce.RELS, *pt_bce.COUNTED) if set(r[:2]) <= ents})
         n += sum(expected.values())
         label = getattr(build, "__name__", "")
         for m in sorted((expected - rels).elements()):
             fails.append(f"{label}: relation {m} of the entity diagram not drawn")
         for e in sorted((rels - expected).elements()):
             fails.append(f"{label}: relation {e} not in the entity diagram")
+    _, ents = drawn_relations(pt_bce.pt_entities)      # its relations: compared with RELS above
+    fails += [f"{e}: not in the whole-system entity diagram" for e in pt_bce.ENT if e not in ents]
+    related = {c for r in (*pt_bce.RELS, *pt_bce.COUNTED) for c in r[:2]}
+    fails += [f"{e} stands alone" for e in pt_bce.ENT if e not in related]
+    for a, b, *_, path in pt_bce.COUNTED:
+        n += 1
+        uses = all(any(re.search(rf"\b{y}\b", TEXT[f]) for f in java_files(x) or PY) for x, y in zip(path, path[1:]))
+        if not uses:
+            fails.append(f"relation {a} - {b}: {' -> '.join(path)} not found in the code")
     neo4j_rel = {"ASSERTS"}
     for a, b, _, _, name, _ in pt_bce.RELS:
         n += 1
@@ -186,59 +193,48 @@ def check_relations():
 
 
 # ----------------------------------------------------------------------------- package diagram
-def computed_unit_deps():
-    deps = set()
-    yml = (ROOT / "backend/api-gateway/src/main/resources/application.yml").read_text(encoding="utf-8")
-    for env, unit in [("IDENTITY", "identity-service"), ("DOCUMENT", "document-service"),
-                      ("ASSISTANT", "assistant-service"), ("WORKPLACE", "workplace-service")]:
-        if f"{env}_SERVICE_URL" in yml:
-            deps.add(("api-gateway", unit, "REST"))
+def unit_deps_in_code():
+    """(caller, called, "REST" or "") among the parts of the system, read from the Maven files,
+    the gateway routes and the addresses the classes call."""
+    deps, backend = set(), ROOT / "backend"
+    def text(unit, pattern):
+        return "\n".join(p.read_text(encoding="utf-8") for p in (backend / unit / "src/main").glob(pattern))
+    for unit in tk_diagrams.MODULES:
+        pom = (backend / unit / "pom.xml").read_text(encoding="utf-8")
+        for block in re.findall(r"<dependency>(.*?)</dependency>", pom, re.S):
+            lib = re.search(r"<artifactId>(platform-\w+)</artifactId>", block)
+            if lib:
+                deps.add((unit, lib[1], ""))
+        java = text(unit, "java/**/*.java")
+        if re.search(r'@Value\("\$\{app\.ai-service-url', java):
+            deps.add((unit, "ai-service", "REST"))
+        if '"/internal/work-feed' in java and "RequestMapping(\"/internal/work-feed" not in java:
+            deps.add((unit, "workplace-service", "REST"))
+        if re.search(r'uri\([^;]*"/internal/(?:users|auth)', java):
+            deps.add((unit, "identity-service", "REST"))
+    for env in re.findall(r"uri: \$\{(\w+)_SERVICE_URL", text("api-gateway", "resources/application.yml")):
+        deps.add(("api-gateway", f"{env.lower()}-service", "REST"))
     if "/api" in (ROOT / "frontend/src/api/client.ts").read_text(encoding="utf-8"):
         deps.add(("frontend", "api-gateway", "REST"))
-    units = ["identity-service", "document-service", "assistant-service", "workplace-service"]
-    unit_of = lambda p: next((u for u in units + ["api-gateway", "platform-common"] if f"/{u}/" in p.as_posix()), None)  # noqa: E731
-    pc_classes = {p.stem for p in JAVA if unit_of(p) == "platform-common"}
-    listen, publish = {}, {}
-    for p in JAVA:
-        u, src = unit_of(p), TEXT[p]
-        if u not in units:
-            continue
-        if re.search(r"ai-service-url|AI_SERVICE_URL", src):
-            deps.add((u, "ai-service", "REST"))
-        if re.search(r"identity(-service)?[-_]?url|IDENTITY_SERVICE_URL", src, re.I) and "RestClient" in src:
-            deps.add((u, "identity-service", "REST"))
-        for imp in re.findall(r"^import com\.tho\.enterpriseai\.\w+\.(\w+);", src, re.M):
-            if imp in pc_classes and not any(q.stem == imp and unit_of(q) == u for q in JAVA):
-                deps.add((u, "platform-common", "import"))
-        events = set(re.findall(r"Events\.([A-Z_]+)", src))
-        target = listen if "@RabbitListener" in src else publish
-        for e in events:
-            target.setdefault(e, set()).add(u)
-    for e, consumers in listen.items():
-        for c in consumers:
-            for pub in publish.get(e, ()):
-                if pub != c:
-                    deps.add((c, pub, "AMQP"))
     return deps
 
 
 def check_packages():
-    fails = []
-    drawn = set()
-    for src, dst, label, _ in tk_diagrams.UNIT_DEPS:
-        for kind in ("REST", "AMQP", "import"):
-            if kind in label:
-                drawn.add((src, dst, kind))
-    code = computed_unit_deps()
-    for d in sorted(code - drawn):
-        fails.append(f"dependency in the code, not drawn: {d}")
-    for d in sorted(drawn - code):
-        fails.append(f"dependency drawn, not found in the code: {d}")
-    report("Biểu đồ gói: phụ thuộc giữa các thành phần", len(drawn | code), fails)
+    """The package diagram of the whole system: every module of backend/pom.xml is drawn, and
+    the lines are the calls and the shared libraries found in the code, no more and no fewer."""
+    modules = set(re.findall(r"<module>([\w-]+)</module>", (ROOT / "backend/pom.xml").read_text(encoding="utf-8")))
+    fails = [f"module {m} drawn or present in only one of the two" for m in sorted(modules ^ set(tk_diagrams.MODULES))]
+    code, drawn = unit_deps_in_code(), set(tk_diagrams.UNIT_DEPS)
+    fails += [f"use in the code, not drawn: {d}" for d in sorted(code - drawn)]
+    fails += [f"use drawn, not found in the code: {d}" for d in sorted(drawn - code)]
+    units = [*tk_diagrams.MODULES, *tk_diagrams.OUTER]
+    fails += [f"package {u} stands alone" for u in units if not any(u in d[:2] for d in drawn)]
+    inner = sum(len(tk_diagrams.unit_packages(u)) for u in units)
+    report("Biểu đồ gói: gói và liên kết của toàn hệ thống", len(units) + inner + len(code | drawn), fails)
 
 
 # ----------------------------------------------------------------------------- layered architecture
-INFRA = {"PostgreSQL (4 CSDL)", "Redis", "RabbitMQ", "Tệp gốc", "Qdrant", "Neo4j (KB Cypher)", "LLM API", "api-gateway",
+INFRA = {"PostgreSQL (5 CSDL)", "Redis", "RabbitMQ", "Tệp gốc", "Qdrant", "Neo4j (KB Cypher)", "LLM API", "api-gateway",
          "*Repository"}
 
 
@@ -312,17 +308,10 @@ def check_states():
 
 
 # ----------------------------------------------------------------------------- entity-relationship
-def migration_schema():
-    """Replay each service's Flyway migrations in version order; the four databases are kept apart."""
-    merged = {}
-    for svc in sorted({f.parts[-7] for f in (ROOT / "backend").glob("*/src/main/resources/db/migration/V*.sql")}):
-        for t, cols in migration_schema_of(svc).items():
-            merged.setdefault(t, []).extend(c for c in cols if c not in merged.get(t, []))
-    return merged
-
-
 def migration_schema_of(svc):
-    schema = {}
+    """Replay the Flyway migrations of a service in version order: the columns of each table,
+    and its foreign keys as (table, column, referenced table)."""
+    schema, keys = {}, {}
     for f in sorted((ROOT / "backend" / svc).glob("src/main/resources/db/migration/V*.sql"),
                     key=lambda p: (int(re.match(r"V(\d+)", p.name).group(1)),)):
         sql = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
@@ -335,6 +324,9 @@ def migration_schema_of(svc):
                     w = part.strip().split()
                     if w and w[0].upper() not in ("CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK"):
                         cols.append(w[0].strip('"'))
+                        ref = re.search(r"(?i)REFERENCES (?:public\.)?(\w+)", part)
+                        if ref:
+                            keys[f"{m.group(1)}_{cols[-1]}_fkey"] = [m.group(1), cols[-1], ref.group(1)]
                 schema[m.group(1)] = cols
                 continue
             m = re.match(r"(?i)ALTER TABLE (?:ONLY )?(?:public\.)?(\w+) (.*)", s)
@@ -343,6 +335,12 @@ def migration_schema_of(svc):
             t, rest = m.group(1), m.group(2)
             for col in re.findall(r"(?i)ADD COLUMN (?:IF NOT EXISTS )?(\w+)", rest):
                 schema[t].append(col)
+            for col, ref in re.findall(r"(?i)ADD COLUMN (?:IF NOT EXISTS )?(\w+)[^,]*? REFERENCES (?:public\.)?(\w+)", rest):
+                keys[f"{t}_{col}_fkey"] = [t, col, ref]
+            for key, col, ref in re.findall(r"(?i)ADD CONSTRAINT (\w+) FOREIGN KEY \((\w+)\) REFERENCES (?:public\.)?(\w+)", rest):
+                keys[key] = [t, col, ref]
+            for key in re.findall(r"(?i)DROP CONSTRAINT (?:IF EXISTS )?(\w+)", rest):
+                keys.pop(key, None)
             for col in re.findall(r"(?i)DROP COLUMN (?:IF EXISTS )?(\w+)", rest):
                 schema[t] = [c for c in schema[t] if c != col]
             for a, b in re.findall(r"(?i)RENAME COLUMN (\w+) TO (\w+)", rest):
@@ -350,64 +348,73 @@ def migration_schema_of(svc):
             r = re.match(r"(?i)RENAME TO (\w+)", rest)
             if r:
                 schema[r.group(1)] = schema.pop(t)
-    return schema
+                keys = {k: [r.group(1) if v == t else v for v in key] for k, key in keys.items()}
+        for dropped in re.findall(r"(?i)DROP TABLE (?:IF EXISTS )?(\w+)", sql):
+            schema.pop(dropped, None)
+            keys = {k: v for k, v in keys.items() if dropped not in (v[0], v[2])}
+    return schema, {tuple(v) for v in keys.values()}
 
 
-def live_schema():
-    try:
-        out = subprocess.run(["docker", "exec", "enterprise-ai-platform-postgres-1", "sh", "-c",
-                              'for d in identity_db document_db assistant_db workplace_db; do psql -U "$POSTGRES_USER" -d $d '
-                              '-Atc "select table_name, column_name from information_schema.columns where table_schema=\'public\'"; done'],
-                             capture_output=True, text=True, timeout=60)
-    except Exception:
-        return None
-    if out.returncode != 0 or not out.stdout.strip():
-        return None
-    schema = {}
-    for line in out.stdout.splitlines():
-        t, _, c = line.partition("|")
-        schema.setdefault(t, []).append(c)
-    return schema
-
-
-def erd_tables():
-    """The drawn tables: COLS (key -> column tuples) and TABLE (key -> name) of ch2_diagrams.py."""
+def erd_data():
+    """The data of the entity-relationship diagrams in ch2_diagrams.py, read without drawing them."""
     tree = ast.parse((HERE / "ch2_diagrams.py").read_text(encoding="utf-8"))
-    cols, names = {}, {}
+    wanted = {"V", "UID", "COLS", "TABLE", "PK", "DATABASES", "FKS", "BY_VALUE", "BRIEF", "ACROSS", "OUTSIDE"}
+    found: dict = {}
     for node in tree.body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            target = node.targets[0].id
-            if target == "COLS":
-                for k, v in zip(node.value.keys, node.value.values):
-                    cols[k.value] = [t.elts[0].value for t in v.elts]
-            elif target == "TABLE":
-                names = ast.literal_eval(node.value)
-    cols["directory"] = [c for c in cols["users"] if c != "password"]    # as ch2_diagrams derives it
-    return {names[k]: v for k, v in cols.items() if k in names}
+        if isinstance(node, ast.Assign):
+            target = node.targets[0]
+            names = {t.id for t in (target.elts if isinstance(target, ast.Tuple) else [target]) if isinstance(t, ast.Name)} \
+                or ({"COLS"} if isinstance(target, ast.Subscript) and getattr(target.value, "id", "") == "COLS" else set())
+            if names & wanted:
+                exec(compile(ast.Module([node], []), "ch2_diagrams.py", "exec"), found)
+    return SimpleNamespace(**{k: found[k] for k in wanted if k in found})
+
+
+# the two tables of the event outbox and inbox, the same in every database and related to
+# none: described in the text of appendix B.4 instead of standing alone in five diagrams
+EVENT_TABLES = {"outbox_events", "processed_events"}
 
 
 def check_erd():
-    live = live_schema()
-    schema, source = (live, "PostgreSQL đang chạy") if live else (migration_schema(), "migration Flyway")
+    """Both ways: the tables, columns and foreign keys of each database against those drawn;
+    and every table drawn has a relation."""
+    d = erd_data()
     fails, n = [], 0
-    for table, cols in erd_tables().items():
-        if table not in schema:
-            fails.append(f"table {table} not in the schema")
-            continue
-        for c in cols:
+
+    def compare(what, real, drawn):
+        nonlocal n
+        n += len(real | drawn)
+        fails.extend(f"{what} {x} not drawn" for x in sorted(map(str, real - drawn)))
+        fails.extend(f"{what} {x} not in the schema" for x in sorted(map(str, drawn - real)))
+
+    for db, keys in d.DATABASES.items():
+        schema, fks = migration_schema_of(f"{db.removesuffix('_db')}-service")
+        compare(f"{db}: table", set(schema) - EVENT_TABLES, {d.TABLE[k] for k in keys})
+        for k in keys:
+            compare(f"{db}.{d.TABLE[k]}: column", set(schema.get(d.TABLE[k], [])), {c[0] for c in d.COLS[k]})
+        compare(f"{db}: foreign key", fks, {(d.TABLE[b], col, d.TABLE[a]) for a, b, col in d.FKS[db]})
+        linked = {k for r in d.FKS[db] + d.BY_VALUE[db] for k in r[:2]}
+        fails.extend(f"{db}.{d.TABLE[k]} stands alone" for k in keys if k not in linked)
+        for parent, child, label, *_ in d.BY_VALUE[db]:     # the label is the column that holds the value
             n += 1
-            if c not in schema[table]:
-                fails.append(f"{table}.{c} not in the schema")
-    report(f"Thực thể – quan hệ: bảng và cột (đối chiếu {source})", n, fails)
+            if label not in {c[0] for k in (parent, child) if k in d.COLS for c in d.COLS[k]}:
+                fails.append(f"{db}: {parent} - {child}: no column {label}")
+    shown = {k for db in d.DATABASES if db != "work_db" for k in d.DATABASES[db]}
+    compare("overview: table", shown, set(d.BRIEF))
+    linked = {k for db in d.DATABASES if db != "work_db" for r in d.FKS[db] + d.BY_VALUE[db] for k in r[:2]}
+    fails.extend(f"overview: {k} stands alone" for k in d.BRIEF if k not in linked | {x for r in d.ACROSS for x in r[:2]})
+    report("Thực thể – quan hệ: bảng, cột, khóa ngoại (đối chiếu migration Flyway)", n, fails)
 
 
 # ----------------------------------------------------------------------------- design classes
-TS_GLOBAL = {"File"}
+TS_GLOBAL = {"File", "Record"}
 
 
 def ts_type_exists(screen_file: str, ident: str) -> bool:
     src = (ROOT / "frontend" / "src" / screen_file).read_text(encoding="utf-8")
     if ident in TS_GLOBAL or re.search(rf"<{re.escape(ident)}[\s.>/]", src):
+        return True
+    if ident == "Button" and "<Modal" in src:               # a dialog submits with its OK button
         return True
     decl = rf"\b(?:interface|type|class|function|const|enum)\s+{re.escape(ident)}\b"
     return any(re.search(decl, TEXT[p]) for p in TS)
@@ -446,46 +453,33 @@ def check_design():
     code = pt_bce.code_class      # an entity class is drawn under its business name
     for d in designs():
         m = d.models
+        joined = {k for net in d.nets for k in (net.a, net.b)}
+        n += len(m)
+        fails += [f"{d.name}: {m[k].name} stands alone" for k in m if k not in joined]
         for net in d.nets:
             a, b = m[net.a], m[net.b]
             n += 1
-            if net.kind == "Association" and not net.named:
-                # the attributes may be hidden in this diagram (TK2_10 draws the callers bare)
-                shown = any(re.sub(r"^(?:List|Set|Collection)<(.+)>$", r"\1", x.type) == b.name for x in a.attributes)
-                declared = re.search(rf"^\s*(?:private|protected|public)?\s*(?:final\s+)?{re.escape(code(b.name))}\s+\w+\s*;",
-                                     source_text(a), re.M)
-                if not (shown or declared):
-                    fails.append(f"{d.name}: {a.name} has no field of type {b.name}")
-            elif net.kind == "Association":
-                if not (java_field(code(a.name), net.label) or java_field(code(b.name), net.label)):
-                    fails.append(f"{d.name}: relation '{net.label}' is no field of {a.name} or {b.name}")
-            elif net.kind == "Generalization":
-                base = b.name.split("<")[0]
-                if not re.search(rf"\bextends\s+[^{{]*\b{re.escape(base)}\b", source_text(a)):
-                    fails.append(f"{d.name}: {a.name} does not extend {base}")
-            elif net.kind == "Dependency" and a.name.endswith("Repository") and not b.name.startswith("JpaRepository"):
+            if net.use and a.name.endswith("Repository"):
                 # a repository reads and writes the entity it is declared for
                 if not re.search(rf"\b{re.escape(a.name)}\b[^{{]*JpaRepository<\s*{re.escape(code(b.name))}\b", source_text(a)):
                     fails.append(f"{d.name}: {a.name} is no JpaRepository<{b.name}, …>")
-            elif (net.kind == "Dependency" and net.label and net.label != "user.upserted"
-                  and (code(a.name) != a.name or a.name == "User")):
-                # an entity naming a class of another service by value: each label a field of it
-                for f in net.label.split(", "):
-                    if not java_field(code(a.name), f):
-                        fails.append(f"{d.name}: '{f}' is no field of {code(a.name)}")
-            elif net.kind == "Dependency" and net.label:
-                key = re.sub(r"^(?:GET|POST|PUT|PATCH|DELETE)\s+", "", net.label).rstrip("…").rstrip("/")
+            elif net.use:           # page to controller and controller to data class come from the code itself (tk_design.Tiers)
+                key = re.sub(r"^(?:GET|POST|PUT|PATCH|DELETE)\s+", "", net.source).rstrip("…").rstrip("/")
                 # a client takes the path from its caller (AiGatewayService.forward("CHAT", "/api/v1/chat/ask"))
-                # the services that hold the client are not drawn: read every class of its module with such a field
+                # the services that hold the client are not drawn: read every class of the backend with such a field
                 texts = [source_text(a)]
                 if a.source and "src/main/java" in a.source:
-                    src = ROOT / a.source.split("src/main/java")[0] / "src/main/java"
                     field = re.compile(rf"^\s*(?:private|protected|public)?\s*(?:final\s+)?{re.escape(a.name)}\s+\w+\s*;", re.M)
-                    texts += [t for f in src.rglob("*.java")
-                              if field.search(t := f.read_text(encoding="utf-8", errors="ignore"))]
-                if not any(key in t for t in texts) and not java_field(a.name, key):
-                    fails.append(f"{d.name}: '{net.label}' not in the code of {a.name} or its callers")
-    report("Lớp thiết kế: kiểu thuộc tính màn hình, liên kết, kế thừa, phụ thuộc", n, fails)
+                    texts += [TEXT[f] for f in JAVA if field.search(TEXT[f])]
+                if not any(key in x for x in texts):
+                    fails.append(f"{d.name}: '{net.source}' not in the code of {a.name} or its callers")
+            elif net.held:          # tk_design.held_pages reads the JSX tags of the page
+                if (a.name, b.name) not in tk_design.held_pages([a.name, b.name]):
+                    fails.append(f"{d.name}: {a.name} does not hold <{b.name}>")
+            elif not any(all(java_field(code(x.name), f) or java_field(code(x.name), f + "Id") for f in net.source.split(", "))
+                         for x in (a, b)):
+                fails.append(f"{d.name}: relation '{net.source}' is no field of {a.name} or {b.name}")
+    report("Lớp thiết kế: kiểu thuộc tính màn hình, liên kết, kế thừa", n, fails)
 
 
 # ----------------------------------------------------------------------------- traceability tables

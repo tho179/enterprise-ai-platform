@@ -21,6 +21,7 @@ This tool keeps VP's drawing (shapes, colours, strokes, arrow heads) and:
 """
 from __future__ import annotations
 
+import copy
 import html
 import json
 import math
@@ -133,13 +134,6 @@ def seg_hits_box(p, q, b: Box):
             if t0 > t1:
                 return False
     return True
-
-
-def segs_cross(a, b, c, d):
-    def orient(p, q, r):
-        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-    o1, o2, o3, o4 = orient(a, b, c), orient(a, b, d), orient(c, d, a), orient(c, d, b)
-    return o1 * o2 < 0 and o3 * o4 < 0
 
 
 def ellipse_hits_box(cx, cy, rx, ry, b: Box):
@@ -647,6 +641,20 @@ def rebuild_conn(c: Conn, p, q, head=None, head_len=13, head_ang=30):
                                                  x1=fmt(tip[0]), y1=fmt(tip[1]), x2=fmt(e[0]), y2=fmt(e[1])))
 
 
+def restore_route(c: Conn, pts, arrow=False) -> bool:
+    """Redraw an orthogonal connector through pts, with VP's own stroke attributes and, on a
+    one-way one (`arrow`), its open arrowhead: VP sometimes drops the bends a connector was given and
+    moves the rest. False for a connector holding more than lines (a diamond)."""
+    inner = [k for k in c.g if local(k.tag) == "g"][0]
+    if any(local(k.tag) != "line" for k in inner):
+        return False
+    rebuild_conn(c, pts[-2], pts[-1], head="q" if arrow else None)
+    attrs = {k: v for k, v in inner.find(N("line")).attrib.items() if k not in ("x1", "x2", "y1", "y2")}
+    for i, (p, q) in enumerate(zip(pts[:-2], pts[1:-1])):
+        inner.insert(i, ET.Element(N("line"), dict(attrs, x1=fmt(p[0]), y1=fmt(p[1]), x2=fmt(q[0]), y2=fmt(q[1]))))
+    return True
+
+
 def hollow_triangle(c: Conn, tip, frm, size=16):
     """UML generalisation head: a white triangle at `tip`, pointing away from `frm`."""
     inner = [k for k in c.g if local(k.tag) == "g"][0]
@@ -859,23 +867,26 @@ LAYOUTS = {
     "H2_3_use_case_tong_quan": dict(
         cols=[[("Đăng nhập", 0), ("Tra cứu tài liệu, xem PDF", 1), ("Hỏi đáp có trích dẫn", 2),
                ("Tìm kiếm ngữ nghĩa", 3), ("Gửi đơn nghỉ phép, yêu cầu IT", 4),
-               ("Xử lý yêu cầu IT", 5.3),
-               ("Duyệt đơn nghỉ của đội ngũ", 6.6), ("Tải lên tài liệu", 7.6), ("Duyệt câu hỏi đề xuất", 8.6),
-               ("Duyệt tài liệu, gắn nhãn, hiệu lực", 9.9), ("Quản lý người dùng, gán quản lý", 10.9),
-               ("Quản lý tài liệu và phiên bản", 11.9), ("Nạp và xử lý tài liệu", 12.9),
-               ("Giám sát truy vấn AI", 13.9), ("Quản trị cơ sở tri thức đồ thị", 14.9)]],
+               ("Thực hiện việc, ghi giờ, tự đánh giá", 5),
+               ("Xử lý yêu cầu IT", 6.2),
+               ("Giao việc, xác nhận giờ, chấm điểm", 7.4), ("Duyệt đơn nghỉ của đội ngũ", 8.4),
+               ("Tải lên tài liệu", 9.4), ("Duyệt câu hỏi đề xuất", 10.4),
+               ("Duyệt tài liệu, gắn nhãn, hiệu lực", 11.6), ("Quản lý người dùng, gán quản lý", 12.6),
+               ("Mở kỳ đánh giá, đặt tiêu chí", 13.6),
+               ("Quản lý tài liệu và phiên bản", 14.6), ("Nạp và xử lý tài liệu", 15.6),
+               ("Giám sát truy vấn AI", 16.6), ("Quản trị cơ sở tri thức đồ thị", 17.6)]],
         # Hỗ trợ IT is an employee: left, moved in off the Quản lý -> Người dùng line
-        left={"Người dùng": 2, "Hỗ trợ IT": (5.3, 115), "Quản lý": 7.6, "Quản trị viên": 12.4},
-        right={"Mô hình ngôn ngữ (LLM)": 0.6, "Dịch vụ AI": 9}, actor_gap=230, font=18,
+        left={"Người dùng": 2.5, "Hỗ trợ IT": (6.2, 115), "Quản lý": 8.9, "Quản trị viên": 14.6},
+        right={"Mô hình ngôn ngữ (LLM)": 6.2, "Dịch vụ AI": 16.4}, actor_gap=230, font=18,
         label_font=16, assoc_tip=True,
         gen=[("Quản lý", "Người dùng"), ("Hỗ trợ IT", "Người dùng"), ("Quản trị viên", "Quản lý")]),
     "H2_4_uc_xac_thuc_nguoi_dung": dict(
         # Đăng nhập between its two extensions, so neither «extend» crosses the other
         cols=[[("Đổi mật khẩu", 0), ("Đăng nhập", 1.1), ("Quên mật khẩu (gửi yêu cầu)", 2.2), ("Xem, sửa hồ sơ cá nhân", 3.4),
-               ("Quản lý tài khoản", 5)],
-              [("Tạo tài khoản", 3), ("Sửa thông tin, đổi vai trò", 4), ("Gán quản lý trực tiếp", 5),
-               ("Đặt lại mật khẩu", 6), ("Khóa / mở khóa tài khoản", 7)]],
-        left={"Người dùng": 1.6, "Quản trị viên": 5}, right={}, assoc_tip=True,
+               ("Quản lý tài khoản", 5.1), ("Quản lý phòng ban", 6.6)],
+              [("Tạo tài khoản", 2.6), ("Nhập nhân viên từ Excel", 3.6), ("Sửa thông tin, đổi vai trò", 4.6),
+               ("Gán quản lý trực tiếp", 5.6), ("Đặt lại mật khẩu", 6.6), ("Khóa / mở khóa tài khoản", 7.6)]],
+        left={"Người dùng": 1.6, "Quản trị viên": 5.6}, right={}, assoc_tip=True,
         gen=[("Quản trị viên", "Người dùng")], font=17, label_font=15, col_gap=150),
     "H2_5_uc_quan_ly_tai_lieu": dict(
         cols=[[("Xem danh sách tài liệu", 0), ("Xem chi tiết và phiên bản", 1.5), ("Quản lý tài liệu", 5)],
@@ -929,7 +940,7 @@ LAYOUTS = {
         assoc_tip=True, left={"Quản lý": 0.6, "Quản trị viên": 2.9}, right={"Dịch vụ AI": 1.25},
         gen=[("Quản trị viên", "Quản lý")], col_gap=170, font=16, label_font=15),
     "UC_nghi_phep": dict(
-        cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Nhận thông báo", 2)],
+        cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn", 1), ("Nhận thông báo", 2)],
               [("Duyệt / từ chối đơn nghỉ", 1)]],
         assoc_tip=True, left={"Người dùng": 1}, right={"Quản lý": 0.1, "Quản trị viên": 1.9},
         col_gap=170, font=16, label_font=15),
@@ -940,22 +951,41 @@ LAYOUTS = {
         gen=[("Quản trị viên", "Người dùng")], col_gap=170, font=16, label_font=15),
     "UC_yeu_cau_it": dict(
         cols=[[("Gửi yêu cầu IT", 0), ("Đóng / mở lại yêu cầu", 1), ("Tiếp nhận, phân loại lại", 2.25),
-               ("Xử lý xong yêu cầu", 3.25)],
-              [("AI đề xuất nhóm, mức ưu tiên", 0), ("Gợi ý xử lý từ kho tri thức", 2.25)]],
-        assoc_tip=True, left={"Người dùng": 0.5, "Hỗ trợ IT": 2.75}, right={"Dịch vụ AI": 1.1},
+               ("Xử lý xong yêu cầu", 3.75)],
+              [("AI đề xuất nhóm, mức ưu tiên", 0), ("Gợi ý xử lý từ kho tri thức", 1.75), ("Hỏi AI bên ngoài", 2.75),
+               ("Đưa cách xử lý vào kho tri thức", 3.75)]],
+        assoc_tip=True, left={"Người dùng": 0.5, "Hỗ trợ IT": 3},
+        right={"Dịch vụ AI": 0.9, "Mô hình ngôn ngữ (LLM)": 2.75},
         gen=[("Hỗ trợ IT", "Người dùng")], col_gap=170, font=16, label_font=15),
     "H2_8b_uc_van_phong": dict(
         # use cases grouped by actor (Người dùng, Hỗ trợ IT, Quản lý); Hỗ trợ IT inherits
         # from Người dùng and sits moved in off the Quản lý -> Người dùng line
-        cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn chờ duyệt", 1), ("Gửi yêu cầu IT", 2),
+        cols=[[("Gửi đơn nghỉ phép", 0), ("Xem số dư, hủy đơn", 1), ("Gửi yêu cầu IT", 2),
                ("Đóng / mở lại yêu cầu", 3), ("Nhận thông báo", 4),
-               ("Tiếp nhận, phân loại lại", 5.25), ("Xử lý xong yêu cầu", 6.25),
-               ("Duyệt / từ chối đơn nghỉ", 7.5), ("Xem thống kê đội ngũ", 8.5)],
-              [("AI đề xuất nhóm, mức ưu tiên", 2), ("Gợi ý xử lý từ kho tri thức", 5.25)]],
-        left={"Người dùng": 2, "Hỗ trợ IT": (5.75, 105), "Quản lý": 8, "Quản trị viên": 10.4},
-        right={"Dịch vụ AI": 3.6}, assoc_tip=True, actor_gap=200,
+               ("Tiếp nhận, phân loại lại", 5.25), ("Xử lý xong yêu cầu", 6.75),
+               ("Duyệt / từ chối đơn nghỉ", 8), ("Xem thống kê đội ngũ", 9), ("Quản lý ngày nghỉ lễ", 10.25)],
+              [("AI đề xuất nhóm, mức ưu tiên", 2), ("Gợi ý xử lý từ kho tri thức", 4.75), ("Hỏi AI bên ngoài", 5.75),
+               ("Đưa cách xử lý vào kho tri thức", 6.75)]],
+        left={"Người dùng": 2, "Hỗ trợ IT": (5.9, 105), "Quản lý": 8.4, "Quản trị viên": 10.6},
+        right={"Dịch vụ AI": 3.4, "Mô hình ngôn ngữ (LLM)": 5.75}, assoc_tip=True, actor_gap=200,
         gen=[("Quản lý", "Người dùng"), ("Hỗ trợ IT", "Người dùng"), ("Quản trị viên", "Quản lý")],
         font=16, label_font=15, col_gap=170),
+    "H2_8c_uc_cong_viec_danh_gia": dict(
+        cols=[[("Cập nhật tiến độ, nộp kết quả", 0), ("Ghi giờ làm", 1), ("Xem chỉ số của mình", 2),
+               ("Tự đánh giá, phản hồi kết quả", 3), ("Giao, sửa, hủy việc", 4.25), ("Nghiệm thu hoặc trả lại", 5.25),
+               ("Xác nhận giờ làm", 6.25), ("Xem chỉ số của đội", 7.25), ("Chấm điểm nhân viên", 8.25),
+               ("Đặt tiêu chí đánh giá", 9.25), ("Mở, đóng kỳ đánh giá", 10.5)]],
+        left={"Người dùng": 1.5, "Quản lý": 6.75, "Quản trị viên": 10}, right={}, assoc_tip=True, actor_gap=200,
+        gen=[("Quản lý", "Người dùng"), ("Quản trị viên", "Quản lý")], font=16, label_font=15),
+    "UC_giao_viec": dict(
+        cols=[[("Cập nhật tiến độ", 0), ("Nộp kết quả", 1), ("Ghi giờ làm", 2)],
+              [("Giao, sửa, hủy việc", 0), ("Nghiệm thu hoặc trả lại", 1), ("Xác nhận giờ làm", 2)]],
+        assoc_tip=True, left={"Người dùng": 1}, right={"Quản lý": 1}, col_gap=90, font=16, label_font=15),
+    "UC_danh_gia": dict(
+        cols=[[("Tự đánh giá", 0), ("Phản hồi kết quả", 1), ("Mở, đóng kỳ đánh giá", 2.25)],
+              [("Xem chỉ số tham khảo", 0), ("Chấm điểm nhân viên", 1.1), ("Đặt tiêu chí đánh giá", 2.25)]],
+        assoc_tip=True, left={"Người dùng": 0.4, "Quản trị viên": 2.35}, right={"Quản lý": 1.6},
+        col_gap=90, font=16, label_font=15),
 }
 
 UC_FONT = 15
@@ -1238,24 +1268,10 @@ def check_boxes(d: Diagram):
 
 ROW_TS = 56
 BOX_LAYOUTS = {
-    # Controller -> Service -> client/repository, as three columns.
-    "H2_13_lop_thiet_ke_backend": {
-        **{n: (140, 30 + r * ROW_TS) for n, r in [
-            ("DocumentController", 1), ("IngestionController", 2.6), ("AiGatewayController", 8),
-            ("UserController", 9.9), ("AuthController", 11.1)]},
-        **{n: (490, 30 + r * ROW_TS) for n, r in [
-            ("DocumentService", 1), ("IngestionService", 4.5), ("AiGatewayService", 8),
-            ("UserService", 9.9), ("AuthService", 11.1)]},
-        **{n: (870, 30 + r * ROW_TS) for n, r in [
-            ("PdfProcessor", 0), ("DocumentRepository", 1), ("DocumentVersionRepository", 2),
-            ("AiParseClient", 3), ("AiIngestClient", 4), ("DocumentChunkRepository", 5),
-            ("IngestionTaskRepository", 6), ("AiRateLimiter", 7), ("AiGatewayClient", 8),
-            ("AiAuditLogRepository", 9), ("UserRepository", 10.2), ("JwtService", 11.4)]},
-    },
     "H5_1_kien_truc_tac_tu": {
         "API hỏi đáp /api/v1/chat/ask": (230, 60), "Vòng lặp Agent (tối đa 4 bước)": (230, 300),
         **{n: (790, 40 + r * 95) for n, r in [
-            ("Nhận thức: dạng câu, số Điều, thực thể", 0), ("Chính sách: 9 luật AgentRule (Neo4j)", 1), ("Công cụ kb_attribute", 2),
+            ("Nhận thức: dạng câu, số Điều, thực thể", 0), ("Chính sách: 8 luật AgentRule (Neo4j)", 1), ("Công cụ kb_attribute", 2),
             ("Công cụ retrieve:hybrid_rag", 3), ("Công cụ retrieve:flat_rag", 4), ("Công cụ refuse", 5)]},
         **{n: (1290, 40 + r * 95) for n, r in [
             ("Neo4j: nút Claim, đồ thị", 2), ("Qdrant + cross-encoder", 3.6), ("LLM (tùy chọn)", 4.9)]},
@@ -1265,10 +1281,10 @@ BOX_LAYOUTS = {
         "Cross-encoder mMiniLMv2": (910, 50), "Bộ chọn bằng chứng": (1300, 50),
     },
     "H4_2_kien_truc_kb": {
-        "35 tệp PDF nội bộ": (110, 40), "10 trang web công khai": (110, 210), "15 tài liệu tải lên": (110, 380),
-        "KB1 (35 tài liệu, 1.313 đoạn)": (540, 40), "KB2 (10 tài liệu, 31 đoạn)": (540, 210),
+        "35 tệp PDF nội bộ": (110, 40), "10 trang web công khai": (110, 210), "31 tài liệu tải lên": (110, 380),
+        "KB1 (35 tài liệu, 1.265 đoạn)": (540, 40), "KB2 (10 tài liệu, 31 đoạn)": (540, 210),
         "Qdrant (vector tài liệu tải lên)": (540, 380),
-        "KB hợp nhất trên Neo4j (60 tài liệu, 1.995 đoạn)": (1010, 210), "RAG Service": (1010, 380),
+        "KB hợp nhất trên Neo4j (76 tài liệu, 5.420 đoạn)": (1010, 210), "RAG Service": (1010, 380),
     },
     "H4_6_kb_output_mot_trang": {
         "KB : KnowledgeBase": (100, 190), "Điều lệ công ty - 2021 : Document (v6, 38 trang)": (470, 190),
@@ -1293,7 +1309,6 @@ GENERIC = {
     "H2_1_": (15, 14, 14, 70),
     "H2_2_": (14, 13, 13, 0),
     "H2_9_": (15, 14, 14, 0),
-    "H2_10_": (15, 14, 14, 0),
     "H2_11_": (15, 14, 14, 0),
     "H4_7_": (15, 14, 14, 0),
     "H3_": (15, 14, 14, 40),
@@ -1303,11 +1318,6 @@ GENERIC = {
     "SQ_": (15, 14, 14, 0),
     "TK_": (14, 13, 13, 40),
     "CSDL_": (None, 13, 13, 0),
-    "H2_12_": (16, 15, 15, 40),
-    "H2_13_": (16, 14, 15, 60),
-    "H2_14_": (None, 13, 13, 0),
-    "H2_14b_": (None, 13, 13, 0),
-    "ERD_": (None, 13, 13, 0),
     "H5_1_": (15, 14, 14, 40),
     "H5_2_": (16, 15, 15, 0),
 }
@@ -1378,188 +1388,83 @@ def check_all(d: Diagram):
     return probs
 
 
-def lift_crossed_titles(d: Diagram):
-    """A package title that a dependency runs through is drawn again on top of
-    everything, on a white backing, so the line passes behind the words."""
+def reach_packages(d: Diagram):
+    """VP ends a line on the top of the box round a package, where only the tab has an edge:
+    a line that comes down beside the tab is taken on to the body of the package."""
+    tops = []
+    for s in d.shapes:
+        if s.kind == "Package":
+            tab = next(el for el, _, _ in s.prims() if local(el.tag) == "rect")
+            tops.append((s.box, fnum(tab.get("width")), fnum(tab.get("height"))))
+    for c in d.conns:
+        x, y = c.segments()[-1][1]
+        for b, w, h in tops:
+            if abs(y - b.y0) < 3 and b.x0 + w < x < b.x1:
+                last = c.g.findall(f".//{N('line')}")[-1]
+                last.set("y2", fmt(fnum(last.get("y2")) + b.y0 + h - y))
+
+
+def move_crossed_titles(d: Diagram):
+    """A package title that a line runs through moves to the left end of its package,
+    where no line passes: the words stay whole without a backing."""
     segs = [seg for c in d.conns for seg in c.segments()]
     for s in d.shapes:
         if s.kind != "Package":
             continue
         for el, ox, oy, size, weight in s.texts():
             bx = prim_box(el, ox, oy, size, weight)
-            if bx is None or not el.text or not any(seg_hits_box(p, q, bx) for p, q in segs):
+            if bx is None or not el.text or not any(seg_hits_box(p, q, bx.grow(3)) for p, q in segs):
                 continue
-            # VP's root sets fill-opacity 0; every group of its own sets it back
-            g = ET.SubElement(d.main, N("g"), {"fill": "rgb(0,0,0)", "fill-opacity": "1", "stroke-opacity": "1"})
-            b = bx.grow(2)
-            ET.SubElement(g, N("rect"), {"x": fmt(b.x0), "y": fmt(b.y0), "width": fmt(b.w), "height": fmt(b.h),
-                                         "fill": "#FFFFFF", "stroke": "none"})
-            t = ET.SubElement(g, N("text"), {k: v for k, v in el.attrib.items() if k != "transform"})
-            t.text = el.text
-            t.set("transform", f"translate({fmt(ox)},{fmt(oy)})")
-            t.set("font-size", fmt(size))
-            t.set("font-weight", weight)
-
-
-def spread_vertical_links(d: Diagram):
-    """Analysis class diagrams (PT_*): every link joins a class to one in a
-    lower package. VP sends them all to a corner of the fitted box; redraw each
-    from the bottom edge of the upper class to the top edge of the lower one,
-    the ends of one edge evenly spaced in the order of the other ends."""
-    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
-
-    def owner(pt):
-        def dist(s):
-            b = s.box
-            return math.hypot(max(b.x0 - pt[0], 0, pt[0] - b.x1), max(b.y0 - pt[1], 0, pt[1] - b.y1))
-        return min(classes, key=dist)
-
-    pairs = []
-    for c in d.conns:
-        segs = c.segments()
-        a, b = owner(segs[0][0]), owner(segs[-1][1])
-        if a.box.y0 < b.box.y1 and b.box.y0 < a.box.y1:
-            # neighbours in one row: a horizontal line between facing edges
-            if a.box.cx > b.box.cx:
-                a, b = b, a
-            y = (max(a.box.y0, b.box.y0) + min(a.box.y1, b.box.y1)) / 2
-            y = min(y, max(a.box.y0, b.box.y0) + 40)
-            rebuild_conn(c, (a.box.x1, y), (b.box.x0, y))
-            continue
-        if a.box.cy > b.box.cy:
-            a, b = b, a
-        pairs.append((c, a, b))
-    bottoms, tops = {}, {}
-    for c, a, b in pairs:
-        bottoms.setdefault(id(a), []).append(b)
-        tops.setdefault(id(b), []).append(a)
-
-    def spot(s, others, other):
-        order = sorted(others, key=lambda o: o.box.cx)
-        k = order.index(other)
-        return s.box.x0 + s.box.w * (k + 1) / (len(order) + 1)
-
-    for c, a, b in pairs:
-        p = (spot(a, bottoms[id(a)], b), a.box.y1)
-        q = (spot(b, tops[id(b)], a), b.box.y0)
-        rebuild_conn(c, p, q)
+            dx = s.box.x0 + 14 - bx.x0
+            el.set("x", fmt(fnum(el.get("x", 0)) + dx))
+            left = Box(bx.x0 + dx, bx.y0, bx.x1 + dx, bx.y1)
+            assert not any(seg_hits_box(p, q, left) for p, q in segs), f"{el.text}: a line crosses both places of the title"
 
 
 MULT = re.compile(r"^(\d+|\*|\d+\.\.(\d+|\*))$")
 
 
-def screen_link(d: Diagram, c) -> bool:
-    """An analysis link from a screen (boundary class) to a class: it has no multiplicity."""
-    import pt_bce
-    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
-
-    def owner(pt):
-        return min(classes, key=lambda s: math.hypot(max(s.box.x0 - pt[0], 0, pt[0] - s.box.x1),
-                                                     max(s.box.y0 - pt[1], 0, pt[1] - s.box.y1)))
-    segs = c.segments()
-    return any(owner(p).name in pt_bce.SCREENS for p in (segs[0][0], segs[-1][1]))
-
-
-def take_multiplicities(d: Diagram, named_only=False):
+def take_multiplicities(d: Diagram):
     """Association-end multiplicities: VP emits them as text pairs (from end, to end)
-    before the connectors, so the loader takes them for class text. Detach them and
-    pair each with the connector whose original ends lie nearest; returns
-    [(conn, from_group, to_group, original_from_point, original_to_point)]."""
-    groups = [c for c in d.main if not c.get("model-id") and
-              MULT.match("".join(t.text or "" for t in c.iter(N("text"))).strip())]
+    before the connectors, so the loader takes them for class text. Detach them and give
+    each connector the pair its relation holds (two parallel links are too close to tell
+    their texts apart by distance). Returns
+    [(conn, from_group, to_group, from_point, to_point)]."""
+    def text(g):
+        return "".join(t.text or "" for t in g.iter(N("text"))).strip()
+    groups = [c for c in d.main if not c.get("model-id") and MULT.match(text(c))]
     for s in d.shapes:
         s.extras = [g for g in s.extras if g not in groups]
     d.labels = [g for g in d.labels if g not in groups]
     pairs = list(zip(groups[0::2], groups[1::2]))
-    # named_only: links without a name carry no multiplicity (a screen's link to an entity)
-    conns = [(c, c.segments()[0][0], c.segments()[-1][1]) for c in d.conns if c.kind == "Association"
-             and (c.name or not named_only) and not (d.path.stem.startswith("PT_") and screen_link(d, c))]
-
-    def centre(g):
-        b = d.group_box(g)
-        return (b.cx, b.cy)
-
-    costs = sorted((math.dist(centre(f), p) + math.dist(centre(t), q), i, j)
-                   for i, (f, t) in enumerate(pairs) for j, (c, p, q) in enumerate(conns))
-    used_p, used_c, out = set(), set(), []
-    for _, i, j in costs:
-        if i in used_p or j in used_c:
+    out = []
+    for c, m in model_lines(d):
+        if not m["mult"]:
             continue
-        used_p.add(i)
-        used_c.add(j)
-        c, p, q = conns[j]
-        out.append((c, pairs[i][0], pairs[i][1], p, q))
+        i = next(i for i, (f, t) in enumerate(pairs) if [text(f), text(t)] == m["mult"])
+        f, t = pairs.pop(i)
+        out.append((c, f, t, c.segments()[0][0], c.segments()[-1][1]))
+    assert not pairs, f"{d.path.stem}: {len(pairs)} multiplicities of no connector"
     return out
 
 
-def place_multiplicities(d: Diagram, ends, along=13.0, beside=8.0):
-    """Put each multiplicity just off its end of the redrawn connector: a little
-    along the line and to one side of it (above a horizontal line, right of a
-    steep one), so the labels of a fan of links do not pile up."""
-    classes = [s for s in d.shapes if s.kind == "Class" and s.box is not None]
-    placed = []
+def model_lines(d: Diagram):
+    """Each drawn connector with its line in the model, as tk_diagrams.py wrote them."""
+    lines = json.loads(next(d.path.parent.parent.glob("*.lines.json")).read_text(encoding="utf-8"))[d.path.stem]
+    assert len(d.conns) == len(lines), f"{d.path.stem}: {len(d.conns)} lines drawn, {len(lines)} in the model"
+    for c, m in zip(d.conns, lines):
+        assert c.name == m["name"] or not m["name"], f"{d.path.stem}: {c.name} drawn where the model has {m['name']}"
+    return list(zip(d.conns, lines))
 
-    def owner(pt):
-        return min(classes, key=lambda s: math.hypot(max(s.box.x0 - pt[0], 0, pt[0] - s.box.x1),
-                                                     max(s.box.y0 - pt[1], 0, pt[1] - s.box.y1)))
 
-    def edge_of(pt):
-        bx = owner(pt).box
-        return id(owner(pt)), min((abs(pt[1] - bx.y1), "bottom"), (abs(pt[1] - bx.y0), "top"),
-                                  (abs(pt[0] - bx.x0), "left"), (abs(pt[0] - bx.x1), "right"))[1]
-
-    fans = {}
-    for c, *_ in ends:
-        for pt in (c.segments()[0][0], c.segments()[-1][1]):
-            fans[edge_of(pt)] = fans.get(edge_of(pt), 0) + 1
-
-    for c, gf, gt, p0, q0 in ends:
-        p, q = c.segments()[0][0], c.segments()[-1][1]
-        if owner(p0) is not owner(p) and owner(q0) is not owner(q):
-            p, q = q, p                       # the redrawn line runs the other way
-        for grp, e, o in ((gf, p, q), (gt, q, p)):
-            length = math.dist(e, o) or 1.0
-            ux, uy = (o[0] - e[0]) / length, (o[1] - e[1]) / length
-            nx, ny = (uy, -ux) if abs(ux) >= abs(uy) else (-uy, ux)
-            if (abs(ux) >= abs(uy) and ny > 0) or (abs(ux) < abs(uy) and nx < 0):
-                nx, ny = -nx, -ny             # above a flat line, right of a steep one
-            b = d.group_box(grp)
-            off = beside + b.w / 2 * abs(nx) + b.h / 2 * abs(ny)   # clear the line by `beside`
-
-            home = owner(e).box
-            edge = edge_of(e)[1]
-
-            def clear(t):
-                lab = Box(t[0] - b.w / 2, t[1] - b.h / 2, t[0] + b.w / 2, t[1] + b.h / 2)
-                beyond = {"bottom": lab.y0 >= home.y1 + 1, "top": lab.y1 <= home.y0 - 1,
-                          "left": lab.x1 <= home.x0 - 1, "right": lab.x0 >= home.x1 + 1}[edge]
-                if not beyond:      # past the edge the line leaves from, not beside the class
-                    return False
-                boxes = [s.box.grow(2) for s in classes] + [x.grow(3) for x in placed]
-                if any(lab.x0 < o.x1 and o.x0 < lab.x1 and lab.y0 < o.y1 and o.y0 < lab.y1 for o in boxes):
-                    return False
-                reach = math.hypot(b.w, b.h) / 2 + 1
-                return all(_pt_seg(t, s0, s1) > reach for k in d.conns if k is not c for s0, s1 in k.segments())
-
-            # a fan (three or more links leaving one edge): every label at the same depth past
-            # the edge, where the lines have spread, on the outer side of its own line
-            spots = []
-            if fans.get(edge_of(e), 0) >= 3 and edge in ("top", "bottom") and abs(uy) > 0.05:
-                side = 1 if ux >= -0.05 else -1
-                # sideways far enough that the sloping line misses the label over its whole height
-                shift = b.w / 2 + 3 + b.h / 2 * abs(ux) / abs(uy)
-                for depth in (24.0, 24.0, 32.0, 32.0):
-                    k = depth / abs(uy)
-                    spots.append((e[0] + ux * k + side * shift, e[1] + uy * k))
-                    side = -side        # the other side of the line at the same depth next
-            # the preferred side first, then the other; further along the line while both are crowded
-            spots += [(e[0] + ux * a + sx * off, e[1] + uy * a + sy * off)
-                     for a in (along * k for k in range(1, max(2, int(0.45 * length / along)) + 1))
-                     for sx, sy in ((nx, ny), (-nx, -ny))]
-            target = next((t for t in spots if clear(t)), spots[0])
-            placed.append(Box(target[0] - b.w / 2, target[1] - b.h / 2, target[0] + b.w / 2, target[1] + b.h / 2))
-            tx, ty = get_tr(grp) or (0.0, 0.0)
-            set_tr(grp, tx + target[0] - b.cx, ty + target[1] - b.cy)
+def place_names(d: Diagram):
+    """Each name where compact.py found it room: VP moves some of them along their line."""
+    for c, m in model_lines(d):
+        if not m["at"] or c.label is None:
+            continue
+        x, y = c.segments()[0][0]
+        b, (tx, ty) = d.group_box(c.label), get_tr(c.label) or (0.0, 0.0)
+        set_tr(c.label, tx + x + m["at"][0] - b.cx, ty + y + m["at"][1] - b.cy)
 
 
 def place_multiplicities_routed(d: Diagram, ends, gap=3.0):
@@ -1621,18 +1526,17 @@ def place_multiplicities_routed(d: Diagram, ends, gap=3.0):
 
 # Called with the finished diagram just before finalize() (vp_writeback.record uses it).
 AFTER_LAYOUT = []
-# Class diagrams whose connectors pt_bce.py routes itself (no re-layout here).
-ROUTED_BY_HAND = {"PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_the", "PT_5_bce_dang_nhap",
-                  "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it"}
-# Design class diagrams routed by tk_design.py: one-way associations, every association
-# with both multiplicities.
-DESIGN_ROUTED = {"TK2_2_lop_backend_tai_lieu", "TK2_3_lop_backend_duyet_tai_lieu", "TK2_4_lop_backend_hoi_dap",
-                 "TK2_6_lop_backend_lich_su_hoi_dap", "TK2_8_lop_backend_nghi_phep",
-                 "TK2_5_lop_backend_dang_nhap", "TK2_9_lop_backend_yeu_cau_it",
-                 "TK3_1_lop_thuc_the_he_thong",
-                 "PT_1_bce_hoi_dap", "PT_2_bce_nap_tai_lieu", "PT_4_lop_thuc_the", "PT_5_bce_dang_nhap",
-                 "PT_6_bce_nghi_phep", "PT_7_bce_yeu_cau_it"}
-ROUTED_BY_HAND |= DESIGN_ROUTED
+# Class and package diagrams routed by compact.py (pt_bce.py, tk_design.py, tk_diagrams.py).
+DESIGN_ROUTED = {"PT_1_lop_phan_tich_identity", "PT_2_lop_phan_tich_document", "PT_3_lop_phan_tich_assistant",
+                 "PT_4_lop_thuc_the", "PT_5_lop_phan_tich_workplace", "PT_6_lop_phan_tich_work",
+                 "TK2_2_lop_thiet_ke_identity", "TK2_3_lop_thiet_ke_document", "TK2_4_lop_thiet_ke_assistant",
+                 "TK2_5_lop_thiet_ke_workplace", "TK2_6_lop_thiet_ke_work", "TK3_1_lop_thuc_the_he_thong",
+                 "TK3_2_lop_thuc_the_identity", "TK3_3_lop_thuc_the_document", "TK3_4_lop_thuc_the_assistant",
+                 "TK3_5_lop_thuc_the_workplace", "TK3_6_lop_thuc_the_work"}
+
+
+# Entity-relationship diagrams routed by the same router (erd_layout.py).
+ERD_ROUTED = {"H2_14_erd_tong_the", "ERD_identity", "ERD_document", "ERD_assistant", "ERD_workplace", "ERD_work"}
 
 
 def restore_dotted_types(d: Diagram):
@@ -1671,6 +1575,14 @@ def restore_dotted_types(d: Diagram):
                 x = ox + fnum(el.get("x", 0))
                 need = max(need, x + text_w(el.text, size) + 6 - b.x1)
         if need > 0:
+            for c in d.conns:               # the lines that leave the right edge go with it
+                for el, ox, oy, _, _ in walk(c.g):
+                    if local(el.tag) != "line":
+                        continue
+                    for i in ("1", "2"):
+                        x, y = ox + fnum(el.get("x" + i)), oy + fnum(el.get("y" + i))
+                        if abs(x - b.x1) < 4 and b.y0 <= y <= b.y1:
+                            el.set("x" + i, fmt(fnum(el.get("x" + i)) + need))
             for el, ox, oy in list(s.prims()):
                 tag = local(el.tag)
                 if tag == "rect" and fnum(el.get("width")) > b.w * 0.6:
@@ -1718,36 +1630,40 @@ def process(src: Path, dst: Path):
     d = Diagram(src)
     d.strip_clips()
     name = src.stem
-    if name.startswith(("PT_", "TK3_")) or name in ROUTED_BY_HAND:
-        # analysis / entity / hand-routed class diagrams: notes hold UML constraints {…}, part of the model
-        rewrite_notes(d, 12)
-    else:
-        drop_notes(d)
-    lanes_to_back(d)
-    if name in ROUTED_BY_HAND:
-        # pt_bce.py routes every connector itself: keep VP's drawing as it is
-        print(name, "class diagram routed by the generator: clips stripped, notes rewritten")
-        if name in DESIGN_ROUTED:
-            restore_dotted_types(d)
-            drop_nav_crosses(d)
-            place_multiplicities_routed(d, take_multiplicities(d))
-        elif name.startswith("PT_"):
-            place_multiplicities_routed(d, take_multiplicities(d, named_only=True))
+    if name in ERD_ROUTED:
+        # erd_layout.py routes every relation and finds room for its name
+        print(name, "entity-relationship diagram routed by the generator")
+        place_names(d)
         for hook in AFTER_LAYOUT:
             hook(d)
         finalize(d)
         d.write(dst / src.name)
         return
-    if name.startswith(("TK2_", "TK3_", "PT_")):
+    if name in DESIGN_ROUTED:
+        # analysis / entity / hand-routed class diagrams: notes hold UML constraints {…}, part of the model
+        rewrite_notes(d, 12)
+    else:
+        drop_notes(d)
+    lanes_to_back(d)
+    if name in DESIGN_ROUTED:
+        # compact.py routes every connector itself: keep VP's drawing as it is
+        print(name, "class diagram routed by the generator: clips stripped, notes rewritten")
+        place_names(d)
+        restore_dotted_types(d)
+        drop_nav_crosses(d)
+        place_multiplicities_routed(d, take_multiplicities(d))
+        for hook in AFTER_LAYOUT:
+            hook(d)
+        finalize(d)
+        d.write(dst / src.name)
+        return
+    if name.startswith("TK2_"):
         # Detailed class / BCE diagrams (tk_diagrams.py): VP already draws them
         # at print size and left-aligns member compartments; re-centring text
         # would break that, so only the clip-paths are removed.
-        print(name, "class diagram: clips stripped")
-        if name.startswith(("PT_", "TK3_")):
-            ends = take_multiplicities(d)
-            spread_vertical_links(d)
-            place_multiplicities(d, ends)
-        lift_crossed_titles(d)
+        print(name, "package diagram: clips stripped")
+        reach_packages(d)
+        move_crossed_titles(d)
         for hook in AFTER_LAYOUT:
             hook(d)
         finalize(d)

@@ -106,10 +106,10 @@ d = p.diagram("H4_2_kien_truc_kb", "ComponentDiagram")
 C = {}
 for key, label, x, y, w, h in [
         ("pdf", "35 tệp PDF nội bộ", 10, 10, 180, 60), ("web", "10 trang web công khai", 10, 160, 180, 60),
-        ("up", "15 tài liệu tải lên", 10, 310, 180, 60), ("kb1", "KB1 (35 tài liệu, 1.313 đoạn)", 350, 10, 220, 60),
+        ("up", "31 tài liệu tải lên", 10, 310, 180, 60), ("kb1", "KB1 (35 tài liệu, 1.265 đoạn)", 350, 10, 220, 60),
         ("kb2", "KB2 (10 tài liệu, 31 đoạn)", 350, 160, 220, 60),
         ("qd", "Qdrant (vector tài liệu tải lên)", 350, 310, 220, 60),
-        ("kb", "KB hợp nhất trên Neo4j (60 tài liệu, 1.995 đoạn)", 720, 150, 280, 80),
+        ("kb", "KB hợp nhất trên Neo4j (76 tài liệu, 5.420 đoạn)", 720, 150, 280, 80),
         ("rag", "RAG Service", 740, 310, 240, 60)]:
     C[key] = d.add(Shape(p.el("Component", label), x, y, w, h))
 for a_, b_, label in [("pdf", "kb1", "build_pdf_record"), ("web", "kb2", "build_link_record"),

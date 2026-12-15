@@ -24,10 +24,6 @@ def _refs(name, els):
             + "".join(f"<ModelRef id={q(e.id)}/>" for e in els) + "</ModelRefsProperty>")
 
 
-def _sp(name, value):
-    return f'\n\t\t\t\t<StringProperty displayName="{name}" name="{name}" value={q(value)}/>'
-
-
 # ---------------------------------------------------------------------------
 # activity diagrams with swimlanes
 # ---------------------------------------------------------------------------
@@ -106,29 +102,6 @@ swimlane_activity("HD_dang_nhap", [("Người dùng", 230), ("Frontend", 290), (
     ("d2", "e401", "[sai]"), ("d2", "d3", "[đúng]"), ("d3", "e403", "[bị khóa]"), ("d3", "a5", "[hoạt động]"),
     ("e401", "f1", ""), ("e403", "f1", ""), ("f1", "x1", ""), ("a5", "f2", ""), ("f2", "x2", "")])
 
-# Quản lý người dùng (UserController / UserService; POST & PATCH need ADMIN)
-swimlane_activity("HD_quan_ly_nguoi_dung", [("Quản trị viên", 240), ("Frontend", 290), ("Backend", 470)], {
-    "s": ("initial", "", 0, .5, 0),
-    "a1": ("action", "Mở trang Người dùng", 0, .5, 1),
-    "a2": ("action", "GET /api/users (20 dòng, mới nhất trước)", 1, .5, 1, 260),
-    "a3": ("action", "Đọc trang users", 2, .7, 1, 200),
-    "a4": ("action", "Hiển thị bảng người dùng", 1, .5, 2),
-    "a5": ("action", "Chọn tạo tài khoản, đổi vai trò hoặc khóa / mở khóa", 0, .5, 3, 210),
-    "a6": ("action", "POST /api/users hoặc PATCH /{id}/role, /{id}/status", 1, .5, 3, 270),
-    "d1": ("decision", "", 2, .7, 3),
-    "e403": ("action", "Trả 403 (không phải ADMIN)", 2, .25, 4, 180),
-    "d2": ("decision", "", 2, .7, 4),
-    "e4xx": ("action", "Trả 409 email trùng / 400 vai trò sai", 2, .25, 5, 190),
-    "a7": ("action", "Lưu users (BCrypt khi tạo); sự kiện user.upserted", 2, .7, 6, 250),
-    "a8": ("action", "Báo lỗi", 1, .5, 5, 160),
-    "a9": ("action", "Cập nhật bảng", 1, .5, 7, 180),
-    "x1": ("final", "", 1, .1, 5),
-    "x2": ("final", "", 1, .5, 8),
-}, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "a3", ""), ("a3", "a4", ""), ("a4", "a5", ""), ("a5", "a6", ""),
-    ("a6", "d1", ""), ("d1", "e403", "[không phải ADMIN]"), ("d1", "d2", "[ADMIN]"),
-    ("d2", "e4xx", "[không hợp lệ]"), ("d2", "a7", "[hợp lệ]"), ("e403", "a8", ""), ("e4xx", "a8", ""),
-    ("a8", "x1", ""), ("a7", "a9", ""), ("a9", "x2", "")])
-
 # Tải lên và nạp tài liệu (UploadPage -> DocumentService.upload -> IngestionQueue -> IngestionService.process).
 # Formats of ADR 0006; the new version waits for review (ADR 0003) and reaches Qdrant only when approved.
 swimlane_activity("HD_tai_len_nap", [("Quản lý / Quản trị viên", 220), ("Frontend", 400), ("Backend", 480), ("ai-service", 250)], {
@@ -195,51 +168,6 @@ swimlane_activity("HD_hoi_dap", [("Người dùng", 200), ("Frontend", 240), ("B
     ("b3", "a6", ""), ("b4", "a6", "", [(1326, 850), (1326, 910), (975, 910)]),
     ("a6", "a6b", ""), ("a6b", "a8", ""), ("a8", "a9", ""), ("a9", "x2", "")])
 
-# Tìm kiếm ngữ nghĩa (AiGatewayService.search -> ai-service /api/v1/search, reranker on)
-swimlane_activity("HD_tim_kiem", [("Người dùng", 220), ("Frontend", 250), ("Backend", 480), ("ai-service", 280)], {
-    "s": ("initial", "", 0, .5, 0),
-    "a1": ("action", "Nhập từ khóa / câu hỏi", 0, .5, 1, 180),
-    "a2": ("action", "POST /api/ai/search", 1, .5, 1, 200),
-    "a3": ("action", "Kiểm tra giới hạn 30 yêu cầu/phút", 2, .3, 1, 250),
-    "d1": ("decision", "", 2, .3, 2),
-    "a4": ("action", "Ghi RATE_LIMITED, trả 429", 2, .3, 3, 230),
-    "a5": ("action", "Gắn user_roles", 2, .78, 2, 180),
-    "b1": ("action", "Tìm vector, lọc allowed_roles", 3, .5, 3, 240),
-    "b2": ("action", "Chấm lại bằng cross-encoder", 3, .5, 5, 240),
-    "a6": ("action", "Ghi nhật ký OK, số kết quả", 2, .6, 6, 220),
-    "a7": ("action", "Hiển thị lỗi 429", 1, .5, 3, 180),
-    "a8": ("action", "Hiển thị đoạn, điểm, trang", 1, .5, 6, 200),
-    "a9": ("action", "Mở tài liệu gốc", 0, .5, 7, 180),
-    "x1": ("final", "", 1, .5, 4),
-    "x2": ("final", "", 0, .5, 8),
-}, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "a3", ""), ("a3", "d1", ""), ("d1", "a4", "[vượt]"),
-    ("d1", "a5", "[trong giới hạn]"), ("a4", "a7", ""), ("a7", "x1", ""), ("a5", "b1", ""), ("b1", "b2", ""),
-    ("b2", "a6", ""), ("a6", "a8", ""), ("a8", "a9", ""), ("a9", "x2", "")])
-
-# Xóa tài liệu (DocumentService.delete, @Transactional)
-swimlane_activity("HD_xoa_tai_lieu", [("Quản trị viên", 220), ("Frontend", 250), ("Backend", 470), ("ai-service", 230)], {
-    "s": ("initial", "", 0, .5, 0),
-    "a1": ("action", "Chọn tài liệu, bấm Xóa", 0, .5, 1, 190),
-    "d0": ("decision", "", 1, .5, 1),
-    "a2": ("action", "DELETE /api/documents [ids]", 1, .5, 2, 220),
-    "d1": ("decision", "", 2, .7, 2),
-    "e409": ("action", "Trả 409: đang nạp", 2, .2, 3, 160),
-    "b1": ("action", "Xóa vector của tài liệu", 3, .5, 3, 200),
-    "d2": ("decision", "", 2, .7, 4),
-    "e502": ("action", "Trả 502: không xóa được vector", 2, .2, 4, 170),
-    "a3": ("action", "Xóa tệp gốc các phiên bản", 2, .7, 5, 220),
-    "a4": ("action", "Xóa tasks, chunks, versions, document", 2, .7, 6, 260),
-    "a5": ("action", "Báo lỗi", 1, .5, 4, 150),
-    "a6": ("action", "Làm mới danh sách", 1, .5, 7, 180),
-    "x0": ("final", "", 0, .5, 2),
-    "x1": ("final", "", 1, .5, 5),
-    "x2": ("final", "", 1, .5, 8),
-}, [("s", "a1", ""), ("a1", "d0", ""), ("d0", "x0", "[hủy]"), ("d0", "a2", "[xác nhận]"), ("a2", "d1", ""),
-    ("d1", "e409", "[đang nạp]"), ("d1", "b1", "[không]"), ("b1", "d2", ""), ("d2", "e502", "[lỗi]"),
-    ("d2", "a3", "[xong]"), ("e409", "a5", ""), ("e502", "a5", ""), ("a5", "x1", ""), ("a3", "a4", ""),
-    ("a4", "a6", ""), ("a6", "x2", "")])
-
-
 # Nghỉ phép (LeavePage -> LeaveService.create; ApprovalsPage -> LeaveService.approve / reject).
 # The direct manager decides; without a working one the administrators do (approversOf).
 swimlane_activity("HD_nghi_phep", [("Nhân viên", 220), ("Frontend", 300), ("workplace-service", 600), ("Người duyệt", 230)], {
@@ -247,7 +175,7 @@ swimlane_activity("HD_nghi_phep", [("Nhân viên", 220), ("Frontend", 300), ("wo
     "a1": ("action", "Chọn khoảng ngày, nhập lý do", 0, .5, 1, 200),
     "a2": ("action", "Đếm ngày làm việc, POST /api/leave-requests", 1, .5, 1, 260),
     "d1": ("decision", "", 2, .72, 1),
-    "e1": ("action", "400 / 409: ngày đã qua, trùng đơn, qua năm, chỉ T7–CN", 2, .22, 0, 240),
+    "e1": ("action", "400 / 409: ngày đã qua, trùng đơn, qua năm, không có ngày làm việc", 2, .22, 0, 240),
     "d2": ("decision", "", 2, .72, 2),
     "e2": ("action", "Hỏi xác nhận nghỉ không lương phần vượt phép", 1, .5, 3, 260),
     "a3": ("action", "Lưu đơn PENDING, ngày không lương", 2, .72, 3, 260),
@@ -255,7 +183,7 @@ swimlane_activity("HD_nghi_phep", [("Nhân viên", 220), ("Frontend", 300), ("wo
     "b1": ("action", "Xem đơn, duyệt hoặc từ chối", 3, .5, 4, 200),
     "d3": ("decision", "", 2, .72, 5),
     "e3": ("action", "403: không phải người duyệt của nhân viên", 2, .22, 6, 230),
-    "a5": ("action", "Lưu APPROVED / REJECTED, ghi approvals, báo nhân viên", 2, .72, 6, 280),
+    "a5": ("action", "Lưu APPROVED hoặc REJECTED (kèm lý do), báo nhân viên", 2, .72, 6, 280),
     "a6": ("action", "Hiển thị kết quả, số dư phép", 1, .5, 7, 230),
     "x1": ("final", "", 1, .85, 0),
     "x2": ("final", "", 1, .5, 8),
@@ -287,16 +215,68 @@ swimlane_activity("HD_yeu_cau_it", [("Người gửi", 210), ("Frontend", 270), 
     "c2": ("action", "IN_PROGRESS, báo người gửi", 2, .72, 6, 250),
     "h2": ("action", "Bấm Gợi ý xử lý", 4, .5, 6, 170),
     "b2": ("action", "Agent tìm các bước trong kho, kèm trích dẫn", 3, .5, 7, 210),
-    "h3": ("action", "Ghi cách xử lý, bấm Xử lý xong", 4, .5, 8, 180),
-    "c3": ("action", "RESOLVED, ghi approvals, báo người gửi", 2, .72, 8, 250),
-    "a6": ("action", "Xác nhận đóng hoặc mở lại", 0, .5, 9, 190),
-    "c4": ("action", "Lưu CLOSED hoặc REOPENED, báo Hỗ trợ IT", 2, .72, 9, 250),
-    "x3": ("final", "", 2, .72, 10),
+    "d3": ("decision", "", 3, .5, 8),
+    "h4": ("action", "Soát bản nháp đã che thông tin, gửi đi", 4, .5, 8, 180),
+    "b3": ("action", "Hỏi AI bên ngoài, trả lời tham khảo", 3, .58, 9, 170),
+    "h3": ("action", "Ghi cách xử lý, bấm Xử lý xong", 4, .5, 10, 180),
+    "c3": ("action", "RESOLVED, ghi approvals, báo người gửi", 2, .72, 11, 250),
+    "a6": ("action", "Xác nhận đóng hoặc mở lại", 0, .5, 12, 190),
+    "c4": ("action", "Lưu CLOSED hoặc REOPENED, báo Hỗ trợ IT", 2, .72, 12, 250),
+    "x3": ("final", "", 2, .72, 13),
 }, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "b1", ""), ("b1", "a3", ""), ("a3", "a4", ""), ("a4", "a5", ""),
     ("a5", "d1", ""), ("d1", "e1", "[không hợp lệ]"), ("d1", "c1", "[hợp lệ]"), ("e1", "x1", ""),
     ("c1", "h1", ""), ("h1", "d2", ""), ("d2", "e2", "[đã có người nhận]"), ("d2", "c2", "[chưa ai nhận]"),
-    ("e2", "x2", ""), ("c2", "h2", ""), ("h2", "b2", ""), ("b2", "h3", ""), ("h3", "c3", ""), ("c3", "a6", ""),
+    ("e2", "x2", ""), ("c2", "h2", ""), ("h2", "b2", ""), ("b2", "d3", ""), ("d3", "h4", "[kho không có]"), ("h4", "b3", ""), ("b3", "h3", ""),
+    ("d3", "h3", "[có]", [(1085, 742), (1012, 742), (1012, 910), (1230, 910)]), ("h3", "c3", ""), ("c3", "a6", ""),
     ("a6", "c4", ""), ("c4", "x3", "")])
+
+# Giao việc (TeamWorkPage -> TaskService.create / progress / submit / accept / sendBack) and
+# the hours logged on it (TimeService.add / review).
+swimlane_activity("HD_giao_viec", [("Quản lý", 220), ("Frontend", 240), ("work-service", 540), ("Nhân viên", 260)], {
+    "s": ("initial", "", 0, .5, 0),
+    "a1": ("action", "Chọn nhân viên, nhập việc, hạn, giờ ước lượng", 0, .5, 1, 200),
+    "a2": ("action", "POST /api/work/tasks", 1, .5, 1, 200),
+    "d1": ("decision", "", 2, .7, 1),
+    "e1": ("action", "400 / 403: hạn đã qua, không phải nhân viên mình quản lý", 2, .24, 0, 230),
+    "x1": ("final", "", 1, .85, 0),
+    "a3": ("action", "Lưu TODO, ghi task_updates, báo nhân viên", 2, .7, 2, 260),
+    "b1": ("action", "Cập nhật tiến độ, ghi giờ làm từng ngày", 3, .46, 2, 200),
+    "a4": ("action", "Lưu IN_PROGRESS; giờ làm PENDING", 2, .7, 3, 260),
+    "b2": ("action", "Mô tả kết quả, bấm Nộp kết quả", 3, .46, 3, 200),
+    "a5": ("action", "Lưu SUBMITTED, báo người giao việc", 2, .7, 4, 260),
+    "m1": ("action", "Xem kết quả, nghiệm thu hoặc trả lại", 0, .5, 4, 200),
+    "d2": ("decision", "", 2, .7, 5),
+    "a7": ("action", "Lưu DONE, báo nhân viên", 2, .7, 6, 260),
+    "m2": ("action", "Xác nhận hoặc từ chối giờ làm", 0, .5, 6, 200),
+    "a8": ("action", "Lưu CONFIRMED hoặc REJECTED (kèm lý do)", 2, .7, 7, 260),
+    "x2": ("final", "", 2, .7, 8),
+}, [("s", "a1", ""), ("a1", "a2", ""), ("a2", "d1", ""), ("d1", "e1", "[không hợp lệ]"), ("e1", "x1", ""),
+    ("d1", "a3", "[hợp lệ]"), ("a3", "b1", ""), ("b1", "a4", ""), ("a4", "b2", ""), ("b2", "a5", ""), ("a5", "m1", ""),
+    ("m1", "d2", ""), ("d2", "b1", "[trả lại, nêu lý do]", [(868, 490), (1254, 490), (1254, 238), (1230, 238)]),
+    ("d2", "a7", "[đạt]"), ("a7", "m2", ""), ("m2", "a8", ""), ("a8", "x2", "")])
+
+# Đánh giá định kỳ (EvaluationService.open / assessSelf / review / answer / close).
+swimlane_activity("HD_danh_gia", [("Quản trị viên", 220), ("work-service", 460), ("Nhân viên", 230), ("Người chấm", 230)], {
+    "s": ("initial", "", 0, .5, 0),
+    "a1": ("action", "Đặt tiêu chí, nhập kỳ và hai hạn", 0, .5, 1, 190),
+    "d1": ("decision", "", 1, .5, 1),
+    "e1": ("action", "400 / 409: thứ tự ngày sai, trùng tên kỳ", 1, .5, 0, 240),
+    "x1": ("final", "", 1, .92, 0),
+    "a2": ("action", "Tạo bản đánh giá SELF cho từng nhân viên, sao tiêu chí", 1, .5, 2, 270),
+    "n1": ("action", "Tự chấm từng tiêu chí, nhận xét", 2, .5, 2, 200),
+    "a3": ("action", "Lưu điểm tự chấm, REVIEW, báo người chấm", 1, .5, 3, 270),
+    "m1": ("action", "Xem chỉ số tham khảo, chấm 1–5, nhận xét", 3, .5, 3, 200),
+    "a4": ("action", "Tính điểm theo trọng số, lưu chỉ số đã xem, FEEDBACK", 1, .5, 4, 270),
+    "n2": ("action", "Xem kết quả, đồng ý hoặc nêu lý do", 2, .5, 4, 200),
+    "a5": ("action", "Lưu phản hồi, DONE", 1, .5, 5, 270),
+    "d2": ("decision", "", 1, .5, 6),
+    "q1": ("action", "Đóng kỳ", 0, .5, 7, 190),
+    "a6": ("action", "Kỳ CLOSED, chỉ còn xem được", 1, .5, 7, 270),
+    "x2": ("final", "", 1, .5, 8),
+}, [("s", "a1", ""), ("a1", "d1", ""), ("d1", "e1", "[không hợp lệ]"), ("e1", "x1", ""), ("d1", "a2", "[hợp lệ]"),
+    ("a2", "n1", ""), ("n1", "a3", ""), ("a3", "m1", ""), ("m1", "a4", ""), ("a4", "n2", ""), ("n2", "a5", ""),
+    ("a5", "d2", ""), ("d2", "m1", "[chưa đồng ý: được chấm lại]", [(480, 574), (1075, 574), (1075, 346)]),
+    ("d2", "q1", "[đồng ý]", [(440, 574), (125, 574), (125, 634)]), ("q1", "a6", ""), ("a6", "x2", "")])
 
 # ---------------------------------------------------------------------------
 # state machines
@@ -373,19 +353,22 @@ state_diagram("TT_nhiem_vu_nap", {
     ("pend", "f1", ""), ("cur", "f2", ""), ("ko", "f3", "")])
 
 
-# leave_requests.status (LeaveService): only a PENDING request is decided or cancelled.
+# leave_requests.status (LeaveService): a PENDING request is decided; the employee cancels it
+# while it waits, or an approved one before it starts.
 state_diagram("TT_don_nghi", {
     "i": ("initial", "", 20, 120, 0, 0),
     "pend": ("state", "PENDING (chờ duyệt)", 200, 100, 210, 60),
-    "ok": ("state", "APPROVED", 650, 20, 180, 60),
-    "ko": ("state", "REJECTED", 650, 120, 180, 60),
-    "cx": ("state", "CANCELLED", 650, 220, 180, 60),
-    "f": ("final", "", 980, 138, 0, 0),
-}, [("i", "pend", "gửi đơn (đủ phép hoặc đã xác nhận không lương)"),
-    ("pend", "ok", "người duyệt chấp thuận", [(380, 100), (380, 50), (650, 50)]),
-    ("pend", "ko", "người duyệt từ chối (có thể ghi chú)"),
-    ("pend", "cx", "nhân viên hủy", [(380, 160), (380, 250), (650, 250)]),
-    ("ok", "f", ""), ("ko", "f", ""), ("cx", "f", "")])
+    "ko": ("state", "REJECTED", 700, 0, 180, 60),
+    "ok": ("state", "APPROVED", 700, 100, 180, 60),
+    "cx": ("state", "CANCELLED", 700, 240, 180, 60),
+    "f": ("final", "", 1110, 118, 0, 0),
+}, [("i", "pend", "gửi đơn hợp lệ"),
+    ("pend", "ko", "người duyệt từ chối, nêu lý do", [(380, 100), (380, 30), (700, 30)]),
+    ("pend", "ok", "người duyệt chấp thuận"),
+    ("pend", "cx", "nhân viên hủy", [(380, 160), (380, 270), (700, 270)]),
+    ("ok", "cx", "nhân viên hủy trước ngày nghỉ", [(790, 160), (790, 240)]),
+    ("ok", "f", ""), ("ko", "f", "", [(880, 30), (1122, 30), (1122, 118)]),
+    ("cx", "f", "", [(880, 270), (1122, 270), (1122, 142)])])
 
 # it_tickets.status (TicketService): taken, resolved, closed; the requester may reopen.
 state_diagram("TT_yeu_cau_it", {
@@ -405,64 +388,109 @@ state_diagram("TT_yeu_cau_it", {
     ("reo", "prog", "IT tiếp nhận lại", [(470, 240), (470, 100)]),
     ("cls", "f", "")])
 
+# work_tasks.status (TaskService).
+state_diagram("TT_cong_viec", {
+    "i": ("initial", "", 10, 60, 0, 0),
+    "todo": ("state", "TODO (mới giao)", 70, 40, 180, 60),
+    "prog": ("state", "IN_PROGRESS", 430, 40, 180, 60),
+    "sub": ("state", "SUBMITTED", 800, 40, 180, 60),
+    "done": ("state", "DONE", 800, 240, 180, 60),
+    "cx": ("state", "CANCELLED", 430, 240, 180, 60),
+    "f1": ("final", "", 1050, 258, 0, 0),
+    "f2": ("final", "", 508, 370, 0, 0),
+}, [("i", "todo", ""), ("todo", "prog", "cập nhật tiến độ"),
+    ("prog", "sub", "nộp kết quả", [(610, 60), (800, 60)]),
+    ("sub", "prog", "trả lại, nêu lý do", [(800, 85), (610, 85)]),
+    ("sub", "done", "nghiệm thu", [(890, 100), (890, 240)]),
+    ("todo", "cx", "quản lý hủy", [(160, 100), (160, 270), (430, 270)]),
+    ("prog", "cx", "quản lý hủy", [(520, 100), (520, 240)]),
+    ("todo", "sub", "nộp kết quả", [(160, 40), (160, 8), (890, 8), (890, 40)]),
+    ("sub", "cx", "quản lý hủy", [(830, 100), (830, 170), (580, 170), (580, 240)]),
+    ("done", "f1", ""), ("cx", "f2", "")])
+
+# evaluations.status (EvaluationService); the period closing ends every evaluation.
+state_diagram("TT_danh_gia", {
+    "i": ("initial", "", -20, 130, 0, 0),
+    "self": ("state", "SELF (chờ tự đánh giá)", 70, 110, 220, 60),
+    "rev": ("state", "REVIEW (chờ chấm)", 500, 110, 200, 60),
+    "fb": ("state", "FEEDBACK (chờ phản hồi)", 900, 110, 230, 60),
+    "done": ("state", "DONE", 900, 310, 230, 60),
+    "f": ("final", "", 588, 328, 0, 0),
+}, [("i", "self", "mở kỳ"), ("self", "rev", "nhân viên tự đánh giá"), ("rev", "fb", "người chấm gửi điểm"),
+    ("self", "fb", "quá hạn tự đánh giá, người chấm gửi điểm", [(180, 110), (180, 50), (1015, 50), (1015, 110)]),
+    ("fb", "done", "nhân viên phản hồi", [(1070, 170), (1070, 310)]),
+    ("done", "fb", "chưa đồng ý: chấm lại", [(960, 310), (960, 170)]),
+    ("done", "f", "đóng kỳ đánh giá")])
+
 # ---------------------------------------------------------------------------
 # deployment (docker-compose.yml)
 # ---------------------------------------------------------------------------
+# Five columns, as wide as the page at 4 pt. Under the services one trunk for each kind of
+# call: JDBC to PostgreSQL, AMQP to RabbitMQ, REST to ai-service. The optional Jaeger
+# container (profile "tracing") is left to the text.
 d = p.diagram("TK_trien_khai", "DeploymentDiagram")
-client = d.add(Shape(p.el("Node", "Máy người dùng"), 10, 190, 230, 130))
-browser = d.add(Shape(p.el("Component", "Trình duyệt (React SPA)"), 25, 230, 200, 62), client)
-host = d.add(Shape(p.el("Node", "Máy chủ Docker (docker-compose, ADR 0015)"), 300, 10, 2240, 610))
+client = d.add(Shape(p.el("Node", "Máy người dùng"), 10, 10, 260, 120))
+browser = d.add(Shape(p.el("Component", "Trình duyệt (React SPA)"), 25, 50, 200, 62), client)
+host = d.add(Shape(p.el("Node", "Máy chủ Docker (docker-compose)"), 10, 160, 1560, 720))
 C = {}
 
 
-def box(key, label, x, y, w=210, h=62):
+def box(key, label, x, y, w=250, h=62):
     C[key] = d.add(Shape(p.el("Component", label), x, y, w, h), host)
 
 
-# row 1: entry and ai-service (so the services' calls to it rise above the other
-# services instead of running through them); row 2: the four Java services;
-# row 3: what they own, PostgreSQL and RabbitMQ in the middle, files at the ends.
-box("fe", "frontend: Nginx :3000", 330, 60)
-box("gw", "api-gateway :8080", 700, 60)
-box("ai", "ai-service: FastAPI :8001", 1800, 60, 230)
-box("ol", "ollama :11434", 2160, 60, 200)
-box("id", "identity-service :8081", 330, 260)
-box("doc", "document-service :8082", 620, 260)
-box("as", "assistant-service :8083", 910, 260)
-box("wp", "workplace-service :8084", 1200, 260)
-box("vol", "volume backend_uploads", 330, 500)
-box("pg", "postgres 15 :5432 (4 CSDL)", 620, 500)
-box("mq", "rabbitmq 4.4 :5672", 910, 500)
-box("wvol", "volume workplace_uploads", 1200, 500, 230)
-box("rd", "redis 7 :6379", 1500, 500)
-box("qd", "qdrant :6333 / :6334", 1760, 500)
-box("n4", "neo4j 5.26 :7474 / :7687", 2010, 500, 220)
-box("hf", "volume huggingface_cache", 2270, 500, 240)
+X = {k: 35 + i * 307 for i, k in enumerate(("id", "doc", "as", "wp", "wk"))}
+box("fe", "frontend: Nginx :3000", X["id"], 205)
+box("gw", "api-gateway :8080", X["as"], 205)
+for key, label in (("id", "identity-service :8081"), ("doc", "document-service :8082"),
+                   ("as", "assistant-service :8083"), ("wp", "workplace-service :8084"), ("wk", "work-service :8085")):
+    box(key, label, X[key], 380)
+for key, label, i in (("pg", "postgres 15 :5432 (5 CSDL)", 0), ("vol", "volume backend_uploads", 1),
+                      ("mq", "rabbitmq 4.4 :5672", 2), ("ai", "ai-service :8001", 3), ("rd", "redis 7 :6379", 4),
+                      ("wvol", "volume workplace_uploads", 5)):
+    box(key, label, 35 + i * 257, 620, 230)
+for key, label, i in (("qd", "qdrant :6333", 1), ("n4", "neo4j 5.26 :7687", 2), ("ol", "ollama :11434", 3),
+                      ("hf", "volume huggingface_cache", 4)):
+    box(key, label, 35 + i * 257, 785, 230)
 
 
-def link(a, b, label, sa=None, sb=None):
-    A, B = sa or C[a], sb or C[b]
-    d.connect(p.rel("Dependency", A.el, B.el, label), A, B)
+def link(a, b, label, pts, lxy=None):
+    A, B = browser if a is None else C[a], C[b]
+    d.connect(p.rel("Dependency", A.el, B.el, label), A, B, points=pts, label_xy=lxy)
 
 
-link(None, "fe", "HTTP :3000", sa=browser)
-link("fe", "gw", "proxy /api/, /ws/")
-for service in ("id", "doc", "as", "wp"):
-    link("gw", service, "HTTP")
-    link(service, "pg", "JDBC")
-    link(service, "mq", "AMQP")
-link("doc", "vol", "PDF gốc")
-link("wp", "wvol", "tệp đính kèm")
-link("as", "rd", "INCR / bộ đệm")
-for service in ("doc", "as", "wp"):
-    link(service, "ai", "REST /api/v1")
-# workplace-service reads the user directory of identity-service when it starts
-d.connect(p.rel("Dependency", C["wp"].el, C["id"].el, "REST /internal/users"), C["wp"], C["id"],
-          points=[(1230, 260), (1230, 236), (450, 236), (450, 260)], label_xy=(560, 214))
-link("ai", "qd", "HTTP / gRPC")
-link("ai", "n4", "Bolt")
-link("ai", "ol", "HTTP (LLM)")
-link("ai", "hf", "mô hình nhúng")
+def under(key, dx):                     # a point on the bottom edge of a service
+    return X[key] + dx
+
+
+link(None, "fe", "HTTP :3000", [(125, 112), (125, 160), (125, 205)], (133, 135))
+link("fe", "gw", "/api, /ws", [(285, 236), (649, 236)], (430, 212))
+for k in X:
+    x = under(k, 125)
+    link("gw", k, "HTTP" if k == "as" else "", [(774, 267), (774, 300), (x, 300), (x, 380)] if k != "as"
+         else [(774, 267), (774, 330), (774, 380)], (782, 305))
+link("wp", "id", "/internal/users", [(under("wp", 40), 380), (under("wp", 40), 355), (under("id", 210), 355), (under("id", 210), 380)],
+     (under("doc", 160), 335))
+link("wk", "id", "/internal/users", [(under("wk", 60), 380), (under("wk", 60), 325), (under("id", 165), 325), (under("id", 165), 380)],
+     (under("doc", 160), 305))
+link("wk", "wp", "/internal/work-feed", [(under("wk", 30), 380), (under("wk", 30), 360), (under("wp", 190), 360), (under("wp", 190), 380)],
+     (under("wp", 170), 340))
+cx = lambda k: C[k].x + 115  # noqa: E731
+for k in X:
+    link(k, "pg", "JDBC" if k == "id" else "", [(under(k, 40), 442), (under(k, 40), 480), (cx("pg") - 70, 480), (cx("pg") - 70, 620)],
+         (cx("pg") - 62, 585))
+    link(k, "mq", "AMQP" if k == "as" else "", [(under(k, 90), 442), (under(k, 90), 510), (cx("mq"), 510), (cx("mq"), 620)],
+         (cx("mq") + 8, 585))
+for k in ("doc", "as", "wp"):
+    link(k, "ai", "REST /api/v1" if k == "as" else "", [(under(k, 140), 442), (under(k, 140), 540), (cx("ai"), 540), (cx("ai"), 620)],
+         (cx("ai") + 8, 585))
+link("doc", "vol", "tệp gốc", [(under("doc", 190), 442), (under("doc", 190), 570), (cx("vol"), 570), (cx("vol"), 620)], (cx("vol") + 8, 585))
+link("as", "rd", "bộ đệm", [(under("as", 190), 442), (under("as", 190), 570), (cx("rd"), 570), (cx("rd"), 620)], (cx("rd") + 8, 585))
+link("wp", "wvol", "tệp đính kèm", [(under("wp", 190), 442), (under("wp", 190), 555), (cx("wvol"), 555), (cx("wvol"), 620)],
+     (cx("wvol") + 8, 585))
+for k, label, dx, y in (("qd", "HTTP", -75, 735), ("n4", "Bolt", -35, 715), ("ol", "HTTP (LLM)", 0, 735), ("hf", "mô hình", 50, 735)):
+    a, b = cx("ai") + dx, cx(k)
+    link("ai", k, label, [(a, 682), (a, y), (b, y), (b, 785)] if a != b else [(a, 682), (a, y), (b, 785)], (b + 8, 755))
 
 
 # ---------------------------------------------------------------------------
@@ -476,22 +504,7 @@ def nosql_table(d, name, cols, x, y, w=260):
     return d.add(Shape(t, x, y, w, 26 + 19 * len(cols), fill=ORANGE)), out
 
 
-d = p.diagram("CSDL_neo4j", "ERDiagram")
 V, I, F, B, TX, UID = "varchar", "integer", "float", "bit", "clob", "char"
-kb, kbc = nosql_table(d, "KnowledgeBase", [("kb_id", V, 16, True), ("name", V, 128, False)], 10, 10, 220)
-doc, docc = nosql_table(d, "Document", [("doc_id", V, 64, True), ("title", V, 255, False), ("source_uri", V, 512, False),
-                                        ("source_type", V, 16, False), ("content_hash", V, 64, False),
-                                        ("version", I, 0, False), ("is_current", B, 0, False)], 300, 10)
-ch, chc = nosql_table(d, "Chunk", [("chunk_id", V, 128, True), ("text", TX, 0, False), ("page_start", I, 0, False),
-                                   ("page_end", I, 0, False), ("section_path", V, 512, False), ("version_id", V, 64, False)],
-                      640, 10)
-en, enc = nosql_table(d, "Entity", [("entity_id", V, 64, True), ("name", V, 255, False), ("type", V, 32, False),
-                                    ("description", TX, 0, False), ("embedding", F, 384, False)], 640, 260)
-cl, clc = nosql_table(d, "Claim", [("claim_id", V, 64, True), ("attribute", V, 128, False), ("value", V, 255, False),
-                                   ("unit", V, 32, False), ("status", V, 16, False), ("confidence", F, 0, False)], 300, 260)
-for a, b, rel in [(kb, doc, "HAS_DOCUMENT"), (doc, ch, "HAS_CHUNK"), (ch, en, "MENTIONS"), (ch, cl, "ASSERTS")]:
-    d.connect(p.rel("DBForeignKey", a.el, b.el, rel, extra=_sp("fromMultiplicity", "1") + _sp("toMultiplicity", "0..*")), a, b)
-
 d = p.diagram("CSDL_qdrant_redis", "ERDiagram")
 # payload = AiIngestClient.ingest metadata + chunk_id, content (qdrant_service.upsert_chunks);
 # point id = UUIDv5(chunk_id). Redis keys: AiRateLimiter, AiAnswerCache (ADR 0007).

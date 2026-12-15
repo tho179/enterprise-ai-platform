@@ -16,6 +16,7 @@ from vpgen import BLUE, Element, Project, Shape, new_id
 
 SIGN = {"private": "private", "public": "public", "protected": "protected"}
 MAX_PARAMS = 3
+MAX_SIGNATURE = 84          # characters of a name and its parameters in one row of a class
 
 
 def _sprop(name, value):
@@ -69,6 +70,8 @@ def short_signature(name: str) -> str:
     params = [p.strip() for p in _split_params(args[:-1] if args.endswith(")") else args) if p.strip()]
     if len(params) > MAX_PARAMS:
         params = params[:MAX_PARAMS] + ["…"]
+    while len(head) + len(", ".join(params)) > MAX_SIGNATURE and len(params) > 2:      # a name already long
+        params = params[:-2] + ["…"] if params[-1] == "…" else params[:-1] + ["…"]
     return f"{head}({', '.join(params)})"
 
 
@@ -189,58 +192,6 @@ def estimate(model: ClassModel, stereotype: str, members: bool, font=13, types=N
     return max(w, 120), h
 
 
-class Band:
-    """A layer: a package drawn across the diagram, its classes left to right.
-
-    grid=True: the i-th class sits in column i shared by every grid band, so a
-    Repository stands right above the Entity it manages."""
-
-    def __init__(self, key, label, items, gap=26, grid=False, bottom=0):
-        self.key, self.label, self.items, self.gap, self.grid = key, label, items, gap, grid
-        self.bottom = bottom          # room under the classes for around() connectors
-
-
-def layout_bands(cd: ClassDiagram, bands: list[Band], x0=10, y0=10, width=None, band_gap=40, pad=16, title_h=52):
-    """Place every band below the previous one; returns (width, bottom).
-
-    items: (key, model, opts); opts: stereotype, members, types, dx (extra gap before)."""
-    sizes = {}
-    for band in bands:
-        for key, model, opts in band.items:
-            stereo = opts.get("stereotype", model.stereotype)
-            sizes[key] = estimate(model, stereo, opts.get("members", True), cd.font, opts.get("types"))
-    grid = [b for b in bands if b.grid]
-    cols = max((len(b.items) for b in grid), default=0)
-    col_w = [max(sizes[b.items[i][0]][0] for b in grid if i < len(b.items)) for i in range(cols)]
-    grid_gap = max((b.gap for b in grid), default=26)
-    grid_w = sum(col_w) + grid_gap * (cols - 1) if cols else 0
-
-    def row_w(b):
-        if b.grid:
-            return grid_w
-        return sum(sizes[k][0] + o.get("dx", 0) for k, _, o in b.items) + b.gap * (len(b.items) - 1)
-
-    width = max(width or 0, max(row_w(b) for b in bands) + 2 * pad)
-    y = y0
-    for band in bands:
-        h = max(sizes[k][1] for k, _, _ in band.items) + title_h + pad + band.bottom
-        pkg = cd.package(band.key, band.label, x0, y, width, h)
-        x = x0 + pad + (width - 2 * pad - row_w(band)) // 2
-        for i, (key, model, opts) in enumerate(band.items):
-            w, hh = sizes[key]
-            if band.grid:
-                cx = x + sum(col_w[:i]) + grid_gap * i + col_w[i] // 2
-                left = cx - w // 2
-            else:
-                x += opts.get("dx", 0)
-                left = x
-                x += w + band.gap
-            cd.cls(key, model, left, y + title_h, w, hh, stereotype=opts.get("stereotype"),
-                   members=opts.get("members", True), parent=pkg, types=opts.get("types"))
-        y += h + band_gap
-    return width, y
-
-
 def down(cd: ClassDiagram, a: str, b: str, kind="Dependency", label=""):
     """Connector from the bottom of `a` to the top of `b` (adjacent layers)."""
     sa, sb = cd.shapes[a], cd.shapes[b]
@@ -286,10 +237,3 @@ def around(cd: ClassDiagram, a: str, b: str, kind="Dependency", label="", below=
         conn.label_xy = ((ax + bx) // 2 - width // 2, gap_y - 19)
     return conn
 
-
-def no_types(model: ClassModel) -> ClassModel:
-    """Operations without return types (UML allows omitting them): controllers
-    all return ResponseEntity<...>, which only widens the box."""
-    for o in model.operations:
-        o.type = ""
-    return model

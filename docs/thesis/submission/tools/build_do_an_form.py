@@ -105,10 +105,23 @@ def _word_cm(word: str, unit: float) -> float:
                for ch in word)
 
 
+# Widths (cm) set by hand where a column of long names leaves the others too little:
+# {first header cells: widths}.
+FIXED_WIDTHS = {("Tiêu chí", "Confluence, Rovo"): [3.1, 2.5, 2.45, 1.6, 1.4, 3.0, 1.95],
+                ("Sự kiện", "Dịch vụ phát"): [4.6, 5.0, 2.9, 3.5],
+                ("Bảng", "Ràng buộc"): [4.75, 3.95, 7.3],
+                ("Chức năng", "Lớp phân tích (biên; thực thể)"): [1.5, 3.6, 4.4, 3.0, 3.5],
+                ("Mã", "Câu hỏi", "Vector"): [1.4, 7.0, 1.6, 1.5, 1.65, 1.45, 1.4]}
+
+
 def _widths(rows, n_cols, total_cm=16.0, min_cm=1.8):
     """Column widths for 13 pt table text: every column is at least as wide as its
     longest word (bold in the header), so Word never breaks a word; the remaining
     width goes to the columns with the most text."""
+    head = tuple(_plain(c)[0] for c in rows[0][:3])
+    fixed = FIXED_WIDTHS.get(head) or FIXED_WIDTHS.get(head[:2])
+    if fixed:
+        return fixed
     per_char, per_char_bold, per_char_code, pad = 0.235, 0.29, 0.19, 0.6
     mins, needs = [], []
     for c in range(n_cols):
@@ -433,7 +446,7 @@ def rotate_wide_figures(body: str) -> str:
                 out = ROT_DIR / src.name
                 im.save(out, optimize=True)
                 return f"![{m.group(1)}]({out.relative_to(BASE).as_posix()})\n\n{m.group(3)}\n"
-        caption = m.group(3).strip("*").strip()
+        caption = m.group(3).strip("*").strip().replace("`", "")     # drawn as text: no Markdown
         # "{dai=19}": print the turned figure 19 cm long instead of a full page, so that the
         # short text after it fits on the same page; never with text under 4 pt.
         long_cm = PRINT_LONG_CM
@@ -743,6 +756,63 @@ class FormDocx(bd.ThesisDocx):
             bd.set_page_number_start(section, 1)
         self._chapters_started += 1
         self._pending_break = False
+
+    # Indents (cm) that make the outline a staircase: x.y at the margin, x.y.z one
+    # step in, an unnumbered fourth level and the a) b) parts two steps in, bullets
+    # one step further than the part or heading they belong to.
+    INDENT_H3, INDENT_H4, INDENT_PART, BULLET_STEP, BULLET_HANG = 0.5, 1.0, 1.0, 0.5, 0.5
+
+    # Text under a heading is an ordinary paragraph (first line 1 cm, then the margin,
+    # like the tables and figures around it). Text inside an a) b) part stays in a
+    # block under its label (PART_BLOCK) until a table or figure closes the part;
+    # PART_FIRST_LINE marks a new paragraph there.
+    PART_BLOCK, PART_FIRST_LINE, FIRST_LINE = 1.0, 0.75, 1.0
+
+    def _before_save(self):
+        from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+        in_part, body = False, False
+        for p in self.doc.paragraphs:
+            style = p.style.name if p.style is not None else ""
+            pf = p.paragraph_format
+            text = p.text
+            if style == "Heading 1":
+                title = text.strip().upper()
+                body = title == "MỞ ĐẦU" or title.startswith("CHƯƠNG") or title.startswith("KẾT LUẬN") or title == "PHỤ LỤC"
+            if style.startswith("Heading"):
+                in_part = False
+                if style == "Heading 3":
+                    pf.left_indent = Cm(self.INDENT_H3)
+                elif style == "Heading 4":
+                    pf.left_indent = Cm(self.INDENT_H4)
+                    in_part = True        # its text and bullets go one step further in
+                continue
+            first = pf.first_line_indent
+            if first is not None and abs(first.cm + 0.4) < 0.01 and re.match(r"(• |\d+\. )", text):
+                level = round(((pf.left_indent.cm if pf.left_indent is not None else 0.75) - 0.75) / 0.6)
+                glyph = (self.INDENT_PART + self.BULLET_STEP if in_part else self.INDENT_PART) + self.BULLET_STEP * level
+                pf.left_indent = Cm(glyph + self.BULLET_HANG)
+                pf.first_line_indent = Cm(-self.BULLET_HANG)
+                continue
+            if style == "Caption VN" or p._p.xpath(".//w:drawing"):
+                in_part = False   # a table or figure ends the part it illustrates
+                continue
+            if not body or style != "Normal" or not text.strip():
+                continue
+            if pf.alignment == AL.CENTER or p._p.xpath(".//m:oMath"):
+                continue          # equations
+            if text.startswith("• ") and pf.keep_with_next and all(r.bold for r in p.runs if r.text.strip()):
+                in_part = False   # a bold part title of MỞ ĐẦU acts as a heading
+                continue
+            if re.match(r"[a-zđ]\) ", text):
+                # The label line (or a paragraph opening with its label) stands at the
+                # block; what follows it belongs to the part and goes one step in.
+                in_part = True
+                pf.left_indent, pf.first_line_indent = Cm(self.PART_BLOCK), Cm(0)
+                continue
+            if in_part:
+                pf.left_indent, pf.first_line_indent = Cm(self.PART_BLOCK), Cm(self.PART_FIRST_LINE)
+            else:
+                pf.left_indent, pf.first_line_indent = Cm(0), Cm(self.FIRST_LINE)
 
     def _heading(self, level, text):
         if level == 2 and text.startswith("• "):

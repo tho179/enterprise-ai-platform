@@ -1,7 +1,7 @@
 """Analysis class diagrams, drawn as the course method asks (softwaredesign.home.blog,
 "Biểu đồ lớp modul phân tích" and "Lớp thực thể phân tích"):
 
-* one diagram per function, with only boundary classes and entity classes, no control
+* one diagram per service, with only boundary classes and entity classes, no control
   class, no actor, no stereotype, no note;
 * a boundary class is one screen (a React page, panel or dialog); its attributes are the
   screen's components, prefixed in (typed in), out (shown) or sub (submits), named as the
@@ -9,9 +9,9 @@
 * a method sits on the entity class its result (else its input) concerns, named as the
   code method that carries it out (a Service, Repository or ai-service function: OPS
   below records which), written as name() only;
-* attributes have no type and no id; an association is named by the field or relation
-  that holds it and carries its multiplicities;
-* the relations among entities come from one list (RELS), so each function's diagram
+* attributes have no type and no id; an association carries its multiplicities and no name
+  (the author's choice), and two classes are joined by one line;
+* the relations among entities come from one list (RELS), so each service's diagram
   shows exactly the relations of the whole-system entity diagram (PT_4) among its classes.
 
 Everything is data (SCREENS, ENT, RELS, MODULES) so that verify_diagrams.py can check each
@@ -19,11 +19,9 @@ name against the code. Connectors are routed here (fix_vp_svg.ROUTED_BY_HAND).
 """
 from __future__ import annotations
 
-import functools
-
-import classgen
 from classgen import ClassDiagram, estimate
 from code_model import ClassModel, Member
+from compact import Design, Net
 
 
 FONT = 13
@@ -61,15 +59,76 @@ SCREENS = {
                                               ("sub", "reopen")]),
     "TicketQueuePage": ("pages/TicketQueuePage.tsx", [("in", "query"), ("in", "priorityFilter"),
                                                       ("in", "category"), ("in", "priority"), ("in", "comment"),
-                                                      ("in", "note"), ("out", "filtered"), ("sub", "assign"),
+                                                      ("in", "note"), ("out", "tickets"), ("sub", "assign"),
                                                       ("sub", "reclassify"), ("sub", "resolve"), ("sub", "close")]),
+    "ExternalAiHelp": ("components/workflow/ExternalAiHelp.tsx", [("in", "text"), ("in", "tried"),
+                                                                  ("out", "help"), ("sub", "askExternalAi")]),
+    "ProposeGuide": ("components/workflow/ProposeGuide.tsx", [("in", "title"), ("in", "content"),
+                                                              ("sub", "proposeItGuide")]),
+    "TeamWorkPage": ("pages/TeamWorkPage.tsx", [("in", "search"), ("in", "filter"), ("out", "counts"),
+                                                ("sub", "onEdit")]),
+    "TaskForm": ("components/work/TaskForm.tsx", [("in", "assigneeId"), ("in", "title"), ("in", "description"),
+                                                  ("in", "range"), ("in", "estimatedHours"), ("in", "priority"),
+                                                  ("sub", "create"), ("sub", "update")]),
+    "TaskDrawer": ("components/work/TaskDrawer.tsx", [("in", "progress"), ("in", "note"), ("out", "history"),
+                                                      ("sub", "submit"), ("sub", "accept"), ("sub", "return"),
+                                                      ("sub", "cancel")]),
+    "TimeEntryForm": ("components/work/TimeEntryForm.tsx", [("in", "workDate"), ("in", "hours"), ("in", "activity"),
+                                                            ("in", "workItemId"), ("in", "note"), ("sub", "save")]),
+    "TimeReview": ("components/work/TimeReview.tsx", [("in", "status"), ("in", "chosen"), ("in", "reason"),
+                                                      ("sub", "review")]),
+    "PeriodForm": ("components/evaluation/PeriodForm.tsx", [("in", "name"), ("in", "range"), ("in", "selfDue"),
+                                                            ("in", "reviewDue"), ("sub", "openPeriod")]),
+    "CriteriaEditor": ("components/evaluation/CriteriaEditor.tsx", [("in", "departmentId"), ("in", "rows"),
+                                                                    ("sub", "saveCriteria")]),
+    "TeamEvaluationsPage": ("pages/TeamEvaluationsPage.tsx", [("in", "periodId"), ("in", "status"), ("in", "search"),
+                                                              ("out", "progress"), ("out", "list"),
+                                                              ("sub", "closePeriod")]),
+    "EvaluationDetailPage": ("pages/EvaluationDetailPage.tsx", [("in", "scores"), ("in", "comment"), ("in", "response"),
+                                                                ("out", "detail"), ("sub", "score"),
+                                                                ("sub", "answer")]),
+    "ProfilePage": ("pages/ProfilePage.tsx", [("in", "phone"), ("out", "profile"), ("sub", "phone")]),
+    "UsersPage": ("pages/UsersPage.tsx", [("in", "query"), ("in", "fullName"), ("in", "email"), ("in", "role"),
+                                          ("in", "departmentId"), ("out", "users"), ("out", "counts"),
+                                          ("out", "resetRequests"), ("sub", "create"), ("sub", "details"),
+                                          ("sub", "status"), ("sub", "reset"), ("sub", "rejectReset")]),
+    "DepartmentManager": ("components/users/DepartmentManager.tsx",
+                          [("in", "code"), ("in", "name"), ("in", "field"), ("in", "headId"),
+                           ("sub", "save"), ("sub", "remove")]),
+    "ImportEmployees": ("components/users/ImportEmployees.tsx", [("in", "file"), ("out", "result"), ("sub", "run")]),
+    "DocumentsPage": ("pages/DocumentsPage.tsx", [("in", "query"), ("in", "category"), ("in", "status"),
+                                                  ("out", "documents"), ("sub", "retry"), ("sub", "delete")]),
+    "DocumentDetailPage": ("pages/DocumentDetailPage.tsx", [("in", "chunkQuery"), ("in", "versionFile"),
+                                                            ("out", "document"), ("out", "chunks"), ("sub", "upload"),
+                                                            ("sub", "setCurrent")]),
+    "ComparisonPanel": ("components/documents/ComparisonPanel.tsx", [("in", "relation"), ("in", "targetId"),
+                                                                     ("out", "data"), ("sub", "choose"),
+                                                                     ("sub", "again")]),
+    "SearchPage": ("pages/SearchPage.tsx", [("in", "input"), ("in", "documentId"), ("in", "topK"), ("out", "results"),
+                                            ("sub", "runSearch")]),
+    "AiMonitoringPage": ("pages/AiMonitoringPage.tsx", [("in", "days"), ("out", "data")]),
+    "SuggestionQueuePage": ("pages/SuggestionQueuePage.tsx", [("in", "status"), ("in", "reason"), ("out", "list"),
+                                                              ("sub", "accept"), ("sub", "reject"),
+                                                              ("sub", "download")]),
+    "ReportsPage": ("pages/ReportsPage.tsx", [("in", "year"), ("in", "departmentId"), ("out", "report"),
+                                              ("out", "employees")]),
+    "HolidayCalendar": ("components/leave/HolidayCalendar.tsx", [("in", "year"), ("in", "day"), ("in", "name"),
+                                                                 ("sub", "add"), ("sub", "remove")]),
+    "Topbar": ("components/layout/Topbar.tsx", [("out", "notifications"), ("sub", "openNotification"),
+                                                ("sub", "markAllRead")]),
+    "MyTasksPage": ("pages/MyTasksPage.tsx", [("in", "view"), ("out", "figures"), ("out", "tasks")]),
+    "MyTimePage": ("pages/MyTimePage.tsx", [("in", "monday"), ("out", "sheet"), ("sub", "removal")]),
+    "TeamFigures": ("components/work/TeamFigures.tsx", [("in", "range"), ("in", "departmentId"), ("in", "search"),
+                                                        ("out", "query")]),
+    "MyEvaluationsPage": ("pages/MyEvaluationsPage.tsx", [("out", "query")]),
 }
 
 # --------------------------------------------------------------------------- entities
 # The fields of the JPA entities (the Neo4j node for Claim and AgentRule), without ids;
 # the same list in every diagram.
 ENT = {
-    "User": ["fullName", "email", "password", "role", "department", "active", "mustChangePassword"],
+    "User": ["fullName", "email", "password", "role", "position", "phone", "active", "mustChangePassword"],
+    "Department": ["code", "name", "field"],
     "PasswordResetRequest": ["note", "status", "requestedAt", "resolutionNote"],
     "Document": ["documentCode", "title", "category", "authority", "sensitivity", "allowedRoles",
                        "lifecycleStatus"],
@@ -86,10 +145,20 @@ ENT = {
     "AgentRule": ["priority", "action", "description"],
     "LeaveRequest": ["startDate", "endDate", "totalDays", "unpaidDays", "reason", "status",
                            "decisionComment"],
+    "PublicHoliday": ["day", "name"],
     "Approval": ["requestType", "decision", "comment", "createdAt"],
     "Notification": ["title", "body", "href", "read"],
     "Ticket": ["ticketCode", "title", "description", "category", "priority", "aiCategory", "status",
                      "resolutionNote", "attachmentName"],
+    "WorkTask": ["title", "priority", "status", "startDate", "dueDate", "estimatedHours", "progress",
+                 "resultNote"],
+    "TaskUpdate": ["action", "progress", "note", "createdAt"],
+    "TimeEntry": ["workDate", "hours", "activity", "note", "status", "reviewNote"],
+    "EvaluationPeriod": ["name", "startDate", "endDate", "selfDue", "reviewDue", "status"],
+    "Evaluation": ["status", "selfComment", "managerComment", "figures", "finalScore", "employeeAgrees",
+                   "employeeResponse"],
+    "EvaluationScore": ["name", "weight", "selfScore", "managerScore"],
+    "EvaluationCriterion": ["name", "description", "weight"],
 }
 
 # An analysis class names the concept; the code class that holds it (JPA entity or the
@@ -111,9 +180,8 @@ def code_class(name: str) -> str:
 CODE_FIELD: dict = {}
 
 # (whole or source, target, its multiplicity, target multiplicity, the field or Neo4j
-# relationship that holds it, aggregation on the first). The analysis has no ids, so a
-# relation is drawn without a name; only two relations between one pair of classes (and
-# the self relation) carry their names, which tell them apart.
+# relationship that holds it, aggregation on the first). The diagrams draw joined(): one line
+# for two classes and no name on it; verify_diagrams.py checks the fields against the code.
 RELS = [
     ("QaSuggestion", "ChatMessage", "0..1", "1", "messageId", ""),
     ("ChatMessage", "ChatCitation", "1", "0..*", "messageId", "Composited"),
@@ -142,82 +210,156 @@ RELS = [
     ("User", "Ticket", "0..1", "0..*", "assignee", ""),
     ("LeaveRequest", "Approval", "1", "0..*", "requestId", "Composited"),
     ("Ticket", "Approval", "1", "0..*", "requestId", "Composited"),
+    ("Department", "User", "0..1", "0..*", "department", "Shared"),
+    ("User", "Department", "0..1", "0..*", "headId", ""),
+    ("User", "WorkTask", "1", "0..*", "creator", ""),
+    ("User", "WorkTask", "1", "0..*", "assignee", ""),
+    ("WorkTask", "TaskUpdate", "1", "0..*", "task", "Composited"),
+    ("User", "TaskUpdate", "1", "0..*", "actor", ""),
+    ("User", "TimeEntry", "1", "0..*", "user", ""),
+    ("User", "TimeEntry", "0..1", "0..*", "reviewer", ""),
+    ("WorkTask", "TimeEntry", "0..1", "0..*", "task", ""),
+    ("Ticket", "TimeEntry", "0..1", "0..*", "ticket", ""),
+    ("EvaluationPeriod", "Evaluation", "1", "0..*", "period", ""),
+    ("User", "Evaluation", "1", "0..*", "employee", ""),
+    ("User", "Evaluation", "0..1", "0..*", "reviewer", ""),
+    ("Evaluation", "EvaluationScore", "1", "0..*", "evaluation", "Composited"),
+    ("Department", "EvaluationCriterion", "0..1", "0..*", "departmentId", ""),
 ]
 
 
-def shown_name(rel) -> str:
-    """The name a relation carries on the diagram: none, unless another relation joins
-    the same two classes or it joins a class to itself."""
-    a, b, name = rel[0], rel[1], rel[4]
-    twins = [r for r in RELS if {r[0], r[1]} == {a, b}]
-    return name if a == b or len(twins) > 1 else ""
+# Relations found when the code runs, with no stored reference: (class, class it looks up,
+# their multiplicities, the fields compared, the code that does it). The days of a leave
+# request and of a timesheet are compared with the holiday calendar; a question is answered
+# by the first rule of the Agent that holds, if any.
+COUNTED = [
+    ("LeaveRequest", "PublicHoliday", "0..*", "0..*", "startDate, endDate",
+     ("LeaveService", "HolidayCalendar", "PublicHolidayRepository")),
+    ("TimeEntry", "PublicHoliday", "0..*", "0..1", "workDate", ("TimeService", "WorkCalendar", "PublicHolidayRepository")),
+    ("ChatMessage", "AgentRule", "0..*", "0..1", "", ("AgentRule", "select_agent_rule")),
+]
 
 
-# --------------------------------------------------------------------------- functions
-# screens, the screen links (one screen opens the other), which entities each screen
-# shows or changes, and the methods: entity -> [(method, Class.method carrying it out)].
+def joined() -> list:
+    """The relations as they are drawn: one line for two classes, without a name. Where two
+    fields of one class hold the same other class (the sender and the approver of a leave
+    request are both users), the line carries both: 1 and 0..1 make 1..2 users. Department and
+    User hold each other: the line is the membership, the head stays an attribute (headId).
+    [(class, other, their multiplicities, the fields, the diamond on the first)]"""
+    out = []
+    for r in RELS:
+        twins = [x for x in RELS if {x[0], x[1]} == {r[0], r[1]}]
+        if r is not twins[0]:
+            continue
+        same = [x for x in twins if x[:2] == r[:2]]
+        fields = ", ".join(x[4] for x in same)
+        out.append((r[0], r[1], "1..2" if len(same) > 1 else r[2], r[3], fields, r[5]))
+    return out
+
+
+# --------------------------------------------------------------------------- services
+# One diagram per service: its screens, the screen links (one screen opens or holds the
+# other), which entities each screen shows or changes, and the methods:
+# entity -> [(method, Class.method carrying it out)]. An entity of another service stands in
+# a diagram where this one refers to it.
+def of(owner, *methods):
+    return [(m, f"{owner}.{m}") for m in methods]
+
+
 MODULES = {
-    "PT_6_bce_nghi_phep": dict(
-        screens=["LeavePage", "ApprovalsPage"], nav=[],
-        uses={"LeavePage": ["LeaveRequest"], "ApprovalsPage": ["LeaveRequest", "Approval"]},
-        entities=["Notification", "User", "LeaveRequest", "Approval"],
-        ops={"LeaveRequest": [("list", "LeaveService.list"), ("balance", "LeaveService.balance"),
-                                    ("countWorkingDays", "LeaveService.countWorkingDays"),
-                                    ("overlaps", "LeaveRequestRepository.overlaps"),
-                                    ("create", "LeaveService.create"), ("cancel", "LeaveService.cancel"),
-                                    ("approve", "LeaveService.approve"), ("reject", "LeaveService.reject")],
-             "User": [("canDecide", "LeaveService.canDecide"), ("approversOf", "NotificationService.approversOf")],
-             "Approval": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
-             "Notification": [("notifyUser", "NotificationService.notifyUser")]}),
-    "PT_2_bce_nap_tai_lieu": dict(
-        screens=["UploadPage", "ReviewQueuePage", "GovernancePanel"], nav=[("ReviewQueuePage", "GovernancePanel")],
-        uses={"UploadPage": ["Document", "IngestionTask"], "ReviewQueuePage": ["DocumentVersion"],
-              "GovernancePanel": ["DocumentVersion"]},
-        entities=["Document", "DocumentVersion", "DocumentChunk", "IngestionTask"],
-        ops={"Document": [("upload", "DocumentService.upload")],
-             "DocumentVersion": [("store", "DocumentService.store"),
-                                       ("uploadVersion", "DocumentService.uploadVersion"),
-                                       ("retry", "DocumentService.retry"), ("pending", "DocumentReviewService.pending"),
-                                       ("approve", "DocumentReviewService.approve"),
-                                       ("reject", "DocumentReviewService.reject"),
-                                       ("markCurrent", "IngestionService.markCurrent")],
-             "DocumentChunk": [("buildAiChunks", "IngestionService.buildAiChunks"),
-                                     ("dropSupersededVectors", "IngestionService.dropSupersededVectors")],
-             "IngestionTask": [("status", "DocumentService.status"), ("submit", "IngestionQueue.submit"),
-                                     ("sweep", "IngestionQueue.sweep"), ("process", "IngestionService.process"),
-                                     ("publish", "IngestionService.publish")]}),
-    "PT_1_bce_hoi_dap": dict(
-        screens=["ChatPage", "CitationModal"], nav=[("ChatPage", "CitationModal")],
-        uses={"ChatPage": ["ChatSession", "ChatMessage", "ChatCitation"],
-              "CitationModal": ["DocumentChunk"]},
-        entities=["User", "AiAuditLog", "ChatSession", "ChatMessage", "ChatCitation",
+    "PT_1_lop_phan_tich_identity": dict(
+        screens=["LoginPage", "ChangePasswordForm", "ProfilePage", "UsersPage", "ImportEmployees", "DepartmentManager"],
+        nav=[("LoginPage", "ChangePasswordForm"), ("ProfilePage", "ChangePasswordForm"),
+             ("UsersPage", "ImportEmployees"), ("UsersPage", "DepartmentManager")],
+        uses={"LoginPage": ["User", "PasswordResetRequest"], "ChangePasswordForm": ["User"], "ProfilePage": ["User"],
+              "UsersPage": ["User", "PasswordResetRequest"], "ImportEmployees": ["User"],
+              "DepartmentManager": ["Department"]},
+        entities=["User", "PasswordResetRequest", "Department"],
+        ops={"User": [*of("AuthService", "login"), *of("JwtService", "generateToken", "verify"),
+                      *of("PasswordPolicy", "check"), *of("ProfileService", "update", "changePassword"),
+                      *of("UserService", "search", "createUser", "updateDetails", "updateRole", "setManager",
+                          "setActive", "resetPassword"), *of("EmployeeImportService", "run")],
+             "PasswordResetRequest": of("PasswordResetService", "request", "pending", "closeFor", "reject"),
+             "Department": of("DepartmentService", "list", "create", "update", "delete")}),
+    "PT_2_lop_phan_tich_document": dict(
+        screens=["DocumentsPage", "DocumentDetailPage", "UploadPage", "ProposeGuide", "ReviewQueuePage",
+                 "GovernancePanel", "ComparisonPanel"],
+        nav=[("DocumentsPage", "DocumentDetailPage"), ("DocumentDetailPage", "GovernancePanel"),
+             ("UploadPage", "ComparisonPanel"), ("ReviewQueuePage", "ComparisonPanel"),
+             ("GovernancePanel", "ComparisonPanel")],
+        uses={"DocumentsPage": ["Document"], "DocumentDetailPage": ["DocumentVersion", "DocumentChunk"],
+              "UploadPage": ["Document", "IngestionTask"], "ProposeGuide": ["Document"],
+              "ReviewQueuePage": ["DocumentVersion"], "GovernancePanel": ["DocumentVersion"],
+              "ComparisonPanel": ["DocumentVersion"]},
+        entities=["User", "Document", "DocumentVersion", "DocumentChunk", "IngestionTask"],
+        ops={"Document": [*of("DocumentService", "upload", "suggestFields", "proposeItGuide", "list", "get", "delete"),
+                          *of("DocumentReviewService", "updateLabels", "retire", "restore")],
+             "DocumentVersion": [*of("DocumentService", "store", "uploadVersion", "retry", "setCurrent"),
+                                 *of("DocumentReviewService", "pending", "approve", "reject"),
+                                 *of("DocumentComparisonService", "compare", "choose"),
+                                 *of("IngestionService", "markCurrent")],
+             "DocumentChunk": [*of("DocumentService", "chunks", "renderChunkPdf"),
+                               *of("IngestionService", "buildAiChunks", "dropSupersededVectors")],
+             "IngestionTask": [*of("DocumentService", "status"), *of("IngestionQueue", "submit", "sweep"),
+                               *of("IngestionService", "process", "publish")]}),
+    "PT_3_lop_phan_tich_assistant": dict(
+        screens=["ChatPage", "CitationModal", "SearchPage", "SuggestionQueuePage", "AiMonitoringPage"],
+        nav=[("ChatPage", "CitationModal"), ("SearchPage", "ChatPage")],
+        uses={"ChatPage": ["ChatSession", "ChatMessage", "ChatCitation"], "CitationModal": ["DocumentChunk"],
+              "SearchPage": ["DocumentChunk"], "SuggestionQueuePage": ["QaSuggestion"],
+              "AiMonitoringPage": ["AiAuditLog"]},
+        entities=["User", "AiAuditLog", "ChatSession", "ChatMessage", "ChatCitation", "QaSuggestion",
                   "DocumentChunk", "Claim", "AgentRule"],
-        ops={"ChatSession": [("mySessions", "ChatHistoryService.mySessions"),
-                                   ("session", "ChatHistoryService.session")],
-             "ChatMessage": [("ask", "ChatHistoryService.ask"), ("contextOf", "ChatHistoryService.contextOf"),
-                                   ("feedback", "ChatHistoryService.feedback")],
-             "DocumentChunk": [("retrieve_hits", "RAGService.retrieve_hits"),
-                                     ("renderChunkPdf", "DocumentService.renderChunkPdf")],
-             "Claim": [("attribute_values", "Neo4jStore.attribute_values")],
-             "AgentRule": [("select_agent_rule", "Neo4jStore.select_agent_rule")],
-             "AiAuditLog": [("audit", "AiGatewayService.audit")]}),
-    "PT_5_bce_dang_nhap": dict(
-        screens=["LoginPage", "ChangePasswordForm"], nav=[("LoginPage", "ChangePasswordForm")],
-        uses={"LoginPage": ["User", "PasswordResetRequest"], "ChangePasswordForm": ["User"]},
-        entities=["User", "PasswordResetRequest"],
-        ops={"User": [("login", "AuthService.login"), ("generateToken", "JwtService.generateToken"),
-                      ("verify", "JwtService.verify"), ("check", "PasswordPolicy.check"),
-                      ("changePassword", "ProfileService.changePassword")],
-             "PasswordResetRequest": [("request", "PasswordResetService.request")]}),
-    "PT_7_bce_yeu_cau_it": dict(
-        screens=["TicketsPage", "TicketQueuePage"], nav=[],
-        uses={"TicketsPage": ["Ticket"], "TicketQueuePage": ["Ticket", "Approval"]},
-        entities=["Notification", "User", "Ticket", "Approval"],
-        ops={"Ticket": [(m, f"TicketService.{m}") for m in
-                              ("list", "classify", "create", "attach", "assign", "suggestions", "reclassify",
-                               "resolve", "close", "reopen")],
-             "Approval": [("record", "ApprovalLog.record"), ("history", "ApprovalLog.history")],
-             "Notification": [("notifyUser", "NotificationService.notifyUser")]}),
+        ops={"ChatSession": of("ChatHistoryService", "mySessions", "session", "delete"),
+             "ChatMessage": of("ChatHistoryService", "ask", "contextOf", "feedback"),
+             "QaSuggestion": of("QaSuggestionService", "onFeedback", "list", "review", "exportAccepted"),
+             "DocumentChunk": [*of("RAGService", "retrieve_hits"), *of("DocumentService", "renderChunkPdf")],
+             "Claim": of("Neo4jStore", "attribute_values"), "AgentRule": of("Neo4jStore", "select_agent_rule"),
+             "AiAuditLog": [*of("AiGatewayService", "audit", "recentAudit"), *of("AiMonitoringService", "summary")]}),
+    "PT_5_lop_phan_tich_workplace": dict(
+        screens=["LeavePage", "ApprovalsPage", "HolidayCalendar", "TicketsPage", "TicketQueuePage", "ExternalAiHelp",
+                 "ReportsPage", "Topbar"],
+        nav=[("LeavePage", "HolidayCalendar"), ("ApprovalsPage", "HolidayCalendar"),
+             ("TicketQueuePage", "ExternalAiHelp")],
+        uses={"LeavePage": ["LeaveRequest"], "ApprovalsPage": ["LeaveRequest", "Approval"],
+              "HolidayCalendar": ["PublicHoliday"], "TicketsPage": ["Ticket"], "TicketQueuePage": ["Ticket", "Approval"],
+              "ExternalAiHelp": ["Ticket"], "ReportsPage": ["LeaveRequest", "Ticket"], "Topbar": ["Notification"]},
+        entities=["User", "LeaveRequest", "PublicHoliday", "Approval", "Ticket", "Notification"],
+        ops={"LeaveRequest": [*of("LeaveService", "list", "balance"), *of("LeaveRequestRepository", "overlaps"),
+                              *of("LeaveService", "create", "cancel", "approve", "reject")],
+             "PublicHoliday": of("HolidayCalendar", "workingDays", "ofYear", "add", "remove"),
+             "User": [*of("LeaveService", "canDecide"), *of("NotificationService", "approversOf"),
+                      *of("ReportService", "summary", "employees")],
+             "Approval": of("ApprovalLog", "record", "history"),
+             "Ticket": of("TicketService", "list", "classify", "create", "attach", "assign", "suggestions",
+                          "externalHelpDraft", "askExternalAi", "reclassify", "resolve", "close", "reopen"),
+             "Notification": of("NotificationService", "notifyUser", "mine", "markRead", "markAllRead")}),
+    "PT_6_lop_phan_tich_work": dict(
+        screens=["TeamWorkPage", "TaskForm", "MyTasksPage", "TaskDrawer", "MyTimePage", "TimeEntryForm", "TimeReview",
+                 "TeamFigures", "MyEvaluationsPage", "EvaluationDetailPage", "TeamEvaluationsPage", "PeriodForm",
+                 "CriteriaEditor"],
+        nav=[("TeamWorkPage", "TaskForm"), ("TeamWorkPage", "TaskDrawer"), ("TeamWorkPage", "TimeReview"),
+             ("TeamWorkPage", "TeamFigures"), ("MyTasksPage", "TaskDrawer"), ("MyTimePage", "TimeEntryForm"),
+             ("MyEvaluationsPage", "EvaluationDetailPage"), ("TeamEvaluationsPage", "EvaluationDetailPage"),
+             ("TeamEvaluationsPage", "PeriodForm"), ("TeamEvaluationsPage", "CriteriaEditor")],
+        uses={"TeamWorkPage": ["WorkTask"], "TaskForm": ["WorkTask"], "MyTasksPage": ["WorkTask"],
+              "TaskDrawer": ["WorkTask", "TaskUpdate"], "MyTimePage": ["TimeEntry"], "TimeEntryForm": ["TimeEntry"],
+              "TimeReview": ["TimeEntry"], "TeamFigures": ["User"], "MyEvaluationsPage": ["Evaluation"],
+              "EvaluationDetailPage": ["Evaluation", "EvaluationScore"], "TeamEvaluationsPage": ["Evaluation"],
+              "PeriodForm": ["EvaluationPeriod"], "CriteriaEditor": ["EvaluationCriterion"]},
+        entities=["User", "WorkTask", "TaskUpdate", "TimeEntry", "Ticket", "PublicHoliday", "EvaluationPeriod",
+                  "Evaluation", "EvaluationScore", "EvaluationCriterion", "Department"],
+        ops={"WorkTask": of("TaskService", "list", "create", "edit", "progress", "submit", "accept", "sendBack", "cancel"),
+             "TaskUpdate": of("TaskService", "log", "history"),
+             "TimeEntry": [*of("TimeService", "mine", "add", "edit", "delete"), *of("TimeEntryRepository", "hoursOn"),
+                           *of("TimeService", "toReview", "review")],
+             "PublicHoliday": of("WorkCalendar", "days"),
+             "User": [*of("TeamScope", "leads", "leaderOf"), *of("FigureService", "of", "team")],
+             "EvaluationCriterion": of("CriteriaService", "inForce", "replace"),
+             "EvaluationPeriod": of("EvaluationService", "open", "close"),
+             "Evaluation": of("EvaluationService", "mine", "team", "progress", "detail", "assessSelf", "review", "answer",
+                              "currentFigures"),
+             "EvaluationScore": of("EvaluationService", "fill")}),
 }
 
 
@@ -429,16 +571,52 @@ class Analysis:
 
 
 # ------------------------------------------------------------------ diagrams
-# The rows of entity classes under the screens of each function: a class under the
-# screen that uses it and next to the classes it is related to, so that the lines are short.
-ROWS = {
-    "PT_1_bce_hoi_dap": [["ChatSession", "ChatMessage", "ChatCitation", "DocumentChunk"],
-                         ["User", "AiAuditLog", "Claim", "AgentRule"]],
-    "PT_2_bce_nap_tai_lieu": [["Document", "IngestionTask", "DocumentVersion", "DocumentChunk"]],
-    "PT_5_bce_dang_nhap": [["PasswordResetRequest", "User"]],
-    "PT_6_bce_nghi_phep": [["User", "LeaveRequest", "Approval"], ["Notification"]],
-    "PT_7_bce_yeu_cau_it": [["User", "Ticket", "Approval"], ["Notification"]],
+# Where each class stands (its top left corner): related classes side by side, so that the lines
+# are short and straight. User, which has a relation with most of the others, is in the middle.
+PLACES = {
+    "PT_1_lop_phan_tich_identity": {
+        "ChangePasswordForm": (0, 128), "ProfilePage": (72, 0), "User": (216, 24), "Department": (480, 0),
+        "DepartmentManager": (480, 208), "LoginPage": (72, 296), "UsersPage": (480, 392),
+        "PasswordResetRequest": (88, 480), "ImportEmployees": (312, 480)},
+    "PT_2_lop_phan_tich_document": {
+        "DocumentDetailPage": (80, 48), "GovernancePanel": (352, 0), "DocumentVersion": (352, 128),
+        "ComparisonPanel": (624, 48), "DocumentChunk": (112, 240), "ReviewQueuePage": (552, 216),
+        "IngestionTask": (552, 344), "UploadPage": (712, 344), "DocumentsPage": (0, 568), "User": (176, 504),
+        "Document": (368, 504), "ProposeGuide": (552, 640)},
+    "PT_3_lop_phan_tich_assistant": {
+        "Claim": (0, 0), "AgentRule": (376, 112), "SuggestionQueuePage": (600, 88), "DocumentChunk": (0, 176),
+        "ChatCitation": (192, 240), "ChatMessage": (376, 264), "QaSuggestion": (536, 280),
+        "CitationModal": (32, 416), "ChatPage": (192, 416), "AiMonitoringPage": (752, 336),
+        "SearchPage": (0, 536), "ChatSession": (376, 512), "User": (536, 512), "AiAuditLog": (792, 456)},
+    "PT_4_lop_thuc_the": {
+        "PasswordResetRequest": (248, 136), "Department": (400, 0), "EvaluationCriterion": (552, 0),
+        "AgentRule": (848, 104), "WorkTask": (8, 256), "TaskUpdate": (224, 288), "Notification": (472, 184),
+        "QaSuggestion": (624, 192), "ChatMessage": (816, 240), "ChatCitation": (976, 248),
+        "TimeEntry": (0, 456), "User": (376, 352), "ChatSession": (656, 328), "DocumentVersion": (848, 424),
+        "DocumentChunk": (1032, 416), "Ticket": (152, 488), "Approval": (328, 560), "AiAuditLog": (536, 560),
+        "Document": (680, 472), "PublicHoliday": (48, 720), "LeaveRequest": (320, 712),
+        "Evaluation": (504, 736), "EvaluationPeriod": (696, 728), "IngestionTask": (888, 632),
+        "Claim": (1080, 608), "EvaluationScore": (504, 936)},
+    "PT_5_lop_phan_tich_workplace": {
+        "Topbar": (0, 0), "Notification": (216, 0), "User": (376, 0), "LeavePage": (0, 136),
+        "LeaveRequest": (192, 208), "PublicHoliday": (32, 344), "ReportsPage": (376, 296),
+        "Ticket": (544, 296), "TicketsPage": (736, 408), "HolidayCalendar": (0, 536),
+        "ApprovalsPage": (192, 536), "Approval": (376, 448), "TicketQueuePage": (376, 632),
+        "ExternalAiHelp": (544, 744)},
+    "PT_6_lop_phan_tich_work": {
+        "TeamFigures": (152, 0), "TaskDrawer": (336, 32), "TeamWorkPage": (576, 0), "TimeReview": (776, 0),
+        "TaskUpdate": (264, 240), "MyTasksPage": (376, 240), "WorkTask": (512, 152), "TaskForm": (672, 152),
+        "User": (288, 424), "TimeEntry": (736, 376), "MyTimePage": (888, 336), "Ticket": (512, 584),
+        "TimeEntryForm": (888, 472), "Department": (56, 632), "EvaluationPeriod": (208, 720),
+        "PublicHoliday": (736, 680), "EvaluationCriterion": (0, 824), "Evaluation": (392, 856),
+        "PeriodForm": (208, 944), "EvaluationScore": (592, 944), "CriteriaEditor": (0, 1064),
+        "TeamEvaluationsPage": (192, 1120), "MyEvaluationsPage": (392, 1176),
+        "EvaluationDetailPage": (592, 1120)},
 }
+# Ends of lines fixed by hand: diagram -> {(class, other): (side, px from its corner)}.
+PORTS: dict = {}
+# Where the relation of User with itself stands: diagram -> (side, px from the corner, its length).
+LOOP: dict = {"PT_4_lop_thuc_the": ("right", 16, 32)}
 
 
 def spread(n, lo=0.2, hi=0.8):
@@ -446,104 +624,53 @@ def spread(n, lo=0.2, hi=0.8):
 
 
 def _relations(d, keys):
-    """The relations of RELS among the drawn entities: multiplicities at both ends, the
-    diamond on the whole, a name only where shown_name gives one; a self relation is left
-    for Visual Paradigm to draw as its loop."""
-    from tk_design import Net
-    selfs = []
-    for r in RELS:
-        if r[0] not in keys or r[1] not in keys:
-            continue
-        if r[0] == r[1]:
-            selfs.append(r)
-            continue
-        name = shown_name(r)
-        d.nets.append(Net("Association", keys[r[0]], keys[r[1]], name, mult=(r[2], r[3]),
-                          ends=({"agg": r[5]} if r[5] else {}, {}), named=bool(name)))
-    return selfs
+    """The relations among the drawn entities, with their multiplicities and diamonds."""
+    if "User" in keys:
+        d.loop("User", *next(r[2:4] for r in RELS if r[0] == r[1]), *LOOP.get(d.name, ()))      # the manager
+    for a, b, ma, mb, fields, agg in joined():
+        if a in keys and b in keys and a != b:
+            d.rel(a, b, ma, mb, fields, agg)
+    for a, b, ma, mb, fields, _ in COUNTED:
+        if a in keys and b in keys:
+            d.rel(a, b, ma, mb, fields)
 
 
-def _loops(d, keys, selfs):
-    """A self relation as a loop on the right edge of its class, its name beside the loop."""
-    for r in selfs:
-        k = keys[r[0]]
-        x, y, w, h = d.box[k]
-        x1, ya, yb = x + w, y + 34, y + 104
-        conn = d.cd.link("Association", k, k, r[4], points=[(x1, ya), (x1 + 44, ya), (x1 + 44, yb), (x1, yb)])
-        conn.label_xy = (x1 + 50 + int(2.7 * len(r[4])) - (int(7.4 * len(r[4])) + 16) // 2, (ya + yb) // 2 - 9)
-        rel = d.p.relations[-1]
-        rel.mult, rel.ends = (r[2], r[3]), ({}, {})
-
-
-def function_diagram(p, name):
-    """Row 1: the screens of the function (in, out, sub components), linked where one
-    opens the other; below, its entity classes with the methods the function needs. A
-    screen is linked to each entity it shows or changes; the entities to one another as
-    in the whole-system entity diagram (RELS). Plain associations only, as in the course
-    sample: no arrow, no stereotype, no id."""
-    from tk_design import Design, Net
+def service_diagram(p, name):
+    """The screens of a service (in, out, sub components), linked where one opens or holds
+    the other, and its entity classes with the methods its functions need. A screen is linked
+    to each entity it shows or changes; the entities to one another as in the whole-system
+    entity diagram (RELS). Plain associations only, as in the course sample: no arrow, no
+    stereotype, no id."""
     spec = MODULES[name]
-    d = Design(p, name, gap=70)
-    d.nest_same_row = True
-    d.row(*[(s, boundary(s)) for s in spec["screens"]], gap=110)
-    rows = ROWS[name]
-    assert sorted(e for r in rows for e in r) == sorted(spec["entities"]), name
-    for r in rows:
-        # room right of User for the loop of its self relation
-        d.row(*[(e, entity(e, spec["ops"].get(e, [])), 90 if i and r[i - 1] == "User" else 0)
-                for i, e in enumerate(r)])
+    d = Design(p, name)
+    d.add(**{x: boundary(x) for x in spec["screens"]})
+    d.add(**{e: entity(e, spec["ops"].get(e, [])) for e in spec["entities"]})
+    d.corners(PLACES[name])
     for s1, s2 in spec["nav"]:
         d.nets.append(Net("Association", s1, s2))
     for s, ents in spec["uses"].items():
         for e in ents:
             d.nets.append(Net("Association", s, e))
-    keys = {e: e for e in spec["entities"]}
-    selfs = _relations(d, keys)
-    d.build()
-    _loops(d, keys, selfs)
-    return d.cd
+    _relations(d, spec["entities"])
+    d.ports.update(PORTS.get(name, {}))
+    return d.build()
 
 
-def _fn(name):
+def _service(name):
     def build(p):
-        return function_diagram(p, name)
+        return service_diagram(p, name)
     build.__name__ = name
     return build
 
 
 def pt_entities(p):
-    """PT_4: every entity class of the analysis with its attributes, and every relation
-    of RELS. User in the middle row: most relations end at it."""
-    from tk_design import Design
-    d = Design(p, "PT_4_lop_thuc_the", gap=45)
-    d.nest_same_row = True
-    # row 1: a chain, each class next to the one it is related to; row 2: the classes
-    # related to User, each under the row-1 class it belongs to
-    d.row(*[(e, entity(e)) for e in ("QaSuggestion", "ChatMessage", "ChatCitation", "DocumentChunk", "Claim",
-                                     "AgentRule")])
-    d.row(*[(e, entity(e)) for e in ("ChatSession", "AiAuditLog", "DocumentVersion", "IngestionTask", "Document")],
-          gap=60)
-    d.row(*[(e, entity(e)) for e in ("PasswordResetRequest", "User", "Notification")], gap=120)
-    d.row(*[(e, entity(e)) for e in ("LeaveRequest", "Approval", "Ticket")], gap=90)
-    keys = {e: e for e in ENT}
-    selfs = _relations(d, keys)
-    d.build()
-    _loops(d, keys, selfs)
-    return d.cd
+    """PT_4: every entity class of the analysis with its attributes, and every relation, in
+    one diagram."""
+    d = Design(p, "PT_4_lop_thuc_the")
+    d.add(**{e: entity(e) for e in ENT})
+    d.corners(PLACES[d.name])
+    _relations(d, ENT)
+    return d.build()
 
 
-def _all_params(build):
-    """Operations show all their parameters (at most 5): used by the leave design
-    diagram (tk_diagrams.backend_leave); the others keep classgen's shorter default."""
-    @functools.wraps(build)
-    def run(p):
-        old, classgen.MAX_PARAMS = classgen.MAX_PARAMS, 5
-        try:
-            return build(p)
-        finally:
-            classgen.MAX_PARAMS = old
-    return run
-
-
-DIAGRAMS = [_fn("PT_1_bce_hoi_dap"), _fn("PT_2_bce_nap_tai_lieu"), pt_entities, _fn("PT_5_bce_dang_nhap"),
-            _fn("PT_6_bce_nghi_phep"), _fn("PT_7_bce_yeu_cau_it")]
+DIAGRAMS = [pt_entities, *map(_service, MODULES)]

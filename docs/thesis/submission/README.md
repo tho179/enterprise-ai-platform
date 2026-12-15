@@ -1,8 +1,8 @@
 # Bộ hồ sơ đồ án — EAKWP
 
-Cập nhật: 05/12/2026
+Cập nhật: 12/12/2026
 
-**Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf` (153 trang: 16 trang đầu gồm bìa, lời cảm ơn, nhận xét, mục lục, danh mục, đánh số La Mã; 89 trang thân bài từ Mở đầu đến hết Kết luận (Mở đầu 4, Chương 1: 6, Chương 2: 20, Chương 3: 8, Chương 4: 22, Chương 5: 18, Chương 6: 9, Kết luận 2); 2 trang Tài liệu tham khảo (12 tài liệu); 46 trang Phụ lục A–C; 78 hình, 63 bảng). Bản Word cùng nội dung: `DO_AN_IN_CHUONG_2_6.docx`.
+**Bản để nộp:** `DO_AN_IN_CHUONG_2_6.pdf` (210 trang: 17 trang đầu gồm bìa, lời cảm ơn, nhận xét, mục lục, danh mục, đánh số La Mã; 118 trang thân bài từ Mở đầu đến hết Kết luận (Mở đầu 4, Chương 1: 6, Chương 2: 41, Chương 3: 11, Chương 4: 27, Chương 5: 18, Chương 6: 8, Kết luận 3); 2 trang Tài liệu tham khảo (12 tài liệu); 73 trang Phụ lục A–D; 130 hình, 74 bảng). Bản Word cùng nội dung: `DO_AN_IN_CHUONG_2_6.docx`.
 
 ## Cấu trúc
 
@@ -11,7 +11,7 @@ Cập nhật: 05/12/2026
 | `DO_AN_IN_CHUONG_2_6.pdf`, `.docx`, `.md` | Bản in: bìa, lời cảm ơn, nhận xét của GVHD và GVPB, mục lục, danh mục hình, bảng, thuật ngữ viết tắt, Mở đầu, Chương 1–6, Kết luận, Tài liệu tham khảo, Phụ lục |
 | `rut_gon/phan_dau.md` | Lời cảm ơn và danh mục thuật ngữ viết tắt (trang nhận xét do `tools/build_do_an_form.py` vẽ) |
 | `rut_gon/chuong_1.md` … `chuong_6.md` | Nguồn soạn thảo: `chuong_1.md` gồm Mở đầu và Chương 1; Chương 6 gồm cả Kết luận; trích dẫn viết dạng `[@khóa]` |
-| `rut_gon/phu_luc.md` | Phụ lục A (bổ sung phân tích), B (bổ sung thiết kế), C (bổ sung Chương 4); hình, bảng đánh số A.n, B.n, C.n; không được chứa trích dẫn |
+| `rut_gon/phu_luc.md` | Phụ lục A (bổ sung phân tích), B (bổ sung thiết kế), C (bổ sung Chương 4), D (bổ sung Chương 5 và 6); hình, bảng đánh số A.n … D.n; không được chứa trích dẫn |
 | `rut_gon_chuong_2_6.md` | Mở đầu, sáu chương, Tài liệu tham khảo và Phụ lục đã ghép (giữ tên tệp cũ), trích dẫn đã đánh số `[n]` (sinh bởi `tools/build_rut_gon.py`) |
 | `NHAN_XET_GVHD_VA_KE_HOACH.md` | Nhận xét của giảng viên hướng dẫn và kế hoạch sửa |
 | `assets/vp/` | Biểu đồ UML (Visual Paradigm), sinh bởi `tools/vp_gen/` |
@@ -36,7 +36,7 @@ python tools/renumber_rut_gon.py      # đánh lại số hình, bảng nếu th
 python tools/build_rut_gon.py
 python tools/build_do_an_form.py --compact --no-code-images --pdf
 # ảnh giao diện (cần docker compose up -d; ghi vào thư mục chỉ định)
-node tools/capture_ui_v3.cjs assets/ui            # CAPTURE_ONLY=30_,31_ để chụp một phần
+node tools/capture_ui.cjs assets/ui            # CAPTURE_ONLY=30_,31_ để chụp một phần (cần playwright-core, xem đầu tệp)
 ```
 
 Ghi chú:
