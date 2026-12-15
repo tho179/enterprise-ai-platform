@@ -4,9 +4,13 @@ Chương 3 cho hệ thống khả năng tìm đoạn văn theo nghĩa. Chương 
 
 ## 4.1. Vấn đề đặt ra
 
-a) RAG là gì và vì sao cần. Một LLM chỉ biết những gì có trong dữ liệu huấn luyện, nên không biết quy định nội bộ của doanh nghiệp và có thể trả lời sai mà vẫn trôi chảy. RAG [@rag] tách việc trả lời thành hai nửa: tìm trong kho tài liệu những đoạn có liên quan, rồi đưa các đoạn đó cho LLM và yêu cầu chỉ trả lời theo chúng. Câu trả lời nhờ vậy kiểm tra lại được trên tài liệu gốc.
+a) RAG là gì và vì sao cần
 
-b) Vì sao cần thêm đồ thị. Tìm theo vector trả lời tốt câu hỏi “đoạn nào nói về X”, nhưng không trả lời được ba loại câu hỏi thường gặp trong văn bản quản trị:
+Một LLM chỉ biết những gì có trong dữ liệu huấn luyện, nên không biết quy định nội bộ của doanh nghiệp và có thể trả lời sai mà vẫn trôi chảy. RAG [@rag] tách việc trả lời thành hai nửa: tìm trong kho tài liệu những đoạn có liên quan, rồi đưa các đoạn đó cho LLM và yêu cầu chỉ trả lời theo chúng. Câu trả lời nhờ vậy kiểm tra lại được trên tài liệu gốc.
+
+b) Vì sao cần thêm đồ thị
+
+Tìm theo vector trả lời tốt câu hỏi “đoạn nào nói về X”, nhưng không trả lời được ba loại câu hỏi thường gặp trong văn bản quản trị:
 
 - quan hệ: Điều này dẫn chiếu tới Điều nào, tài liệu nào cùng nói về một ủy ban;
 - phiên bản: vốn điều lệ hiện hành là bao nhiêu khi có mười hai con số qua các năm;
@@ -58,7 +62,9 @@ b) KB2: 10 trang web công khai của công ty
 
 *Bảng 4.3. Dữ liệu của KB2.*
 
-c) Tài liệu người dùng tải lên: 31 tài liệu, 4.124 đoạn. 8 tài liệu là quy định và hướng dẫn nội bộ; 23 tài liệu là tham khảo bên ngoài (luật, nghị định, chuẩn an ninh của NIST, sổ tay).
+c) Tài liệu người dùng tải lên
+
+31 tài liệu, 4.124 đoạn. 8 tài liệu là quy định và hướng dẫn nội bộ; 23 tài liệu là tham khảo bên ngoài (luật, nghị định, chuẩn an ninh của NIST, sổ tay).
 
 d) Đặc điểm của dữ liệu
 
@@ -70,7 +76,9 @@ d) Đặc điểm của dữ liệu
 
 *Hình 4.1. Trang có lớp chữ và trang ảnh quét.*
 
-e) Bộ câu hỏi đánh giá. Cơ sở tri thức không có tập huấn luyện: đồ thị được dựng bằng luật, còn mô hình nhúng huấn luyện trên dữ liệu Zalo ở Chương 3. Các bộ câu hỏi dưới đây chỉ dùng để đo.
+e) Bộ câu hỏi đánh giá
+
+Cơ sở tri thức không có tập huấn luyện: đồ thị được dựng bằng luật, còn mô hình nhúng huấn luyện trên dữ liệu Zalo ở Chương 3. Các bộ câu hỏi dưới đây chỉ dùng để đo.
 
 | Nhóm câu hỏi | Số câu | Cách tạo | Ví dụ |
 | :--- | ---: | :--- | :--- |
@@ -84,6 +92,8 @@ e) Bộ câu hỏi đánh giá. Cơ sở tri thức không có tập huấn luy�
 
 *Bảng 4.4. Bộ 100 câu hỏi đánh giá hệ thống.*
 
+Trang công bố tài liệu của doanh nghiệp và danh sách tài liệu của KB1 được trình bày ở Phụ lục C.6–C.7.
+
 ## 4.3. Xây dựng RAG: từ tệp PDF đến kho vector
 
 ![Pipeline xây dựng cơ sở tri thức {h=9}](assets/vp/H4_2_pipeline_xay_kb.png)
@@ -92,9 +102,13 @@ e) Bộ câu hỏi đánh giá. Cơ sở tri thức không có tập huấn luy�
 
 Pipeline trong ai-service chạy một lần cho mỗi tài liệu khi nạp. Phần dưới lần theo trang 5 của Quy chế hoạt động Hội đồng Quản trị, một trang ảnh quét.
 
-a) Đọc tệp. PDF có lớp chữ được đọc bằng PyMuPDF. Trang quét được vẽ lại ở 300 DPI rồi nhận dạng bằng Tesseract với dữ liệu tiếng Việt; tọa độ từng từ được giữ để sau này tô sáng. Lỗi dấu do OCR được sửa theo cụm từ (“cô đông” thành “cổ đông”): 3.284 từ trong 705 đoạn.
+a) Đọc tệp
 
-b) Chia đoạn. Đoạn phải đủ ngắn để mô hình nhúng đọc hết và đủ trọn vẹn để trích dẫn. Hệ thống gom chữ theo Điều, mỗi đoạn tối đa 1.200 ký tự; Điều dài hơn được cắt theo đoạn văn rồi theo câu. Bảng 4.5 so với cách cắt cố định trên cùng bản Điều lệ: cắt cố định làm khoảng một phần ba số đoạn trộn hai Điều, khiến LLM dễ trích sai Điều.
+PDF có lớp chữ được đọc bằng PyMuPDF. Trang quét được vẽ lại ở 300 DPI rồi nhận dạng bằng Tesseract với dữ liệu tiếng Việt; tọa độ từng từ được giữ để sau này tô sáng. Lỗi dấu do OCR được sửa theo cụm từ (“cô đông” thành “cổ đông”): 3.284 từ trong 705 đoạn.
+
+b) Chia đoạn
+
+Đoạn phải đủ ngắn để mô hình nhúng đọc hết và đủ trọn vẹn để trích dẫn. Hệ thống gom chữ theo Điều, mỗi đoạn tối đa 1.200 ký tự; Điều dài hơn được cắt theo đoạn văn rồi theo câu. Bảng 4.5 so với cách cắt cố định trên cùng bản Điều lệ: cắt cố định làm khoảng một phần ba số đoạn trộn hai Điều, khiến LLM dễ trích sai Điều.
 
 ```src
 ai-service/app/adaptive_chunker.py:155-169 | candidate = current_chunk
@@ -111,7 +125,9 @@ ai-service/app/adaptive_chunker.py:155-169 | candidate = current_chunk
 
 *Bảng 4.5. Phân đoạn theo cấu trúc so với cắt cố định.*
 
-c) Nhúng và lưu. Mỗi đoạn được E5-Small biến thành vector 384 chiều rồi ghi vào Qdrant; cùng mã đoạn có trong PostgreSQL và Neo4j. Quyền đọc, loại nguồn và độ mật nằm ngay cạnh vector nên được lọc trong lúc tìm.
+c) Nhúng và lưu
+
+Mỗi đoạn được E5-Small biến thành vector 384 chiều rồi ghi vào Qdrant; cùng mã đoạn có trong PostgreSQL và Neo4j. Quyền đọc, loại nguồn và độ mật nằm ngay cạnh vector nên được lọc trong lúc tìm.
 
 ```json
 {
@@ -132,9 +148,13 @@ c) Nhúng và lưu. Mỗi đoạn được E5-Small biến thành vector 384 chi
 
 ## 4.4. RAG hoạt động thế nào: một câu hỏi qua từng bước
 
-a) Hiểu câu hỏi. Câu “Hội đồng Quản trị gồm bao nhiêu thành viên?” được nhận ra là câu hỏi đếm (`count`), có thực thể “Hội đồng Quản trị”, không nêu số Điều. Agent chọn cách tìm trên cả hai kho (Chương 5).
+a) Hiểu câu hỏi
 
-b) Tìm theo vector. Câu hỏi thành một vector; Qdrant trả các đoạn có cosine cao nhất trong những tài liệu đã duyệt mà người hỏi được đọc. Điểm xếp hạng là cosine cộng điểm trùng từ khóa, để tên riêng và số Điều không bị bỏ qua.
+Câu “Hội đồng Quản trị gồm bao nhiêu thành viên?” được nhận ra là câu hỏi đếm (`count`), có thực thể “Hội đồng Quản trị”, không nêu số Điều. Agent chọn cách tìm trên cả hai kho (Chương 5).
+
+b) Tìm theo vector
+
+Câu hỏi thành một vector; Qdrant trả các đoạn có cosine cao nhất trong những tài liệu đã duyệt mà người hỏi được đọc. Điểm xếp hạng là cosine cộng điểm trùng từ khóa, để tên riêng và số Điều không bị bỏ qua.
 
 | Hạng | Đoạn Qdrant trả về | Cosine | Điểm từ khóa | Tổng |
 | ---: | :--- | ---: | ---: | ---: |
@@ -151,9 +171,13 @@ b) Tìm theo vector. Câu hỏi thành một vector; Qdrant trả các đoạn c
 
 *Hình 4.5. Luồng hybrid retrieval.*
 
-c) Tìm trong đồ thị. Cùng lúc, Neo4j trả 26 đoạn: 12 đoạn nhắc tới thực thể “Hội đồng Quản trị” và trùng nhiều từ với câu hỏi, số còn lại từ chỉ mục toàn văn và chỉ mục vector của đồ thị (mục 4.6). Điều 6 đứng thứ ba.
+c) Tìm trong đồ thị
 
-d) Trộn và chấm lại. Hai danh sách dùng hai thang điểm khác nhau nên được trộn theo thứ hạng bằng Reciprocal Rank Fusion [@rrf]:
+Cùng lúc, Neo4j trả 26 đoạn: 12 đoạn nhắc tới thực thể “Hội đồng Quản trị” và trùng nhiều từ với câu hỏi, số còn lại từ chỉ mục toàn văn và chỉ mục vector của đồ thị (mục 4.6). Điều 6 đứng thứ ba.
+
+d) Trộn kết quả và rerank
+
+Hai danh sách dùng hai thang điểm khác nhau nên được trộn theo thứ hạng bằng Reciprocal Rank Fusion [@rrf]:
 
 > **Công thức 4.1.** $\text{RRF}(d) = \dfrac{1}{60 + r_v(d)} + \dfrac{0{,}2}{60 + r_g(d)}$
 
@@ -171,14 +195,18 @@ với $r_v$, $r_g$ là hạng của đoạn $d$ trong danh sách vector và danh
 
 Sau khi trộn, Điều 6 vẫn chỉ ở hạng 38, ngoài mười đoạn đầu. Nó được cross-encoder đọc nhờ suất dành cho ba đoạn tốt nhất của đồ thị, và được 6,90 điểm, trong khi đoạn nội bộ kế tiếp chỉ được 1,36 và đoạn đứng đầu danh sách vector bị chấm −4,69.
 
-e) Chọn bằng chứng. Đoạn điểm cao chưa chắc chứa câu trả lời. Hệ thống cắt mỗi đoạn thành cửa sổ 1–4 câu và giữ cửa sổ thỏa cả hai điều kiện:
+e) Chọn bằng chứng
 
-- đúng dạng thông tin được hỏi: hỏi “bao nhiêu thành viên” thì phải có một con số đứng cạnh “thành viên” (chín dạng ở Phụ lục C.8);
+Đoạn điểm cao chưa chắc chứa câu trả lời. Hệ thống cắt mỗi đoạn thành cửa sổ 1–4 câu và giữ cửa sổ thỏa cả hai điều kiện:
+
+- đúng dạng thông tin được hỏi: hỏi “bao nhiêu thành viên” thì phải có một con số đứng cạnh “thành viên”;
 - điểm cross-encoder qua cổng −1,5. Câu hỏi nêu đúng số Điều hoặc mốc ngày được nới tới −4,0; câu trả lời chỉ dựa vào tài liệu bên ngoài phải đạt −1,0.
 
 Đoạn nội bộ luôn được ưu tiên: khi có quy định nội bộ qua cổng thì luật cùng chủ đề chỉ được nhắc ở dòng “Tham khảo thêm”. Không cửa sổ nào qua cổng thì hệ thống từ chối, không gọi LLM.
 
-f) Viết câu trả lời. Các đoạn được chọn nằm trong thẻ `<tai_lieu>` để LLM coi là dữ liệu, không phải mệnh lệnh. Bảng 4.8 là nội dung thật đã gửi và nhận.
+f) Viết câu trả lời
+
+Các đoạn được chọn nằm trong thẻ `<tai_lieu>` để LLM coi là dữ liệu, không phải mệnh lệnh. Bảng 4.8 là nội dung thật đã gửi và nhận.
 
 | Phần | Nội dung |
 | :--- | :--- |
@@ -204,7 +232,9 @@ Nếu bước kiểm định trả `false`, hệ thống bỏ câu văn của LL
 
 *Bảng 4.9. Thời gian từng bước của câu hỏi ví dụ.*
 
-g) Mở trích dẫn. Hình 4.6 nối câu trả lời trở lại trang giấy: bấm số 2 thì trang 5 của tệp gốc mở ra, đúng dòng được tô vàng.
+g) Mở trích dẫn
+
+Hình 4.6 nối câu trả lời trở lại trang giấy: bấm số 2 thì trang 5 của tệp gốc mở ra, đúng dòng được tô vàng.
 
 ![Từ trang PDF đến trích dẫn](assets/du_lieu/trang_doan_trich_dan.png)
 
@@ -212,7 +242,9 @@ g) Mở trích dẫn. Hình 4.6 nối câu trả lời trở lại trang giấy:
 
 ## 4.5. Xây dựng đồ thị tri thức
 
-a) Mô hình đồ thị. Đồ thị nằm trong Neo4j và được viết bằng Cypher, gồm ba tầng.
+a) Mô hình đồ thị
+
+Đồ thị nằm trong Neo4j và được viết bằng Cypher, gồm ba tầng.
 
 | Tầng | Nhãn nút | Ý nghĩa |
 | :--- | :--- | :--- |
@@ -226,7 +258,9 @@ a) Mô hình đồ thị. Đồ thị nằm trong Neo4j và được viết bằ
 
 *Hình 4.7. Lược đồ cơ sở tri thức trong Neo4j.*
 
-b) Nạp dữ liệu và trích thực thể. Mỗi đoạn trở thành một nút `Chunk` nối với nút `Document` chứa nó. Bộ trích thực thể tìm trong đoạn các tên đã biết (50 khái niệm, 144 tên gọi khác) và các mẫu cố định (số Điều, ngày, tên văn bản), rồi nối đoạn với thực thể bằng cạnh `MENTIONS`. Mỗi cạnh mang độ tin cậy của cách nhận ra nó. Từ Điều 6 ở trên, hệ thống nhận ra bốn thực thể:
+b) Nạp dữ liệu và trích thực thể
+
+Mỗi đoạn trở thành một nút `Chunk` nối với nút `Document` chứa nó. Bộ trích thực thể tìm trong đoạn các tên đã biết (50 khái niệm, 144 tên gọi khác) và các mẫu cố định (số Điều, ngày, tên văn bản), rồi nối đoạn với thực thể bằng cạnh `MENTIONS`. Mỗi cạnh mang độ tin cậy của cách nhận ra nó. Từ Điều 6 ở trên, hệ thống nhận ra bốn thực thể:
 
 | Thực thể | Loại | Cách nhận ra | Độ tin cậy |
 | :--- | :--- | :--- | ---: |
@@ -239,13 +273,15 @@ b) Nạp dữ liệu và trích thực thể. Mỗi đoạn trở thành một n
 
 Khi tìm, hệ thống chỉ đi theo cạnh có độ tin cậy từ 0,7. Trên mẫu 127 lượt nhắc được kiểm tra tay, độ chính xác chung là 0,962. Hai đoạn được nối với nhau khi đoạn này viết “theo quy định tại Điều N” (`REFERENCES`); hai thực thể được nối khi cùng xuất hiện trong một đoạn (`RELATES_TO`).
 
-![Hội đồng Quản trị và các nút quanh nó {h=12.5}](assets/neo4j/neo4j_g3_hub_hdqt.png)
+![Hội đồng Quản trị và các nút quanh nó {h=11.6}](assets/neo4j/neo4j_g3_hub_hdqt.png)
 
 *Hình 4.8. Nút Hội đồng Quản trị và các nút quanh nó trong Neo4j.*
 
 Trong hình, nút nâu là thực thể, nút hồng là đoạn, nút xanh là tài liệu. Từ một thực thể có thể đi tới mọi đoạn nhắc tới nó ở nhiều tài liệu khác nhau, điều mà tìm theo vector không làm được.
 
-c) Gộp nhiều nguồn. KB1, KB2 và tài liệu tải lên là ba phân vùng của cùng một đồ thị. Gộp chúng lại làm lộ tám vấn đề; mỗi vấn đề được xử lý bằng một truy vấn suy diễn, ngưỡng nằm trong nút `Rule` nên sửa luật không phải sửa mã (chi tiết ở Phụ lục C.9).
+c) Gộp nhiều nguồn
+
+KB1, KB2 và tài liệu tải lên là ba phân vùng của cùng một đồ thị. Gộp chúng lại làm lộ tám vấn đề; mỗi vấn đề được xử lý bằng một truy vấn suy diễn, ngưỡng nằm trong nút `Rule` nên sửa luật không phải sửa mã.
 
 | Vấn đề | Ví dụ thật | Cơ chế | Kết quả |
 | :--- | :--- | :--- | :--- |
@@ -282,7 +318,7 @@ ai-service/app/knowledge_graph/cypher/08_rules.cypher:26-40 | // :name RULES_CON
 
 *Hình 4.10. Năm luật giải quyết mâu thuẫn.*
 
-![Mâu thuẫn vốn điều lệ trong Neo4j Browser {h=11.5}](assets/neo4j/neo4j_von_dieu_le.png)
+![Mâu thuẫn vốn điều lệ trong Neo4j Browser {h=7.2}](assets/neo4j/neo4j_von_dieu_le.png)
 
 *Hình 4.11. Các khẳng định về vốn điều lệ.*
 
@@ -309,6 +345,8 @@ d) Quy mô
 
 *Bảng 4.14. Quy mô KB trong Neo4j.*
 
+Vị trí lưu trữ và mã nối ai-service với KB (Phụ lục C.1), các tệp Cypher và truy vấn suy diễn (C.2), đồ thị minh họa trong Neo4j Browser (C.3), ví dụ hợp nhất mờ và mâu thuẫn vốn điều lệ (C.5), chi tiết gộp nhiều nguồn tri thức (C.9) và cập nhật cơ sở tri thức (C.10) được trình bày ở Phụ lục C.
+
 ## 4.6. GraphRAG hoạt động thế nào
 
 a) Bốn cách đi từ câu hỏi tới đoạn văn trong đồ thị
@@ -332,7 +370,9 @@ ai-service/app/knowledge_graph/cypher/05_retrieval.cypher:16-29 | // :name GRAPH
 
 Điều kiện `WHERE` của mọi truy vấn loại ngay bản hết hiệu lực, bản trùng và tài liệu mà người hỏi không được đọc.
 
-b) Một câu hỏi chỉ trả lời được nhờ đồ thị. “Ngày 10/6/2015 công ty đổi tên thành gì?” không có đáp án trong tài liệu tải lên; thông tin nằm ở trang web “Giới thiệu chung” thuộc KB2.
+b) Một câu hỏi chỉ trả lời được nhờ đồ thị
+
+“Ngày 10/6/2015 công ty đổi tên thành gì?” không có đáp án trong tài liệu tải lên; thông tin nằm ở trang web “Giới thiệu chung” thuộc KB2.
 
 | Bước | Chuyện gì xảy ra |
 | :--- | :--- |
@@ -365,15 +405,21 @@ d) Phối hợp với RAG
 
 *Hình 4.14. Biểu đồ tuần tự RAG nối KB.*
 
+Mã của luồng RAG nối KB được trình bày ở Phụ lục C.4; dạng câu trả lời và năm lớp tri thức ở Phụ lục C.8.
+
 ## 4.7. Đánh giá
 
-a) Chất lượng của đồ thị. Không có đoạn mồ côi, tài liệu rỗng hay bản cũ còn hiện hành; 84,1% đoạn của KB1 và 83,6% đoạn tải lên có ít nhất một thực thể; 8 bản trùng được ẩn; 19 dữ kiện được chấp nhận, 13 bị thay thế, không còn dữ kiện chưa phân định. Khi tệp nguồn thay đổi, hệ thống so hash: không đổi thì bỏ qua, đổi thì tạo phiên bản mới, mất thì thôi dùng nhưng giữ lịch sử (Phụ lục C.10).
+a) Chất lượng của đồ thị
 
-b) Cách đo tác dụng của đồ thị. Bộ 100 câu gồm 87 câu có đáp án và 13 câu ngoài phạm vi phải bị từ chối. Một câu đạt khi trích đúng đoạn và đủ dữ kiện, hoặc từ chối đúng. Bốn cấu hình dùng chung cách chọn bằng chứng, không dùng LLM, chỉ khác nguồn ứng viên: Vector, Đồ thị, Hybrid (trộn hai nguồn) và Agent (chọn cách tìm theo câu hỏi).
+Không có đoạn mồ côi, tài liệu rỗng hay bản cũ còn hiện hành; 84,1% đoạn của KB1 và 83,6% đoạn tải lên có ít nhất một thực thể; 8 bản trùng được ẩn; 19 dữ kiện được chấp nhận, 13 bị thay thế, không còn dữ kiện chưa phân định. Khi tệp nguồn thay đổi, hệ thống so hash: không đổi thì bỏ qua, đổi thì tạo phiên bản mới, mất thì thôi dùng nhưng giữ lịch sử.
+
+b) Cách đo tác dụng của đồ thị
+
+Bộ 100 câu gồm 87 câu có đáp án và 13 câu ngoài phạm vi phải bị từ chối. Một câu đạt khi trích đúng đoạn và đủ dữ kiện, hoặc từ chối đúng. Bốn cấu hình dùng chung cách chọn bằng chứng, không dùng LLM, chỉ khác nguồn ứng viên: Vector, Đồ thị, Hybrid (trộn hai nguồn) và Agent (chọn cách tìm theo câu hỏi).
 
 c) Kết quả
 
-![Số câu đạt của bốn cấu hình](assets/charts/H4_bon_cau_hinh.png)
+![Số câu đạt của bốn cấu hình {h=6.4}](assets/charts/H4_bon_cau_hinh.png)
 
 *Hình 4.15. Số câu đạt của bốn cấu hình.*
 
@@ -410,8 +456,8 @@ d) Năm câu điển hình khi mọi cấu hình có cùng dữ liệu
 | Hội đồng Quản trị gồm bao nhiêu thành viên? | Sai | Đúng | Đúng | Vector trích nhầm số thành viên của Ủy ban Kiểm toán; đồ thị đi từ đúng thực thể |
 | Vốn điều lệ hiện nay của công ty là bao nhiêu? | Sai | Sai | Đúng | Chỉ Agent đọc giá trị đã phân định ở nút `Claim` |
 | Thời giờ làm việc bình thường được quy định như thế nào? | Đúng | Sai | Đúng | Đồ thị đưa Bộ luật Lao động lên trước quy định nội bộ |
-| Số lượng thành viên Ban Kiểm soát là bao nhiêu? | Sai | Đúng | Sai | Công ty không có Ban Kiểm soát nên phải từ chối; hai cấu hình trả lời bằng số của cơ quan khác; có LLM thì Agent từ chối đúng |
-| Quy trình xử lý vụ việc gây rối qua những bước nào? | Sai | Sai | Sai | Tìm được đoạn đúng ở hạng 2 nhưng cửa sổ 1–4 câu không chứa đủ các bước; có LLM thì trả lời được các bước sau nhưng vẫn thiếu bước đầu |
+| Số lượng thành viên Ban Kiểm soát là bao nhiêu? | Sai | Đúng | Sai | Công ty không có Ban Kiểm soát nên phải từ chối; hai cấu hình lấy số của cơ quan khác; có LLM thì Agent từ chối đúng |
+| Quy trình xử lý vụ việc gây rối qua những bước nào? | Sai | Sai | Sai | Đoạn đúng ở hạng 2 nhưng cửa sổ 1–4 câu thiếu bước; có LLM thì đủ các bước sau, vẫn thiếu bước đầu |
 
 *Bảng 4.19. Năm câu hỏi điển hình.*
 

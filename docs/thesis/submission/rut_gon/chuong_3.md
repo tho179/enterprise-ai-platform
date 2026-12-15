@@ -18,15 +18,21 @@ Người dùng hỏi “Hội đồng Quản trị gồm bao nhiêu thành viên
 
 ## 3.2. Cơ sở lý thuyết
 
-a) Mạng nơ-ron và cách nó học. Một tầng mạng nhận vector $h^{(l-1)}$ và tính $h^{(l)} = \sigma(W^{(l)} h^{(l-1)} + b^{(l)})$, với $\sigma$ là hàm phi tuyến; xếp nhiều tầng lên nhau thì được mạng sâu. Các số trong $W$ và $b$ gọi chung là tham số $\theta$. Lúc đầu mạng trả lời sai; hàm mất mát $\mathcal{L}$ đo mức sai, lan truyền ngược tính xem mỗi tham số góp bao nhiêu vào cái sai đó, rồi bộ tối ưu chỉnh từng tham số một bước nhỏ theo hướng làm giảm sai:
+a) Mạng nơ-ron và cách nó học
+
+Một tầng mạng nhận vector $h^{(l-1)}$ và tính $h^{(l)} = \sigma(W^{(l)} h^{(l-1)} + b^{(l)})$, với $\sigma$ là hàm phi tuyến; xếp nhiều tầng lên nhau thì được mạng sâu. Các số trong $W$ và $b$ gọi chung là tham số $\theta$. Lúc đầu mạng trả lời sai; hàm mất mát $\mathcal{L}$ đo mức sai, lan truyền ngược tính xem mỗi tham số góp bao nhiêu vào cái sai đó, rồi bộ tối ưu chỉnh từng tham số một bước nhỏ theo hướng làm giảm sai:
 
 > **Công thức 3.1.** $\theta \leftarrow \theta - \eta\,\nabla_\theta \mathcal{L}(\theta)$
 
 với $\eta$ là tốc độ học. Lặp lại hàng nghìn lần trên dữ liệu có đáp án, mạng học được.
 
-b) Từ đếm từ đến vector ngữ nghĩa. Cách tìm cổ điển như BM25 đếm số từ trùng nhau, nên “nghỉ phép” và “số ngày nghỉ hằng năm” gần như không liên quan. Mô hình nhúng biến mỗi văn bản $x$ thành một vector $f_\theta(x)$ gồm vài trăm số, sao cho văn bản cùng nghĩa nằm gần nhau.
+b) Từ đếm từ đến vector ngữ nghĩa
 
-c) Transformer. Nghĩa của một từ phụ thuộc các từ quanh nó: “đồng” trong “hội đồng” khác “đồng” trong “10.000 đồng”. Transformer [@vaswani] giải quyết bằng cơ chế tự chú ý: mỗi token nhìn mọi token khác và lấy thông tin nhiều hơn từ những token liên quan. Từ ma trận $X$ gồm vector của $n$ token, mô hình tính ba ma trận bằng ba bộ trọng số học được:
+Cách tìm cổ điển như BM25 đếm số từ trùng nhau, nên “nghỉ phép” và “số ngày nghỉ hằng năm” gần như không liên quan. Mô hình nhúng biến mỗi văn bản $x$ thành một vector $f_\theta(x)$ gồm vài trăm số, sao cho văn bản cùng nghĩa nằm gần nhau.
+
+c) Transformer
+
+Nghĩa của một từ phụ thuộc các từ quanh nó: “đồng” trong “hội đồng” khác “đồng” trong “10.000 đồng”. Transformer [@vaswani] giải quyết bằng cơ chế tự chú ý: mỗi token nhìn mọi token khác và lấy thông tin nhiều hơn từ những token liên quan. Từ ma trận $X$ gồm vector của $n$ token, mô hình tính ba ma trận bằng ba bộ trọng số học được:
 
 > **Công thức 3.2.** $Q = XW_Q, \quad K = XW_K, \quad V = XW_V$
 
@@ -38,17 +44,23 @@ $Q$ là “token này đang cần gì”, $K$ là “token kia có gì”, tích
 
 Chi phí của phép chú ý tăng theo bình phương số token, nên tài liệu phải chia thành đoạn ngắn, mỗi đoạn khoảng 300 token.
 
-d) Bi-encoder. Câu hỏi và đoạn văn đi qua cùng một encoder nhưng riêng rẽ [@sbert], rồi so bằng cosine. Vì hai bên tách rời, vector của mọi đoạn được tính một lần và cất sẵn; lúc hỏi chỉ phải tính một vector cho câu hỏi.
+d) Bi-encoder
 
-e) Học tương phản. Không ai có thể viết tay “vector đúng” của một câu. Thay vào đó, mô hình được cho xem các cặp câu hỏi – đoạn đúng và được yêu cầu: kéo cặp đúng lại gần, đẩy cặp sai ra xa. Với một lô $N$ cặp $(q_i, d_i)$, đoạn của các câu hỏi khác trong lô đóng vai đáp án sai:
+Câu hỏi và đoạn văn đi qua cùng một encoder nhưng riêng rẽ [@sbert], rồi so bằng cosine. Vì hai bên tách rời, vector của mọi đoạn được tính một lần và cất sẵn; lúc hỏi chỉ phải tính một vector cho câu hỏi.
+
+e) Contrastive learning
+
+Không ai có thể viết tay “vector đúng” của một câu. Thay vào đó, theo cách học tương phản, mô hình được cho xem các cặp câu hỏi – đoạn đúng và được yêu cầu: kéo cặp đúng lại gần, đẩy cặp sai ra xa. Với một lô $N$ cặp $(q_i, d_i)$, đoạn của các câu hỏi khác trong lô đóng vai đáp án sai:
 
 > **Công thức 3.5.** $\mathcal{L} = -\dfrac{1}{N}\sum_{i=1}^{N}\log\dfrac{\exp\big(\cos(e_{q_i}, e_{d_i})/\tau\big)}{\sum_{j=1}^{N}\exp\big(\cos(e_{q_i}, e_{d_j})/\tau\big)}$
 
 Đây chính là bài toán phân loại “đoạn nào trong $N$ đoạn trả lời câu này”. Hệ số nhiệt độ $\tau$ càng nhỏ thì mô hình càng bị phạt nặng khi một đoạn sai có điểm gần bằng đoạn đúng. Họ mô hình E5 được tiền huấn luyện bằng hàm mất mát này trên dữ liệu đa ngữ [@me5].
 
-f) Cross-encoder. Mô hình này đọc câu hỏi và đoạn văn cùng lúc, nối thành một chuỗi, và cho ra một điểm. Nó thấy được từng từ của câu hỏi đối chiếu với từng từ của đoạn nên chính xác hơn, nhưng phải chạy lại cho mỗi cặp, không cất sẵn được. Vì vậy nó chỉ dùng cho vài chục ứng viên đầu. EAKWP dùng bản MiniLM tinh chỉnh trên mMARCO [@mmarco].
+f) Cross-encoder
 
-![Bi-encoder và cross-encoder](assets/charts/H3_kien_truc.png)
+Mô hình này đọc câu hỏi và đoạn văn cùng lúc, nối thành một chuỗi, và cho ra một điểm. Nó thấy được từng từ của câu hỏi đối chiếu với từng từ của đoạn nên chính xác hơn, nhưng phải chạy lại cho mỗi cặp, không cất sẵn được. Vì vậy nó chỉ dùng cho vài chục ứng viên đầu. EAKWP dùng bản MiniLM tinh chỉnh trên mMARCO [@mmarco].
+
+![Bi-encoder và cross-encoder {h=9.2}](assets/charts/H3_kien_truc.png)
 
 *Hình 3.1. Bi-encoder và cross-encoder.*
 
@@ -68,7 +80,9 @@ Mô hình nhúng của EAKWP là `intfloat/multilingual-e5-small` [@me5]. Các s
 
 *Bảng 3.2. Kiến trúc hai mô hình.*
 
-a) Tách token. Câu hỏi được gắn tiền tố `query:` để mô hình biết đây là câu hỏi, không phải đoạn văn, rồi được cắt thành 15 token; mỗi token ứng với một số trong từ vựng.
+a) Tokenization
+
+Câu hỏi được gắn tiền tố `query:` để mô hình biết đây là câu hỏi, không phải đoạn văn, rồi được cắt thành 15 token; mỗi token ứng với một số trong từ vựng.
 
 | Token | `<s>` | `que` | `ry` | `:` | Hội | đồng | Quản | trị |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -78,7 +92,9 @@ a) Tách token. Câu hỏi được gắn tiền tố `query:` để mô hình b
 
 *Bảng 3.3. Câu hỏi sau khi tách token.*
 
-b) Qua 12 tầng chú ý. Mỗi mã được đổi thành 384 số, tức câu hỏi thành ma trận 15 × 384, rồi đi qua 12 khối. Hình 3.2 là trọng số chú ý thật ở tầng đầu và tầng cuối, lấy trung bình 12 đầu; ô càng đậm, token ở hàng càng lấy nhiều thông tin từ token ở cột.
+b) Qua 12 tầng chú ý
+
+Mỗi mã được đổi thành 384 số, tức câu hỏi thành ma trận 15 × 384, rồi đi qua 12 khối. Hình 3.2 là trọng số chú ý thật ở tầng đầu và tầng cuối, lấy trung bình 12 đầu; ô càng đậm, token ở hàng càng lấy nhiều thông tin từ token ở cột.
 
 ![Trọng số chú ý của E5-Small](assets/charts/H3_attention.png)
 
@@ -86,9 +102,13 @@ b) Qua 12 tầng chú ý. Mỗi mã được đổi thành 384 số, tức câu 
 
 Tầng 1 chủ yếu nhìn token kề bên: “trị” nhìn “Quản”, “viên” nhìn “thành”, tức là đang ghép âm tiết thành từ. Đến tầng 12, mọi token cùng dồn vào “Hội”, “Quản” và “thành”: mô hình đã rút ra câu này nói về Hội đồng Quản trị và thành viên. Hai token đánh dấu đầu và cuối câu nhận nhiều chú ý vì không mang nghĩa, mô hình dùng chúng làm chỗ “không cần nhìn đâu cả”.
 
-c) Gộp thành một vector. Trung bình 15 vector của tầng cuối, chia cho độ dài của nó, cho vector của câu hỏi: $(0{,}103;\ -0{,}044;\ -0{,}064;\ 0{,}004;\ 0{,}039;\ \ldots)$, gồm 384 số và có độ dài 1. Từng số không có nghĩa riêng; nghĩa nằm ở hướng của cả vector.
+c) Gộp thành một vector
 
-d) Tìm đoạn gần nhất. Vì mọi vector có độ dài 1, cosine chỉ là tích vô hướng:
+Trung bình 15 vector của tầng cuối, chia cho độ dài của nó, cho vector của câu hỏi: $(0{,}103;\ -0{,}044;\ -0{,}064;\ 0{,}004;\ 0{,}039;\ \ldots)$, gồm 384 số và có độ dài 1. Từng số không có nghĩa riêng; nghĩa nằm ở hướng của cả vector.
+
+d) Tìm đoạn gần nhất
+
+Vì mọi vector có độ dài 1, cosine chỉ là tích vô hướng:
 
 > **Công thức 3.6.** $\cos(e_q, e_d) = \displaystyle\sum_{k=1}^{384} e_{q,k}\, e_{d,k}$
 
@@ -108,7 +128,9 @@ Phép tính này chạy với cả 4.495 đoạn của hệ thống.
 
 Hai đoạn chứa đáp án đứng đầu, đoạn tiếng Anh về bảo hiểm thú cưng đứng cuối. Nhưng toàn bộ cosine chỉ nằm trong khoảng 0,64–0,90: cosine dùng để xếp thứ tự trong một câu hỏi, không dùng để quyết định một đoạn có trả lời được câu hỏi hay không. Việc đó dành cho cross-encoder (mục 3.7).
 
-e) Trong mã nguồn. Hai bước trên nằm trong hai lớp của ai-service.
+e) Trong mã nguồn
+
+Hai bước trên nằm trong hai lớp của ai-service.
 
 ```src
 ai-service/app/embedding_service.py:67-84 | def _prepare(self, text: str, prefix: st
@@ -124,7 +146,9 @@ ai-service/app/reranker_service.py:61-70 | def rerank(self, query: str, hits: Li
 
 ## 3.4. Dữ liệu
 
-a) Dữ liệu huấn luyện: bộ Zalo. Đề tài không có sẵn đủ nhiều cặp câu hỏi – đoạn đúng cho tài liệu nội bộ, nên dùng một bộ dữ liệu công khai gần nhất với bài toán.
+a) Dữ liệu huấn luyện (bộ Zalo)
+
+Đề tài không có sẵn đủ nhiều cặp câu hỏi – đoạn đúng cho tài liệu nội bộ, nên dùng một bộ dữ liệu công khai gần nhất với bài toán.
 
 - Bộ này là gì: dữ liệu của hạng mục truy xuất văn bản pháp luật (Legal Text Retrieval) trong Zalo AI Challenge, cuộc thi trí tuệ nhân tạo do Zalo tổ chức. Đề bài: cho một câu hỏi pháp lý viết bằng lời thường, tìm Điều luật trả lời được câu hỏi đó. Mỗi cặp câu hỏi – Điều đúng do người gán nhãn.
 - Lấy ở đâu: bản công khai do GreenNode đưa lên Hugging Face, giấy phép MIT [@zalo]. Bản này cũng là bài kiểm ZacLegalTextRetrieval trong bộ chuẩn đánh giá mô hình nhúng MTEB.
@@ -139,7 +163,9 @@ a) Dữ liệu huấn luyện: bộ Zalo. Đề tài không có sẵn đủ nhi�
 
 *Bảng 3.5. Ba cặp thật trong bộ Zalo.*
 
-b) Dữ liệu của hệ thống: bộ EAKWP. Gồm 4.495 đoạn đang được phép trích dẫn và 127 câu hỏi có gán đoạn đúng. Bộ này không dùng để huấn luyện, chỉ dùng để đo.
+b) Dữ liệu của hệ thống (bộ EAKWP)
+
+Gồm 4.495 đoạn đang được phép trích dẫn và 127 câu hỏi có gán đoạn đúng. Bộ này không dùng để huấn luyện, chỉ dùng để đo.
 
 | Phần | Quy mô | Lấy ở đâu |
 | :--- | :--- | :--- |
@@ -169,7 +195,9 @@ d) Chống đo trên dữ liệu đã học
 
 ## 3.5. Huấn luyện tinh chỉnh
 
-a) Cấu hình. Điểm xuất phát là E5-Small đã học trên dữ liệu đa ngữ; mục tiêu là dạy thêm cho mô hình cách người Việt hỏi và cách văn bản pháp quy trả lời. Toàn bộ chạy trên một máy xách tay có GPU Quadro T2000 4 GB, nên mỗi lựa chọn đều phải cân giữa chất lượng, bộ nhớ và thời gian.
+a) Cấu hình
+
+Điểm xuất phát là E5-Small đã học trên dữ liệu đa ngữ; mục tiêu là dạy thêm cho mô hình cách người Việt hỏi và cách văn bản pháp quy trả lời. Toàn bộ chạy trên một máy xách tay có GPU Quadro T2000 4 GB, nên mỗi lựa chọn đều phải cân giữa chất lượng, bộ nhớ và thời gian.
 
 | Thành phần | Giá trị | Lý do |
 | :--- | :--- | :--- |
@@ -206,9 +234,13 @@ ai-service/scripts/40_train_embedding.py:163-173 | also_gold = torch.tensor([[x 
 
 Một câu hỏi có thể có hai Điều đúng. Nếu Điều thứ hai tình cờ nằm trong cùng lô, tham số `also_gold` loại nó ra để mô hình không bị dạy rằng một đáp án đúng là sai.
 
-c) Mẫu âm khó. Trong một lô ngẫu nhiên, 31 đáp án sai thường nói về chuyện khác hẳn nên quá dễ phân biệt. Cấu hình thứ hai thêm cho mỗi câu một mẫu âm khó: dùng E5-Small gốc tìm trên cả 61.425 Điều, lấy ngẫu nhiên một Điều sai nằm ở khoảng hạng 5–30. Bốn Điều sai đứng đầu bị bỏ vì có thể cũng trả lời được câu hỏi mà bộ dữ liệu chưa gán nhãn.
+c) Hard negative
 
-d) Kết quả trên tập kiểm tra. Sau mỗi epoch, mô hình được đo trên 262 câu kiểm tra.
+Trong một lô ngẫu nhiên, 31 đáp án sai thường nói về chuyện khác hẳn nên quá dễ phân biệt. Cấu hình thứ hai thêm cho mỗi câu một hard negative (mẫu âm khó): dùng E5-Small gốc tìm trên cả 61.425 Điều, lấy ngẫu nhiên một Điều sai nằm ở khoảng hạng 5–30. Bốn Điều sai đứng đầu bị bỏ vì có thể cũng trả lời được câu hỏi mà bộ dữ liệu chưa gán nhãn.
+
+d) Kết quả trên tập kiểm tra
+
+Sau mỗi epoch, mô hình được đo trên 262 câu kiểm tra.
 
 ![Quá trình huấn luyện](assets/charts/H3_huan_luyen.png)
 
@@ -222,11 +254,13 @@ Cấu hình thêm mẫu âm khó, epoch 5, được chọn để đo trên tập
 
 ## 3.6. So sánh các mô hình
 
-a) Các mô hình và cách đo. Bảy cách tìm được đo trên cùng câu hỏi, cùng kho và cùng một hàm tính điểm; mỗi mô hình được dùng đúng theo hướng dẫn của tác giả.
+a) Các mô hình và cách đo
+
+Bảy cách tìm được đo trên cùng câu hỏi, cùng kho, cùng hàm tính điểm, đúng hướng dẫn của tác giả.
 
 | Cách tìm | Số chiều | Tham số (triệu) | Cách dùng |
 | :--- | ---: | ---: | :--- |
-| BM25 | – | 0 | Đếm từ trùng, $k_1 = 1{,}2$, $b = 0{,}75$; mốc so sánh không dùng học sâu |
+| BM25 | – | 0 | Đếm từ trùng, $k_1 = 1{,}2$, $b = 0{,}75$; không học sâu |
 | MiniLM-L12 | 384 | 117,7 | Văn bản thô, đọc tối đa 128 token |
 | BKAI | 768 | 135,0 | Tách từ tiếng Việt trước, 256 token |
 | E5-Small | 384 | 117,7 | Tiền tố `query:`, `passage:`, 512 token |
@@ -282,7 +316,7 @@ Hình 3.10 cho thấy phần đoạn đúng lọt vào $k$ hạng đầu; E5-Sma
 
 *Hình 3.10. Recall@k trên hai bộ câu hỏi.*
 
-d) Thêm bước chấm lại
+d) Thêm bước rerank
 
 ![MRR@10 trước và sau khi chấm lại](assets/charts/H3_cham_lai.png)
 
@@ -337,7 +371,7 @@ Nguyên nhân nằm ở dữ liệu huấn luyện. Bộ Zalo chỉ có văn b�
 
 Một cách chữa đơn giản là lấy trung bình trọng số của mô hình gốc và mô hình tinh chỉnh, mỗi bên một nửa. Tỷ lệ này chọn trước khi đo.
 
-![MRR@10 khi lấy trung bình trọng số](assets/charts/H3_trung_binh.png)
+![MRR@10 khi lấy trung bình trọng số {h=6.6}](assets/charts/H3_trung_binh.png)
 
 *Hình 3.14. MRR@10 khi lấy trung bình trọng số.*
 
@@ -347,7 +381,7 @@ Một cách chữa đơn giản là lấy trung bình trọng số của mô hì
 
 b) Bỏ dấu tiếng Việt
 
-![Ảnh hưởng của dấu tiếng Việt](assets/charts/H3_dau_tieng_viet.png)
+![Ảnh hưởng của dấu tiếng Việt {h=5.0}](assets/charts/H3_dau_tieng_viet.png)
 
 *Hình 3.15. E5-Small trên bộ EAKWP khi bỏ dấu tiếng Việt.*
 

@@ -348,7 +348,7 @@
   ],
   "MyTimePage#0": [
    90,
-   77
+   94
   ],
   "PeriodForm#0": [
    102,
@@ -378,6 +378,10 @@
    100,
    94
   ],
+  "TeamPage#0": [
+   80,
+   60
+  ],
   "TeamWorkPage#0": [
    108,
    94
@@ -400,7 +404,7 @@
   ],
   "User#0": [
    142,
-   234
+   268
   ],
   "WorkTask#0": [
    102,
@@ -1084,8 +1088,8 @@
    77
   ],
   "MyTimePage#0": [
-   135,
-   77
+   177,
+   94
   ],
   "PeopleController#0": [
    202,
@@ -1123,6 +1127,10 @@
    421,
    60
   ],
+  "TeamController#0": [
+   408,
+   43
+  ],
   "TeamEvaluationsPage#0": [
    171,
    128
@@ -1131,13 +1139,21 @@
    215,
    94
   ],
+  "TeamPage#0": [
+   164,
+   60
+  ],
+  "TeamQueries#0": [
+   432,
+   81
+  ],
   "TeamWorkPage#0": [
    151,
    94
   ],
   "TimeController#0": [
    523,
-   145
+   162
   ],
   "TimeEntry#0": [
    80,

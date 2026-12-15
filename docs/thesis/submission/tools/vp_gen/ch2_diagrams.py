@@ -161,7 +161,7 @@ modules = [
     # workplace-service: leave, IT requests, notifications, reports
     ("M6. Nghiệp vụ văn phòng", ["Gửi đơn nghỉ phép", "Xem số dư, hủy đơn", "Duyệt / từ chối đơn nghỉ", "Gửi yêu cầu IT, AI phân loại", "Tiếp nhận, phân loại lại", "Gợi ý xử lý từ kho tri thức", "Hỏi AI bên ngoài", "Xử lý xong, đóng, mở lại", "Lưu cách xử lý vào kho", "Quản lý ngày nghỉ lễ", "Thông báo thời gian thực", "Thống kê đội ngũ"]),
     # work-service: tasks, working time, periodic evaluation (ADR 0018)
-    ("M7. Công việc và đánh giá", ["Giao, sửa, hủy việc", "Cập nhật tiến độ, nộp kết quả", "Nghiệm thu hoặc trả lại", "Ghi giờ làm", "Xác nhận giờ làm", "Xem chỉ số của mình, đội", "Đặt tiêu chí đánh giá", "Mở, đóng kỳ đánh giá", "Tự đánh giá, phản hồi", "Quản lý chấm điểm"]),
+    ("M7. Công việc và đánh giá", ["Giao, sửa, hủy việc", "Cập nhật tiến độ, nộp kết quả", "Nghiệm thu hoặc trả lại", "Ghi giờ làm", "Xác nhận giờ làm", "Xem đội ngũ mình quản lý", "Xem chỉ số của mình, đội", "Đặt tiêu chí đánh giá", "Mở, đóng kỳ đánh giá", "Tự đánh giá, phản hồi", "Quản lý chấm điểm"]),
 ]
 root = d.add(Shape(p.el("Class", "Hệ thống EAKWP"), 632, 10, 260, 44))
 mw, gap = 206, 14
@@ -185,11 +185,11 @@ system = p.el("System", "Hệ thống EAKWP")
 labels = ["Đăng nhập", "Tra cứu tài liệu, xem PDF", "Hỏi đáp có trích dẫn", "Tìm kiếm ngữ nghĩa",
           "Gửi đơn nghỉ phép, yêu cầu IT", "Thực hiện việc, ghi giờ, tự đánh giá",
           "Xử lý yêu cầu IT",
-          "Duyệt đơn nghỉ của đội ngũ", "Tải lên tài liệu", "Duyệt câu hỏi đề xuất",
+          "Xem đội ngũ mình quản lý", "Duyệt đơn nghỉ của đội ngũ", "Tải lên tài liệu", "Duyệt câu hỏi đề xuất",
           "Giao việc, xác nhận giờ, chấm điểm",
           "Duyệt tài liệu, gắn nhãn, hiệu lực", "Quản lý người dùng, gán quản lý", "Mở kỳ đánh giá, đặt tiêu chí", "Quản lý tài liệu và phiên bản",
           "Nạp và xử lý tài liệu", "Giám sát truy vấn AI", "Quản trị cơ sở tri thức đồ thị"]
-GROUP_GAP = {6: 20, 7: 40, 11: 60}   # a little air between the use cases of each actor
+GROUP_GAP = {6: 20, 7: 40, 12: 60}   # a little air between the use cases of each actor
 S = d.add(Shape(system, 260, 10, 380, 40 + len(labels) * 60 + 80))
 U = {}
 extra = 0
@@ -212,7 +212,7 @@ for a, u in [
     ("user", "Tìm kiếm ngữ nghĩa"), ("user", "Gửi đơn nghỉ phép, yêu cầu IT"),
     ("user", "Thực hiện việc, ghi giờ, tự đánh giá"), ("it", "Xử lý yêu cầu IT"),
     ("manager", "Giao việc, xác nhận giờ, chấm điểm"), ("admin", "Mở kỳ đánh giá, đặt tiêu chí"),
-    ("manager", "Duyệt đơn nghỉ của đội ngũ"), ("manager", "Tải lên tài liệu"), ("manager", "Duyệt câu hỏi đề xuất"),
+    ("manager", "Xem đội ngũ mình quản lý"), ("manager", "Duyệt đơn nghỉ của đội ngũ"), ("manager", "Tải lên tài liệu"), ("manager", "Duyệt câu hỏi đề xuất"),
     ("admin", "Duyệt tài liệu, gắn nhãn, hiệu lực"), ("admin", "Quản lý người dùng, gán quản lý"),
     ("admin", "Quản lý tài liệu và phiên bản"), ("admin", "Nạp và xử lý tài liệu"), ("admin", "Giám sát truy vấn AI"),
     ("admin", "Quản trị cơ sở tri thức đồ thị"),
@@ -347,11 +347,12 @@ usecase_diagram(
 usecase_diagram(
     "H2_8c_uc_cong_viec_danh_gia", "M7. Công việc và đánh giá",
     [["Cập nhật tiến độ, nộp kết quả", "Ghi giờ làm", "Xem chỉ số của mình", "Tự đánh giá, phản hồi kết quả",
-      "Giao, sửa, hủy việc", "Nghiệm thu hoặc trả lại", "Xác nhận giờ làm", "Xem chỉ số của đội",
+      "Xem đội ngũ mình quản lý", "Giao, sửa, hủy việc", "Nghiệm thu hoặc trả lại", "Xác nhận giờ làm", "Xem chỉ số của đội",
       "Chấm điểm nhân viên", "Đặt tiêu chí đánh giá", "Mở, đóng kỳ đánh giá"]],
     ["Người dùng", "Quản lý", "Quản trị viên"], [],
     [("Người dùng", "Cập nhật tiến độ, nộp kết quả"), ("Người dùng", "Ghi giờ làm"),
      ("Người dùng", "Xem chỉ số của mình"), ("Người dùng", "Tự đánh giá, phản hồi kết quả"),
+     ("Quản lý", "Xem đội ngũ mình quản lý"),
      ("Quản lý", "Giao, sửa, hủy việc"), ("Quản lý", "Nghiệm thu hoặc trả lại"), ("Quản lý", "Xác nhận giờ làm"),
      ("Quản lý", "Xem chỉ số của đội"), ("Quản lý", "Chấm điểm nhân viên"), ("Quản lý", "Đặt tiêu chí đánh giá"),
      ("Quản trị viên", "Mở, đóng kỳ đánh giá")],

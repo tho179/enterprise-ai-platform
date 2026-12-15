@@ -102,7 +102,8 @@ PAGE_TYPES = {
                         "remove": "Button"},
     "Topbar": {"notifications": "AppNotification[]", "openNotification": "Button", "markAllRead": "Button"},
     "MyTasksPage": {"view": "ChoiceButtons", "figures": "PersonFigures", "tasks": "WorkTask[]"},
-    "MyTimePage": {"monday": "string", "sheet": "Timesheet", "removal": "Button"},
+    "MyTimePage": {"monday": "string", "reviewer": "TimeReviewer", "sheet": "Timesheet", "removal": "Button"},
+    "TeamPage": {"search": "Input.Search", "query": "TeamMember[]"},
     "TeamFigures": {"range": "StableRangePicker", "departmentId": "DepartmentSelect", "search": "Input.Search",
                     "query": "PersonFigures[]"},
     "MyEvaluationsPage": {"query": "EvaluationRow[]"},
@@ -462,7 +463,8 @@ def work_design(p):
     t = Tiers({"TaskService": S + "task/TaskService", "TimeService": S + "timesheet/TimeService",
                "WorkCalendar": S + "timesheet/WorkCalendar", "EvaluationService": EV + "EvaluationService",
                "CriteriaService": EV + "CriteriaService", "FigureService": S + "figures/FigureService",
-               "TeamScope": S + "team/TeamScope", "CurrentAccount": "platform-directory:user/CurrentAccount"},
+               "TeamScope": S + "team/TeamScope", "TeamService": S + "team/TeamService",
+               "CurrentAccount": "platform-directory:user/CurrentAccount"},
               {"WorkTaskRepository": (S + "task/WorkTaskRepository", None),
                "TaskUpdateRepository": (S + "task/TaskUpdateRepository", None),
                "TimeEntryRepository": (S + "timesheet/TimeEntryRepository", None),
@@ -473,29 +475,31 @@ def work_design(p):
                "EvaluationRepository": (EV + "EvaluationRepository", None),
                "EvaluationCriterionRepository": (EV + "EvaluationCriterionRepository", None),
                "FigureQueries": (S + "figures/FigureQueries", None),
+               "TeamQueries": (S + "team/TeamQueries", None),
                "UserRepository": ("platform-directory:user/UserRepository", None)})
     ctl = {"ic": t.controller("ic", S + "timesheet/TimeController"), "tc": t.controller("tc", S + "task/TaskController"),
            "pc": t.controller("pc", S + "team/PeopleController"), "fc": t.controller("fc", S + "figures/FigureController"),
-           "ec": t.controller("ec", EV + "EvaluationController")}
+           "ec": t.controller("ec", EV + "EvaluationController"), "mc": t.controller("mc", S + "team/TeamController")}
 
     d.corners(dict(
-        le=(720, 0), lr=(944, 0), er=(752, 96), ef=(1736, 120), mt=(1528, 168), ph=(856, 304), ic=(1336, 304),
+        le=(720, 0), tm=(776, 850), mc=(976, 850), tq=(776, 916), lr=(944, 0), er=(752, 96), ef=(1736, 120), mt=(1528, 168), ph=(856, 304), ic=(1336, 304),
         vr=(0, 320), te=(824, 400), pe=(992, 400), ve=(440, 496), de=(216, 504), us=(696, 512), ke=(864, 512),
         kr=(1056, 512), pr=(88, 600), wr=(960, 600), se=(432, 608), we=(800, 616), rv=(1704, 624),
-        he=(768, 744), tp=(264, 752), hr=(944, 760), pf=(504, 768), tc=(1432, 776), ce=(48, 800), ur=(768, 872),
-        ec=(0, 936), ke2=(704, 1032), pc=(1016, 1032), tf=(1264, 1032), tw=(1584, 1032), td=(1816, 1056),
-        cr=(656, 1136), fg=(1528, 1176), dp=(288, 1224), me=(40, 1232), my=(1840, 1264), fq=(520, 1272),
-        fc=(1208, 1312)))
+        he=(768, 744), tp=(264, 752), hr=(944, 760), pf=(504, 768), tc=(1432, 926), ce=(48, 800), ur=(768, 1022),
+        ec=(0, 1086), ke2=(704, 1182), pc=(1016, 1182), tf=(1264, 1182), tw=(1584, 1182), td=(1816, 1206),
+        cr=(656, 1286), fg=(1528, 1326), dp=(288, 1374), me=(40, 1382), my=(1840, 1414), fq=(520, 1422),
+        fc=(1208, 1462)))
     d.ports[("tw", "rv")] = ("right", 20)
     d.ports[("rv", "tw")] = ("right", 60)
     return service(d, t, pages(mt="MyTimePage", ef="TimeEntryForm", rv="TimeReview", tw="TeamWorkPage", tf="TaskForm",
                                td="TaskDrawer", my="MyTasksPage", fg="TeamFigures", me="MyEvaluationsPage",
-                               dp="EvaluationDetailPage", tp="TeamEvaluationsPage", pf="PeriodForm", ce="CriteriaEditor"),
+                               dp="EvaluationDetailPage", tp="TeamEvaluationsPage", pf="PeriodForm", ce="CriteriaEditor",
+                               tm="TeamPage"),
                    ctl,
                    {"er": "TimeEntryRepository", "kr": "HandledTicketRepository", "lr": "ApprovedLeaveRepository",
                     "ph": "PublicHolidayRepository", "wr": "WorkTaskRepository", "hr": "TaskUpdateRepository",
                     "ur": "UserRepository", "fq": "FigureQueries", "pr": "EvaluationPeriodRepository",
-                    "vr": "EvaluationRepository", "cr": "EvaluationCriterionRepository"},
+                    "vr": "EvaluationRepository", "cr": "EvaluationCriterionRepository", "tq": "TeamQueries"},
                    {"te": name_only(S + "timesheet/TimeEntry"), "ke": name_only(F + "HandledTicket"),
                     "le": name_only(F + "ApprovedLeave"), "pe": name_only(F + "PublicHoliday"),
                     "we": name_only(S + "task/WorkTask"), "he": name_only(S + "task/TaskUpdate"), "us": name_only(USER),
@@ -503,7 +507,7 @@ def work_design(p):
                     "se": name_only(EV + "EvaluationScore"), "ke2": name_only(EV + "EvaluationCriterion")},
                    [("mt", "ic"), ("ef", "ic"), ("rv", "ic"), ("tw", "tc"), ("tf", "tc"), ("tf", "pc"), ("td", "tc"),
                     ("my", "tc"), ("my", "fc"), ("fg", "fc"), ("me", "ec"), ("dp", "ec"), ("tp", "ec"), ("pf", "ec"),
-                    ("ce", "ec")],
+                    ("ce", "ec"), ("tm", "mc")],
                    [("er", "te"), ("kr", "ke"), ("lr", "le"), ("ph", "pe"), ("wr", "we"), ("hr", "he"), ("ur", "us"),
                     ("pr", "de"), ("vr", "ve"), ("cr", "ke2")],
                    rels=WORK_RELS)

@@ -765,14 +765,16 @@ class FormDocx(bd.ThesisDocx):
 
     # Text under a heading is an ordinary paragraph (first line 1 cm, then the margin,
     # like the tables and figures around it). Text inside an a) b) part stays in a
-    # block under its label (PART_BLOCK) until a table or figure closes the part;
-    # PART_FIRST_LINE marks a new paragraph there.
+    # block under its label (PART_BLOCK) until the next label or heading, also after a
+    # table or figure inside the part and for the closing line pointing to the
+    # appendix; PART_FIRST_LINE marks a new paragraph there.
     PART_BLOCK, PART_FIRST_LINE, FIRST_LINE = 1.0, 0.75, 1.0
 
     def _before_save(self):
         from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
         in_part, body = False, False
-        for p in self.doc.paragraphs:
+        paras = self.doc.paragraphs
+        for idx, p in enumerate(paras):
             style = p.style.name if p.style is not None else ""
             pf = p.paragraph_format
             text = p.text
@@ -795,20 +797,23 @@ class FormDocx(bd.ThesisDocx):
                 pf.first_line_indent = Cm(-self.BULLET_HANG)
                 continue
             if style == "Caption VN" or p._p.xpath(".//w:drawing"):
-                in_part = False   # a table or figure ends the part it illustrates
-                continue
+                continue          # a table or figure stays inside its part
             if not body or style != "Normal" or not text.strip():
                 continue
-            if pf.alignment == AL.CENTER or p._p.xpath(".//m:oMath"):
-                continue          # equations
+            if pf.alignment == AL.CENTER or (p._p.xpath(".//m:oMath") and re.match(r"Công thức (?:\d+|[A-D])\.\d+\.\s*$", text)):
+                continue          # display equations; text with inline math is indented like any text
             if text.startswith("• ") and pf.keep_with_next and all(r.bold for r in p.runs if r.text.strip()):
                 in_part = False   # a bold part title of MỞ ĐẦU acts as a heading
                 continue
             if re.match(r"[a-zđ]\) ", text):
-                # The label line (or a paragraph opening with its label) stands at the
-                # block; what follows it belongs to the part and goes one step in.
+                # The label line stands at the block, bold and kept with its text; what
+                # follows it belongs to the part and goes one step in.
                 in_part = True
                 pf.left_indent, pf.first_line_indent = Cm(self.PART_BLOCK), Cm(0)
+                pf.keep_with_next = True
+                pf.line_spacing, pf.space_before, pf.space_after = 1.15, Pt(6), Pt(3)
+                for run in p.runs:
+                    run.bold = True
                 continue
             if in_part:
                 pf.left_indent, pf.first_line_indent = Cm(self.PART_BLOCK), Cm(self.PART_FIRST_LINE)

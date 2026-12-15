@@ -1,4 +1,4 @@
-"""Appendix D.4 to D.6 from the result files: functional cases, automated test files, the 100 questions.
+"""Appendix D.4 and D.6 from the result files: functional cases and the 100 questions counted per group (D.5 kept as written).
 
     python tools/gen_phu_luc_kiem_thu.py        (then renumber_rut_gon.py, build_rut_gon.py)
 
@@ -58,51 +58,40 @@ for key, title in names.items():
                 "Có" if c["passed"] else "Không") for c in part],
               f"Ca kiểm thử {title}" + (f", phần {i}" if len(parts) > 1 else ""))
 
-# ---------------------------------------------------------------- automated tests
+# ---------------------------------------------------------------- D.5 is written by hand (counts per component)
 auto = json.loads((DATA / "results/automated_tests.json").read_text(encoding="utf-8"))
-out += ["### D.5. Các tệp kiểm thử tự động", "",
-        f"{auto['total']} ca trong {len(auto['files'])} tệp, {auto['failed']} ca lỗi.", ""]
-by = defaultdict(list)
-for component, name, count, bad, skipped, seconds in auto["files"]:
-    by[component].append((re.sub(r"\.test\.tsx?$", "", name), count))
-small = [c for c in by if len(by[c]) < 6]
-groups = [(c, [(n, k) for n, k in by[c]]) for c in by if c not in small]
-groups.append((", ".join(small), [(n, k) for c in small for n, k in by[c]]))
-for component, files in groups:
-    parts = pieces(files, 44)
-    for i, part in enumerate(parts, 1):
-        half = -(-len(part) // 2)
-        rows = [(f"`{a[0]}`", a[1], f"`{b[0]}`" if b else "", b[1] if b else "")
-                for a, b in zip(part[:half], part[half:] + [None] * (2 * half - len(part)))]
-        table(["Tệp", "Số ca", "Tệp", "Số ca"], rows,
-              f"Tệp kiểm thử của {component}" + (f", phần {i}" if len(parts) > 1 else "") + f" ({sum(k for _, k in files)} ca)",
-              [":---", "---:", ":---", "---:"])
 
-# ---------------------------------------------------------------- the 100 questions
+# ---------------------------------------------------------------- the 100 questions, counted per group
 gold = {q["id"]: q for q in json.loads((DATA / "eval_questions_kb.json").read_text(encoding="utf-8"))}
 runs = {m: {q["question_id"]: q for q in json.loads((DATA / f"results/kb_{m}_{RUN}.json").read_text(encoding="utf-8"))["summary"]["questions"]}
         for m in ("flat_rag", "graph_rag", "hybrid_rag", "agent")}
-out += ["### D.6. Bộ 100 câu hỏi và kết quả từng câu", "",
-        "Đ: đạt, S: sai. Hạng là thứ hạng của đoạn chuẩn trong danh sách ứng viên của Agent; “–” là câu ngoài phạm vi, không có đoạn chuẩn.", ""]
-titles = {"goc_26_cau": "câu tự nhiên", "dieu_khoan_upload": "điều khoản, tài liệu tải lên", "dieu_khoan_kb1": "điều khoản, KB1",
-          "kb2_web": "mốc thời gian, KB2", "thuoc_tinh": "thuộc tính và ngoài phạm vi"}
+d6 = ["### D.6. Kết quả bộ 100 câu hỏi theo nhóm", "",
+      "Bảng dưới đây đếm số câu đạt của từng cấu hình trong mỗi nhóm câu. Danh sách đủ 100 câu và kết quả từng câu "
+      "nằm trong mã nguồn, thư mục `ai-service/data/eval`: câu hỏi ở tệp `eval_questions_kb.json`, "
+      "kết quả từng lần chạy ở thư mục `results`.", ""]
+titles = {"goc_26_cau": "Câu tự nhiên", "dieu_khoan_upload": "Điều khoản, tài liệu tải lên", "dieu_khoan_kb1": "Điều khoản, KB1",
+          "kb2_web": "Mốc thời gian, KB2", "thuoc_tinh": "Thuộc tính và ngoài phạm vi"}
 groups = defaultdict(list)
 for qid, q in gold.items():
     groups["thuoc_tinh" if q["group"] == "out_of_scope" else q["group"]].append(qid)
+rows, total = [], [0] * 5
 for key, title in titles.items():
-    parts = pieces(sorted(groups[key]), 16 if key == "thuoc_tinh" else 12)
-    for i, part in enumerate(parts, 1):
-        rows = []
-        for qid in part:
-            rank = runs["agent"][qid].get("retrieval_rank")
-            rows.append((qid, cell(gold[qid]["question"]),
-                         *("Đ" if runs[m][qid]["is_passed"] else "S" for m in runs),
-                         rank if rank else "–"))
-        table(["Mã", "Câu hỏi", "Vector", "Đồ thị", "Hybrid", "Agent", "Hạng"], rows,
-              f"Kết quả nhóm {title}" + (f", phần {i}" if len(parts) > 1 else ""),
-              [":---", ":---", ":---:", ":---:", ":---:", ":---:", "---:"])
+    c = [len(groups[key])] + [sum(runs[m][q]["is_passed"] for q in groups[key]) for m in runs]
+    total = [x + y for x, y in zip(total, c)]
+    rows.append((title, *c))
+rows.append(("Tổng", *total))
+out_d6 = out
+out = d6
+table(["Nhóm câu", "Số câu", "Vector", "Đồ thị", "Hybrid", "Agent"], rows,
+      "Số câu đạt theo nhóm và cấu hình", [":---", "---:", "---:", "---:", "---:", "---:"])
+out = out_d6
 
 text = APPENDIX.read_text(encoding="utf-8")
-text = text.split("### D.4.")[0].rstrip("\n") + "\n\n" + "\n".join(out).rstrip("\n") + "\n"
+head, rest = text.split("### D.4.")
+d5 = "### D.5." + rest.split("### D.5.")[1].split("### D.6.")[0]
+tail = rest.split("### D.6.")[1]
+tail = tail[tail.index("\n### ") + 1:] if "\n### " in tail else ""
+text = (head.rstrip("\n") + "\n\n" + "\n".join(out).rstrip("\n") + "\n\n" + d5.rstrip("\n") + "\n\n"
+        + "\n".join(d6).rstrip("\n") + "\n" + ("\n" + tail if tail else ""))
 APPENDIX.write_text(text, encoding="utf-8", newline="\n")
 print("appendix D.4-D.6:", len(cases), "cases,", len(auto["files"]), "files,", len(gold), "questions")

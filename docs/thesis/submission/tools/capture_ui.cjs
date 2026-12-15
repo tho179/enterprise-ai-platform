@@ -1,6 +1,6 @@
 // Screenshots of the current web app for Chapters 2, 5 and 6: every role,
 // the chat (one scope), "Quên mật khẩu", the office work of M6 (leave, approvals, IT requests, IT queue)
-// choosing a direct manager, and the work of M7 (tasks, hours, evaluation). Nothing is
+// choosing a direct manager, and the work of M7 (tasks, hours, the team page, evaluation). Nothing is
 // submitted: chat questions and the question to the external AI are the only writes
 // (a conversation and a line in the ticket's history, as in normal use).
 //   node docs/thesis/submission/tools/capture_ui.cjs <out_dir> [base_url]
@@ -158,6 +158,7 @@ async function openFirstCitation(page, shot, scrollPdf) {
     await snap(manager, '31_phe_duyet.png')
   }
   await shoot(manager, '/work/team', '40_cong_viec_doi_ngu.png')
+  await shoot(manager, '/team', '44_doi_ngu.png')
   if (wanted('43_')) {
     // the evaluation that the employee has finished: figures beside the form to score
     await manager.goto(`${BASE}/evaluations/team`)

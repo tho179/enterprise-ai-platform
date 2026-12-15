@@ -34,7 +34,9 @@ b) Mười ba container và vai trò
 
 *Bảng 6.1. Vai trò và bộ nhớ của mười ba container.*
 
-c) Dữ liệu nằm trong volume, không nằm trong container, nên xóa và dựng lại container không mất dữ liệu.
+c) Dữ liệu trong volume
+
+Dữ liệu nằm trong volume, không nằm trong container, nên xóa và dựng lại container không mất dữ liệu.
 
 | Volume | Chứa gì | Kích thước | Mất thì sao |
 | :--- | :--- | ---: | :--- |
@@ -47,9 +49,13 @@ c) Dữ liệu nằm trong volume, không nằm trong container, nên xóa và d
 
 *Bảng 6.2. Các volume dữ liệu.*
 
+Công nghệ, cổng, dữ liệu sở hữu và vai trò của từng container được trình bày ở Phụ lục B.7.
+
 ## 6.2. Chuẩn bị và cấu hình
 
-a) Máy cài đặt: mọi thành phần chạy trong container nên không cần cài Java, Python, Node.js, Tesseract hay hệ quản trị cơ sở dữ liệu.
+a) Máy cài đặt
+
+Mọi thành phần chạy trong container nên không cần cài Java, Python, Node.js, Tesseract hay hệ quản trị cơ sở dữ liệu.
 
 | Hạng mục | Yêu cầu |
 | :--- | :--- |
@@ -87,13 +93,19 @@ c) Các nhóm cấu hình trong `.env`
 
 *Bảng 6.4. Các nhóm cấu hình.*
 
-d) Bật LLM: cách thứ nhất chạy cục bộ bằng Ollama (`docker compose --profile local-llm up -d`, mô hình `qwen2.5:3b`), là cách duy nhất LLM được đọc tài liệu mật; cách thứ hai đặt khóa API của một hay nhiều nhà cung cấp và thứ tự trong `LLM_CHAIN`. Sửa `.env` xong chạy `docker compose up -d ai-service`, chỉ ai-service khởi động lại.
+d) Bật LLM
+
+Cách thứ nhất chạy cục bộ bằng Ollama (`docker compose --profile local-llm up -d`, mô hình `qwen2.5:3b`), là cách duy nhất LLM được đọc tài liệu mật; cách thứ hai đặt khóa API của một hay nhiều nhà cung cấp và thứ tự trong `LLM_CHAIN`. Sửa `.env` xong chạy `docker compose up -d ai-service`, chỉ ai-service khởi động lại.
 
 ## 6.3. Cài đặt và khởi động
 
-a) Lệnh `docker compose up -d --build` build image rồi khởi động toàn bộ. Lần đầu mất 10–20 phút vì phải tải image, thư viện và mô hình; các lần sau chỉ mất khoảng hai phút.
+a) Khởi động bằng Docker Compose
 
-b) Thứ tự khởi động: mỗi container chỉ được chạy khi những container nó cần đã báo `healthy`, không phải chỉ mới khởi động. Bảng 6.5 là thời gian đo ở một lần khởi động lại.
+Lệnh `docker compose up -d --build` build image rồi khởi động toàn bộ. Lần đầu mất 10–20 phút vì phải tải image, thư viện và mô hình; các lần sau chỉ mất khoảng hai phút.
+
+b) Thứ tự khởi động
+
+Mỗi container chỉ được chạy khi những container nó cần đã báo `healthy`, không phải chỉ mới khởi động. Bảng 6.5 là thời gian đo ở một lần khởi động lại.
 
 | Đợt | Container | Bắt đầu (giây) | Sẵn sàng (giây) | Phải chờ vì |
 | :--- | :--- | ---: | ---: | :--- |
@@ -128,11 +140,17 @@ d) Kiểm tra sau cài đặt
 
 ## 6.4. Nạp dữ liệu
 
-a) Đồ thị KB1 và KB2: nạp tệp xuất `kb_export.cypher` bằng `cypher-shell`, rồi chạy `01_schema.cypher` để tạo chỉ mục vector. Mất khoảng 45 giây, được 2.205 nút và 8.632 cạnh, gồm cả bản thể và luật; không cần chạy Python.
+a) Đồ thị KB1 và KB2
 
-b) Tài liệu tải lên: quản lý tải tệp qua giao diện, quản trị viên duyệt, document-service đưa vào hàng đợi nạp rồi gọi ai-service. Hàng đợi nằm trong PostgreSQL nên khởi động lại giữa chừng không mất việc.
+Nạp tệp xuất `kb_export.cypher` bằng `cypher-shell`, rồi chạy `01_schema.cypher` để tạo chỉ mục vector. Mất khoảng 45 giây, được 2.205 nút và 8.632 cạnh, gồm cả bản thể và luật; không cần chạy Python.
 
-c) Khi đổi mô hình nhúng hoặc bộ chia đoạn: chạy `14_reindex_uploads.py` để nạp lại mọi tài liệu đã duyệt. Không được trộn vector của hai mô hình trong cùng một collection vì khoảng cách giữa chúng không có nghĩa.
+b) Tài liệu tải lên
+
+Quản lý tải tệp qua giao diện, quản trị viên duyệt, document-service đưa vào hàng đợi nạp rồi gọi ai-service. Hàng đợi nằm trong PostgreSQL nên khởi động lại giữa chừng không mất việc.
+
+c) Khi đổi mô hình nhúng hoặc bộ chia đoạn
+
+Chạy `14_reindex_uploads.py` để nạp lại mọi tài liệu đã duyệt. Không được trộn vector của hai mô hình trong cùng một collection vì khoảng cách giữa chúng không có nghĩa.
 
 | Sau khi nạp | Số lượng |
 | :--- | :--- |
@@ -170,7 +188,9 @@ Cùng mã vết đó trong log của ai-service cho biết chuyện gì đã x�
 
 ## 6.6. Vận hành
 
-a) Container nào dừng thì phần nào ngừng. Thử trên một bản sao của hệ thống: lần lượt dừng từng container, gọi mỗi chức năng một lần, rồi khởi động lại container đó.
+a) Container nào dừng thì phần nào ngừng
+
+Thử trên một bản sao của hệ thống: lần lượt dừng từng container, gọi mỗi chức năng một lần, rồi khởi động lại container đó.
 
 | Dừng container | Đăng nhập | Tài liệu | Hỏi đáp | Nghỉ phép, IT | Công việc | Sẵn sàng lại sau |
 | :--- | :---: | :---: | :---: | :---: | :---: | ---: |
@@ -194,25 +214,13 @@ a) Container nào dừng thì phần nào ngừng. Thử trên một bản sao c
 
 b) Sao lưu, khôi phục, cập nhật
 
-Lệnh `data-volumes.ps1 backup` dừng hệ thống rồi chép mọi volume, được khoảng 70 MB nén; `data-volumes.ps1 restore` chép ngược lại trên máy mới. Cập nhật là sao lưu, `git pull` rồi build lại; Flyway tự nâng lược đồ cơ sở dữ liệu. Các việc vận hành khác ở Phụ lục D.1.
+Lệnh `data-volumes.ps1 backup` dừng hệ thống rồi chép mọi volume, được khoảng 70 MB nén; `data-volumes.ps1 restore` chép ngược lại trên máy mới. Cập nhật là sao lưu, `git pull` rồi build lại; Flyway tự nâng lược đồ cơ sở dữ liệu.
 
-c) Sự cố đã gặp khi xây dựng và cách xử lý
-
-| Hiện tượng | Nguyên nhân | Cách xử lý |
-| :--- | :--- | :--- |
-| ai-service tăng dần tới hơn 5 GB RAM rồi bị dừng | Mỗi luồng PyTorch giữ một vùng nhớ riêng của glibc | Đặt `MALLOC_ARENA_MAX=2`, hai luồng tính toán; đỉnh còn khoảng 1,8 GB |
-| Qdrant hoặc Neo4j không mở được dữ liệu cũ | Image `latest` đã đổi phiên bản | Ghim đúng phiên bản đã ghi dữ liệu |
-| Build lỗi chứng chỉ khi tải thư viện | Phần mềm diệt virus chặn và ký lại HTTPS | Thêm chứng chỉ gốc của máy vào thư mục `certs` |
-| Câu hỏi chờ rất lâu hoặc lỗi 429 từ LLM | Gói miễn phí hết hạn mức | Chuỗi nhiều mô hình, quá 8 giây thì chuyển; hết chuỗi thì trả trích đoạn |
-| Cổng 5432, 6379 đã bị dùng | Máy đã cài sẵn PostgreSQL, Redis | Đổi cổng trong `.env`, không sửa tệp Compose |
-| Neo4j dừng làm hỏi đáp dừng theo | Trình kết nối thử lại mỗi lệnh tới 30 giây | Đặt `max_transaction_retry_time=1`; câu hỏi được trả lời bằng vector sau 5–41 giây |
-| Câu trả lời cũ sau khi thay tài liệu | Bộ đệm còn giữ câu trả lời trước | Khóa bộ đệm gồm phiên bản chỉ mục, tăng sau mỗi lần nạp |
-
-*Bảng 6.10. Sự cố đã gặp và cách xử lý.*
+Các việc vận hành định kỳ được trình bày ở Phụ lục D.1, khả năng mở rộng ngang của từng dịch vụ ở Phụ lục D.2, các sự cố đã gặp khi xây dựng và cách xử lý ở Phụ lục D.7.
 
 ## 6.7. Kết quả chạy các chức năng
 
-Ảnh được chụp trên hệ thống đang chạy với dữ liệu ở Bảng 6.7, LLM là mô hình `qwen/qwen3.8-27b` gọi qua Groq. Các màn hình khác ở Phụ lục D.3.
+Ảnh được chụp trên hệ thống đang chạy với dữ liệu ở Bảng 6.7, LLM là mô hình `qwen/qwen3.8-27b` gọi qua Groq.
 
 a) Hỏi đáp có trích dẫn
 
@@ -246,15 +254,17 @@ Câu ngoài phạm vi bị từ chối và không kèm trích dẫn; vết xử 
 
 d) Yêu cầu hỗ trợ IT
 
-Nhân viên báo cả phòng không in được; AI đề xuất nhóm Phần cứng, mức Khẩn cấp với độ tin cậy 65%. Người gửi áp dụng hoặc sửa đề xuất trước khi gửi.
+AI đề xuất nhóm Phần cứng, mức Khẩn cấp (tin cậy 65%) cho lỗi máy in.
 
-![Yêu cầu IT có AI phân loại {h=8.8}](assets/ui/32_yeu_cau_it.png)
+![Yêu cầu IT có AI phân loại {h=7.0}](assets/ui/32_yeu_cau_it.png)
 
 *Hình 6.8. Tạo yêu cầu IT có AI đề xuất phân loại.*
 
+Các màn hình còn lại được trình bày ở Phụ lục D.3.
+
 ## 6.8. KẾT LUẬN
 
-Hệ thống cài được trên một máy mới bằng một tệp `.env` và một lệnh, khởi động theo đúng thứ tự phụ thuộc và tự kiểm tra sức khỏe. Mỗi container có lý do tồn tại, trần bộ nhớ và ảnh hưởng đã được thử khi dừng; mỗi yêu cầu lần theo được qua mọi dịch vụ; dữ liệu có cách sao lưu và khôi phục. Các chức năng chính chạy đầu–cuối trên dữ liệu thật.
+Hệ thống cài trên máy mới bằng một tệp `.env` và một lệnh, khởi động đúng thứ tự và tự kiểm tra sức khỏe. Mỗi container có trần bộ nhớ, ảnh hưởng khi dừng đã được thử; dữ liệu sao lưu được; các chức năng chính chạy đầu–cuối trên dữ liệu thật.
 
 <!-- PAGEBREAK -->
 
@@ -265,23 +275,27 @@ Hệ thống cài được trên một máy mới bằng một tệp `.env` và 
 
 Đồ án đã xây dựng EAKWP, hệ thống hỏi đáp tiếng Việt chỉ trả lời khi có căn cứ trong tài liệu nội bộ đã duyệt, chỉ ra đúng trang, tôn trọng quyền đọc và độ mật, và xử lý các nghiệp vụ văn phòng gắn với các quy định đó. Toàn bộ chạy trên một máy chủ không có GPU.
 
-a) Đối chiếu bảy mục tiêu ở phần Mở đầu với kết quả:
+a) Đối chiếu với mục tiêu
+
+Bảy mục tiêu ở phần Mở đầu được đối chiếu với kết quả như sau:
 
 | Mục tiêu | Kết quả đo được | Mức đạt |
 | :--- | :--- | :--- |
-| MT1. Hệ thống microservice | Năm dịch vụ Java, một dịch vụ AI, 13 container, 62 chức năng; khởi động bằng một lệnh trong khoảng hai phút | Đạt |
+| MT1. Hệ thống microservice | Năm dịch vụ Java, một dịch vụ AI, 13 container, 63 chức năng; khởi động bằng một lệnh trong khoảng hai phút | Đạt |
 | MT2. Xử lý tài liệu | Sáu nhóm định dạng, kể cả PDF quét; 5.420 đoạn giữ đường dẫn mục và trang; cắt theo cấu trúc không trộn hai Điều | Đạt |
 | MT3. Mô hình học sâu | So sánh bảy cách tìm trên 788 câu Zalo và 127 câu của hệ thống; E5-Small kèm cross-encoder đạt MRR@10 0,761, ngang BGE-M3; tinh chỉnh tăng 0,018 trên Zalo nhưng giảm 0,100 trên dữ liệu của hệ thống | Đạt; bản tinh chỉnh không được dùng |
 | MT4. Đồ thị tri thức và GraphRAG | 76 tài liệu, 7.097 nút, 27.563 cạnh, 11 luật suy diễn; trích thực thể đúng 0,962; trên kho thật số câu đạt tăng từ 42 (chỉ vector) lên 94 | Đạt |
 | MT5. Agent | 96/100 câu; từ chối đúng 12/13 câu ngoài phạm vi, từ chối nhầm 1/87 câu | Đạt |
 | MT6. Nghiệp vụ văn phòng | Nghỉ phép, hỗ trợ IT, công việc, đánh giá: 25/25 ca chức năng đạt | Đạt |
-| MT7. Kiểm thử và đánh giá | 823 ca tự động, 51 ca chức năng (49 đạt), 129 câu hỏi có đáp án; thời gian trả lời trung vị 1,3 giây không có LLM, 6,9 giây có LLM (yêu cầu 5 giây) | Đạt về chất lượng; chưa đạt về thời gian khi có LLM |
+| MT7. Kiểm thử và đánh giá | 827 ca tự động, 51 ca chức năng (49 đạt), 129 câu hỏi có đáp án; thời gian trả lời trung vị 1,3 giây không có LLM, 6,9 giây có LLM (yêu cầu 5 giây) | Đạt về chất lượng; chưa đạt về thời gian khi có LLM |
 
-b) Hệ thống làm được gì cho từng người dùng. EAKWP có 62 chức năng trong bảy module, đều chạy đầu–cuối trên dữ liệu thật:
+b) Hệ thống làm được gì cho từng người dùng
+
+EAKWP có 63 chức năng trong bảy module, đều chạy đầu–cuối trên dữ liệu thật:
 
 - Nhân viên hỏi bằng tiếng Việt và nhận câu trả lời kèm trích dẫn; bấm vào trích dẫn thì tệp gốc mở đúng trang, các dòng làm căn cứ được tô vàng. Câu hỏi không có căn cứ bị từ chối thay vì bị đoán. Trên cùng hệ thống, nhân viên gửi đơn nghỉ, báo sự cố IT với nhóm lỗi và mức khẩn do AI đề xuất, nhận việc, ghi giờ làm, tự đánh giá và nhận thông báo ngay khi có kết quả.
 - Hỗ trợ IT có hàng đợi yêu cầu đã phân loại, phân loại lại khi cần, xử lý và đóng yêu cầu.
-- Quản lý duyệt đơn nghỉ của nhân viên mình, giao và nghiệm thu việc, xác nhận giờ làm, đặt bộ tiêu chí và chấm điểm đánh giá. Số liệu về giờ làm và việc hoàn thành chỉ để tham khảo; AI không chấm điểm người.
+- Quản lý xem đội ngũ của mình, duyệt đơn nghỉ của nhân viên mình, giao và nghiệm thu việc, xác nhận giờ làm, đặt bộ tiêu chí và chấm điểm đánh giá. Số liệu về giờ làm và việc hoàn thành chỉ để tham khảo; AI không chấm điểm người.
 - Quản trị viên quản lý tài khoản, phòng ban và nhập nhân viên từ Excel; duyệt từng tài liệu trước khi AI được dùng nó, gắn độ mật, tải phiên bản mới, ngừng hiệu lực bản cũ; xem lại mọi câu AI đã trả lời cùng vết xử lý của Agent.
 
 c) Kết quả về kỹ thuật

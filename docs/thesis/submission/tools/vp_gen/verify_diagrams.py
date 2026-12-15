@@ -484,12 +484,12 @@ def check_design():
 
 # ----------------------------------------------------------------------------- traceability tables
 def check_trace_tables():
-    """Each table captioned "Truy vết chức năng …" maps analysis methods to code."""
+    """Each table captioned "Truy vết …" names classes and call paths that exist in the code."""
     fails, n, caps = [], 0, []
     for f in ("chuong_2.md", "phu_luc.md"):
         lines = (SUB / "rut_gon" / f).read_text(encoding="utf-8").split("\n")
         for i, line in enumerate(lines):
-            m = re.match(r"^\*(Bảng [\dA-Z]+\.\d+)\. Truy vết chức năng", line)
+            m = re.match(r"^\*(Bảng [\dA-Z]+\.\d+)\. Truy vết", line)
             if not m:
                 continue
             caps.append(m[1])
@@ -500,14 +500,25 @@ def check_trace_tables():
             while j >= 0 and lines[j].startswith("|"):
                 rows.append(lines[j])
                 j -= 1
-            for owner, method in re.findall(r"`(\w+)\.(\w+)`", "\n".join(rows)):
-                if owner[0].isupper() or owner in PYIDX:
+            text = "\n".join(rows)
+            for owner, method in re.findall(r"`(\w+)\.(\w+)`", text):
+                if method in ("py", "ts", "tsx", "java"):          # a file name
+                    n += 1
+                    if not any(q.name == f"{owner}.{method}" for q in ROOT.rglob(f"{owner}.{method}")):
+                        fails.append(f"{m[1]} file {owner}.{method} not found")
+                elif owner[0].isupper() or owner in PYIDX:
                     n += 1
                     if not (has_method(owner, method) or (owner in PYIDX and method in PYIDX[owner].get("__module__", ()))):
                         fails.append(f"{m[1]} {owner}.{method} not found")
-    if len(caps) != 3:
-        fails.append(f"expected three trace tables, found {caps}")
-    report("Bảng truy vết " + ", ".join(caps) + ": đường gọi", n, fails)
+            for name in re.findall(r"`([A-Z]\w+)`", text):
+                n += 1
+                if not (class_exists(name) or name in pt_bce.SCREENS
+                        or (name in pt_bce.ENT and class_exists(pt_bce.code_class(name)))
+                        or name in ("Claim", "AgentRule")):              # Neo4j labels, checked above
+                    fails.append(f"{m[1]} class {name} not found")
+    if not caps:
+        fails.append("no trace table found")
+    report("Bảng truy vết " + ", ".join(caps) + ": lớp và đường gọi", n, fails)
 
 
 def main():

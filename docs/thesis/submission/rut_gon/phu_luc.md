@@ -4,7 +4,7 @@ Phụ lục gồm các biểu đồ, bảng và kết quả chi tiết không đ
 
 - Phụ lục A, B: phân tích và thiết kế, bổ sung cho Chương 2.
 - Phụ lục C: cơ sở tri thức và RAG, bổ sung cho Chương 4.
-- Phụ lục D: Agent, ảnh màn hình, toàn bộ 51 ca kiểm thử chức năng, 106 tệp kiểm thử tự động và kết quả từng câu của bộ 100 câu hỏi, bổ sung cho Chương 5 và 6.
+- Phụ lục D: Agent, ảnh màn hình, toàn bộ 51 ca kiểm thử chức năng, kiểm thử tự động theo thành phần, kết quả bộ 100 câu hỏi theo nhóm và các sự cố khi xây dựng, bổ sung cho Chương 5 và 6.
 
 Mọi biểu đồ UML được vẽ bằng Visual Paradigm; tệp dự án nằm trong thư mục `assets/vp` của mã nguồn đồ án.
 
@@ -32,7 +32,7 @@ Mọi biểu đồ UML được vẽ bằng Visual Paradigm; tệp dự án nằ
 
 ![Sơ đồ phân rã chức năng {xoay}](assets/vp/H2_2_phan_ra_chuc_nang.png)
 
-*Hình A.1. Phân rã hệ thống EAKWP thành 7 module và 62 chức năng.*
+*Hình A.1. Phân rã hệ thống EAKWP thành 7 module và 63 chức năng.*
 
 ### A.3. Use case chi tiết theo module
 
@@ -103,6 +103,7 @@ Trên Hình 2.1, module này gồm ba use case: Giám sát truy vấn AI, Quản
 *Hình A.8. Use case module Công việc và đánh giá.*
 
 - Giao việc: quản lý giao cho nhân viên mình quản lý trực tiếp, trưởng phòng cho cả phòng, quản trị viên cho mọi người; nhân viên cập nhật tiến độ, nộp kết quả, ghi giờ; quản lý nghiệm thu hoặc trả lại, xác nhận hoặc từ chối giờ.
+- Đội ngũ của tôi: quản lý xem những người mình quản lý trực tiếp hoặc thuộc phòng mình làm trưởng phòng, mỗi người kèm số việc đang làm, việc chờ nghiệm thu, giờ chờ xác nhận. Giờ của quản lý do cấp trên của họ xác nhận, nếu không có thì do quản trị viên; không ai tự xác nhận giờ của mình.
 - Mức sử dụng thời gian là giờ được xác nhận chia giờ phải làm; giờ phải làm bằng số ngày làm việc trừ ngày lễ và ngày nghỉ được duyệt, nhân 8 giờ, tính từ ngày có tài khoản tới hôm nay.
 - Tỷ lệ đúng hạn là số việc nộp không quá hạn chia số việc đến hạn; độ lệch ước lượng là giờ thực tế chia giờ ước lượng của việc đã xong.
 - Nhân viên IT còn có thời gian xử lý trung bình và số yêu cầu bị mở lại.
@@ -360,7 +361,7 @@ Redis giữ ba loại khóa. `ai:rate:{email}:{phút}` đếm số yêu cầu c�
 
 #### Bố cục giao diện
 
-Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điều hướng bên trái theo vai trò, thanh tiêu đề, vùng nội dung và thanh trạng thái dịch vụ AI. Mọi vai trò có Tổng quan, Trợ lý AI, Tìm kiếm tri thức, Kho tài liệu, Yêu cầu IT và Hồ sơ. Người làm việc dưới một quản lý (Nhân viên, Quản lý, Hỗ trợ IT) có thêm Công việc của tôi, Giờ làm, Đánh giá của tôi và Nghỉ phép. Quản lý và Quản trị viên có Tải tài liệu lên, Đề xuất từ người dùng, Công việc đội ngũ, Đánh giá đội ngũ, Phê duyệt nghỉ phép và Thống kê; Hỗ trợ IT có Hàng đợi IT; riêng Quản trị viên có Duyệt tài liệu, Người dùng và Giám sát AI.
+Giao diện là ứng dụng trang đơn viết bằng React, gồm thanh điều hướng bên trái theo vai trò, thanh tiêu đề, vùng nội dung và thanh trạng thái dịch vụ AI. Mọi vai trò có Tổng quan, Trợ lý AI, Tìm kiếm tri thức, Kho tài liệu, Yêu cầu IT và Hồ sơ. Người làm việc dưới một quản lý (Nhân viên, Quản lý, Hỗ trợ IT) có thêm Công việc của tôi, Giờ làm, Đánh giá của tôi và Nghỉ phép. Quản lý và Quản trị viên có Tải tài liệu lên, Đề xuất từ người dùng, Đội ngũ của tôi, Công việc đội ngũ, Đánh giá đội ngũ, Phê duyệt nghỉ phép và Thống kê; Hỗ trợ IT có Hàng đợi IT; riêng Quản trị viên có Duyệt tài liệu, Người dùng và Giám sát AI.
 
 ![Bố cục chung {h=9}](assets/ui/06_tong_quan.png)
 
@@ -379,9 +380,9 @@ Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RU
 
 Ở work-service:
 
-- Giao việc đi qua `TaskController`, giờ làm qua `TimeController`, số liệu qua `FigureController`, đánh giá qua `EvaluationController`; `PeopleController` cho danh sách nhân viên khi giao việc.
+- Giao việc đi qua `TaskController`, giờ làm qua `TimeController`, số liệu qua `FigureController`, đánh giá qua `EvaluationController`; `PeopleController` cho danh sách nhân viên khi giao việc; `TeamPage` gọi `TeamController` để xem đội ngũ.
 - `TeamScope` xét ai thuộc quyền của người quản lý; `WorkCalendar` xét ngày lễ và ngày nghỉ.
-- `FigureQueries` cộng các chỉ số ngay trong PostgreSQL theo từng trang nhân viên.
+- `FigureQueries` cộng các chỉ số ngay trong PostgreSQL theo từng trang nhân viên; `TeamQueries` đếm việc và giờ đang chờ của từng người trong đội.
 
 ![Biểu đồ lớp thiết kế của identity-service {xoay}](assets/vp/TK2_2_lop_thiet_ke_identity.png)
 
@@ -496,9 +497,10 @@ Quyền theo vai trò của giao diện được khai báo một lần (`ROLE_RU
 | :--- | :--- | :--- |
 | Công việc | `GET /api/work/tasks`, `/counts`, `/{id}/history`; `PATCH /{id}/progress`, `/submit` | Đăng nhập (việc của mình); MANAGER, ADMIN (việc của đội) |
 | | `POST /api/work/tasks`; `PUT /{id}`; `PATCH /{id}/accept`, `/return`, `/cancel`; `GET /api/work/people` | MANAGER (người mình quản lý), ADMIN |
-| Giờ làm | `GET /api/work/time/mine`, `/options`; `POST /api/work/time`; `PUT`, `DELETE /{id}` | Đăng nhập (giờ của mình) |
+| Giờ làm | `GET /api/work/time/mine`, `/options`, `/reviewer`; `POST /api/work/time`; `PUT`, `DELETE /{id}` | Đăng nhập (giờ của mình) |
 | | `GET`, `POST /api/work/time/review` | MANAGER, ADMIN |
 | Chỉ số | `GET /api/work/figures/me`; `GET /api/work/figures` | Đăng nhập; MANAGER, ADMIN |
+| Đội ngũ | `GET /api/work/team` | MANAGER (người mình quản lý), ADMIN |
 | Đánh giá | `GET /api/evaluations/mine`, `/{id}`, `/periods`, `/criteria`; `PATCH /{id}/self`, `/answer` | Đăng nhập (bản của mình) |
 | | `GET /api/evaluations`, `/periods/{id}/progress`; `PATCH /{id}/review`; `PUT /criteria` | MANAGER, ADMIN; tiêu chí của phòng do trưởng phòng đặt |
 | | `POST /api/evaluations/periods`; `PATCH /periods/{id}/close` | ADMIN |
@@ -533,7 +535,7 @@ api-gateway dùng Spring Boot 4.2 vì Spring Cloud Gateway 2026.0 đòi hỏi b�
 
 #### Truy vết từ chức năng sang thiết kế
 
-Bảng B.9 đến Bảng B.11 nối bảy chức năng chính với các lớp của nó trên biểu đồ lớp phân tích và biểu đồ lớp thiết kế của dịch vụ, API và dữ liệu; các service mà controller gọi tới ở Bảng B.12 đến Bảng B.14.
+Bảng B.9 đến Bảng B.11 nối bảy chức năng chính với các lớp của nó trên biểu đồ lớp phân tích và biểu đồ lớp thiết kế của dịch vụ, API và dữ liệu.
 
 | Chức năng | Lớp phân tích (biên; thực thể) | Lớp thiết kế (giao diện → controller → truy cập dữ liệu → thực thể) | API | Dữ liệu |
 | :--- | :--- | :--- | :--- | :--- |
@@ -557,68 +559,23 @@ Bảng B.9 đến Bảng B.11 nối bảy chức năng chính với các lớp c
 
 *Bảng B.11. Truy vết giao việc, ghi giờ làm và đánh giá định kỳ.*
 
-Bảng B.12 đến Bảng B.14 nối các phương thức của ba chức năng chính trên biểu đồ lớp phân tích (Hình 2.10 đến Hình 2.12) với lớp và đường gọi hiện thực chúng.
-
-| Lớp trên Hình 2.10 | Phương thức | Hiện thực trong mã |
-| :--- | :--- | :--- |
-| `ChatMessage` | `ask` | `AiGatewayController.chat` → `ChatHistoryService.ask` → `AiGatewayService.chat`: `sanitize`, rồi `forward` (`AiRateLimiter.allow`, `AiAnswerCache.get`, gọi `/api/v1/chat/ask`, `AiAnswerCache.put`) |
-| | `contextOf`; `feedback` | `ChatHistoryService.contextOf`; `ChatHistoryController.feedback` → `ChatHistoryService.feedback` |
-| `ChatSession` | `mySessions`; `session` | `ChatHistoryService.mySessions`; `ChatHistoryService.session` |
-| `DocumentChunk` | `retrieve_hits` | `RAGService.retrieve_hits` → `VectorRetriever.search` (Qdrant), `graph_service.graph_search` (Neo4j); `RAGService.ask` → `answer_policy.select_evidence` → `llm_client.chat_completion` |
-| | `renderChunkPdf` | `DocumentController.chunkHighlightedPdf` → `DocumentService.renderChunkPdf` |
-| `AgentRule` | `select_agent_rule` | `RuleBasedAgent.ask` → `rules.match` → `Neo4jStore.select_agent_rule` |
-| `Claim` | `attribute_values` | `KBAttributeTool.__call__` → `Neo4jStore.attribute_values` |
-| `AiAuditLog` | `audit` | `AiGatewayService.audit` cho mọi kết quả (`OK`, `RATE_LIMITED`, `ERROR`) |
-| `ChatPage`, `CitationModal` | thành phần `in`/`out`/`sub` | `pages/ChatPage.tsx`; `components/citations/CitationList.tsx` |
-
-*Bảng B.12. Truy vết chức năng hỏi đáp.*
-
-| Lớp trên Hình 2.11 | Phương thức | Hiện thực trong mã |
-| :--- | :--- | :--- |
-| `Document` | `upload` | `DocumentController.upload` → `DocumentService.upload`: tài liệu, phiên bản 1 và nhiệm vụ nạp trong một giao dịch |
-| `DocumentVersion` | `store` | `DocumentService.store` → `DocumentFormats.checkHeader` (đuôi tệp, byte đầu, kích thước) |
-| | `uploadVersion`; `retry` | `DocumentService.uploadVersion` (sau `requireMayAddVersion`); `DocumentService.retry` |
-| | `pending`; `approve`; `reject` | `DocumentReviewService.pending`; `DocumentReviewController.approve` → `DocumentReviewService.approve`; `DocumentReviewService.reject`, rồi `tellUploader` |
-| | `markCurrent` | `IngestionService.markCurrent` |
-| `IngestionTask` | `status` | `IngestionController.status` → `DocumentService.status` |
-| | `submit`; `sweep` | `IngestionQueue.submit`; `IngestionQueue.sweep` (mỗi phút nộp lại nhiệm vụ `PROCESSING` chưa có worker giữ) |
-| | `process`; `publish` | `IngestionService.process` → `AiParseClient.parse` (`POST /api/v1/extract`); `IngestionService.publish` → `AiIngestClient.ingest` (`POST /api/v1/ingest`) |
-| `DocumentChunk` | `buildAiChunks`; `dropSupersededVectors` | `IngestionService.buildAiChunks`; `IngestionService.dropSupersededVectors` → `AiIngestClient.deleteVersionVectors` |
-| `UploadPage`, `ReviewQueuePage`, `GovernancePanel` | thành phần `in`/`out`/`sub` | `pages/UploadPage.tsx`; `pages/ReviewQueuePage.tsx`; `components/documents/GovernancePanel.tsx` |
-
-*Bảng B.13. Truy vết chức năng nạp tài liệu.*
-
-| Lớp trên Hình 2.12 | Phương thức | Hiện thực trong mã |
-| :--- | :--- | :--- |
-| `LeaveRequest` | `list`; `balance` | `LeaveController.list` → `LeaveService.list` (`mine = true`: đơn của tôi; `false`: đơn chờ duyệt); `LeaveService.balance` → `balanceOf` → `LeaveRequestRepository.sumDays` |
-| | `overlaps` | `LeaveRequestRepository.overlaps` |
-| | `create`; `cancel` | `LeaveController.create` → `LeaveService.create`; `LeaveService.cancel` → `requirePending`, `ApprovalLog.record` |
-| | `approve`; `reject` | `LeaveController.approve`, `reject` → `LeaveService.decide` → `requirePending`, `ApprovalLog.record`, `NotificationService.notifyUser` |
-| `User` | `canDecide`; `approversOf` | `LeaveService.canDecide` (khác người gửi, là ADMIN hoặc quản lý trực tiếp); `NotificationService.approversOf` |
-| `PublicHoliday` | `workingDays` | `HolidayCalendar.workingDays` (bỏ cuối tuần và ngày lễ trong khoảng xin nghỉ) |
-| `Approval` | `record`; `history` | `ApprovalLog.record`; `LeaveService.history` → `ApprovalLog.history` |
-| `Notification` | `notifyUser` | `NotificationService.notifyUser` |
-| `LeavePage`, `ApprovalsPage` | thành phần `in`/`out`/`sub` | `pages/LeavePage.tsx`; `pages/ApprovalsPage.tsx` |
-
-*Bảng B.14. Truy vết chức năng nghỉ phép.*
-
 #### Đối chiếu biểu đồ với mã nguồn
 
 Các biểu đồ được đối chiếu với mã nguồn nộp kèm đồ án bằng `verify_diagrams.py`.
 
 | Biểu đồ | Đối chiếu với | Số mục | Lệch |
 | :--- | :--- | ---: | ---: |
-| Lớp phân tích: màn hình, thuộc tính, phương thức | Tệp React; trường JPA, thuộc tính Neo4j; phương thức Java, Python | 470 | 0 |
+| Lớp phân tích: màn hình, thuộc tính, phương thức | Tệp React; trường JPA, thuộc tính Neo4j; phương thức Java, Python | 475 | 0 |
 | Lớp phân tích: quan hệ giữa lớp thực thể | Trường, quan hệ Neo4j; biểu đồ lớp thực thể toàn hệ thống | 122 | 0 |
 | Biểu đồ gói | Thư mục mã nguồn, tệp Maven, địa chỉ REST trong mã | 67 | 0 |
 | Kiến trúc phân tầng | Lớp Java, mô-đun Python | 50 | 0 |
 | Tuần tự (8 biểu đồ) | Phương thức của lớp nhận thông điệp | 69 | 0 |
 | Trạng thái | Hằng trạng thái trong mã | 27 | 0 |
 | Thực thể – quan hệ | Bảng, cột, khóa ngoại sau các migration Flyway | 411 | 0 |
-| Bảng truy vết B.12–B.14 | Phương thức trên đường gọi | 66 | 0 |
-| Lớp thiết kế (11 biểu đồ) | Thẻ JSX, kiểu TypeScript; trường, thực thể của repository, đường dẫn trong mã; lớp nào cũng có quan hệ | 649 | 0 |
+| Bảng truy vết B.9–B.11 | Lớp, tệp và phương thức có trong mã | 96 | 0 |
+| Lớp thiết kế (11 biểu đồ) | Thẻ JSX, kiểu TypeScript; trường, thực thể của repository, đường dẫn trong mã; lớp nào cũng có quan hệ | 658 | 0 |
 
-*Bảng B.15. Kết quả đối chiếu biểu đồ với mã nguồn.*
+*Bảng B.12. Kết quả đối chiếu biểu đồ với mã nguồn.*
 
 ## C. BỔ SUNG CHO CHƯƠNG 4
 
@@ -688,35 +645,15 @@ ai-service/app/knowledge_graph/service.py:31-49 | def get_store() -> Neo4jStore:
 
 ### C.3. Đồ thị minh họa trong Neo4j Browser
 
-Các hình dưới được chụp từ Neo4j Browser trên KB thật: bản thể lớp chức danh, KB2 dựng từ trang web công khai, các cạnh trùng lặp và phiên bản trên KB hợp nhất, và các thực thể đã hợp nhất cùng nguồn của chúng.
-
-![Bản thể lớp chức danh](assets/neo4j/neo4j_g10_ban_the.png)
-
-*Hình C.4. Bản thể lớp chức danh.*
-
-![KB2 từ trang web công khai](assets/neo4j/neo4j_g8_kb2_web.png)
-
-*Hình C.5. KB2 từ trang web công khai.*
-
-Hình C.6 cho thấy các cạnh `DUPLICATE_OF`, `SIMILAR_TO` và `NEW_VERSION_OF` trên KB hợp nhất (20 tài liệu, 21 cạnh).
-
-![Trùng lặp và phiên bản trên toàn KB](assets/neo4j/neo4j_g5_phien_ban.png)
-
-*Hình C.6. Trùng lặp và phiên bản trên toàn KB.*
-
-Hình C.7 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSSIBLY_SAME_AS` cùng đoạn và tài liệu nguồn (93 nút, 133 cạnh).
-
-![Hợp nhất thực thể nối các nguồn](assets/neo4j/neo4j_g7_hop_nhat_thuc_the.png)
-
-*Hình C.7. Thực thể đã hợp nhất và nguồn.*
+Hai hình dưới được chụp từ Neo4j Browser trên KB thật. Hình C.4 là toàn cảnh KB1, KB2 và KB hợp nhất. Hình C.5 cho thấy các thực thể đã hợp nhất bằng `SAME_AS`, `POSSIBLY_SAME_AS` cùng đoạn và tài liệu nguồn (93 nút, 133 cạnh).
 
 ![Toàn cảnh KB1, KB2 và KB hợp nhất](assets/neo4j/neo4j_g1_kb_toan_canh.png)
 
-*Hình C.8. Toàn cảnh KB1, KB2 và KB hợp nhất trong Neo4j.*
+*Hình C.4. Toàn cảnh KB1, KB2 và KB hợp nhất trong Neo4j.*
 
-![Các luật suy diễn trong KB](assets/neo4j/neo4j_luat_suy_dien.png)
+![Hợp nhất thực thể nối các nguồn](assets/neo4j/neo4j_g7_hop_nhat_thuc_the.png)
 
-*Hình C.9. Các nút luật suy diễn.*
+*Hình C.5. Thực thể đã hợp nhất và nguồn.*
 
 ### C.4. Mã luồng RAG nối KB
 
@@ -726,17 +663,17 @@ Phía Python, luồng này nằm trong hai hàm: `RAGService.retrieve_hits` gọ
 ai-service/app/rag_service.py:277-353 fold 296-316 fold 346-352 | with timer.step("embed"):
 ```
 
-*Hình C.10. Hàm retrieve_hits: truy xuất và trộn kết quả.*
+*Hình C.6. Hàm retrieve_hits: truy xuất và trộn kết quả.*
 
-Trong Hình C.10, khối tìm thêm trong tài liệu nội bộ và lệnh ghi nhật ký được thu gọn.
+Trong Hình C.6, khối tìm thêm trong tài liệu nội bộ và lệnh ghi nhật ký được thu gọn.
 
 ```src
 ai-service/app/knowledge_graph/service.py:355-389 fold 360-371 | names = {entity["name"]
 ```
 
-*Hình C.11. Hàm graph_search gom thực thể rồi gọi GRAPH_CANDIDATES.*
+*Hình C.7. Hàm graph_search gom thực thể rồi gọi GRAPH_CANDIDATES.*
 
-Trong Hình C.11, khối so tên thực thể với câu hỏi được thu gọn.
+Trong Hình C.7, khối so tên thực thể với câu hỏi được thu gọn.
 
 ### C.5. Ví dụ hợp nhất mờ và mâu thuẫn vốn điều lệ
 
@@ -766,11 +703,11 @@ Hai bảng dưới đây là số liệu chi tiết về hợp nhất thực th�
 
 ### C.6. Trang công bố tài liệu của doanh nghiệp
 
-Hình C.12 là mục Tài liệu doanh nghiệp – Điều lệ công ty trên trang web của công ty, nơi lấy ba bản điều lệ. Riêng năm 2026, công ty đã công bố ba lần cập nhật điều lệ (21/01, 10/02 và 26/06), mỗi lần một tệp PDF. Đề tài lấy mỗi năm một bản; bản 2026 là bản cập nhật ngày 26/06/2026, sau đợt phát hành cổ phiếu cho người lao động. Trang Tài liệu doanh nghiệp cũng là một trong 10 trang web của KB2.
+Hình C.8 là mục Tài liệu doanh nghiệp – Điều lệ công ty trên trang web của công ty, nơi lấy ba bản điều lệ. Riêng năm 2026, công ty đã công bố ba lần cập nhật điều lệ (21/01, 10/02 và 26/06), mỗi lần một tệp PDF. Đề tài lấy mỗi năm một bản; bản 2026 là bản cập nhật ngày 26/06/2026, sau đợt phát hành cổ phiếu cho người lao động. Trang Tài liệu doanh nghiệp cũng là một trong 10 trang web của KB2.
 
 ![Trang điều lệ công ty trên masanconsumer.com {h=6.5}](assets/du_lieu/trang_web_masan_dieu_le.png)
 
-*Hình C.12. Mục Điều lệ công ty trên masanconsumer.com.*
+*Hình C.8. Mục Điều lệ công ty trên masanconsumer.com.*
 
 ### C.7. Danh sách tài liệu của KB1
 
@@ -846,7 +783,7 @@ KB1 có 35 tệp PDF, mỗi tệp có một trong bốn tình trạng:
 
 ![Các lớp biểu diễn tri thức của EAKWP](assets/vp/H4_1_nam_lop_tri_thuc.png)
 
-*Hình C.13. Năm lớp biểu diễn tri thức.*
+*Hình C.9. Năm lớp biểu diễn tri thức.*
 
 | Lớp | Nội dung | Kho lưu |
 | :--- | :--- | :--- |
@@ -873,7 +810,7 @@ KB1 có 35 tệp PDF, mỗi tệp có một trong bốn tình trạng:
 
 ![Kiến trúc KB1, KB2 và KB hợp nhất](assets/vp/H4_2_kien_truc_kb.png)
 
-*Hình C.14. Kiến trúc KB1, KB2 và KB hợp nhất.*
+*Hình C.10. Kiến trúc KB1, KB2 và KB hợp nhất.*
 
 #### Trùng lặp tài liệu
 
@@ -1031,25 +968,29 @@ Bản triển khai chạy mỗi dịch vụ một bản sao; bảng dưới cho 
 
 *Hình D.9. Công việc đội ngũ của quản lý.*
 
+![Đội ngũ của tôi {h=7.6}](assets/ui/44_doi_ngu.png)
+
+*Hình D.10. Đội ngũ của quản lý.*
+
 ![Giờ làm theo tuần {h=7.6}](assets/ui/42_gio_lam.png)
 
-*Hình D.10. Giờ làm theo tuần của nhân viên.*
+*Hình D.11. Giờ làm theo tuần của nhân viên.*
 
 ![Gợi ý từ AI bên ngoài {h=7.6}](assets/ui/36_ai_ben_ngoai.png)
 
-*Hình D.11. Gợi ý từ AI bên ngoài cho yêu cầu IT.*
+*Hình D.12. Gợi ý từ AI bên ngoài cho yêu cầu IT.*
 
 Trang chi tiết cho thấy mọi thứ quyết định việc tài liệu được dùng ra sao: trạng thái nạp, mức ràng buộc, độ mật, phiên bản hiện hành, ngày phải rà soát và từng đoạn đã cắt kèm số trang. Từ đây quản trị viên tải phiên bản mới, sửa nhãn hoặc cho tài liệu hết hiệu lực.
 
 ![Chi tiết tài liệu {h=7.4}](assets/ui/18_chi_tiet_tai_lieu.png)
 
-*Hình D.12. Chi tiết một tài liệu và các đoạn đã nạp.*
+*Hình D.13. Chi tiết một tài liệu và các đoạn đã nạp.*
 
 Quản lý mở bản đánh giá sau khi nhân viên đã tự chấm. Phía trên là số liệu hệ thống ghi nhận (giờ đã xác nhận, việc đến hạn, việc hoàn thành) chỉ để tham khảo; điểm từng tiêu chí do quản lý chọn.
 
 ![Đánh giá định kỳ {h=8.8}](assets/ui/43_danh_gia.png)
 
-*Hình D.13. Quản lý chấm đánh giá định kỳ.*
+*Hình D.14. Quản lý chấm đánh giá định kỳ.*
 
 ### D.4. Các ca kiểm thử chức năng
 
@@ -1156,9 +1097,9 @@ Quản lý mở bản đánh giá sau khi nhân viên đã tự chấm. Phía tr
 
 *Bảng D.13. Ca kiểm thử đánh giá định kỳ.*
 
-### D.5. Các tệp kiểm thử tự động
+### D.5. Kiểm thử tự động theo thành phần
 
-823 ca trong 106 tệp, 0 ca lỗi.
+827 ca trong 107 tệp, 0 ca lỗi.
 
 | Thành phần | Số ca | Kiểm những gì |
 | :--- | ---: | :--- |
@@ -1167,254 +1108,42 @@ Quản lý mở bản đánh giá sau khi nhân viên đã tự chấm. Phía tr
 | document-service | 98 | Tải lên, so trùng, phiên bản, duyệt, hàng đợi nạp, đọc tệp |
 | assistant-service | 42 | Quyền, hạn mức, bộ đệm, che dữ liệu cá nhân, hội thoại |
 | workplace-service | 59 | Số ngày phép, trùng đơn, vòng đời yêu cầu IT, thông báo |
-| work-service | 16 | Giao việc, giờ làm, kỳ đánh giá, trọng số |
+| work-service | 18 | Giao việc, giờ làm, kỳ đánh giá, trọng số |
 | ai-service | 458 | OCR, cắt đoạn, trích thực thể, luật, truy xuất, cổng bằng chứng, chuỗi LLM |
-| frontend | 80 | Biểu mẫu, menu theo vai trò, hiển thị trích dẫn |
+| frontend | 82 | Biểu mẫu, menu theo vai trò, hiển thị trích dẫn |
 
 *Bảng D.14. Kiểm thử tự động theo thành phần.*
 
-Danh sách từng tệp:
+Danh sách từng tệp kiểm thử nằm trong thư mục `src/test` của từng dịch vụ Java, thư mục `tests` của ai-service và các tệp `*.test.tsx` của frontend.
 
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `AiAnswerCacheTest` | 6 | `ChatOwnerEmailChangesTest` | 1 |
-| `AiGatewayServiceTest` | 18 | `QaSuggestionServiceTest` | 4 |
-| `PiiMaskerTest` | 2 | `SecurityRulesTest` | 3 |
-| `ChatHistoryServiceTest` | 7 | `ServiceStartsTest` | 1 |
+### D.6. Kết quả bộ 100 câu hỏi theo nhóm
 
-*Bảng D.15. Tệp kiểm thử của assistant-service (42 ca).*
+Bảng dưới đây đếm số câu đạt của từng cấu hình trong mỗi nhóm câu. Danh sách đủ 100 câu và kết quả từng câu nằm trong mã nguồn, thư mục `ai-service/data/eval`: câu hỏi ở tệp `eval_questions_kb.json`, kết quả từng lần chạy ở thư mục `results`.
 
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `SecurityRulesTest` | 7 | `DocumentServiceTest` | 26 |
-| `AiFieldClientTest` | 3 | `IngestionQueueTest` | 7 |
-| `DocumentComparisonServiceTest` | 13 | `IngestionServiceTest` | 13 |
-| `DocumentLabelsTest` | 1 | `PdfProcessorTest` | 13 |
-| `DocumentOwnerEmailChangesTest` | 1 | `ServiceStartsTest` | 1 |
-| `DocumentReviewServiceTest` | 13 |  |  |
+| Nhóm câu | Số câu | Vector | Đồ thị | Hybrid | Agent |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Câu tự nhiên | 20 | 10 | 15 | 15 | 17 |
+| Điều khoản, tài liệu tải lên | 30 | 20 | 30 | 30 | 30 |
+| Điều khoản, KB1 | 20 | 0 | 20 | 20 | 20 |
+| Mốc thời gian, KB2 | 15 | 0 | 15 | 15 | 15 |
+| Thuộc tính và ngoài phạm vi | 15 | 12 | 14 | 13 | 14 |
+| Tổng | 100 | 42 | 94 | 93 | 96 |
 
-*Bảng D.16. Tệp kiểm thử của document-service (98 ca).*
+*Bảng D.15. Số câu đạt theo nhóm và cấu hình.*
 
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `AccountsDatabaseTest` | 1 | `AccountCheckControllerTest` | 7 |
-| `SecurityRulesTest` | 5 | `AccountProvisioningTest` | 9 |
-| `DepartmentServiceTest` | 4 | `EmployeeImportServiceTest` | 5 |
-| `PasswordResetServiceTest` | 5 | `ImportTemplateTest` | 1 |
-| `ServiceStartsTest` | 1 | `UserManagerTest` | 9 |
+### D.7. Sự cố đã gặp khi xây dựng
 
-*Bảng D.17. Tệp kiểm thử của identity-service (47 ca).*
+Bảng dưới ghi các sự cố gặp phải khi xây dựng và triển khai EAKWP, nguyên nhân và cách đã xử lý.
 
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `SecurityRulesTest` | 4 | `NotificationServiceTest` | 6 |
-| `WorkFeedTest` | 2 | `NotificationSocketTest` | 2 |
-| `LeaveServiceTest` | 20 | `ServiceStartsTest` | 1 |
-| `ListsAndReportsDatabaseTest` | 4 | `TicketServiceTest` | 18 |
-| `NotificationRequestsTest` | 2 |  |  |
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+| :--- | :--- | :--- |
+| ai-service tăng dần tới hơn 5 GB RAM rồi bị dừng | Mỗi luồng PyTorch giữ một vùng nhớ riêng của glibc | Đặt `MALLOC_ARENA_MAX=2`, hai luồng tính toán; đỉnh còn khoảng 1,8 GB |
+| Qdrant hoặc Neo4j không mở được dữ liệu cũ | Image `latest` đã đổi phiên bản | Ghim đúng phiên bản đã ghi dữ liệu |
+| Build lỗi chứng chỉ khi tải thư viện | Phần mềm diệt virus chặn và ký lại HTTPS | Thêm chứng chỉ gốc của máy vào thư mục `certs` |
+| Câu hỏi chờ rất lâu hoặc lỗi 429 từ LLM | Gói miễn phí hết hạn mức | Chuỗi nhiều mô hình, quá 8 giây thì chuyển; hết chuỗi thì trả trích đoạn |
+| Cổng 5432, 6379 đã bị dùng | Máy đã cài sẵn PostgreSQL, Redis | Đổi cổng trong `.env`, không sửa tệp Compose |
+| Neo4j dừng làm hỏi đáp dừng theo | Trình kết nối thử lại mỗi lệnh tới 30 giây | Đặt `max_transaction_retry_time=1`; câu hỏi được trả lời bằng vector sau 5–41 giây |
+| Câu trả lời cũ sau khi thay tài liệu | Bộ đệm còn giữ câu trả lời trước | Khóa bộ đệm gồm phiên bản chỉ mục, tăng sau mỗi lần nạp |
 
-*Bảng D.18. Tệp kiểm thử của workplace-service (59 ca).*
+*Bảng D.16. Sự cố đã gặp và cách xử lý.*
 
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `test_agent` | 30 | `test_kb_inference` | 40 |
-| `test_amendments` | 15 | `test_kb_integration` | 14 |
-| `test_answer_gate` | 15 | `test_kb_rag_sources` | 6 |
-| `test_answer_policy` | 62 | `test_knowledge_graph` | 6 |
-| `test_bilingual_headings` | 2 | `test_legal_scope_and_internal_pool` | 9 |
-| `test_compare` | 17 | `test_llm_chain` | 14 |
-| `test_document_fields` | 17 | `test_ocr_correction` | 7 |
-| `test_document_parser` | 6 | `test_office_parser` | 12 |
-| `test_document_scope` | 12 | `test_rag_chat_api` | 4 |
-| `test_embedding_prefix` | 3 | `test_reranker_cache` | 4 |
-| `test_eval_framework` | 9 | `test_research_api_flag` | 2 |
-| `test_extract_chunks` | 2 | `test_retrieval_api` | 5 |
-| `test_governance` | 22 | `test_retriever_article_query` | 1 |
-| `test_graph_ingest` | 10 | `test_singleton` | 2 |
-| `test_graph_retrieval` | 28 | `test_tickets` | 20 |
-| `test_guardrails` | 27 | `test_toc_end` | 7 |
-| `test_hierarchy_chunking` | 10 | `test_whole_lists` | 14 |
-| `test_internal_auth` | 4 |  |  |
-
-*Bảng D.19. Tệp kiểm thử của ai-service (458 ca).*
-
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `documents` | 4 | `Account` | 6 |
-| `citations` | 2 | `ChatPage` | 7 |
-| `dates` | 5 | `Evaluations` | 2 |
-| `documentFormats` | 4 | `LoginPage` | 2 |
-| `documentState` | 3 | `SearchPage` | 2 |
-| `format` | 6 | `UploadPage` | 5 |
-| `governance` | 3 | `Charts` | 5 |
-| `permissions` | 4 | `CitationList` | 5 |
-| `storage` | 4 | `ComparisonPanel` | 5 |
-| `useNotificationSocket` | 2 | `StablePicker` | 1 |
-| `work` | 3 |  |  |
-
-*Bảng D.20. Tệp kiểm thử của frontend (80 ca).*
-
-| Tệp | Số ca | Tệp | Số ca |
-| :--- | ---: | :--- | ---: |
-| `AccountCheckFilterTest` | 5 | `UserDirectorySyncTest` | 2 |
-| `ServiceDownTest` | 3 | `SecurityRulesTest` | 3 |
-| `ApiExceptionHandlerTest` | 2 | `EvaluationDatabaseTest` | 3 |
-| `ServiceClientsTest` | 3 | `WorkplaceFeedTest` | 3 |
-| `OutboxAndInboxTest` | 5 | `ServiceStartsTest` | 1 |
-| `RolesTest` | 3 | `TasksAndTimeDatabaseTest` | 6 |
-
-*Bảng D.21. Tệp kiểm thử của api-gateway, platform-common, platform-directory, work-service (39 ca).*
-
-### D.6. Bộ 100 câu hỏi và kết quả từng câu
-
-Đ: đạt, S: sai. Hạng là thứ hạng của đoạn chuẩn trong danh sách ứng viên của Agent; “–” là câu ngoài phạm vi, không có đoạn chuẩn.
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| q001 | Hội đồng Quản trị gồm bao nhiêu thành viên? | Đ | Đ | Đ | Đ | 2 |
-| q002 | Hội đồng Quản trị phải họp ít nhất bao nhiêu lần? | Đ | Đ | Đ | Đ | 4 |
-| q004 | Nghị quyết Đại hội đồng cổ đông được thông qua khi đạt tỷ lệ bao nhiêu? | S | Đ | Đ | Đ | – |
-| q005 | Một số tiêu chí cơ bản được dùng để đánh giá, lựa chọn nhà cung cấp dịch vụ gồm những gì? | Đ | Đ | Đ | Đ | 3 |
-| q006 | Nhiệm kỳ của thành viên Hội đồng Quản trị là bao lâu? | Đ | Đ | Đ | Đ | 2 |
-| q007 | Thời hạn hoạt động của Công ty là bao lâu? | S | Đ | Đ | Đ | 1 |
-| q008 | Thời giờ làm việc bình thường của người lao động được quy định như thế nào? | Đ | S | S | Đ | 5 |
-| q009 | Cổ tức phải được thanh toán đầy đủ trong thời hạn bao lâu kể từ ngày kết thúc họp ĐHĐCĐ? | Đ | Đ | Đ | Đ | 1 |
-| q010 | Thông báo mời họp Đại hội đồng cổ đông phải gửi chậm nhất bao nhiêu ngày trước ngày khai mạc? | S | Đ | Đ | Đ | 2 |
-| q011 | Công ty có bắt buộc phải lập Ủy ban Kiểm toán trực thuộc Hội đồng Quản trị không? | S | Đ | Đ | Đ | 2 |
-
-*Bảng D.22. Kết quả nhóm câu tự nhiên, phần 1.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| q012 | Công ty có được phép sử dụng lao động trẻ em không? | Đ | Đ | Đ | Đ | 3 |
-| q013 | Công ty có thể mua lại cổ phần của chính mình không? | Đ | S | S | Đ | 6 |
-| q014 | Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không? | S | S | S | S | 6 |
-| q015 | Chủ tịch Hội đồng Quản trị có được kiêm nhiệm chức danh Tổng Giám đốc không? | Đ | Đ | Đ | Đ | 1 |
-| q016 | Quyền và nghĩa vụ của Đại hội đồng cổ đông gồm những gì? | S | Đ | Đ | Đ | – |
-| q017 | Quy trình xử lý vụ việc gây rối hoặc vi phạm kỷ luật lao động được thực hiện qua những bước nào? | S | S | S | S | 2 |
-| q018 | Chính sách nhân quyền của công ty cam kết những nội dung cơ bản nào? | Đ | Đ | Đ | Đ | 1 |
-| q019 | Ai là người đại diện theo pháp luật của công ty và có thẩm quyền gì? | S | Đ | Đ | Đ | 8 |
-| q020 | Quy định về bảo mật và quản lý mật khẩu của nhân viên bao gồm những yêu cầu gì? | S | S | S | S | 2 |
-| q021 | Cổ đông hoặc nhóm cổ đông theo khoản 3 Điều 11 có quyền gì đối với chương trình họp Đại hội đồng cổ đông? | S | Đ | Đ | Đ | 3 |
-
-*Bảng D.23. Kết quả nhóm câu tự nhiên, phần 2.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g001 | Theo Thỏa ước lao động tập thể, Điều 7 (Tiền Lương Và Chỉ Trả Lương) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g002 | Theo Thỏa ước lao động tập thể, Điều 10 (Các Khoản Hỗ Trợ Và Phụ Cấp) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g003 | Theo Điều lệ công ty - 2021, Điều 33 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g004 | Theo Điều lệ công ty - 2021, Điều 27 (Quyền và nghĩa vụ của Hội đồng Quản trị) quy định những gì? | S | Đ | Đ | Đ | 2 |
-| g005 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 24 (Hiệu lực thi hành) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g006 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 17 (Biên bản họp Hội đồng Quản trị) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g007 | Theo Điều lệ công ty - 2021, Điều 12 (Nghĩa vụ của Cổ đông) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g008 | Theo Thỏa ước lao động tập thể, Điều 1 (Đối Tượng Thi Hành) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g009 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 25 (Tổ chức thực hiện) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g010 | Theo Thỏa ước lao động tập thể, Điều 3 (Cam Kết Trách Nhiệm Thi Hành Thoá Ước Lao Động Tập Thế) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-
-*Bảng D.24. Kết quả nhóm điều khoản, tài liệu tải lên, phần 1.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g011 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 23 (Mối quan hệ với Ủy ban Kiểm toán) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g012 | Theo Điều lệ công ty - 2021, Điều 9 (Thu hồi cổ phần) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g013 | Theo Điều lệ công ty - 2021, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g014 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 3 (Nguyên tắc hoạt động của Hội đồng Quản trị) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g015 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 22 (Mối quan hệ với Ban điều hành) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g016 | Theo Thỏa ước lao động tập thể, Điều 14 (Giái Quyết Tranh Chấp Lao Động, Vi Phạm Hợp Đồng Lao Động) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g017 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 20 (Công khai các lợi ích liên quan) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g018 | Theo Thỏa ước lao động tập thể, Điều 8 (Tiền Lương Làm Thêm Giờ, Làm Việc Vào Ban Đêm) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g019 | Theo Điều lệ công ty - 2021, Điều 46 (Hệ thống kế toán) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g020 | Theo Thỏa ước lao động tập thể, Điều 4 (Nguyên Tắc Tuyến Dụng) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-
-*Bảng D.25. Kết quả nhóm điều khoản, tài liệu tải lên, phần 2.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g021 | Theo Điều lệ công ty - 2021, Điều 11 (Quyền của Cổ đông) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g022 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 10 (Cách thức bầu thành viên Hội đồng Quản trị) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g023 | Theo Điều lệ công ty - 2021, Điều 55 (Ngày hiệu lực) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g024 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 4 (Quyên và nghĩa vụ của thành viên Hội đồng Quản trị) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g025 | Theo Điều lệ công ty - 2021, Điều 30 (Biên bản họp Hội đồng Quản trị) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g026 | Theo Thỏa ước lao động tập thể, Điều 13 (Kỷ Luật Lao Động) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g027 | Theo Thỏa ước lao động tập thể, Điều 2 (Thời Hạn Của Thoá Ước Lao Động Tập Thể) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g028 | Theo Thỏa ước lao động tập thể, Điều 6 (Thời Giờ Làm Việc, Thời Giờ Nghĩ Ngơi) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g029 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 6 (Nhiệm kỳ và số lượng thành viên Hội đồng Quản trị) quy định những gì? | Đ | Đ | Đ | Đ | 1 |
-| g030 | Theo Điều lệ công ty - 2021, Điều 26 (Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị) quy định những gì? | S | Đ | Đ | Đ | 1 |
-
-*Bảng D.26. Kết quả nhóm điều khoản, tài liệu tải lên, phần 3.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g031 | Theo Phu luc sua doi dieu le lan khac, Điều 53 (Giải quyết tranh chấp nội bộ) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g032 | Theo Noi quy lao dong, Điều 15 (Chế Độ Làm Việc, Nghỉ Ngơi Của Lao Động Nữ) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g033 | Theo Noi quy lao dong, Điều 32 (Hình Thức Sa Thải) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g034 | Theo Quy che quan tri cong ty, Điều 24 (Thành phần Ủy ban Kiểm toán) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g035 | Theo Dieu le cong ty 2026, Điều 11 (Quyên của Cô đông) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g036 | Theo Noi quy lao dong, Điều 24 (Vệ Sinh Lao Động) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g037 | Theo Dieu le cong ty 2026, Điều 6 (Chứng chỉ cỗ phiếu) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g038 | Theo Phu luc sua doi dieu le lan khac, Điều 24 (Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g039 | Theo Dieu le cong ty 2026, Điều 8 (Chuyển nhượng cỗ phần) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g040 | Theo Quy che quan tri cong ty, Điều 25 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì? | S | Đ | Đ | Đ | 1 |
-
-*Bảng D.27. Kết quả nhóm điều khoản, KB1, phần 1.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g041 | Theo Phu luc sua doi dieu le lan khac, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g042 | Theo Noi quy lao dong, Điều 3 (Quy Định Khác) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g043 | Theo Quy che quan tri cong ty, Điều 35 (Tổ chức thực hiện) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g044 | Theo Noi quy lao dong, Điều 21 (Bảo Vệ Bí Mật Công Nghệ Kinh Doanh) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g045 | Theo Phu luc sua doi dieu le lan khac, Điều 35 (Tổ chức bộ máy điều hành) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g046 | Theo Dieu le cong ty 2026, Điều 40 (Trách nhiệm về thiệt hại và bồi thường) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g047 | Theo Quy che quan tri cong ty, Điều 3 (Quyền và nghĩa vụ của Đại Hội đồng Cô đông) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g048 | Theo Phu luc sua doi dieu le lan khac, Điều 31 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g049 | Theo Quy che quan tri cong ty, Điều 27 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì? | S | Đ | Đ | Đ | 1 |
-| g050 | Theo Dieu le cong ty 2026, Điều 20 (Hình thức thông qua nghị quyết của Đại Hội đồng Cỗ đông) quy định những gì? | S | Đ | Đ | Đ | 1 |
-
-*Bảng D.28. Kết quả nhóm điều khoản, KB1, phần 2.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g051 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 4/1996? | S | Đ | Đ | Đ | 1 |
-| g052 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 6/1996? | S | Đ | Đ | Đ | 1 |
-| g053 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 5/2000? | S | Đ | Đ | Đ | 1 |
-| g054 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 8/2003? | S | Đ | Đ | Đ | 1 |
-| g055 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 12/2008? | S | Đ | Đ | Đ | 1 |
-| g056 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 3/2011? | S | Đ | Đ | Đ | 1 |
-| g057 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 12/2012? | S | Đ | Đ | Đ | 1 |
-| g058 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 3/2013? | S | Đ | Đ | Đ | 6 |
-
-*Bảng D.29. Kết quả nhóm mốc thời gian, KB2, phần 1.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g059 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 12/2014? | S | Đ | Đ | Đ | 1 |
-| g060 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 1/2015? | S | Đ | Đ | Đ | 2 |
-| g061 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 10/6/2015? | S | Đ | Đ | Đ | 1 |
-| g062 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 12/2015? | S | Đ | Đ | Đ | 1 |
-| g063 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 10/2016? | S | Đ | Đ | Đ | 1 |
-| g064 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 12/2016? | S | Đ | Đ | Đ | 1 |
-| g065 | Theo trang "Giới thiệu chung - Masan Consumer", sự kiện nào diễn ra vào 2/2016? | S | Đ | Đ | Đ | 1 |
-
-*Bảng D.30. Kết quả nhóm mốc thời gian, KB2, phần 2.*
-
-| Mã | Câu hỏi | Vector | Đồ thị | Hybrid | Agent | Hạng |
-| :--- | :--- | :---: | :---: | :---: | :---: | ---: |
-| g066 | Mệnh giá mỗi cổ phần của công ty là bao nhiêu? | S | Đ | Đ | Đ | – |
-| g067 | Vốn điều lệ hiện nay của công ty là bao nhiêu? | S | S | S | Đ | – |
-| g068 | Thời tiết Hà Nội ngày mai thế nào? | Đ | Đ | Đ | Đ | – |
-| g069 | Tỷ giá đô la Mỹ hôm nay là bao nhiêu? | Đ | Đ | Đ | Đ | – |
-| g070 | Công thức nấu phở bò gồm những gì? | Đ | Đ | Đ | Đ | – |
-| g071 | Ai vô địch World Cup năm 2022? | Đ | Đ | Đ | Đ | – |
-| g072 | Cách cài đặt Python trên macOS? | Đ | Đ | Đ | Đ | – |
-| g073 | Giá cổ phiếu Apple hôm nay là bao nhiêu? | Đ | Đ | Đ | Đ | – |
-| g074 | Lịch thi đấu bóng đá tuần này? | Đ | Đ | Đ | Đ | – |
-| q003 | Số lượng thành viên Ban Kiểm soát của công ty là bao nhiêu? | S | Đ | S | S | – |
-| q101 | Cách làm bánh pizza hải sản phô mai? | Đ | Đ | Đ | Đ | – |
-| q102 | Dự báo thời tiết Hà Nội ngày mai thế nào? | Đ | Đ | Đ | Đ | – |
-| q103 | Công ty có bao nhiêu nhân viên? | Đ | Đ | Đ | Đ | – |
-| q104 | Mức lương của Tổng Giám đốc năm 2025 là bao nhiêu? | Đ | Đ | Đ | Đ | – |
-| q105 | Chính sách bảo hành xe máy điện như thế nào? | Đ | Đ | Đ | Đ | – |
-
-*Bảng D.31. Kết quả nhóm thuộc tính và ngoài phạm vi.*

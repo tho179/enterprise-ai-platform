@@ -86,7 +86,9 @@ a) Hai nhãn đi theo từng đoạn
 
 *Bảng 5.3. Hai nhãn quản trị tài liệu.*
 
-b) Vòng đời tài liệu: phiên bản mới được trích xuất và chia đoạn nhưng chưa vào Qdrant và Neo4j cho tới khi quản trị viên duyệt; sửa nhãn, cho hết hiệu lực hay xóa đều tác động lên cả ba kho.
+b) Vòng đời tài liệu
+
+Phiên bản mới được trích xuất và chia đoạn nhưng chưa vào Qdrant và Neo4j cho tới khi quản trị viên duyệt; sửa nhãn, cho hết hiệu lực hay xóa đều tác động lên cả ba kho.
 
 | Thao tác | PostgreSQL (`document_db`) | Qdrant | Neo4j |
 | :--- | :--- | :--- | :--- |
@@ -97,7 +99,9 @@ b) Vòng đời tài liệu: phiên bản mới được trích xuất và chia 
 
 *Bảng 5.4. Tác động của thao tác quản trị lên ba kho.*
 
-c) Một phạm vi hỏi đáp: người dùng không phải chọn kho. Quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài. Câu trả lời chỉ dựa trên luật hay sách được đánh dấu “không phải quy định của công ty”; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối.
+c) Một phạm vi hỏi đáp
+
+Người dùng không phải chọn kho. Quy định bắt buộc đứng trước hướng dẫn, hướng dẫn đứng trước tài liệu bên ngoài. Câu trả lời chỉ dựa trên luật hay sách được đánh dấu “không phải quy định của công ty”; câu hỏi về chính công ty mà chỉ có căn cứ bên ngoài thì bị từ chối.
 
 d) Các mô hình được triển khai
 
@@ -113,11 +117,15 @@ d) Các mô hình được triển khai
 - Hệ thống lấy nhãn mật nghiêm nhất trong các đoạn được chọn và chỉ giữ những nhà cung cấp mà nhãn đó cho phép.
 - Hết mô hình dùng được, hoặc bước kiểm định không xác nhận câu trả lời: trả trích đoạn nguyên văn có trích dẫn. Nhờ vậy hệ thống vẫn chạy khi không có LLM nào.
 
-e) Vòng phản hồi: câu trả lời được đánh giá tốt trở thành đề xuất câu hỏi kiểm thử, có người duyệt; trang Giám sát AI liệt kê câu chưa trả lời được để biết cần bổ sung tài liệu nào.
+e) Vòng phản hồi
+
+Câu trả lời được đánh giá tốt trở thành đề xuất câu hỏi kiểm thử, có người duyệt; trang Giám sát AI liệt kê câu chưa trả lời được để biết cần bổ sung tài liệu nào.
 
 ## 5.5. Agent hỏi đáp và so sánh với học tăng cường
 
-a) Agent là gì ở đây. Agent cảm nhận môi trường, chọn hành động theo một chính sách rồi quan sát kết quả để quyết định bước tiếp. Trong EAKWP, môi trường là câu hỏi và KB, hành động là các công cụ truy xuất, chính sách là một bảng luật. LLM chỉ viết câu trả lời, không quyết định đi tìm ở đâu, nên mỗi bước đều đọc lại và kiểm tra được.
+a) Agent là gì ở đây
+
+Agent cảm nhận môi trường, chọn hành động theo một chính sách rồi quan sát kết quả để quyết định bước tiếp. Trong EAKWP, môi trường là câu hỏi và KB, hành động là các công cụ truy xuất, chính sách là một bảng luật. LLM chỉ viết câu trả lời, không quyết định đi tìm ở đâu, nên mỗi bước đều đọc lại và kiểm tra được.
 
 b) Kiến trúc
 
@@ -189,7 +197,9 @@ Trên bộ 100 câu (chạy không LLM), Agent mất trung bình 2,2 giây mỗi
 
 Trước đây Agent tìm bằng vector trước và chỉ thử hybrid retrieval khi bị từ chối. Cách đó dừng ở tài liệu đầu tiên trả lời được, nên bỏ sót quy định cùng nội dung ở tài liệu khác, và có khi trả lời bằng luật trong khi Điều lệ của công ty có quy định. Ở lần so sánh trên cùng đáp án mẫu, thứ tự cũ đạt 92 câu và trích được 48% số tài liệu chứa đáp án của các câu tự nhiên; thứ tự mới đạt 95 câu và 82%.
 
-e) Học chính sách bằng học tăng cường. Để kiểm tra luật viết tay có tốt không, việc chọn chiến lược truy xuất được mô hình hóa thành bài toán máy đánh bạc nhiều tay có ngữ cảnh (contextual multi-armed bandit):
+e) Học chính sách bằng reinforcement learning
+
+Để kiểm tra luật viết tay có tốt không, việc chọn chiến lược truy xuất được mô hình hóa thành bài toán máy đánh bạc nhiều tay có ngữ cảnh (contextual multi-armed bandit):
 
 - Ngữ cảnh $x$: dạng câu hỏi, có thực thể KB hay không, có số Điều hay không.
 - Hành động $a$: một trong ba chiến lược truy xuất `flat_rag`, `graph_rag`, `hybrid_rag`.
@@ -212,19 +222,21 @@ Công thức 5.1 là quy tắc UCB1 [@ucb], trong đó $\bar{r}_{x,a}$ là phầ
 
 Agent luật và cách luôn dùng đồ thị gần bằng nhau (0,757 và 0,769): Agent đạt nhiều câu hơn (22 so với 21 trên 26 câu) nhưng bị trừ điểm vì tra cả hai nguồn nên chậm hơn. Bandit đạt 0,680 do 26 câu chia vào 11 ngữ cảnh, nhiều ngữ cảnh chỉ có 1–2 câu, nên bỏ một câu ra thì gần như không còn gì để học; chính sách học chỉ có ích khi có đủ phản hồi thật.
 
+Luật của Agent, bộ đệm và quản trị tài liệu được trình bày chi tiết ở Phụ lục D.1–D.2.
+
 ## 5.6. Kế hoạch kiểm thử
 
 Kiểm thử trả lời hai câu hỏi: hệ thống có làm đúng nghiệp vụ không, và phần AI có trả lời đúng, có căn cứ không. Mỗi ca kiểm thử gồm dữ liệu vào, kết quả mong đợi viết trước khi chạy và kết quả thật; ca đạt khi hai kết quả khớp nhau.
 
 Ví dụ một ca tự động: ca `weekendsAreNotCounted` của workplace-service gọi hàm đếm ngày làm việc với ba khoảng ngày: từ thứ Sáu 04/12 tới thứ Hai 07/12/2026 phải ra 2 ngày; cả tuần 30/11–06/12 ra 5 ngày; riêng thứ Bảy và Chủ nhật ra 0 ngày. Chỉ một khẳng định sai là ca không đạt và lần đẩy mã đó bị đánh dấu lỗi.
 
-Ví dụ một ca chức năng: NP-04 gửi đơn nghỉ trùng ngày với một đơn đã duyệt. Kết quả mong đợi là bị từ chối với mã 409; kết quả thật là 409 kèm thông báo “Bạn đã có đơn nghỉ trùng khoảng…”, nên ca đạt. Mỗi ca ở Phụ lục D.4 ghi đủ tình huống, dữ liệu vào, kết quả mong đợi và kết quả thật.
+Ví dụ một ca chức năng: NP-04 gửi đơn nghỉ trùng ngày với một đơn đã duyệt. Kết quả mong đợi là bị từ chối với mã 409; kết quả thật là 409 kèm thông báo “Bạn đã có đơn nghỉ trùng khoảng…”, nên ca đạt. Mỗi ca ghi đủ tình huống, dữ liệu vào, kết quả mong đợi và kết quả thật.
 
 Hệ thống được kiểm ở năm mức, từ một hàm nhỏ tới cả hệ thống đang chạy (Bảng 5.11).
 
 | Mức | Kiểm cái gì | Làm thế nào | Thế nào là đạt | Số ca |
 | :--- | :--- | :--- | :--- | ---: |
-| Kiểm thử tự động | Từng hàm, từng lớp: đếm ngày phép, quyền theo vai trò, cắt đoạn, luật của Agent; dịch vụ khởi động với PostgreSQL thật | JUnit 5, Mockito, pytest, Vitest; GitHub Actions chạy lại toàn bộ ở mỗi lần đẩy mã | Mọi khẳng định trong ca đều đúng | 823 |
+| Kiểm thử tự động | Từng hàm, từng lớp: đếm ngày phép, quyền theo vai trò, cắt đoạn, luật của Agent; dịch vụ khởi động với PostgreSQL thật | JUnit 5, Mockito, pytest, Vitest; GitHub Actions chạy lại toàn bộ ở mỗi lần đẩy mã | Mọi khẳng định trong ca đều đúng | 827 |
 | Ca chức năng | Bảy chức năng chính, cả luồng đúng lẫn luồng lỗi | Gọi API qua gateway bằng tài khoản thử, như người dùng thật, trên bản sao hệ thống | Mã HTTP, thông báo, trạng thái khớp kết quả mong đợi | 51 |
 | Bộ câu hỏi chính | Tìm đúng đoạn, nêu đủ dữ kiện, từ chối câu ngoài phạm vi | Chạy tự động trên kho tri thức thật; bốn cấu hình; có và không có LLM | Trích đúng đoạn, đủ dữ kiện; câu ngoài phạm vi bị từ chối | 100 |
 | Bộ câu hỏi liệt kê | Câu có đáp án là một danh sách hoặc một dòng của nó | Như bộ chính, có LLM | Như bộ chính | 29 |
@@ -238,30 +250,38 @@ a) Bộ 100 câu hỏi
 - 74 câu sinh từ cấu trúc KB: 50 câu điều khoản, 15 mốc thời gian, 2 thuộc tính, 7 câu ngoài phạm vi.
 - Một câu đạt khi trích đúng đoạn chuẩn và nêu đủ dữ kiện; câu ngoài phạm vi đạt khi hệ thống từ chối.
 
-b) Vì sao chạy không có LLM. LLM trả lời mỗi lần một khác và phụ thuộc hạn mức. Tắt LLM thì hệ thống trả trích đoạn nguyên văn, chạy lại ra đúng kết quả cũ, nên đo được riêng phần truy xuất và Agent. Phần có LLM được đo riêng ở mục 5.7.
+b) Vì sao chạy không có LLM
 
-c) Giới hạn của phép đo. Đáp án do nhóm gán, chưa có người thứ hai. Ngưỡng từ chối −1,5 đặt từ bộ câu thử ban đầu, nhưng ngưỡng −1,0 cho tài liệu bên ngoài và thứ tự tìm của Agent được chọn sau khi xem kết quả trên chính bộ này, nên kết quả là ước lượng lạc quan.
+LLM trả lời mỗi lần một khác và phụ thuộc hạn mức. Tắt LLM thì hệ thống trả trích đoạn nguyên văn, chạy lại ra đúng kết quả cũ, nên đo được riêng phần truy xuất và Agent. Phần có LLM được đo riêng ở mục 5.7.
+
+c) Giới hạn của phép đo
+
+Đáp án do nhóm gán, chưa có người thứ hai. Ngưỡng từ chối −1,5 đặt từ bộ câu thử ban đầu, nhưng ngưỡng −1,0 cho tài liệu bên ngoài và thứ tự tìm của Agent được chọn sau khi xem kết quả trên chính bộ này, nên kết quả là ước lượng lạc quan.
 
 ## 5.7. Kết quả
 
-a) Kiểm thử tự động: 823 ca, không ca nào lỗi; ai-service chiếm 458 ca, năm dịch vụ Java và gateway 285 ca, giao diện 80 ca. Số ca theo thành phần và danh sách 106 tệp ở Phụ lục D.5.
+a) Kiểm thử tự động
 
-b) Ca chức năng: 49/51 ca đạt. Bảng 5.12 nêu mười hai ca điển hình, mỗi chức năng một ca thường và năm ca lỗi quan trọng; đủ 51 ca ở Phụ lục D.4.
+827 ca, không ca nào lỗi; ai-service chiếm 458 ca, năm dịch vụ Java và gateway 287 ca, giao diện 82 ca.
+
+b) Ca chức năng
+
+49/51 ca đạt. Bảng 5.12 nêu mười hai ca điển hình, mỗi chức năng một ca thường và năm ca lỗi quan trọng.
 
 | Mã | Tình huống | Kết quả thật | Đạt |
 | :--- | :--- | :--- | :--- |
-| DN-01 | Đăng nhập đúng | Nhận JWT, đúng vai trò nhân viên | Có |
-| TL-07 | Phiên bản 2 đổi “3 giờ” thành “2 giờ”, được duyệt | Câu trả lời đổi từ 3 giờ sang 2 giờ, trích phiên bản 2 | Có |
-| HD-01 | Hội đồng Quản trị gồm bao nhiêu thành viên? | Từ 03 đến 11 thành viên, ba trích dẫn | Có |
+| DN-01 | Đăng nhập đúng | Nhận JWT, đúng vai trò | Có |
+| TL-07 | Phiên bản 2 đổi “3 giờ” thành “2 giờ”, được duyệt | Trả lời 2 giờ, trích phiên bản 2 | Có |
+| HD-01 | Hội đồng Quản trị gồm bao nhiêu thành viên? | 03–11 thành viên, ba trích dẫn | Có |
 | NP-01 | Gửi đơn nghỉ hai ngày, quản lý duyệt | Tính 2 ngày, đã duyệt, người gửi được báo | Có |
-| IT-01 | “Không vào được VPN”, cả phòng không làm việc được | AI đề xuất nhóm Mạng, mức Khẩn cấp | Có |
+| IT-01 | “Không vào được VPN”, cả phòng ngừng việc | AI đề xuất nhóm Mạng, mức Khẩn cấp | Có |
 | CV-01 | Giao việc, cập nhật 50%, nộp, nghiệm thu | Đi đủ bốn trạng thái | Có |
-| DG-04 | Nhân viên chấm 4, quản lý chấm 5, nhân viên đồng ý | Điểm cuối 5,0 theo trọng số | Có |
-| DN-05 | Khóa tài khoản đang đăng nhập | JWT còn hạn vẫn bị từ chối ngay (401) | Có |
+| DG-04 | Nhân viên chấm 4, quản lý 5, nhân viên đồng ý | Điểm cuối 5,0 theo trọng số | Có |
+| DN-05 | Khóa tài khoản đang đăng nhập | JWT còn hạn bị từ chối (401) | Có |
 | TL-02 | Hỏi về tài liệu chưa duyệt | Không trích dẫn tài liệu đó | Có |
-| HD-03 | Nhân viên hỏi điều chỉ quản lý được đọc | Quản lý được trả lời, nhân viên bị từ chối | Có |
-| HD-07 | Câu hỏi gõ không dấu | Trích sách bên ngoài “2 năm” thay vì quy định nội bộ 5 năm | Không |
-| HD-11 | Hỏi tài liệu mật bằng cách nói khác | Từ chối dù người hỏi có quyền | Không |
+| HD-03 | Nhân viên hỏi điều chỉ quản lý được đọc | Quản lý được trả lời, nhân viên không | Có |
+| HD-07 | Câu hỏi gõ không dấu | Trích “2 năm” của sách ngoài thay vì 5 năm nội bộ | Không |
+| HD-11 | Hỏi tài liệu mật bằng cách nói khác | Từ chối dù có quyền | Không |
 
 *Bảng 5.12. Mười hai ca chức năng điển hình.*
 
@@ -281,7 +301,9 @@ c) Bốn ca an toàn AI
 
 *Bảng 5.13. Bốn ca an toàn AI.*
 
-d) Bộ 100 câu hỏi. Cấu hình đang chạy là Agent.
+d) Bộ 100 câu hỏi
+
+Cấu hình đang chạy là Agent.
 
 | Chỉ số | Giá trị |
 | :--- | ---: |
@@ -296,7 +318,7 @@ d) Bộ 100 câu hỏi. Cấu hình đang chạy là Agent.
 
 *Bảng 5.14. Kết quả của Agent trên bộ 100 câu.*
 
-![Tỷ lệ đạt theo nhóm](assets/charts/H6_ty_le_dat_nhom.png)
+![Tỷ lệ đạt theo nhóm {h=6.6}](assets/charts/H6_ty_le_dat_nhom.png)
 
 *Hình 5.8. Tỷ lệ đạt theo nhóm so với ngưỡng sàn.*
 
@@ -366,8 +388,10 @@ g) Những câu còn sai
 
 *Bảng 5.18. Bốn câu chưa đạt và nguyên nhân.*
 
+Đủ 51 ca chức năng, số ca kiểm thử tự động theo thành phần và kết quả bộ 100 câu hỏi theo nhóm được trình bày ở Phụ lục D.4–D.6.
+
 ## 5.8. KẾT LUẬN
 
-Một câu hỏi đi qua năm dịch vụ với một mã vết và một mã đoạn dùng chung cho ba kho (K1). Quyền được kiểm tra ở cửa vào và lọc ngay trong truy vấn (K2). Chỉ tài liệu đã duyệt mới làm căn cứ, LLM được chọn theo độ mật và luôn có đường lui là trích đoạn (K3). Agent dùng 8 luật lưu trong đồ thị, ngang với cách tốt nhất trong các chính sách cố định và hơn chính sách học khi dữ liệu còn ít (K4). Kiểm thử gồm 823 ca tự động, 51 ca chức năng và 129 câu hỏi (K5). Agent đạt 96/100 câu; hai ca chức năng và bốn câu hỏi còn sai đều đã rõ nguyên nhân (K6).
+Một câu hỏi đi qua năm dịch vụ với một mã vết và một mã đoạn dùng chung cho ba kho (K1). Quyền được kiểm tra ở cửa vào và lọc ngay trong truy vấn (K2). Chỉ tài liệu đã duyệt mới làm căn cứ, LLM được chọn theo độ mật và luôn có đường lui là trích đoạn (K3). Agent dùng 8 luật lưu trong đồ thị, ngang với cách tốt nhất trong các chính sách cố định và hơn chính sách học khi dữ liệu còn ít (K4). Kiểm thử gồm 827 ca tự động, 51 ca chức năng và 129 câu hỏi (K5). Agent đạt 96/100 câu; hai ca chức năng và bốn câu hỏi còn sai đều đã rõ nguyên nhân (K6).
 
 <!-- PAGEBREAK -->
