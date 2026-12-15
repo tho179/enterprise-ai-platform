@@ -208,22 +208,11 @@ Một câu hỏi có thể có hai Điều đúng. Nếu Điều thứ hai tình
 
 c) Mẫu âm khó. Trong một lô ngẫu nhiên, 31 đáp án sai thường nói về chuyện khác hẳn nên quá dễ phân biệt. Cấu hình thứ hai thêm cho mỗi câu một mẫu âm khó: dùng E5-Small gốc tìm trên cả 61.425 Điều, lấy ngẫu nhiên một Điều sai nằm ở khoảng hạng 5–30. Bốn Điều sai đứng đầu bị bỏ vì có thể cũng trả lời được câu hỏi mà bộ dữ liệu chưa gán nhãn.
 
-d) Kết quả trên tập kiểm tra
+d) Kết quả trên tập kiểm tra. Sau mỗi epoch, mô hình được đo trên 262 câu kiểm tra.
 
 ![Quá trình huấn luyện](assets/charts/H3_huan_luyen.png)
 
 *Hình 3.7. Hàm mất mát và MRR@10 qua các epoch.*
-
-| Epoch | Trong lô: mất mát | Trong lô: MRR@10 | Trong lô: R@10 | Âm khó: mất mát | Âm khó: MRR@10 | Âm khó: R@10 |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 (gốc) | – | 0,784 | 0,924 | – | 0,784 | 0,924 |
-| 1 | 0,608 | 0,773 | 0,939 | 1,021 | 0,809 | 0,943 |
-| 2 | 0,074 | **0,813** | 0,939 | 0,249 | 0,831 | 0,958 |
-| 3 | 0,048 | 0,812 | 0,954 | 0,186 | 0,839 | 0,958 |
-| 4 | 0,031 | 0,808 | 0,947 | 0,137 | 0,839 | 0,958 |
-| 5 | 0,026 | 0,809 | 0,947 | 0,124 | **0,842** | 0,958 |
-
-*Bảng 3.9. Kết quả từng epoch trên 262 câu kiểm tra.*
 
 - Chỉ dùng mẫu âm trong lô: từ epoch 2 hàm mất mát xuống dưới 0,08. Bài toán đã quá dễ, mô hình gần như không còn gì để học và MRR@10 dừng ở 0,81.
 - Thêm mẫu âm khó: hàm mất mát cao hơn ở mọi epoch vì mô hình phải phân biệt các Điều gần giống nhau, và MRR@10 tăng đều tới 0,842. Mức tăng sau epoch 3 rất nhỏ (0,839 lên 0,842), nên không huấn luyện thêm.
@@ -245,7 +234,7 @@ a) Các mô hình và cách đo. Bảy cách tìm được đo trên cùng câu 
 | BGE-M3 | 1.024 | 567,8 | Văn bản thô, cắt ở 512 token |
 | E5-Small tinh chỉnh | 384 | 117,7 | Như E5-Small, trọng số của mục 3.5 |
 
-*Bảng 3.10. Bảy cách tìm được so sánh.*
+*Bảng 3.9. Bảy cách tìm được so sánh.*
 
 Với $Q$ câu hỏi và $r_i$ là hạng của đoạn đúng đầu tiên của câu thứ $i$:
 
@@ -255,82 +244,49 @@ Với $Q$ câu hỏi và $r_i$ là hạng của đoạn đúng đầu tiên củ
 
 - Recall@k, viết tắt R@k, trả lời câu “đoạn đúng có nằm trong $k$ đoạn đầu không”; quyết định cross-encoder có cơ hội thấy nó hay không.
 - MRR@10 thưởng cho thứ hạng: đứng đầu được 1 điểm, đứng thứ hai 0,5, ngoài 10 hạng đầu được 0. Đây là chỉ số chính.
-- nDCG@10 tính thêm trường hợp một câu có nhiều đoạn đúng.
 - Khoảng tin cậy 95%: lấy mẫu lại 2.000 lần tập câu hỏi (bootstrap). Hai mô hình có khoảng chồng lên nhau nhiều thì chưa thể nói bên nào hơn.
 
-Kho đo của Zalo ở bảng chung gồm các Điều chứa đáp án và 10.000 Điều lấy ngẫu nhiên, giống nhau cho mọi mô hình, vì mô hình lớn cần nhiều giờ để nhúng hết 61.425 Điều trên máy của đề tài. Ba cách tìm chính được đo thêm trên toàn bộ kho.
+Phép đo chung trên Zalo dùng kho gồm các Điều chứa đáp án và 10.000 Điều lấy ngẫu nhiên, giống nhau cho mọi mô hình, vì mô hình lớn cần nhiều giờ để nhúng hết 61.425 Điều trên máy của đề tài. Ba cách tìm chính được đo thêm trên toàn bộ kho.
 
 b) Kết quả trên bộ Zalo
 
-| Cách tìm | MRR@10 | Khoảng tin cậy | nDCG | R@1 | R@5 | R@10 | R@20 |
-| :--- | ---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| BM25 | 0,763 | 0,739–0,787 | 0,805 | 0,665 | 0,890 | 0,937 | 0,963 |
-| MiniLM‑L12 | 0,519 | 0,490–0,547 | 0,581 | 0,407 | 0,690 | 0,780 | 0,844 |
-| BKAI | 0,911 | 0,894–0,928 | 0,927 | 0,868 | 0,963 | 0,978 | 0,987 |
-| E5‑Small | 0,731 | 0,706–0,756 | 0,780 | 0,632 | 0,876 | 0,935 | 0,973 |
-| E5‑Base | 0,722 | 0,698–0,748 | 0,774 | 0,613 | 0,860 | 0,938 | 0,964 |
-| BGE‑M3 | **0,823** | 0,801–0,845 | **0,856** | **0,736** | **0,934** | **0,958** | **0,981** |
-| E5‑Small tinh chỉnh | 0,749 | 0,723–0,774 | 0,792 | 0,662 | 0,862 | 0,933 | 0,968 |
+Hình 3.8 đặt kết quả của hai bộ câu hỏi cạnh nhau; nửa trái là Zalo (788 câu, kho chung).
 
-*Bảng 3.11. Kết quả trên bộ kiểm thử Zalo (788 câu, kho chung).*
+![MRR@10 của bảy cách tìm](assets/charts/H3_mrr_ci.png)
+
+*Hình 3.8. MRR@10 và khoảng tin cậy 95% trên hai bộ câu hỏi.*
 
 - BGE-M3, mô hình lớn nhất, dẫn đầu. E5-Base lớn gấp hơn hai lần E5-Small nhưng không tốt hơn.
 - BKAI có điểm cao bất thường. Theo thẻ mô hình, BKAI đã được huấn luyện trên chính dữ liệu cuộc thi Zalo, nên có thể đã thấy các câu kiểm thử; con số này không dùng để so sánh.
 - BM25 cao hơn E5-Small vì câu hỏi Zalo dùng nhiều từ của chính Điều luật. Đây là lý do hệ thống cộng thêm điểm từ khóa vào cosine (Chương 4).
 - Tinh chỉnh nâng MRR@10 từ 0,731 lên 0,749. Khoảng tin cậy của mức tăng là −0,003 đến 0,039, có chứa số 0, nên chưa đủ để khẳng định.
 
-| Cách tìm, trên 61.425 Điều | MRR@10 | Khoảng tin cậy | R@1 | R@10 | Sau chấm lại |
-| :--- | ---: | :---: | ---: | ---: | ---: |
-| BM25 | 0,578 | 0,550–0,605 | 0,445 | 0,825 | 0,576 |
-| E5-Small | 0,562 | 0,533–0,591 | 0,452 | 0,793 | 0,577 |
-| E5-Small tinh chỉnh | 0,585 | 0,556–0,615 | 0,484 | 0,789 | 0,590 |
+![Ba cách tìm trên toàn bộ kho Zalo](assets/charts/H3_zalo_toan_kho.png)
 
-*Bảng 3.12. Ba cách tìm trên toàn bộ kho Zalo.*
+*Hình 3.9. Ba cách tìm trên kho chung và trên toàn bộ kho Zalo.*
 
 Kho lớn gấp sáu lần thì có thêm nhiều Điều gần giống đáp án, nên mọi con số đều thấp hơn. BM25 không còn dẫn trước bản tinh chỉnh, mô hình gốc vẫn thấp nhất trong ba. Tinh chỉnh tăng MRR@10 từ 0,562 lên 0,585; khoảng tin cậy của mức tăng là 0,000 đến 0,046, tức vừa chạm ngưỡng có ý nghĩa.
 
 c) Kết quả trên dữ liệu của hệ thống
 
-| Cách tìm | MRR@10 | Khoảng tin cậy | nDCG | R@1 | R@5 | R@10 | R@20 |
-| :--- | ---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| BM25 | 0,585 | 0,513–0,654 | 0,561 | 0,465 | 0,764 | 0,811 | 0,898 |
-| MiniLM‑L12 | 0,340 | 0,269–0,416 | 0,343 | 0,268 | 0,449 | 0,520 | 0,567 |
-| BKAI | 0,607 | 0,538–0,673 | 0,588 | 0,472 | 0,795 | 0,858 | 0,921 |
-| E5‑Small | 0,647 | 0,577–0,715 | 0,625 | 0,535 | 0,780 | 0,890 | **0,929** |
-| E5‑Base | 0,620 | 0,549–0,693 | 0,591 | 0,520 | 0,787 | 0,827 | 0,890 |
-| BGE‑M3 | **0,764** | 0,699–0,827 | **0,698** | **0,685** | **0,850** | **0,898** | 0,906 |
-| E5‑Small tinh chỉnh | 0,547 | 0,473–0,625 | 0,540 | 0,441 | 0,693 | 0,780 | 0,835 |
-
-*Bảng 3.13. Kết quả trên bộ EAKWP (127 câu, 4.495 đoạn).*
-
-![MRR@10 của bảy cách tìm](assets/charts/H3_mrr_ci.png)
-
-*Hình 3.8. MRR@10 và khoảng tin cậy 95% trên hai bộ câu hỏi.*
+Nửa phải của Hình 3.8 là bộ EAKWP: 127 câu trên 4.495 đoạn của chính hệ thống.
 
 - BGE-M3 tốt hơn E5-Small 0,117 và khoảng tin cậy của mức chênh (0,063 đến 0,174) không chứa 0: hơn thật.
 - E5-Small đứng thứ hai, nhưng chênh lệch với E5-Base, BKAI và BM25 nằm trong sai số của 127 câu.
 - Bản tinh chỉnh kém mô hình gốc 0,100 (khoảng tin cậy −0,164 đến −0,036): kém thật. Nguyên nhân ở mục 3.7.
 - Thứ tự trên hai bộ khác nhau. Một mô hình tốt trên bộ dữ liệu công khai chưa chắc tốt trên tài liệu của doanh nghiệp, nên phải đo trên chính dữ liệu sẽ dùng.
 
-Hình 3.9 cho thấy phần đoạn đúng lọt vào $k$ hạng đầu; E5-Small có dấu sao là bản tinh chỉnh.
+Hình 3.10 cho thấy phần đoạn đúng lọt vào $k$ hạng đầu; E5-Small có dấu sao là bản tinh chỉnh.
 
 ![Recall@k của bảy cách tìm](assets/charts/H3_recall_k.png)
 
-*Hình 3.9. Recall@k trên hai bộ câu hỏi.*
+*Hình 3.10. Recall@k trên hai bộ câu hỏi.*
 
 d) Thêm bước chấm lại
 
-| Cách tìm | Zalo: trước → sau | EAKWP: trước → sau | EAKWP: Recall@1 trước → sau |
-| :--- | :---: | :---: | :---: |
-| BM25 | 0,763 → 0,731 | 0,585 → 0,736 | 0,465 → 0,654 |
-| MiniLM-L12 | 0,519 → 0,645 | 0,340 → 0,498 | 0,268 → 0,457 |
-| BKAI | 0,911 → 0,755 | 0,607 → 0,727 | 0,472 → 0,638 |
-| E5-Small | 0,731 → 0,724 | 0,647 → 0,761 | 0,535 → 0,669 |
-| E5-Base | 0,722 → 0,717 | 0,620 → 0,735 | 0,520 → 0,661 |
-| BGE-M3 | 0,823 → 0,715 | 0,764 → 0,754 | 0,685 → 0,677 |
-| E5-Small tinh chỉnh | 0,749 → 0,728 | 0,547 → 0,696 | 0,441 → 0,622 |
+![MRR@10 trước và sau khi chấm lại](assets/charts/H3_cham_lai.png)
 
-*Bảng 3.14. MRR@10 trước và sau khi cross-encoder chấm lại 20 đoạn đầu.*
+*Hình 3.11. MRR@10 trước và sau khi cross-encoder chấm lại 20 đoạn đầu.*
 
 - Trên dữ liệu của hệ thống, cross-encoder nâng E5-Small từ 0,647 lên 0,761; khoảng tin cậy của mức tăng là 0,059 đến 0,173. Bước này đáng với thời gian nó tốn.
 - Sau khi chấm lại, E5-Small (0,761) ngang BGE-M3 (0,754). Mô hình nhỏ chỉ cần đưa được đoạn đúng vào 20 ứng viên, việc xếp hạng để cross-encoder làm.
@@ -340,7 +296,7 @@ e) Thời gian
 
 ![Thời gian nhúng một câu hỏi](assets/charts/H3_thoi_gian.png)
 
-*Hình 3.10. Thời gian nhúng một câu hỏi trên CPU.*
+*Hình 3.12. Thời gian nhúng một câu hỏi trên CPU.*
 
 E5-Small nhanh nhất: 23 ms một câu, so với 54 ms của E5-Base và 163 ms của BGE-M3. Khi nạp tài liệu chênh lệch còn lớn hơn: trên cùng GPU, E5-Small nhúng 26 đoạn mỗi giây, BGE-M3 chỉ 2,3 đoạn, tức nhúng lại 4.495 đoạn mất khoảng 3 phút so với 33 phút. BM25 trả lời dưới 1 ms.
 
@@ -354,7 +310,7 @@ f) Lựa chọn
 | Có điểm để từ chối câu không có đáp án | Có | Không, chỉ có cosine | Có |
 | Kết luận | **Đang dùng** | Hướng nâng cấp khi có GPU | Không dùng |
 
-*Bảng 3.15. So sánh ba phương án.*
+*Bảng 3.10. So sánh ba phương án.*
 
 Hệ thống chạy trên máy chủ không có GPU, nên chọn E5-Small gốc kèm cross-encoder: chất lượng ngang BGE-M3, nhẹ hơn và có sẵn điểm để quyết định từ chối.
 
@@ -362,15 +318,9 @@ Hệ thống chạy trên máy chủ không có GPU, nên chọn E5-Small gốc 
 
 a) Vì sao tinh chỉnh tốt hơn trên Zalo nhưng kém hơn trên dữ liệu của hệ thống
 
-| Nhóm câu hỏi của bộ EAKWP | Số câu | Gốc | Tinh chỉnh |
-| :--- | ---: | ---: | ---: |
-| Câu tự nhiên viết tay | 20 | 0,392 | **0,497** |
-| Câu về luật tham khảo | 12 | 0,686 | **0,741** |
-| Câu về tài liệu hướng dẫn và tiếp thị | 28 | 0,804 | **0,848** |
-| Câu nêu tên tài liệu và số Điều | 50 | **0,778** | 0,483 |
-| Câu về trang web KB2 và thuộc tính | 17 | **0,277** | 0,161 |
+![MRR@10 theo nhóm câu hỏi](assets/charts/H3_nhom_cau.png)
 
-*Bảng 3.16. MRR@10 theo nhóm câu hỏi.*
+*Hình 3.13. MRR@10 của E5-Small gốc và tinh chỉnh theo nhóm câu hỏi.*
 
 - Với câu hỏi nói theo lời thường, mô hình tinh chỉnh tốt hơn, đúng với điều nó đã học: “Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không?” từ hạng 22 lên hạng 1.
 - Với câu hỏi nêu đích danh tài liệu, nó kém hẳn. Trong 50 câu này, kết quả đứng đầu nằm đúng tài liệu ở 38 câu với mô hình gốc, chỉ còn 19 câu sau tinh chỉnh.
@@ -381,19 +331,15 @@ a) Vì sao tinh chỉnh tốt hơn trên Zalo nhưng kém hơn trên dữ liệu
 | Theo Quy chế hoạt động Hội đồng Quản trị, Điều 17 (Biên bản họp) quy định những gì? | 1 → 5 | Luật Doanh nghiệp, Điều 153. Hội đồng quản trị |
 | Quy định về bảo mật và quản lý mật khẩu của nhân viên? | 29 → 1 | Chính sách an ninh thông tin, mục 3. Mật khẩu (đúng) |
 
-*Bảng 3.17. Ba câu hỏi trước và sau tinh chỉnh.*
+*Bảng 3.11. Ba câu hỏi trước và sau tinh chỉnh.*
 
 Nguyên nhân nằm ở dữ liệu huấn luyện. Bộ Zalo chỉ có văn bản luật; trong 3.298 câu hỏi, không câu nào nêu số Điều và chỉ 8 câu nhắc tên văn bản. Mô hình học rằng “thỏa ước lao động tập thể” là một chủ đề, đáp án là Điều luật nói về chủ đề đó; nó không biết đây còn có thể là tên một tài liệu của công ty. Tinh chỉnh chỉ có lợi khi dữ liệu huấn luyện giống dữ liệu sẽ dùng.
 
 Một cách chữa đơn giản là lấy trung bình trọng số của mô hình gốc và mô hình tinh chỉnh, mỗi bên một nửa. Tỷ lệ này chọn trước khi đo.
 
-| Mô hình | Zalo | EAKWP | EAKWP: câu tự nhiên | EAKWP: câu nêu số Điều | EAKWP: sau chấm lại |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Gốc | 0,731 | 0,647 | 0,392 | 0,778 | 0,761 |
-| Tinh chỉnh | 0,749 | 0,547 | 0,497 | 0,483 | 0,696 |
-| Trung bình trọng số | 0,757 | 0,571 | 0,483 | 0,576 | 0,746 |
+![MRR@10 khi lấy trung bình trọng số](assets/charts/H3_trung_binh.png)
 
-*Bảng 3.18. MRR@10 khi lấy trung bình trọng số.*
+*Hình 3.14. MRR@10 khi lấy trung bình trọng số.*
 
 - Trên Zalo, bản trung bình tốt nhất trong ba bản và hơn mô hình gốc 0,026, khoảng tin cậy 0,010 đến 0,041 không chứa 0.
 - Trên dữ liệu của hệ thống, nó giữ được gần hết lợi ích ở câu tự nhiên (0,483) và lấy lại một phần ở câu nêu số Điều, nhưng tính chung vẫn kém mô hình gốc 0,076. Vì vậy hệ thống vẫn dùng mô hình gốc.
@@ -401,13 +347,9 @@ Một cách chữa đơn giản là lấy trung bình trọng số của mô hì
 
 b) Bỏ dấu tiếng Việt
 
-| Mô hình E5-Small | MRR@10 | Recall@1 | Recall@10 |
-| :--- | ---: | ---: | ---: |
-| Câu hỏi và tài liệu đều có dấu | 0,647 | 0,535 | 0,890 |
-| Câu hỏi và tài liệu đều bỏ dấu | 0,232 | 0,197 | 0,339 |
-| Chỉ câu hỏi bỏ dấu | 0,146 | 0,126 | 0,205 |
+![Ảnh hưởng của dấu tiếng Việt](assets/charts/H3_dau_tieng_viet.png)
 
-*Bảng 3.19. Ảnh hưởng của dấu tiếng Việt.*
+*Hình 3.15. E5-Small trên bộ EAKWP khi bỏ dấu tiếng Việt.*
 
 Không có dấu, “cổ phần” và “có phần” thành một chuỗi, còn token con tách ra khác hẳn lúc mô hình học. Vì vậy hệ thống luôn giữ dấu khi nhúng và sửa lỗi dấu do OCR ở bước đọc tệp. Người dùng gõ câu hỏi không dấu vẫn là điểm yếu: đây là nguyên nhân ca kiểm thử HD-07 không đạt ở Chương 5.
 
@@ -415,7 +357,7 @@ c) Vì sao không dùng cosine để từ chối
 
 ![Điểm cao nhất của câu có và không có đáp án](assets/charts/H3_diem_tu_choi.png)
 
-*Hình 3.11. Cosine và điểm cross-encoder của câu có và không có đáp án.*
+*Hình 3.16. Cosine và điểm cross-encoder của câu có và không có đáp án.*
 
 - Cosine: câu “Cách làm bánh pizza hải sản phô mai?” vẫn được 0,83, sát các câu có đáp án (từ 0,84). Không có ngưỡng nào tách được hai nhóm.
 - Điểm cross-encoder: đặt ngưỡng ở −1,5 thì 125/127 câu có đáp án qua cổng và 11/13 câu không có đáp án bị chặn.
@@ -425,16 +367,16 @@ d) Nhìn không gian vector
 
 ![Bản đồ vector của bảy tài liệu](assets/charts/H3_ban_do_vector.png)
 
-*Hình 3.12. Vector của bảy tài liệu chiếu xuống hai chiều bằng t-SNE.*
+*Hình 3.17. Vector của bảy tài liệu chiếu xuống hai chiều bằng t-SNE.*
 
 Mô hình chưa từng thấy các tài liệu này mà vẫn xếp chúng theo chủ đề: Điều lệ và Quy chế HĐQT nằm lẫn nhau vì cùng nói về quản trị công ty; Nội quy lao động giáp Bộ luật Lao động; tài liệu NIST tiếng Anh đứng riêng. Hình cũng cho thấy vì sao hệ thống khó chọn đúng tài liệu: ở những vùng lẫn nhau, vector không cho biết đoạn nào thuộc văn bản của công ty, đoạn nào là luật. Phần này do đồ thị tri thức giải quyết ở Chương 4.
 
 ## 3.8. KẾT LUẬN
 
-- V1: mô hình nhúng biến câu hỏi và đoạn văn thành vector 384 số qua 12 tầng chú ý; đoạn cùng nghĩa có cosine cao hơn, như ví dụ xuyên suốt đã cho thấy.
+- V1: mô hình nhúng biến câu hỏi và đoạn văn thành vector 384 số qua 12 tầng chú ý; đoạn cùng nghĩa có cosine cao hơn.
 - V2: huấn luyện trên 2.130 câu, chọn cấu hình trên 262 câu, đo trên 788 câu Zalo và 127 câu của hệ thống; các phần không chung đáp án.
-- V3: tinh chỉnh trên máy cá nhân chạy được trong 71 phút và tăng nhẹ trên văn bản luật (MRR@10 từ 0,731 lên 0,749, chưa vượt sai số), nhưng làm kém đi trên tài liệu của doanh nghiệp (0,647 xuống 0,547) vì dữ liệu huấn luyện khác dữ liệu sử dụng.
+- V3: tinh chỉnh chạy trong 71 phút, tăng nhẹ trên văn bản luật (0,731 lên 0,749, chưa vượt sai số) nhưng kém đi trên tài liệu doanh nghiệp (0,647 xuống 0,547).
 - V4: BGE-M3 là mô hình nhúng tốt nhất, nhưng E5-Small kèm cross-encoder đạt chất lượng ngang nó (0,761 và 0,754) với thời gian nhúng câu hỏi bằng một phần bảy. Hệ thống dùng phương án này.
-- V5: mô hình yếu nhất ở câu hỏi không dấu và ở việc phân biệt tài liệu cùng chủ đề. Điểm thứ hai là lý do cần đồ thị tri thức ở Chương 4.
+- V5: mô hình yếu ở câu hỏi không dấu và ở việc phân biệt tài liệu cùng chủ đề; điểm sau cần đồ thị tri thức (Chương 4).
 
 <!-- PAGEBREAK -->

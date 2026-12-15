@@ -141,7 +141,7 @@ def recall_at_k(path, models):
 
 def query_time(path, models):
     models = [m for m in models if m not in ("tuned", "bm25")]
-    fig, ax = plt.subplots(figsize=(12 * CM, 5.6 * CM))
+    fig, ax = plt.subplots(figsize=(12 * CM, 4.4 * CM))
     for y, m in enumerate(reversed(models)):
         r = read(f"compare/{m}.json")
         ms = r.get("ms_query_cpu") or r["eakwp"]["ms_query_cpu"]
@@ -240,6 +240,131 @@ def architectures(path):
     plt.close(fig)
 
 
+ORANGE = "#d9822b"
+GROUPS = {"Câu tự nhiên viết tay": ["goc_26_cau"], "Câu về luật tham khảo": ["phap_luat_tham_khao"],
+          "Câu về tài liệu hướng dẫn, tiếp thị": ["thi_diem_dinh_dang", "thi_diem_marketing", "thi_diem_ntd"],
+          "Câu nêu tên tài liệu và số Điều": ["dieu_khoan_upload", "dieu_khoan_kb1"],
+          "Câu về trang web KB2, thuộc tính": ["kb2_web", "thuoc_tinh"]}
+
+
+def _mrr(ranks):
+    return sum(1 / r for r in ranks if 1 <= r <= 10) / len(ranks)
+
+
+def _by_group(m):
+    e = read(f"compare/{m}.json")["eakwp"]
+    out = {}
+    for name, labels in GROUPS.items():
+        ranks = [r for r, g in zip(e["ranks"], e["groups"]) if g in labels]
+        out[name] = (len(ranks), _mrr(ranks))
+    return out
+
+
+def _bars(ax, labels, series, height=0.8, fmt=vn, xmax=1.0):
+    """Horizontal grouped bars: series = [(name, colour, values)], first series on top."""
+    k = len(series)
+    h = height / k
+    for i, (name, colour, values) in enumerate(series):
+        for y, v in enumerate(values):
+            at = len(labels) - 1 - y + height / 2 - h * (i + 0.5)
+            ax.barh(at, v, h * 0.86, color=colour, zorder=2, label=name if y == 0 else None)
+            ax.text(v + 0.012, at, fmt(v), va="center", fontsize=8.5 if k < 3 else 7.5, color=INK)
+    ax.set_yticks(range(len(labels)), list(reversed(labels)))
+    ax.set_xlim(0, xmax)
+    ticks = [t / 10 for t in range(0, int(xmax * 10) + 1, 2)]
+    ax.set_xticks(ticks, [vn(t, 1) if t else "0" for t in ticks])
+    ax.xaxis.grid(True, color=GRID, zorder=0)
+    ax.tick_params(length=0)
+
+
+def zalo_full(path):
+    """The three main ways on the shared Zalo pool and on all 61,425 articles."""
+    models = ["bm25", "e5-small", "tuned"]
+    rows = [read(f"compare/{m}.json") for m in models]
+    fig, ax = plt.subplots(figsize=(15.8 * CM, 5.6 * CM))
+    _bars(ax, [NAMES[m] for m in models], [
+        ("Kho chung (~10.000 Điều)", LIGHT, [r["zalo"]["mrr10"] for r in rows]),
+        ("Toàn bộ 61.425 Điều", DARK, [r["zalo_full"]["mrr10"] for r in rows]),
+        ("Toàn bộ kho, có chấm lại", GREY, [r["zalo_full"]["reranked"]["mrr10"] for r in rows])])
+    ax.set_xlabel("MRR@10")
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False, fontsize=9.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def rerank(path, models):
+    """MRR@10 before and after the cross-encoder re-scores the first 20 passages."""
+    fig, axes = plt.subplots(1, 2, figsize=(15.8 * CM, 8.4 * CM), sharey=True)
+    for ax, (key, title) in zip(axes, (("zalo", "Zalo, 788 câu"), ("eakwp", "EAKWP, 127 câu"))):
+        rows = [read(f"compare/{m}.json")[key] for m in models]
+        _bars(ax, [NAMES[m] for m in models], [("Chỉ mô hình nhúng", LIGHT, [r["mrr10"] for r in rows]),
+                                               ("Thêm cross-encoder", DARK, [r["reranked"]["mrr10"] for r in rows])])
+        ax.set_title(title, fontsize=11)
+        ax.set_xlabel("MRR@10")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=9.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.93), w_pad=1.5)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def groups(path):
+    """MRR@10 of the base and the fine-tuned E5-Small on each group of EAKWP questions."""
+    base, tuned = _by_group("e5-small"), _by_group("tuned")
+    labels = [f"{g} ({base[g][0]})" for g in GROUPS]
+    fig, ax = plt.subplots(figsize=(15.8 * CM, 6.6 * CM))
+    _bars(ax, labels, [("E5-Small gốc", LIGHT, [base[g][1] for g in GROUPS]),
+                       ("E5-Small tinh chỉnh", DARK, [tuned[g][1] for g in GROUPS])])
+    ax.set_xlabel("MRR@10 (trong ngoặc: số câu của nhóm)")
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False, fontsize=9.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def average(path):
+    """Base, fine-tuned and the half-half weight average on both sets and on the two telling groups."""
+    natural, articles = "Câu tự nhiên viết tay", "Câu nêu tên tài liệu và số Điều"
+    labels = ["Zalo", "EAKWP", "EAKWP: câu tự nhiên", "EAKWP: câu nêu số Điều", "EAKWP: sau chấm lại"]
+    series = []
+    for m, name, colour in (("e5-small", "Gốc", LIGHT), ("tuned", "Tinh chỉnh", DARK), ("average", "Trung bình trọng số", ORANGE)):
+        r, g = read(f"compare/{m}.json"), _by_group(m)
+        series.append((name, colour, [r["zalo"]["mrr10"], r["eakwp"]["mrr10"], g[natural][1], g[articles][1],
+                                      r["eakwp"]["reranked"]["mrr10"]]))
+    fig, ax = plt.subplots(figsize=(15.8 * CM, 8.0 * CM))
+    _bars(ax, labels, series, height=0.86)
+    ax.set_xlabel("MRR@10")
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False, fontsize=9.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.91))
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def accents(path, name="e5-small"):
+    """What dropping the Vietnamese tone marks does to E5-Small on EAKWP."""
+    a = read(f"analysis/{name}.json")
+    cases = [("keep", "Câu hỏi và tài liệu đều có dấu", DARK), ("plain_both", "Cả hai đều bỏ dấu", LIGHT),
+             ("plain_question", "Chỉ câu hỏi bỏ dấu", GREY)]
+    metrics = [("mrr10", "MRR@10"), ("hit1", "Recall@1"), ("hit10", "Recall@10")]
+    fig, ax = plt.subplots(figsize=(15.8 * CM, 5.6 * CM))
+    w = 0.26
+    for i, (key, label, colour) in enumerate(cases):
+        for x, (metric, _) in enumerate(metrics):
+            v = a[key][metric]
+            ax.bar(x + (i - 1) * w, v, w * 0.88, color=colour, zorder=2, label=label if x == 0 else None)
+            ax.text(x + (i - 1) * w, v + 0.015, vn(v), ha="center", va="bottom", fontsize=8.5, color=INK)
+    ax.set_xticks(range(len(metrics)), [m[1] for m in metrics])
+    ax.set_ylim(0, 1.0)
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0], ["0", "0,2", "0,4", "0,6", "0,8", "1"])
+    ax.yaxis.grid(True, color=GRID, zorder=0)
+    ax.tick_params(length=0)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.2), ncol=3, frameon=False, fontsize=9.5)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     import sys
     jobs = {
@@ -252,6 +377,11 @@ if __name__ == "__main__":
         "H3_thoi_gian": lambda p: query_time(p, list(NAMES)),
         "H3_diem_tu_choi": scores,
         "H3_ban_do_vector": vector_map,
+        "H3_zalo_toan_kho": zalo_full,
+        "H3_cham_lai": lambda p: rerank(p, list(NAMES)),
+        "H3_nhom_cau": groups,
+        "H3_trung_binh": average,
+        "H3_dau_tieng_viet": accents,
     }
     for name in sys.argv[1:] or jobs:
         jobs[name](OUT / f"{name}.png")

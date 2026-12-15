@@ -194,16 +194,7 @@ a) Container nào dừng thì phần nào ngừng. Thử trên một bản sao c
 
 b) Sao lưu, khôi phục, cập nhật
 
-| Việc | Cách làm | Lưu ý |
-| :--- | :--- | :--- |
-| Sao lưu | `data-volumes.ps1 backup` | Dừng hệ thống trong lúc chép để các kho khớp nhau; được khoảng 70 MB nén |
-| Khôi phục, chuyển máy | Chép thư mục `backups` và tệp `.env`, chạy `data-volumes.ps1 restore` | Ghi đè dữ liệu đang có trên máy đích; giữ nguyên tên thư mục dự án vì tên volume lấy theo đó |
-| Cập nhật phiên bản | Sao lưu, `git pull`, `docker compose up -d --build` | Flyway tự nâng lược đồ |
-| Quay lại bản trước | Lấy lại thẻ phiên bản cũ, build lại | Khôi phục bản sao lưu nếu lược đồ đã đổi |
-| Xóa bộ đệm câu trả lời | Tăng khóa `ai:answers:version` trong Redis | Cần sau khi sửa lời nhắc hoặc chuỗi LLM |
-| Đổi khóa API của LLM | Sửa `.env`, khởi động lại ai-service | Có thể chuyển sang Docker secrets |
-
-*Bảng 6.10. Các việc vận hành định kỳ.*
+Lệnh `data-volumes.ps1 backup` dừng hệ thống rồi chép mọi volume, được khoảng 70 MB nén; `data-volumes.ps1 restore` chép ngược lại trên máy mới. Cập nhật là sao lưu, `git pull` rồi build lại; Flyway tự nâng lược đồ cơ sở dữ liệu. Các việc vận hành khác ở Phụ lục D.1.
 
 c) Sự cố đã gặp khi xây dựng và cách xử lý
 
@@ -217,11 +208,11 @@ c) Sự cố đã gặp khi xây dựng và cách xử lý
 | Neo4j dừng làm hỏi đáp dừng theo | Trình kết nối thử lại mỗi lệnh tới 30 giây | Đặt `max_transaction_retry_time=1`; câu hỏi được trả lời bằng vector sau 5–41 giây |
 | Câu trả lời cũ sau khi thay tài liệu | Bộ đệm còn giữ câu trả lời trước | Khóa bộ đệm gồm phiên bản chỉ mục, tăng sau mỗi lần nạp |
 
-*Bảng 6.11. Sự cố đã gặp và cách xử lý.*
+*Bảng 6.10. Sự cố đã gặp và cách xử lý.*
 
 ## 6.7. Kết quả chạy các chức năng
 
-Ảnh chụp trên hệ thống đang chạy với dữ liệu ở Bảng 6.7; LLM là `qwen/qwen3.8-27b` qua Groq. Các màn hình còn lại ở Phụ lục D.3.
+Ảnh được chụp trên hệ thống đang chạy với dữ liệu ở Bảng 6.7, LLM là mô hình `qwen/qwen3.8-27b` gọi qua Groq. Các màn hình khác ở Phụ lục D.3.
 
 a) Hỏi đáp có trích dẫn
 
@@ -253,29 +244,13 @@ Câu ngoài phạm vi bị từ chối và không kèm trích dẫn; vết xử 
 
 *Hình 6.7. Từ chối câu hỏi ngoài phạm vi.*
 
-d) Quản lý một tài liệu
-
-Trang chi tiết cho thấy mọi thứ quyết định việc tài liệu được dùng ra sao: trạng thái nạp, mức ràng buộc, độ mật, phiên bản hiện hành, ngày phải rà soát và từng đoạn đã cắt kèm số trang. Từ đây quản trị viên tải phiên bản mới, sửa nhãn hoặc cho tài liệu hết hiệu lực.
-
-![Chi tiết tài liệu {h=7.4}](assets/ui/18_chi_tiet_tai_lieu.png)
-
-*Hình 6.8. Chi tiết một tài liệu và các đoạn đã nạp.*
-
-đ) Yêu cầu hỗ trợ IT
+d) Yêu cầu hỗ trợ IT
 
 Nhân viên báo cả phòng không in được; AI đề xuất nhóm Phần cứng, mức Khẩn cấp với độ tin cậy 65%. Người gửi áp dụng hoặc sửa đề xuất trước khi gửi.
 
 ![Yêu cầu IT có AI phân loại {h=8.8}](assets/ui/32_yeu_cau_it.png)
 
-*Hình 6.9. Tạo yêu cầu IT có AI đề xuất phân loại.*
-
-e) Đánh giá định kỳ
-
-Quản lý mở bản đánh giá sau khi nhân viên đã tự chấm. Phía trên là số liệu hệ thống ghi nhận (giờ đã xác nhận, việc đến hạn, việc hoàn thành) chỉ để tham khảo; điểm từng tiêu chí do quản lý chọn.
-
-![Đánh giá định kỳ {h=8.8}](assets/ui/43_danh_gia.png)
-
-*Hình 6.10. Quản lý chấm đánh giá định kỳ.*
+*Hình 6.8. Tạo yêu cầu IT có AI đề xuất phân loại.*
 
 ## 6.8. KẾT LUẬN
 
@@ -290,7 +265,7 @@ Hệ thống cài được trên một máy mới bằng một tệp `.env` và 
 
 Đồ án đã xây dựng EAKWP, hệ thống hỏi đáp tiếng Việt chỉ trả lời khi có căn cứ trong tài liệu nội bộ đã duyệt, chỉ ra đúng trang, tôn trọng quyền đọc và độ mật, và xử lý các nghiệp vụ văn phòng gắn với các quy định đó. Toàn bộ chạy trên một máy chủ không có GPU.
 
-Đối chiếu bảy mục tiêu ở phần Mở đầu với kết quả:
+a) Đối chiếu bảy mục tiêu ở phần Mở đầu với kết quả:
 
 | Mục tiêu | Kết quả đo được | Mức đạt |
 | :--- | :--- | :--- |
@@ -300,7 +275,24 @@ Hệ thống cài được trên một máy mới bằng một tệp `.env` và 
 | MT4. Đồ thị tri thức và GraphRAG | 76 tài liệu, 7.097 nút, 27.563 cạnh, 11 luật suy diễn; trích thực thể đúng 0,962; trên kho thật số câu đạt tăng từ 42 (chỉ vector) lên 94 | Đạt |
 | MT5. Agent | 96/100 câu; từ chối đúng 12/13 câu ngoài phạm vi, từ chối nhầm 1/87 câu | Đạt |
 | MT6. Nghiệp vụ văn phòng | Nghỉ phép, hỗ trợ IT, công việc, đánh giá: 25/25 ca chức năng đạt | Đạt |
-| MT7. Kiểm thử và đánh giá | 821 ca tự động, 51 ca chức năng (49 đạt), 129 câu hỏi có đáp án; thời gian trả lời trung vị 1,3 giây không có LLM, 6,9 giây có LLM (yêu cầu 5 giây) | Đạt về chất lượng; chưa đạt về thời gian khi có LLM |
+| MT7. Kiểm thử và đánh giá | 823 ca tự động, 51 ca chức năng (49 đạt), 129 câu hỏi có đáp án; thời gian trả lời trung vị 1,3 giây không có LLM, 6,9 giây có LLM (yêu cầu 5 giây) | Đạt về chất lượng; chưa đạt về thời gian khi có LLM |
+
+b) Hệ thống làm được gì cho từng người dùng. EAKWP có 62 chức năng trong bảy module, đều chạy đầu–cuối trên dữ liệu thật:
+
+- Nhân viên hỏi bằng tiếng Việt và nhận câu trả lời kèm trích dẫn; bấm vào trích dẫn thì tệp gốc mở đúng trang, các dòng làm căn cứ được tô vàng. Câu hỏi không có căn cứ bị từ chối thay vì bị đoán. Trên cùng hệ thống, nhân viên gửi đơn nghỉ, báo sự cố IT với nhóm lỗi và mức khẩn do AI đề xuất, nhận việc, ghi giờ làm, tự đánh giá và nhận thông báo ngay khi có kết quả.
+- Hỗ trợ IT có hàng đợi yêu cầu đã phân loại, phân loại lại khi cần, xử lý và đóng yêu cầu.
+- Quản lý duyệt đơn nghỉ của nhân viên mình, giao và nghiệm thu việc, xác nhận giờ làm, đặt bộ tiêu chí và chấm điểm đánh giá. Số liệu về giờ làm và việc hoàn thành chỉ để tham khảo; AI không chấm điểm người.
+- Quản trị viên quản lý tài khoản, phòng ban và nhập nhân viên từ Excel; duyệt từng tài liệu trước khi AI được dùng nó, gắn độ mật, tải phiên bản mới, ngừng hiệu lực bản cũ; xem lại mọi câu AI đã trả lời cùng vết xử lý của Agent.
+
+c) Kết quả về kỹ thuật
+
+- Kiến trúc: api-gateway, năm dịch vụ Spring Boot và ai-service bằng Python, mỗi dịch vụ một cơ sở dữ liệu; sự kiện qua outbox và RabbitMQ không mất khi một dịch vụ dừng.
+- Xử lý tài liệu: đọc sáu nhóm định dạng, kể cả PDF quét và phông TCVN3, VNI; cắt đoạn theo Chương – Điều – Khoản, mỗi đoạn giữ đường dẫn mục, trang và tọa độ để trích dẫn.
+- Học sâu: chọn E5-Small kèm cross-encoder vì đạt chất lượng ngang BGE-M3 với thời gian nhúng câu hỏi bằng một phần bảy.
+- Đồ thị tri thức: bản thể, luật suy diễn và luật của Agent lưu trong Neo4j, sửa được mà không phải sửa chương trình; mỗi kết luận ghi lại luật đã sinh ra nó.
+- An toàn: quyền đọc được lọc ngay trong truy vấn của cả ba kho; tài liệu mật không gửi ra LLM bên ngoài; mỗi người tối đa 30 câu hỏi mỗi phút.
+
+- Triển khai: cài trên máy mới bằng một tệp cấu hình và một lệnh; mỗi yêu cầu lần theo được bằng một mã vết; dữ liệu có cách sao lưu và khôi phục.
 
 Ba điều rút ra từ thực nghiệm:
 
@@ -322,7 +314,7 @@ Ba điều rút ra từ thực nghiệm:
 1. Thêm lại dấu cho câu hỏi trước khi nhúng và mở rộng câu hỏi bằng tên gọi khác trong bản thể.
 2. Lập bộ câu hỏi do người dùng thật đặt, hai người gán nhãn; tinh chỉnh tiếp mô hình nhúng bằng các cặp câu hỏi – đoạn đúng từ vòng phản hồi.
 3. Chạy LLM cục bộ trên máy có GPU để trả lời tài liệu mật và giảm thời gian chờ.
-4. Cho hỏi đáp chạy tiếp bằng đồ thị khi Qdrant dừng; chạy nhiều bản sao sau bộ cân bằng tải.
-5. Phân quyền đọc theo phòng ban, đăng nhập một lần qua Active Directory; thêm người duyệt thay và thời hạn xử lý yêu cầu IT.
+4. Cho hỏi đáp chạy tiếp bằng đồ thị khi Qdrant dừng; chạy nhiều bản sao.
+5. Phân quyền đọc theo phòng ban, đăng nhập qua Active Directory, thêm người duyệt thay.
 
 <!-- PAGEBREAK -->

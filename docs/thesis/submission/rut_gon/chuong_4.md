@@ -132,10 +132,6 @@ c) Nhúng và lưu. Mỗi đoạn được E5-Small biến thành vector 384 chi
 
 ## 4.4. RAG hoạt động thế nào: một câu hỏi qua từng bước
 
-![Pipeline hybrid retrieval nhiều tầng {h=10.4}](assets/vp/H4_4_truy_xuat_lai.png)
-
-*Hình 4.5. Luồng hybrid retrieval.*
-
 a) Hiểu câu hỏi. Câu “Hội đồng Quản trị gồm bao nhiêu thành viên?” được nhận ra là câu hỏi đếm (`count`), có thực thể “Hội đồng Quản trị”, không nêu số Điều. Agent chọn cách tìm trên cả hai kho (Chương 5).
 
 b) Tìm theo vector. Câu hỏi thành một vector; Qdrant trả các đoạn có cosine cao nhất trong những tài liệu đã duyệt mà người hỏi được đọc. Điểm xếp hạng là cosine cộng điểm trùng từ khóa, để tên riêng và số Điều không bị bỏ qua.
@@ -150,6 +146,10 @@ b) Tìm theo vector. Câu hỏi thành một vector; Qdrant trả các đoạn c
 *Bảng 4.6. Ứng viên vector của câu hỏi.*
 
 Đoạn đúng có cosine cao nhất nhưng thua vì ba đoạn kia chứa nhiều chữ trùng với câu hỏi hơn. Đây là điểm yếu thật của cách cộng điểm từ khóa, và là lý do phải có các bước sau.
+
+![Pipeline hybrid retrieval nhiều tầng {h=10.4}](assets/vp/H4_4_truy_xuat_lai.png)
+
+*Hình 4.5. Luồng hybrid retrieval.*
 
 c) Tìm trong đồ thị. Cùng lúc, Neo4j trả 26 đoạn: 12 đoạn nhắc tới thực thể “Hội đồng Quản trị” và trùng nhiều từ với câu hỏi, số còn lại từ chỉ mục toàn văn và chỉ mục vector của đồ thị (mục 4.6). Điều 6 đứng thứ ba.
 
@@ -226,7 +226,7 @@ a) Mô hình đồ thị. Đồ thị nằm trong Neo4j và được viết bằ
 
 *Hình 4.7. Lược đồ cơ sở tri thức trong Neo4j.*
 
-b) Nạp dữ liệu và trích thực thể. Mỗi đoạn thành một nút `Chunk` nối với `Document` của nó. Bộ trích thực thể tìm trong đoạn các tên đã biết (50 khái niệm, 144 tên gọi khác) và các mẫu cố định (số Điều, ngày, tên văn bản), rồi nối đoạn với thực thể bằng cạnh `MENTIONS`. Mỗi cạnh mang độ tin cậy của cách nhận ra nó. Từ Điều 6 ở trên, hệ thống nhận ra bốn thực thể:
+b) Nạp dữ liệu và trích thực thể. Mỗi đoạn trở thành một nút `Chunk` nối với nút `Document` chứa nó. Bộ trích thực thể tìm trong đoạn các tên đã biết (50 khái niệm, 144 tên gọi khác) và các mẫu cố định (số Điều, ngày, tên văn bản), rồi nối đoạn với thực thể bằng cạnh `MENTIONS`. Mỗi cạnh mang độ tin cậy của cách nhận ra nó. Từ Điều 6 ở trên, hệ thống nhận ra bốn thực thể:
 
 | Thực thể | Loại | Cách nhận ra | Độ tin cậy |
 | :--- | :--- | :--- | ---: |
@@ -346,13 +346,7 @@ b) Một câu hỏi chỉ trả lời được nhờ đồ thị. “Ngày 10/6/
 
 Vector biểu diễn ý chung của cả câu nên một con số ngày gần như không làm nó đổi hướng. Đồ thị thì có hẳn một nút cho ngày đó, đi theo cạnh `MENTIONS` là tới đúng đoạn.
 
-c) Phối hợp với RAG
-
-![RAG kết nối KB: IN và OUT](assets/vp/H4_7_rag_noi_kb.png)
-
-*Hình 4.14. Biểu đồ tuần tự RAG nối KB.*
-
-d) So sánh có và không có đồ thị
+c) So sánh có và không có đồ thị
 
 | Câu hỏi | Chỉ tìm vector | Có thêm đồ thị |
 | :--- | :--- | :--- |
@@ -364,6 +358,12 @@ d) So sánh có và không có đồ thị
 *Bảng 4.16. Bốn câu hỏi thật, có và không có đồ thị.*
 
 Hai câu giữa cho thấy hai nguồn lợi khác nhau: câu thứ hai đúng vì đồ thị chứa dữ liệu mà Qdrant không có, câu thứ ba đúng vì đồ thị biết giá trị nào còn hiệu lực. Mục 4.7 tách hai tác dụng này bằng số đo.
+
+d) Phối hợp với RAG
+
+![RAG kết nối KB: IN và OUT](assets/vp/H4_7_rag_noi_kb.png)
+
+*Hình 4.14. Biểu đồ tuần tự RAG nối KB.*
 
 ## 4.7. Đánh giá
 

@@ -1,6 +1,6 @@
 """Render fenced code blocks as screenshots of the tool they belong to.
 
-python / json -> VS Code (Dark+ theme), commands -> VS Code PowerShell terminal,
+python / json -> VS Code (Light+ theme, easier to read on paper), commands -> VS Code PowerShell terminal,
 cypher -> the editor of the Neo4j Browser running on localhost:7474.
 No notebook is used anywhere in the project, so no Jupyter-style cell is produced.
 """
@@ -360,13 +360,33 @@ def render(body: str, outdir: Path, reuse: bool = False) -> str:
                 trim_right(png)
                 widths[png.name] = image_width(png)
                 continue
-            pg.set_content(page)
+            pg.set_content(to_light(page))
             pg.locator(".win").screenshot(path=str(png))
             widths[png.name] = w
         b.close()
     for name, w in widths.items():
         new_body = new_body.replace(f"![code]({rel}/{name})", f"![code|{w}]({rel}/{name})")
     return new_body
+
+
+# The colours above are VS Code's Dark+ theme; the printed thesis uses Light+ (white
+# editor), so every colour of a page is swapped for its Light+ counterpart.
+LIGHT = {
+    "#1e1e1e": "#ffffff", "#252526": "#f3f3f3", "#333": "#e5e5e5", "#3a3d41": "#e4e6f1",
+    "#6a9955": "#008000", "#ce9178": "#a31515", "#b5cea8": "#098658", "#c586c0": "#af00db",
+    "#569cd6": "#0000ff", "#dcdcaa": "#795e26", "#4ec9b0": "#267f99", "#4fc1ff": "#0070c1",
+    "#9cdcfe": "#001080", "#d4d4d4": "#000000", "#858585": "#237893", "#a9a9a9": "#616161",
+    "#c5c5c5": "#424242", "#e7e7e7": "#424242", "#e5e510": "#795e26", "#9a9a9a": "#6e6e6e",
+    "#ccc": "#333333", "#fff": "#333333", "#999": "#717171",
+}
+LIGHT_RE = re.compile("|".join(sorted(map(re.escape, LIGHT), key=len, reverse=True)) + r"(?![0-9a-fA-F])")
+
+
+def to_light(page: str) -> str:
+    css_end = page.index("</style>")
+    head = page[:css_end].replace("body{margin:0;background:#fff}", "body{margin:0;background:#ffffff}")
+    head = head.replace(".win{display:inline-block;", ".win{display:inline-block;border:1px solid #c8c8c8;")
+    return LIGHT_RE.sub(lambda m: LIGHT[m.group(0)], head) + LIGHT_RE.sub(lambda m: LIGHT[m.group(0)], page[css_end:])
 
 
 def image_width(png: Path) -> int:

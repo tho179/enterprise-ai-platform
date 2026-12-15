@@ -43,7 +43,7 @@ Phạm vi nghiên cứu:
 
 ## • Đóng góp của đề tài
 
-- Một hệ thống hoàn chỉnh gồm 13 container, chạy bằng một lệnh, có 821 kiểm thử tự động.
+- Một hệ thống hoàn chỉnh gồm 13 container, chạy bằng một lệnh, có 823 kiểm thử tự động.
 - Một pipeline tài liệu tiếng Việt giữ cấu trúc Chương – Điều – Khoản, trích dẫn mở tới đúng vùng trên tệp gốc.
 - Một cơ sở tri thức đồ thị trong đó bản thể, luật suy diễn và luật của Agent là dữ liệu viết bằng Cypher; mỗi kết luận ghi lại luật đã đưa ra nó.
 - Các lựa chọn mô hình được quyết định bằng số đo trên dữ liệu thật, kể cả các phương án bị loại.
@@ -52,12 +52,14 @@ Về thực tiễn, trên bộ 100 câu hỏi Agent trả lời đạt 96 câu; 
 
 ## • Bố cục của quyển
 
-- Chương 1. Tổng quan: bài toán, khảo sát các hệ thống hiện có, giải pháp.
-- Chương 2. Phân tích và thiết kế hệ thống.
-- Chương 3. Học sâu cho biểu diễn ngữ nghĩa: mô hình, dữ liệu, tinh chỉnh, so sánh.
-- Chương 4. RAG, đồ thị tri thức và GraphRAG: cách xây dựng, cách hoạt động, đánh giá.
-- Chương 5. Tích hợp, Agent và kiểm thử, đánh giá toàn hệ thống.
-- Chương 6. Cài đặt, triển khai và kết quả chạy.
+- Chương 1. Tổng quan. Nêu bài toán quản lý tri thức và nghiệp vụ văn phòng trong doanh nghiệp, điểm lại sáu thế hệ hệ thống quản lý tri thức và khảo sát tám hệ thống đang được dùng. So sánh chúng với EAKWP để tìm khoảng trống, từ đó đề xuất giải pháp và điểm mới.
+- Chương 2. Phân tích và thiết kế. Xác định sáu tác nhân và 62 chức năng trong bảy module, so sánh các kiểu kiến trúc để chọn microservice. Ba chức năng chính được phân tích bằng use case, kịch bản và biểu đồ tuần tự; phần thiết kế gồm lớp thực thể, cơ sở dữ liệu của từng dịch vụ, biểu đồ gói và lớp thiết kế.
+- Chương 3. Học sâu cho biểu diễn ngữ nghĩa. Giải thích mô hình nhúng và cross-encoder qua một câu hỏi xuyên suốt, nêu nguồn dữ liệu và tinh chỉnh E5-Small trên bộ Zalo. So sánh bảy cách tìm trên hai bộ câu hỏi, chọn E5-Small kèm cross-encoder và phân tích vì sao bản tinh chỉnh kém đi trên tài liệu của doanh nghiệp.
+- Chương 4. Cơ sở tri thức đồ thị và GraphRAG. Trình bày đường đi từ tệp PDF tới kho vector, sáu bước RAG trả lời một câu hỏi, cách dựng đồ thị tri thức bằng luật Cypher và cách GraphRAG dùng đồ thị. Đánh giá trên 100 câu hỏi cho thấy đồ thị đóng góp gì và chưa làm được gì.
+- Chương 5. Tích hợp, Agent và đánh giá. Ghép các phần trên thành luồng hỏi đáp đầu–cuối qua các dịch vụ, có phân quyền và quản trị tài liệu; trình bày Agent theo luật và so sánh với học tăng cường. Nửa sau là kế hoạch và kết quả kiểm thử: 823 ca tự động, 51 ca chức năng, Agent đạt 96/100 câu.
+- Chương 6. Cài đặt, triển khai và kết quả chạy. Mô tả 13 container và lý do của từng container, cách cài đặt, khởi động, nạp dữ liệu, theo dõi một yêu cầu, sao lưu và khôi phục; sau cùng là kết quả chạy các chức năng trên giao diện.
+
+Phần Kết luận tổng kết kết quả, hạn chế và hướng phát triển; phụ lục chứa đặc tả chi tiết và các sơ đồ còn lại.
 
 <!-- PAGEBREAK -->
 
@@ -130,193 +132,113 @@ Tám hệ thống được chọn gồm bốn nhóm: nền tảng làm việc qu
 
 a) Giới thiệu: Confluence là nơi soạn và lưu tài liệu nội bộ của Atlassian; Rovo là phần AI dùng chung cho Confluence và Jira (support.atlassian.com/rovo).
 
-![Rovo trả lời kèm nguồn {h=6.6}](assets/khao_sat/ks_rovo.png)
+![Rovo trả lời kèm nguồn {h=5.0}](assets/khao_sat/ks_rovo.png)
 
 *Hình 1.1. Rovo trả lời câu hỏi kèm nguồn (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: tìm kiếm và hỏi đáp trên Confluence, Jira và ứng dụng ngoài; Agent tự cấu hình. Gói Premium có luồng duyệt trang trước khi xuất bản; yêu cầu hỗ trợ IT nằm ở sản phẩm riêng là Jira Service Management.
 
-- Tìm kiếm trên Confluence, Jira và ứng dụng ngoài; hỏi đáp bằng hội thoại; thẻ giải thích thuật ngữ nội bộ.
-- Agent tự cấu hình và Studio để dựng luồng tự động.
-- Gói Premium của Confluence có luồng duyệt trang trước khi xuất bản; yêu cầu hỗ trợ IT nằm ở sản phẩm riêng là Jira Service Management.
+c) Công nghệ và cách dùng AI: Teamwork Graph nối nội dung, con người và công việc, làm ngữ cảnh cho tìm kiếm; bộ nối đưa Google Drive, SharePoint, GitHub… vào cùng chỉ mục. LLM do Atlassian tự chạy hoặc của OpenAI, Anthropic, Google; câu trả lời chỉ lấy từ nội dung người hỏi được xem và kèm nguồn.
 
-c) Công nghệ và cách dùng AI:
-
-- Teamwork Graph là đồ thị nối nội dung, con người và công việc, dùng làm ngữ cảnh cho tìm kiếm và Agent.
-- Bộ nối đưa dữ liệu từ Google Drive, SharePoint, GitHub, Teams, Figma… vào cùng chỉ mục.
-- Câu hỏi được chuyển tới LLM do Atlassian tự chạy hoặc của OpenAI, Anthropic, Google; câu trả lời chỉ lấy từ nội dung người hỏi được xem và kèm nguồn.
-
-d) Ưu, nhược điểm:
-
-- Ưu: đồ thị có sẵn từ dữ liệu làm việc, nhiều bộ nối, quyền đọc được giữ khi hỏi AI.
-- Nhược: chỉ chạy trên đám mây; bản cài tại chỗ phải đồng bộ dữ liệu lên đám mây mới dùng được Rovo; không nêu cách xử lý văn bản hết hiệu lực.
+d) Ưu, nhược điểm. Ưu: đồ thị có sẵn từ dữ liệu làm việc, nhiều bộ nối, giữ quyền đọc khi hỏi AI. Nhược: chỉ chạy trên đám mây; không nêu cách xử lý văn bản hết hiệu lực.
 
 ### 1.3.2. Microsoft 365 Copilot
 
 a) Giới thiệu: trợ lý AI trong bộ Microsoft 365, làm việc trên thư, tệp, cuộc họp và đoạn chat của tổ chức (learn.microsoft.com/copilot).
 
-![Copilot Search {h=6.4}](assets/khao_sat/ks_copilot.png)
+![Copilot Search {h=5.0}](assets/khao_sat/ks_copilot.png)
 
 *Hình 1.2. Tìm kiếm trên dữ liệu của tổ chức bằng Copilot (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: hỏi đáp, tóm tắt, soạn thảo ngay trong Word, Excel, Outlook, Teams. SharePoint giữ phiên bản tệp và có thể bắt buộc duyệt; giao việc bằng Planner; đơn nghỉ hay hỗ trợ IT phải tự dựng bằng Power Automate.
 
-- Hỏi đáp, tìm kiếm, tóm tắt, soạn thảo ngay trong Word, Excel, Outlook, Teams.
-- SharePoint giữ phiên bản tệp và có thể bắt buộc duyệt; người đọc chỉ thấy bản đã duyệt mới nhất.
-- Giao việc bằng Planner; duyệt đơn nghỉ hay bàn hỗ trợ IT phải tự dựng bằng Power Automate, Copilot Studio.
+c) Công nghệ và cách dùng AI: semantic index là chỉ mục từ vựng và vector của mọi tệp trong SharePoint. Câu hỏi được ghép với dữ liệu lấy từ Microsoft Graph và chỉ mục, gửi tới LLM (OpenAI, Anthropic hoặc mô hình của Microsoft), rồi trả lời kèm nguồn; chỉ dùng dữ liệu người hỏi có quyền xem.
 
-c) Công nghệ và cách dùng AI:
-
-- Semantic index: chỉ mục từ vựng và vector của toàn bộ tệp Word, PowerPoint, PDF, OneNote trong SharePoint, lập ở mức tổ chức và mức người dùng.
-- Một câu hỏi đi qua bốn bước: lấy dữ liệu liên quan từ Microsoft Graph và semantic index, ghép vào câu lệnh, gửi tới LLM (OpenAI, Anthropic hoặc mô hình do Microsoft vận hành), hậu xử lý rồi trả lời kèm nguồn.
-- Chỉ dùng dữ liệu người hỏi có quyền xem, tôn trọng nhãn bảo mật; dữ liệu khách hàng không dùng để huấn luyện.
-
-d) Ưu, nhược điểm:
-
-- Ưu: gắn liền công cụ văn phòng quen thuộc, tìm cả từ khóa lẫn ngữ nghĩa, phân quyền chặt.
-- Nhược: dữ liệu nằm trên đám mây của Microsoft; nghiệp vụ phải tự dựng; tổ chức không chọn được mô hình nhúng hay ngưỡng truy xuất.
+d) Ưu, nhược điểm. Ưu: gắn với công cụ văn phòng quen thuộc, tìm cả từ khóa lẫn ngữ nghĩa, phân quyền chặt. Nhược: dữ liệu nằm trên đám mây của Microsoft; nghiệp vụ phải tự dựng; không chọn được mô hình nhúng hay ngưỡng truy xuất.
 
 ### 1.3.3. Notion AI
 
 a) Giới thiệu: Notion là không gian làm việc gồm trang, bảng và dự án; Notion AI thêm hỏi đáp và soạn thảo (notion.com/help/enterprise-search).
 
-![Notion AI {h=6.6}](assets/khao_sat/ks_notion.png)
+![Notion AI {h=5.0}](assets/khao_sat/ks_notion.png)
 
 *Hình 1.3. Chọn phạm vi nguồn khi hỏi Notion AI (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: Enterprise Search trả lời từ không gian làm việc và các ứng dụng đã nối (Slack, Teams, Google Drive, Jira), người hỏi chọn phạm vi nguồn. Có quản lý dự án bằng bảng, không có nghiệp vụ nghỉ phép hay hỗ trợ IT.
 
-- Enterprise Search trả lời từ không gian làm việc và các ứng dụng đã nối: Slack, Teams, Google Drive, Jira.
-- Người hỏi chọn phạm vi nguồn; chế độ Research đọc nhiều nguồn và viết báo cáo.
-- Quản lý dự án, công việc bằng bảng; không có nghiệp vụ nghỉ phép hay hỗ trợ IT dựng sẵn.
+c) Công nghệ và cách dùng AI: nội dung được nhúng vào cơ sở dữ liệu vector, quyền được kiểm tra lúc hỏi; LLM của OpenAI, Anthropic, Google; câu trả lời ghi nguồn.
 
-c) Công nghệ và cách dùng AI:
-
-- Nội dung được nhúng và lưu trong cơ sở dữ liệu vector; quyền được kiểm tra ngay lúc hỏi.
-- LLM của OpenAI, Anthropic và Google; câu trả lời ghi nguồn; dữ liệu khách hàng không dùng để huấn luyện.
-
-d) Ưu, nhược điểm:
-
-- Ưu: viết, lưu và hỏi trên cùng một nơi; nối được nhiều ứng dụng.
-- Nhược: chỉ có trên đám mây, tìm kiếm doanh nghiệp chỉ ở gói cao; không có bước duyệt tài liệu trước khi AI sử dụng.
+d) Ưu, nhược điểm. Ưu: viết, lưu và hỏi trên cùng một nơi; nối được nhiều ứng dụng. Nhược: chỉ có trên đám mây, tìm kiếm doanh nghiệp chỉ ở gói cao; không duyệt tài liệu trước khi AI dùng.
 
 ### 1.3.4. MISA AMIS
 
-a) Giới thiệu: nền tảng quản trị doanh nghiệp của Việt Nam gồm năm nhóm (tài chính, bán hàng, nhân sự, văn phòng số, sản xuất) với hơn 40 ứng dụng (amis.misa.vn). Đây là hệ thống gần nhất với phần nghiệp vụ của đề tài.
+a) Giới thiệu: nền tảng quản trị doanh nghiệp của Việt Nam với hơn 40 ứng dụng về tài chính, bán hàng, nhân sự, văn phòng số, sản xuất (amis.misa.vn); gần nhất với phần nghiệp vụ của đề tài.
 
-![MISA AMIS OneAI {h=6.2}](assets/khao_sat/ks_misa.png)
+![MISA AMIS OneAI {h=5.0}](assets/khao_sat/ks_misa.png)
 
 *Hình 1.4. Nạp tài liệu cho trợ lý của AMIS OneAI (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: AMIS Chấm công tạo và duyệt đơn nghỉ; AMIS Công việc giao việc, theo dõi tiến độ; AMIS Đánh giá chạy kỳ đánh giá theo tiêu chí. AMIS OneAI tạo trợ lý trả lời theo tệp Word, Excel, PDF hoặc liên kết do doanh nghiệp tải lên.
 
-- AMIS Chấm công: tạo và duyệt đơn nghỉ trên web và điện thoại. AMIS Công việc: giao việc, theo dõi tiến độ, biểu đồ Gantt, Kanban.
-- AMIS Đánh giá: kỳ đánh giá theo tiêu chí và năng lực. AMIS Quy trình: kéo–thả quy trình duyệt, có thư viện hơn 500 mẫu.
-- AMIS OneAI: tạo trợ lý trả lời theo tài liệu của doanh nghiệp, tải tệp Word, Excel, PDF hoặc dán liên kết, chia sẻ cho nhóm.
+c) Công nghệ và cách dùng AI: chọn giữa GPT, Gemini, Claude, Grok và MISA AI, có lớp che tên công ty, số điện thoại, email trước khi gửi đi. Hãng không nêu cách truy xuất, việc trích dẫn nguồn và lọc theo quyền.
 
-c) Công nghệ và cách dùng AI:
-
-- Chọn giữa GPT, Gemini, Claude, Grok và MISA AI; có lớp che tên công ty, số điện thoại, email trước khi gửi đi.
-- AI còn gợi ý phân công công việc, tiêu chí đánh giá và tóm tắt điểm mạnh, điểm cần cải thiện của nhân viên.
-- Hãng không nêu cách truy xuất, việc trích dẫn nguồn và việc lọc câu trả lời theo quyền.
-
-d) Ưu, nhược điểm:
-
-- Ưu: nghiệp vụ đầy đủ, giao diện tiếng Việt, hợp quy định trong nước.
-- Nhược: chạy hoàn toàn trên đám mây; phần hỏi đáp tài liệu là công cụ riêng, không nêu cách kiểm chứng câu trả lời.
+d) Ưu, nhược điểm. Ưu: nghiệp vụ đầy đủ, giao diện tiếng Việt, hợp quy định trong nước. Nhược: chạy hoàn toàn trên đám mây; hỏi đáp tài liệu là công cụ riêng, không nêu cách kiểm chứng câu trả lời.
 
 ### 1.3.5. Glean
 
-a) Giới thiệu: nền tảng tìm kiếm và trợ lý AI cho doanh nghiệp, đặt trên các ứng dụng sẵn có của tổ chức thay vì thay thế chúng (glean.com/enterprise-search).
+a) Giới thiệu: nền tảng tìm kiếm và trợ lý AI đặt trên các ứng dụng sẵn có của tổ chức thay vì thay thế chúng (glean.com/enterprise-search).
 
-b) Chức năng:
+b) Chức năng: một ô tìm kiếm cho mọi ứng dụng đã nối, trợ lý trả lời có trích dẫn, Agent làm việc nhiều bước; không có nghiệp vụ dựng sẵn.
 
-- Một ô tìm kiếm cho mọi ứng dụng đã nối; trợ lý trả lời có trích dẫn; Agent làm việc nhiều bước.
-- Không có nghiệp vụ dựng sẵn cho đơn nghỉ hay đánh giá.
+c) Công nghệ và cách dùng AI: bộ nối đưa nội dung, quyền và thông tin con người vào đồ thị Enterprise Graph; tìm kiếm lai từ khóa và ngữ nghĩa, xếp hạng theo người hỏi, rồi đưa cho LLM viết câu trả lời.
 
-c) Công nghệ và cách dùng AI:
-
-- Bộ nối lấy nội dung, quyền và thông tin con người từ từng nguồn đưa vào đồ thị Enterprise Graph; quyền của mỗi nguồn được giữ nguyên trong chỉ mục.
-- Tìm kiếm lai từ khóa và ngữ nghĩa, dùng đồ thị để xếp hạng theo người hỏi, rồi đưa cho LLM viết câu trả lời (RAG).
-
-d) Ưu, nhược điểm:
-
-- Ưu: gần nhất với GraphRAG trong các sản phẩm thương mại; phủ nhiều nguồn dữ liệu.
-- Nhược: phụ thuộc chất lượng và bộ nối của hệ thống nguồn; không nêu cách biết văn bản nào còn hiệu lực.
+d) Ưu, nhược điểm. Ưu: gần nhất với GraphRAG trong các sản phẩm thương mại; phủ nhiều nguồn dữ liệu. Nhược: phụ thuộc bộ nối của hệ thống nguồn; không nêu cách biết văn bản nào còn hiệu lực.
 
 ### 1.3.6. Gemini Notebook
 
-a) Giới thiệu: công cụ nghiên cứu tài liệu của Google, trước đây tên là NotebookLM; mỗi sổ là một tập nguồn do người dùng tự thêm (workspace.google.com/products/notebooklm).
+a) Giới thiệu: Gemini Notebook, trước đây là NotebookLM, là công cụ nghiên cứu tài liệu của Google; mỗi sổ là một tập nguồn do người dùng tự thêm (workspace.google.com/products/notebooklm).
 
-![Gemini Notebook {h=6.6}](assets/khao_sat/ks_gemini_notebook.png)
+![Gemini Notebook {h=5.0}](assets/khao_sat/ks_gemini_notebook.png)
 
 *Hình 1.5. Ba vùng Nguồn, Hỏi đáp và Studio của Gemini Notebook (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: hỏi đáp và tóm tắt chỉ trong các nguồn của sổ, bấm số trích dẫn để mở đoạn gốc; Studio tạo bản tóm tắt âm thanh, sơ đồ tư duy, bài kiểm tra từ cùng nguồn.
 
-- Hỏi đáp và tóm tắt chỉ trong các nguồn của sổ; bấm vào số trích dẫn để mở đoạn gốc.
-- Studio tạo bản tóm tắt âm thanh, video, sơ đồ tư duy, báo cáo, bài kiểm tra từ cùng nguồn.
-- Bản doanh nghiệp cho phép 300 nguồn mỗi sổ, mỗi nguồn tối đa 500 MB hoặc 500.000 từ.
+c) Công nghệ và cách dùng AI: dùng mô hình Gemini, câu trả lời bám vào nguồn đã chọn; cách cắt đoạn và truy xuất không nêu. Dữ liệu bản doanh nghiệp nằm trong dự án Google Cloud của khách hàng.
 
-c) Công nghệ và cách dùng AI:
-
-- Dùng mô hình Gemini; câu trả lời bám vào nguồn đã chọn. Cách cắt đoạn và truy xuất không nêu.
-- Dữ liệu của bản doanh nghiệp nằm trong dự án Google Cloud của khách hàng.
-
-d) Ưu, nhược điểm:
-
-- Ưu: trích dẫn tới đúng đoạn rất rõ, đọc tài liệu dài tốt, dễ dùng.
-- Nhược: nguồn là bản sao tại lúc thêm, không tự cập nhật; làm việc theo từng sổ, không phải kho chung của công ty có duyệt và phiên bản; không có nghiệp vụ.
+d) Ưu, nhược điểm. Ưu: trích dẫn tới đúng đoạn rất rõ, đọc tài liệu dài tốt, dễ dùng. Nhược: nguồn là bản sao lúc thêm, không tự cập nhật; làm việc theo sổ, không phải kho chung có duyệt và phiên bản; không có nghiệp vụ.
 
 ### 1.3.7. Dify
 
 a) Giới thiệu: nền tảng mã nguồn mở để tự dựng ứng dụng LLM, từ chatbot tới Agent, bằng cách nối các khối trên màn hình (docs.dify.ai).
 
-![Dify {h=6.8}](assets/khao_sat/ks_dify.png)
+![Dify {h=5.0}](assets/khao_sat/ks_dify.png)
 
 *Hình 1.6. Chọn cách truy xuất cho kho tri thức của Dify (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: tạo kho tri thức từ tệp, dựng luồng xử lý và Agent, xuất thành trang web hoặc API; nghiệp vụ và luồng duyệt tài liệu phải tự dựng.
 
-- Tạo kho tri thức từ tệp, dựng luồng xử lý và Agent, xuất thành trang web hoặc API.
-- Nghiệp vụ văn phòng và luồng duyệt tài liệu phải tự dựng.
+c) Công nghệ và cách dùng AI: cắt đoạn kiểu chung hoặc cha–con; tìm theo vector, toàn văn hoặc lai, mặc định lấy 3 đoạn, mô hình chấm lại tắt. Bản tự cài dùng Docker Compose với PostgreSQL, Redis, Weaviate.
 
-c) Công nghệ và cách dùng AI:
-
-- Cắt đoạn kiểu chung hoặc cha–con: đoạn con để tìm, đoạn cha để đưa cho LLM.
-- Hai cách lập chỉ mục: bằng mô hình nhúng, hoặc tiết kiệm bằng mười từ khóa cho mỗi đoạn.
-- Ba cách tìm: vector, toàn văn, lai; mặc định lấy 3 đoạn, mô hình chấm lại tắt.
-- Bản tự cài dùng Docker Compose với PostgreSQL, Redis, Weaviate, tối thiểu 2 nhân CPU và 4 GB RAM.
-
-d) Ưu, nhược điểm:
-
-- Ưu: chạy được trong mạng nội bộ, thấy và chỉnh được từng bước của RAG.
-- Nhược: là bộ công cụ chứ chưa phải hệ thống dùng ngay; cắt đoạn theo độ dài, không hiểu Điều, Khoản; không nêu phiên bản và hiệu lực văn bản.
+d) Ưu, nhược điểm. Ưu: chạy được trong mạng nội bộ, thấy và chỉnh được từng bước của RAG. Nhược: là bộ công cụ chứ chưa phải hệ thống dùng ngay; cắt đoạn theo độ dài, không hiểu Điều, Khoản.
 
 ### 1.3.8. AnythingLLM
 
 a) Giới thiệu: trợ lý tài liệu mã nguồn mở (giấy phép MIT), có bản cài trên máy cá nhân và bản Docker cho nhiều người (docs.anythingllm.com).
 
-![AnythingLLM {h=6.4}](assets/khao_sat/ks_anythingllm.png)
+![AnythingLLM {h=5.0}](assets/khao_sat/ks_anythingllm.png)
 
 *Hình 1.7. AnythingLLM tóm tắt một tệp PDF và nêu nguồn (ảnh của hãng).*
 
-b) Chức năng:
+b) Chức năng: tài liệu nhóm theo không gian làm việc, hỏi đáp có trích dẫn; bản Docker có ba vai trò, người dùng thường chỉ hỏi trong không gian được thêm vào.
 
-- Tài liệu nhóm theo không gian làm việc; hỏi đáp có trích dẫn; Agent tìm web, đọc tệp.
-- Bản Docker có ba vai trò: quản trị, quản lý và người dùng thường chỉ hỏi được trong không gian được thêm vào.
+c) Công nghệ và cách dùng AI: mô hình nhúng chạy trên CPU, vector lưu trong LanceDB, mỗi câu hỏi lấy 4 đến 6 đoạn; LLM chạy cục bộ (Ollama) hoặc gọi dịch vụ ngoài.
 
-c) Công nghệ và cách dùng AI:
-
-- Mô hình nhúng chạy sẵn trên CPU, vector lưu trong LanceDB ngay trong ứng dụng; mỗi câu hỏi lấy khoảng 4 đến 6 đoạn.
-- LLM chạy cục bộ (Ollama, LM Studio) hoặc gọi dịch vụ ngoài (OpenAI, Anthropic, Gemini…).
-
-d) Ưu, nhược điểm:
-
-- Ưu: cài nhanh, nhẹ (2 GB RAM), giữ được dữ liệu tại chỗ.
-- Nhược: chỉ tìm theo độ giống vector; không nêu phiên bản, duyệt tài liệu; không có nghiệp vụ.
+d) Ưu, nhược điểm. Ưu: cài nhanh, nhẹ (2 GB RAM), giữ được dữ liệu tại chỗ. Nhược: chỉ tìm theo độ giống vector; không có phiên bản, duyệt tài liệu hay nghiệp vụ.
 
 ## 1.4. So sánh và khoảng trống
+
+Mục này đặt EAKWP cạnh tám hệ thống của mục 1.3 theo ba mặt: chức năng người dùng thấy, công nghệ và cách triển khai, cách dùng AI. Thông tin về tám hệ thống lấy từ tài liệu công khai của hãng, nên ô “–” hay “không nêu” nghĩa là hãng không có hoặc không công bố, chưa chắc là không làm được. Khoảng trống là nhu cầu đã nêu ở mục 1.1 mà chưa hệ thống nào đáp ứng đủ.
 
 a) So sánh chức năng
 
@@ -366,12 +288,12 @@ c) So sánh cách dùng AI
 
 *Bảng 1.5. So sánh cách dùng AI.*
 
-d) Khoảng trống
+d) Khoảng trống. Đọc ba bảng theo nhu cầu của mục 1.1, có bốn chỗ chưa hệ thống nào đáp ứng:
 
-- Dữ liệu tại chỗ và nghiệp vụ chưa đi cùng nhau: nền tảng có nghiệp vụ hoặc phân quyền tốt đều chạy trên đám mây; nền tảng chạy tại chỗ lại chỉ là công cụ hỏi đáp.
-- Hiệu lực văn bản bị bỏ qua: đồ thị của Rovo, Copilot và Glean nối người với công việc, không nối bản cũ với bản thay thế nó.
-- Văn bản tiếng Việt có Chương, Điều, Khoản bị cắt theo độ dài như văn bản thường, nên đoạn trích dễ lẫn hai điều khoản.
-- Câu trả lời khó kiểm chứng phía sau: không hệ thống nào công bố số đo chất lượng truy xuất trên tiếng Việt hay luật quyết định khi nào từ chối.
+- Chạy tại chỗ mà vẫn có nghiệp vụ. Doanh nghiệp cần giữ tài liệu mật trong mạng nội bộ và xử lý đơn nghỉ, yêu cầu IT trên cùng hệ thống. Bảng 1.3 và 1.4 cho thấy hệ thống có nghiệp vụ hoặc phân quyền tốt (AMIS, Copilot, Rovo) đều chạy trên đám mây; hai hệ thống tự cài được (Dify, AnythingLLM) chỉ hỏi đáp.
+- Biết văn bản nào còn hiệu lực. Cột “Biết hiệu lực” của Bảng 1.3 gần như trống: Copilot chỉ đưa bản mới nhất của cùng một tệp. Đồ thị của Rovo, Copilot và Glean nối người với công việc, không nối văn bản cũ với văn bản thay thế nó, nên câu hỏi về vốn điều lệ ở mục 1.1 vẫn có thể nhận con số cũ.
+- Giữ cấu trúc Chương, Điều, Khoản. Các hệ thống có công bố cách cắt đoạn (Bảng 1.5) đều cắt theo độ dài như văn bản thường, nên một đoạn trích dễ lẫn hai Điều và trích dẫn không chỉ đúng điều khoản.
+- Kiểm chứng và từ chối. Cột cuối của Bảng 1.5 phần lớn là “không nêu”; không hệ thống nào công bố số đo chất lượng truy xuất trên tiếng Việt hay luật quyết định khi nào từ chối.
 
 ## 1.5. Giải pháp đề xuất và điểm mới
 

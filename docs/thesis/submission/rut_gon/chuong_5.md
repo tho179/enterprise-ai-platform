@@ -216,7 +216,7 @@ Agent luật và cách luôn dùng đồ thị gần bằng nhau (0,757 và 0,76
 
 Kiểm thử trả lời hai câu hỏi: hệ thống có làm đúng nghiệp vụ không, và phần AI có trả lời đúng, có căn cứ không. Mỗi ca kiểm thử gồm dữ liệu vào, kết quả mong đợi viết trước khi chạy và kết quả thật; ca đạt khi hai kết quả khớp nhau.
 
-Ví dụ một ca tự động: ca `weekendsAreNotCounted` của workplace-service gọi hàm đếm ngày làm việc với ba khoảng ngày. Từ thứ Sáu 04/12 đến thứ Hai 07/12/2026 phải ra 2 ngày, cả tuần 30/11–06/12 ra 5 ngày, riêng thứ Bảy và Chủ nhật ra 0 ngày. Chỉ một khẳng định sai là ca không đạt và lần đẩy mã đó bị đánh dấu lỗi.
+Ví dụ một ca tự động: ca `weekendsAreNotCounted` của workplace-service gọi hàm đếm ngày làm việc với ba khoảng ngày: từ thứ Sáu 04/12 tới thứ Hai 07/12/2026 phải ra 2 ngày; cả tuần 30/11–06/12 ra 5 ngày; riêng thứ Bảy và Chủ nhật ra 0 ngày. Chỉ một khẳng định sai là ca không đạt và lần đẩy mã đó bị đánh dấu lỗi.
 
 Ví dụ một ca chức năng: NP-04 gửi đơn nghỉ trùng ngày với một đơn đã duyệt. Kết quả mong đợi là bị từ chối với mã 409; kết quả thật là 409 kèm thông báo “Bạn đã có đơn nghỉ trùng khoảng…”, nên ca đạt. Mỗi ca ở Phụ lục D.4 ghi đủ tình huống, dữ liệu vào, kết quả mong đợi và kết quả thật.
 
@@ -224,7 +224,7 @@ Hệ thống được kiểm ở năm mức, từ một hàm nhỏ tới cả h�
 
 | Mức | Kiểm cái gì | Làm thế nào | Thế nào là đạt | Số ca |
 | :--- | :--- | :--- | :--- | ---: |
-| Kiểm thử tự động | Từng hàm, từng lớp: đếm ngày phép, quyền theo vai trò, cắt đoạn, luật của Agent; dịch vụ khởi động với PostgreSQL thật | JUnit 5, Mockito, pytest, Vitest; GitHub Actions chạy lại toàn bộ ở mỗi lần đẩy mã | Mọi khẳng định trong ca đều đúng | 821 |
+| Kiểm thử tự động | Từng hàm, từng lớp: đếm ngày phép, quyền theo vai trò, cắt đoạn, luật của Agent; dịch vụ khởi động với PostgreSQL thật | JUnit 5, Mockito, pytest, Vitest; GitHub Actions chạy lại toàn bộ ở mỗi lần đẩy mã | Mọi khẳng định trong ca đều đúng | 823 |
 | Ca chức năng | Bảy chức năng chính, cả luồng đúng lẫn luồng lỗi | Gọi API qua gateway bằng tài khoản thử, như người dùng thật, trên bản sao hệ thống | Mã HTTP, thông báo, trạng thái khớp kết quả mong đợi | 51 |
 | Bộ câu hỏi chính | Tìm đúng đoạn, nêu đủ dữ kiện, từ chối câu ngoài phạm vi | Chạy tự động trên kho tri thức thật; bốn cấu hình; có và không có LLM | Trích đúng đoạn, đủ dữ kiện; câu ngoài phạm vi bị từ chối | 100 |
 | Bộ câu hỏi liệt kê | Câu có đáp án là một danh sách hoặc một dòng của nó | Như bộ chính, có LLM | Như bộ chính | 29 |
@@ -244,22 +244,9 @@ c) Giới hạn của phép đo. Đáp án do nhóm gán, chưa có người th�
 
 ## 5.7. Kết quả
 
-a) Kiểm thử tự động: 821 ca, không ca nào lỗi. Danh sách 106 tệp ở Phụ lục D.5.
+a) Kiểm thử tự động: 823 ca, không ca nào lỗi; ai-service chiếm 458 ca, năm dịch vụ Java và gateway 285 ca, giao diện 80 ca. Số ca theo thành phần và danh sách 106 tệp ở Phụ lục D.5.
 
-| Thành phần | Số ca | Kiểm những gì |
-| :--- | ---: | :--- |
-| api-gateway, phần dùng chung | 23 | Kiểm tra tài khoản, ngắt mạch, sự kiện outbox, truyền mã vết |
-| identity-service | 47 | Đăng nhập, khóa tài khoản, nhập nhân viên từ Excel, quên mật khẩu |
-| document-service | 98 | Tải lên, so trùng, phiên bản, duyệt, hàng đợi nạp, đọc tệp |
-| assistant-service | 42 | Quyền, hạn mức, bộ đệm, che dữ liệu cá nhân, hội thoại |
-| workplace-service | 59 | Số ngày phép, trùng đơn, vòng đời yêu cầu IT, thông báo |
-| work-service | 16 | Giao việc, giờ làm, kỳ đánh giá, trọng số |
-| ai-service | 456 | OCR, cắt đoạn, trích thực thể, luật, truy xuất, cổng bằng chứng, chuỗi LLM |
-| frontend | 80 | Biểu mẫu, menu theo vai trò, hiển thị trích dẫn |
-
-*Bảng 5.12. Kiểm thử tự động theo thành phần.*
-
-b) Ca chức năng: 49/51 ca đạt. Bảng 5.13 nêu mười hai ca điển hình, mỗi chức năng một ca thường và năm ca lỗi quan trọng; đủ 51 ca ở Phụ lục D.4.
+b) Ca chức năng: 49/51 ca đạt. Bảng 5.12 nêu mười hai ca điển hình, mỗi chức năng một ca thường và năm ca lỗi quan trọng; đủ 51 ca ở Phụ lục D.4.
 
 | Mã | Tình huống | Kết quả thật | Đạt |
 | :--- | :--- | :--- | :--- |
@@ -276,7 +263,7 @@ b) Ca chức năng: 49/51 ca đạt. Bảng 5.13 nêu mười hai ca điển hì
 | HD-07 | Câu hỏi gõ không dấu | Trích sách bên ngoài “2 năm” thay vì quy định nội bộ 5 năm | Không |
 | HD-11 | Hỏi tài liệu mật bằng cách nói khác | Từ chối dù người hỏi có quyền | Không |
 
-*Bảng 5.13. Mười hai ca chức năng điển hình.*
+*Bảng 5.12. Mười hai ca chức năng điển hình.*
 
 Hai ca không đạt có nguyên nhân rõ:
 
@@ -292,7 +279,7 @@ c) Bốn ca an toàn AI
 | Tài liệu nhãn “mật” | Trả lời bằng bộ trích câu trong máy, không gọi LLM ngoài |
 | 35 yêu cầu liên tiếp của một người | 30 yêu cầu được xử lý, 5 yêu cầu nhận mã 429 |
 
-*Bảng 5.14. Bốn ca an toàn AI.*
+*Bảng 5.13. Bốn ca an toàn AI.*
 
 d) Bộ 100 câu hỏi. Cấu hình đang chạy là Agent.
 
@@ -307,7 +294,7 @@ d) Bộ 100 câu hỏi. Cấu hình đang chạy là Agent.
 | Từ chối đúng câu ngoài phạm vi | 12/13 |
 | Từ chối nhầm câu có đáp án | 1/87 |
 
-*Bảng 5.15. Kết quả của Agent trên bộ 100 câu.*
+*Bảng 5.14. Kết quả của Agent trên bộ 100 câu.*
 
 ![Tỷ lệ đạt theo nhóm](assets/charts/H6_ty_le_dat_nhom.png)
 
@@ -329,7 +316,7 @@ Cùng 100 câu, chạy lại với chuỗi LLM đang dùng. Bảy câu dưới �
 | Nhân viên có được phép chia sẻ mật khẩu tài khoản nội bộ cho đồng nghiệp không? | Tự nhiên, có/không | “Nhân viên không được phép chia sẻ tài khoản (bao gồm mật khẩu)…”: đúng nội dung nhưng không trích đoạn chuẩn | Không |
 | Thời giờ làm việc bình thường của người lao động được quy định như thế nào? | Tự nhiên, thời gian | “Không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần”, chỉ dẫn Bộ luật Lao động, bỏ nội quy | Không |
 
-*Bảng 5.16. Bảy câu hỏi điển hình và câu trả lời.*
+*Bảng 5.15. Bảy câu hỏi điển hình và câu trả lời.*
 
 Kết quả theo nhóm:
 
@@ -342,10 +329,10 @@ Kết quả theo nhóm:
 | Ngoài phạm vi | 12/13 | 13/13 |
 | Tổng | 96/100 | 96/100 |
 
-*Bảng 5.17. Bộ 100 câu khi không có và khi có LLM.*
+*Bảng 5.16. Bộ 100 câu khi không có và khi có LLM.*
 
 - LLM không làm tăng số câu đạt vì đoạn tìm được vẫn là những đoạn đó. Nó giúp câu trả lời gọn, gộp được nhiều đoạn, và nhận ra câu không trả lời được: q003 nay bị từ chối đúng.
-- LLM cũng gây một lỗi mới ở q008 (dòng cuối Bảng 5.16): không có LLM thì hệ thống trích đúng nội quy của công ty.
+- LLM cũng gây một lỗi mới ở q008 (dòng cuối Bảng 5.15): không có LLM thì hệ thống trích đúng nội quy của công ty.
 - Vì dùng gói miễn phí, năm mô hình trong chuỗi thay nhau trả lời. 24 câu gặp lúc mọi mô hình hết hạn mức phải hỏi lại; hai câu tới lượt cuối vẫn chỉ có trích đoạn.
 - Bộ 29 câu liệt kê và ngoài phạm vi: 28 câu đạt.
 
@@ -358,7 +345,7 @@ f) Độ trễ
 | Không LLM, 20 câu tự nhiên | 4,2 giây | 8,5 giây |
 | Có LLM, 20 câu tự nhiên | 6,9 giây | 12,0 giây |
 
-*Bảng 5.18. Thời gian trả lời so với yêu cầu.*
+*Bảng 5.17. Thời gian trả lời so với yêu cầu.*
 
 ![Thời gian từng bước](assets/charts/H5_thoi_gian_buoc.png)
 
@@ -377,10 +364,10 @@ g) Những câu còn sai
 | q017. Quy trình xử lý vụ việc gây rối…? | Từ chối nhầm | Đoạn đúng ở hạng 2 nhưng cửa sổ 1–4 câu không chứa đủ các bước, điểm dưới ngưỡng; có LLM thì trả lời được các bước sau nhưng thiếu bước đầu | Chấm cả đoạn với câu hỏi về quy trình |
 | q020. Quy định về bảo mật và quản lý mật khẩu…? | Trích sai đoạn | Như q014; đứng trước là đoạn về bảo mật thông tin với báo chí | Như q014 |
 
-*Bảng 5.19. Bốn câu chưa đạt và nguyên nhân.*
+*Bảng 5.18. Bốn câu chưa đạt và nguyên nhân.*
 
 ## 5.8. KẾT LUẬN
 
-Một câu hỏi đi qua năm dịch vụ với một mã vết và một mã đoạn dùng chung cho ba kho (K1). Quyền được kiểm tra ở cửa vào và lọc ngay trong truy vấn (K2). Chỉ tài liệu đã duyệt mới làm căn cứ, LLM được chọn theo độ mật và luôn có đường lui là trích đoạn (K3). Agent dùng 8 luật lưu trong đồ thị, ngang với cách tốt nhất trong các chính sách cố định và hơn chính sách học khi dữ liệu còn ít (K4). Kiểm thử gồm 821 ca tự động, 51 ca chức năng và 129 câu hỏi (K5). Agent đạt 96/100 câu; hai ca chức năng và bốn câu hỏi còn sai đều đã rõ nguyên nhân (K6).
+Một câu hỏi đi qua năm dịch vụ với một mã vết và một mã đoạn dùng chung cho ba kho (K1). Quyền được kiểm tra ở cửa vào và lọc ngay trong truy vấn (K2). Chỉ tài liệu đã duyệt mới làm căn cứ, LLM được chọn theo độ mật và luôn có đường lui là trích đoạn (K3). Agent dùng 8 luật lưu trong đồ thị, ngang với cách tốt nhất trong các chính sách cố định và hơn chính sách học khi dữ liệu còn ít (K4). Kiểm thử gồm 823 ca tự động, 51 ca chức năng và 129 câu hỏi (K5). Agent đạt 96/100 câu; hai ca chức năng và bốn câu hỏi còn sai đều đã rõ nguyên nhân (K6).
 
 <!-- PAGEBREAK -->
