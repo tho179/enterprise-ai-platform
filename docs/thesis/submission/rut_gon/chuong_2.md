@@ -1,6 +1,6 @@
 # CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG EAKWP THEO KIẾN TRÚC MICROSERVICE
 
-Chương này phân tích và thiết kế EAKWP bằng UML [@uml]: yêu cầu, kiến trúc microservice, rồi pha phân tích và pha thiết kế. Hỏi đáp có trích dẫn là chức năng cốt lõi nên được trình bày đủ bộ biểu đồ trong chương; biểu đồ của sáu chức năng chính còn lại và của identity-service, work-service nằm ở Phụ lục A và B.
+Chương này phân tích và thiết kế EAKWP bằng UML [@uml]: yêu cầu, kiến trúc microservice, rồi pha phân tích và pha thiết kế. Ba chức năng chính là hỏi đáp có trích dẫn, nạp tài liệu và nghỉ phép được trình bày đủ use case, kịch bản và biểu đồ tuần tự trong chương; chỉ biểu đồ lớp được vẽ ở cả hai pha phân tích và thiết kế. Bốn chức năng còn lại, các biểu đồ hoạt động và hai dịch vụ identity-service, work-service nằm ở Phụ lục A và B.
 
 ## 2.1. Vấn đề đặt ra
 
@@ -92,7 +92,7 @@ Sự kiện được ghi vào bảng outbox trong cùng giao dịch với thay �
 
 ## 2.4. Phân tích
 
-### 2.4.1. Chức năng hỏi đáp có trích dẫn
+### 2.4.1. Hỏi đáp có trích dẫn
 
 a) Use case chi tiết
 
@@ -112,19 +112,71 @@ b) Kịch bản
 
 *Bảng 2.6. Kịch bản chức năng hỏi đáp.*
 
-c) Biểu đồ tuần tự pha phân tích
+c) Biểu đồ tuần tự
 
-![Tuần tự pha phân tích hỏi đáp](assets/vp/SQ_PT_hoi_dap.png)
+![Tuần tự hỏi đáp](assets/vp/SQ_PT_hoi_dap.png)
 
-*Hình 2.4. Biểu đồ tuần tự pha phân tích chức năng hỏi đáp.*
+*Hình 2.4. Biểu đồ tuần tự chức năng hỏi đáp.*
 
-### 2.4.2. Lớp thực thể của toàn hệ thống
+### 2.4.2. Tải lên, nạp và duyệt tài liệu
+
+a) Use case chi tiết
+
+![Use case chi tiết nạp tài liệu {h=4.2}](assets/vp/UC_tai_len_duyet.png)
+
+*Hình 2.5. Biểu đồ use case chi tiết chức năng nạp tài liệu.*
+
+b) Kịch bản
+
+| Mục | Nội dung |
+| :--- | :--- |
+| Tác nhân | Quản lý hoặc Quản trị viên (tải lên); Quản trị viên (duyệt); Dịch vụ AI |
+| Tiền điều kiện | Đăng nhập `MANAGER` hoặc `ADMIN`, có tệp |
+| Hậu điều kiện | Có tài liệu, phiên bản 1 và nhiệm vụ nạp; nạp xong, phiên bản chờ quản trị viên duyệt rồi mới được dùng |
+| Luồng chuẩn | 1. Nhập mã, tiêu đề, danh mục, vai trò được đọc (trống là `*`), nhãn; chọn tệp.<br>2. `POST /api/documents/upload` (multipart).<br>3. Kiểm tra mã chưa tồn tại.<br>4. Kiểm tra tệp: đuôi được hỗ trợ, byte đầu khớp đuôi (`%PDF-` cho PDF, ZIP cho DOCX/XLSX), không quá 25 MB; lưu với tên UUID, tính SHA-256.<br>5. Lưu tài liệu, phiên bản 1 (`PROCESSING`, chờ duyệt), nhiệm vụ nạp trong một giao dịch.<br>6. Giao nhiệm vụ cho hàng đợi nạp, trả ngay `202` kèm mã nhiệm vụ.<br>7. Giao diện hiển thị tiến trình.<br>8. Nạp xong bước 3, phiên bản `INGESTED` chờ duyệt, báo quản trị viên.<br>9. Quản trị viên bấm Duyệt: phiên bản được ghi vào Qdrant, Neo4j và thành hiện hành; người tải lên nhận thông báo kết quả. |
+| Ngoại lệ | 3a. `409` “Mã tài liệu đã tồn tại.”<br>4a. `400` khi chưa chọn tệp, đuôi tệp không được hỗ trợ hoặc nội dung không khớp đuôi.<br>4b. `413` “Tệp vượt quá 25 MB.”<br>5a. Lỗi khi lưu: xóa tệp vừa ghi.<br>7a. Lỗi khi nạp: phiên bản `FAILED` kèm lý do.<br>9a. Từ chối (bắt buộc lý do): phiên bản `REJECTED`, người tải lên nhận lý do.<br>9b. Quản lý duyệt hoặc từ chối: `403` “Chỉ quản trị viên được duyệt tài liệu.”<br>9c. Quản trị viên tự duyệt khi cấu hình bắt buộc người duyệt thứ hai: `403`. |
+
+*Bảng 2.7. Kịch bản chức năng nạp tài liệu.*
+
+c) Biểu đồ tuần tự
+
+![Tuần tự nạp tài liệu](assets/vp/SQ_PT_nap_tai_lieu.png)
+
+*Hình 2.6. Biểu đồ tuần tự chức năng nạp tài liệu.*
+
+### 2.4.3. Gửi và duyệt đơn nghỉ phép
+
+a) Use case chi tiết
+
+![Use case chi tiết nghỉ phép {h=3.6}](assets/vp/UC_nghi_phep.png)
+
+*Hình 2.7. Biểu đồ use case chi tiết chức năng nghỉ phép.*
+
+b) Kịch bản
+
+| Mục | Nội dung |
+| :--- | :--- |
+| Tác nhân | Người dùng (gửi); Quản lý trực tiếp hoặc Quản trị viên (duyệt) |
+| Tiền điều kiện | Đăng nhập |
+| Hậu điều kiện | Đơn `PENDING` được lưu, người duyệt được báo; sau quyết định, đơn `APPROVED` hoặc `REJECTED`, một dòng `approvals`, nhân viên được báo |
+| Luồng chuẩn | 1. Mở Nghỉ phép, tab Tạo đơn nghỉ; chọn ngày bắt đầu, ngày kết thúc, nhập lý do. Giao diện hiện số ngày làm việc.<br>2. `POST /api/leave-requests` tới workplace-service.<br>3. Kiểm tra khoảng ngày, đếm ngày làm việc (bỏ cuối tuần và ngày nghỉ lễ), kiểm tra trùng đơn.<br>4. Tính số dư năm (đã trừ đơn đang chờ) và số ngày không lương.<br>5. Lưu đơn `PENDING`; báo người duyệt: quản lý trực tiếp đang hoạt động, nếu không có thì các quản trị viên.<br>6. Người duyệt mở Phê duyệt nghỉ phép, xem lịch sử đơn của nhân viên, bấm Duyệt, hoặc Từ chối kèm lý do (`PATCH .../approve`, `.../reject`).<br>7. Kiểm tra quyền, cập nhật đơn, ghi `approvals`, báo nhân viên. |
+| Ngoại lệ | 3a. Ngày kết thúc trước ngày bắt đầu, ngày đã qua, kéo sang năm sau, hoặc không có ngày làm việc nào: `400`.<br>3b. Trùng đơn đang chờ hoặc đã duyệt: `409`.<br>4a. Vượt số dư mà chưa xác nhận: `400 LEAVE_EXCEEDS_BALANCE`; giao diện hỏi xác nhận nghỉ không lương rồi gửi lại.<br>7a. Người duyệt không phải quản lý trực tiếp, không phải quản trị viên, hoặc duyệt đơn của chính mình: `403`.<br>7b. Đơn đã được xử lý hoặc hủy: `409`.<br>7c. Từ chối mà không ghi lý do: `400`.<br>Nhân viên hủy đơn còn chờ, hoặc đơn đã duyệt mà chưa tới ngày nghỉ: `CANCELLED`, số ngày được trả lại. |
+
+*Bảng 2.8. Kịch bản chức năng nghỉ phép.*
+
+c) Biểu đồ tuần tự
+
+![Tuần tự nghỉ phép](assets/vp/SQ_PT_nghi_phep.png)
+
+*Hình 2.8. Biểu đồ tuần tự chức năng nghỉ phép.*
+
+### 2.4.4. Lớp thực thể của toàn hệ thống
 
 ![Biểu đồ lớp thực thể của toàn hệ thống {h=13.6}](assets/vp/PT_4_lop_thuc_the.png)
 
-*Hình 2.5. Biểu đồ lớp thực thể pha phân tích của toàn hệ thống.*
+*Hình 2.9. Biểu đồ lớp thực thể pha phân tích của toàn hệ thống.*
 
-### 2.4.3. Lớp phân tích của từng dịch vụ
+### 2.4.5. Lớp phân tích của từng dịch vụ
 
 Mỗi biểu đồ gồm lớp biên (màn hình, với ô nhập `in…`, vùng hiển thị `out…`, nút `sub…`) và lớp thực thể.
 
@@ -135,7 +187,7 @@ a) assistant-service
 
 ![Biểu đồ lớp phân tích của assistant-service {h=9.4}](assets/vp/PT_3_lop_phan_tich_assistant.png)
 
-*Hình 2.6. Biểu đồ lớp phân tích của assistant-service.*
+*Hình 2.10. Biểu đồ lớp phân tích của assistant-service.*
 
 b) document-service
 
@@ -144,7 +196,7 @@ b) document-service
 
 ![Biểu đồ lớp phân tích của document-service {h=8.9}](assets/vp/PT_2_lop_phan_tich_document.png)
 
-*Hình 2.7. Biểu đồ lớp phân tích của document-service.*
+*Hình 2.11. Biểu đồ lớp phân tích của document-service.*
 
 c) workplace-service
 
@@ -153,7 +205,7 @@ c) workplace-service
 
 ![Biểu đồ lớp phân tích của workplace-service {h=9.6}](assets/vp/PT_5_lop_phan_tich_workplace.png)
 
-*Hình 2.8. Biểu đồ lớp phân tích của workplace-service.*
+*Hình 2.12. Biểu đồ lớp phân tích của workplace-service.*
 
 ## 2.5. Thiết kế
 
@@ -170,7 +222,7 @@ a) Lớp thực thể pha thiết kế
 
 ![Lớp thực thể pha thiết kế toàn hệ thống {h=14.4}](assets/vp/TK3_1_lop_thuc_the_he_thong.png)
 
-*Hình 2.9. Biểu đồ lớp thực thể pha thiết kế của toàn hệ thống.*
+*Hình 2.13. Biểu đồ lớp thực thể pha thiết kế của toàn hệ thống.*
 
 b) Lựa chọn kho dữ liệu
 
@@ -181,13 +233,13 @@ b) Lựa chọn kho dữ liệu
 | Neo4j 5 | Tài liệu, đoạn, thực thể, dữ kiện, luật | Truy vấn nhiều bước nhảy, suy diễn bằng Cypher |
 | Redis 7 | Bộ đếm tần suất, bộ đệm câu trả lời | Tự hết hạn, độ trễ dưới mili giây |
 
-*Bảng 2.7. Bốn kho dữ liệu.*
+*Bảng 2.9. Bốn kho dữ liệu.*
 
 c) Sơ đồ thực thể – quan hệ (`work_db` ở Hình B.11)
 
 ![ERD tổng thể {h=10.2}](assets/vp/H2_14_erd_tong_the.png)
 
-*Hình 2.10. Sơ đồ thực thể – quan hệ tổng thể.*
+*Hình 2.14. Sơ đồ thực thể – quan hệ tổng thể.*
 
 Mỗi đoạn có một `chunk_id` dùng chung ở PostgreSQL, Qdrant và Neo4j. PostgreSQL là nguồn gốc; hai kho kia dựng lại được bằng cách nạp lại, nên hệ thống không cần giao dịch phân tán.
 
@@ -197,7 +249,7 @@ Ba gói lớn ứng với ba thư mục mã nguồn; đường ghi REST là lờ
 
 ![Biểu đồ gói của toàn hệ thống {h=11.6}](assets/vp/TK2_0_bieu_do_goi.png)
 
-*Hình 2.11. Biểu đồ gói của toàn hệ thống.*
+*Hình 2.15. Biểu đồ gói của toàn hệ thống.*
 
 ### 2.5.4. Lớp thiết kế của từng dịch vụ
 
@@ -211,32 +263,18 @@ c) workplace-service: `LeaveController` và `TicketController`; `HolidayCalendar
 
 ![Biểu đồ lớp thiết kế của assistant-service {xoay}](assets/vp/TK2_4_lop_thiet_ke_assistant.png)
 
-*Hình 2.12. Biểu đồ lớp thiết kế của assistant-service.*
+*Hình 2.16. Biểu đồ lớp thiết kế của assistant-service.*
 
 ![Biểu đồ lớp thiết kế của document-service {xoay}](assets/vp/TK2_3_lop_thiet_ke_document.png)
 
-*Hình 2.13. Biểu đồ lớp thiết kế của document-service.*
+*Hình 2.17. Biểu đồ lớp thiết kế của document-service.*
 
 ![Biểu đồ lớp thiết kế của workplace-service {xoay}](assets/vp/TK2_5_lop_thiet_ke_workplace.png)
 
-*Hình 2.14. Biểu đồ lớp thiết kế của workplace-service.*
-
-### 2.5.5. Biểu đồ hoạt động và tuần tự của hỏi đáp
-
-a) Biểu đồ hoạt động
-
-![Hoạt động hỏi đáp {h=14}](assets/vp/HD_hoi_dap.png)
-
-*Hình 2.15. Biểu đồ hoạt động chức năng hỏi đáp.*
-
-b) Biểu đồ tuần tự pha thiết kế
-
-![Tuần tự hỏi đáp](assets/vp/H2_11_tuan_tu_hoi_dap.png)
-
-*Hình 2.16. Biểu đồ tuần tự chức năng hỏi đáp.*
+*Hình 2.18. Biểu đồ lớp thiết kế của workplace-service.*
 
 ## 2.6. KẾT LUẬN
 
-EAKWP được chia thành api-gateway, năm dịch vụ Java và ai-service, mỗi dịch vụ một cơ sở dữ liệu (P2); sáu tác nhân dùng 62 chức năng trong bảy module (P1). Chức năng hỏi đáp được phân tích và thiết kế đủ từ use case, kịch bản đến lớp và tuần tự (P3). PostgreSQL giữ dữ liệu gốc, Qdrant và Neo4j giữ dữ liệu dẫn xuất với cùng mã đoạn (P4). Hai chương tiếp theo xây dựng phần AI bên trong ai-service.
+EAKWP được chia thành api-gateway, năm dịch vụ Java và ai-service, mỗi dịch vụ một cơ sở dữ liệu (P2); sáu tác nhân dùng 62 chức năng trong bảy module (P1). Ba chức năng chính có đủ use case, kịch bản và biểu đồ tuần tự; lớp được vẽ ở pha phân tích rồi pha thiết kế (P3). PostgreSQL giữ dữ liệu gốc, Qdrant và Neo4j giữ dữ liệu dẫn xuất với cùng mã đoạn (P4). Hai chương tiếp theo xây dựng phần AI bên trong ai-service.
 
 <!-- PAGEBREAK -->

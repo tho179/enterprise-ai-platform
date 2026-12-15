@@ -108,6 +108,7 @@ def _word_cm(word: str, unit: float) -> float:
 # Widths (cm) set by hand where a column of long names leaves the others too little:
 # {first header cells: widths}.
 FIXED_WIDTHS = {("Tiêu chí", "Confluence, Rovo"): [3.1, 2.5, 2.45, 1.6, 1.4, 3.0, 1.95],
+                ("Mức", "Kiểm cái gì", "Làm thế nào"): [2.2, 4.1, 4.6, 3.8, 1.3],
                 ("Sự kiện", "Dịch vụ phát"): [4.6, 5.0, 2.9, 3.5],
                 ("Bảng", "Ràng buộc"): [4.75, 3.95, 7.3],
                 ("Chức năng", "Lớp phân tích (biên; thực thể)"): [1.5, 3.6, 4.4, 3.0, 3.5],
@@ -835,11 +836,22 @@ class FormDocx(bd.ThesisDocx):
     def _reference(self, number, rest):
         """One entry of the reference list: hanging indent, bookmark ref_n for the [n] links."""
         p = self._new_para("Normal")
-        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT     # a long web address must not stretch the line above it
         p.paragraph_format.left_indent = Cm(1.0)
         p.paragraph_format.first_line_indent = Cm(-1.0)
         bd.set_run_font(p.add_run(f"[{number}]\t"), bd.FONT_BODY, None, None, None, BLACK)
-        bd.add_inline(p, rest)
+        # A web address at the end ("*https://...*") is written in italics and opens on a click.
+        m = re.search(r"\s*\*(https?://[^*\s]+)\*\s*$", rest)
+        bd.add_inline(p, rest[:m.start()] + " " if m else rest)
+        if m:
+            from docx.opc.constants import RELATIONSHIP_TYPE as RT
+            link = OxmlElement("w:hyperlink")
+            link.set(qn("r:id"), p.part.relate_to(m.group(1), RT.HYPERLINK, is_external=True))
+            link.set(qn("w:history"), "1")
+            run = p.add_run(m.group(1))
+            bd.set_run_font(run, bd.FONT_BODY, None, None, True, BLACK)
+            link.append(run._r)
+            p._p.append(link)
         _bookmark(p, f"ref_{number}")
 
     def _flush(self, buffer):

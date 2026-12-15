@@ -214,15 +214,21 @@ Agent luật và cách luôn dùng đồ thị gần bằng nhau (0,757 và 0,76
 
 ## 5.6. Kế hoạch kiểm thử
 
-Hệ thống được kiểm thử ở năm mức, từ một hàm tới cả hệ thống.
+Kiểm thử trả lời hai câu hỏi: hệ thống có làm đúng nghiệp vụ không, và phần AI có trả lời đúng, có căn cứ không. Mỗi ca kiểm thử gồm dữ liệu vào, kết quả mong đợi viết trước khi chạy và kết quả thật; ca đạt khi hai kết quả khớp nhau.
 
-| Mức | Kiểm gì | Số ca | Cách chạy |
-| :--- | :--- | ---: | :--- |
-| Kiểm thử tự động | Từng lớp, từng hàm, quy tắc phân quyền, dịch vụ khởi động được với cơ sở dữ liệu thật | 821 | JUnit 5, pytest, Vitest; chạy ở mỗi lần đẩy mã |
-| Ca chức năng | Bảy chức năng chính, gọi qua cửa vào như người dùng thật | 51 | Trên một bản sao của dữ liệu |
-| Bộ câu hỏi chính | Tìm đúng đoạn, đủ dữ kiện, từ chối đúng | 100 | Bốn cấu hình, hai điều kiện dữ liệu |
-| Bộ câu hỏi liệt kê | Câu có đáp án là một danh sách hoặc một dòng của danh sách | 29 | Có LLM |
-| Thử sự cố | Dừng từng container | 11 | Trên bản sao (Chương 6) |
+Ví dụ một ca tự động: ca `weekendsAreNotCounted` của workplace-service gọi hàm đếm ngày làm việc với ba khoảng ngày. Từ thứ Sáu 04/12 đến thứ Hai 07/12/2026 phải ra 2 ngày, cả tuần 30/11–06/12 ra 5 ngày, riêng thứ Bảy và Chủ nhật ra 0 ngày. Chỉ một khẳng định sai là ca không đạt và lần đẩy mã đó bị đánh dấu lỗi.
+
+Ví dụ một ca chức năng: NP-04 gửi đơn nghỉ trùng ngày với một đơn đã duyệt. Kết quả mong đợi là bị từ chối với mã 409; kết quả thật là 409 kèm thông báo “Bạn đã có đơn nghỉ trùng khoảng…”, nên ca đạt. Mỗi ca ở Phụ lục D.4 ghi đủ tình huống, dữ liệu vào, kết quả mong đợi và kết quả thật.
+
+Hệ thống được kiểm ở năm mức, từ một hàm nhỏ tới cả hệ thống đang chạy (Bảng 5.11).
+
+| Mức | Kiểm cái gì | Làm thế nào | Thế nào là đạt | Số ca |
+| :--- | :--- | :--- | :--- | ---: |
+| Kiểm thử tự động | Từng hàm, từng lớp: đếm ngày phép, quyền theo vai trò, cắt đoạn, luật của Agent; dịch vụ khởi động với PostgreSQL thật | JUnit 5, Mockito, pytest, Vitest; GitHub Actions chạy lại toàn bộ ở mỗi lần đẩy mã | Mọi khẳng định trong ca đều đúng | 821 |
+| Ca chức năng | Bảy chức năng chính, cả luồng đúng lẫn luồng lỗi | Gọi API qua gateway bằng tài khoản thử, như người dùng thật, trên bản sao hệ thống | Mã HTTP, thông báo, trạng thái khớp kết quả mong đợi | 51 |
+| Bộ câu hỏi chính | Tìm đúng đoạn, nêu đủ dữ kiện, từ chối câu ngoài phạm vi | Chạy tự động trên kho tri thức thật; bốn cấu hình; có và không có LLM | Trích đúng đoạn, đủ dữ kiện; câu ngoài phạm vi bị từ chối | 100 |
+| Bộ câu hỏi liệt kê | Câu có đáp án là một danh sách hoặc một dòng của nó | Như bộ chính, có LLM | Như bộ chính | 29 |
+| Thử sự cố | Một container dừng thì phần nào ngừng | Dừng lần lượt từng container trên bản sao, gọi mọi chức năng (Chương 6) | Chỉ phần phụ thuộc container đó ngừng | 11 |
 
 *Bảng 5.11. Các mức kiểm thử.*
 
