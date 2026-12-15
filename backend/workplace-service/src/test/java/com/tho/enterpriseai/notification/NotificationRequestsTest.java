@@ -36,7 +36,7 @@ class NotificationRequestsTest {
 
     private Message message(UUID eventId, Events.NotificationRequested request) {
         EventEnvelope envelope = new EventEnvelope(eventId, Events.NOTIFICATION_REQUESTED, "document-service",
-                Instant.now(), json.valueToTree(request));
+                Instant.now(), null, json.valueToTree(request));
         return new Message(json.writeValueAsString(envelope).getBytes(StandardCharsets.UTF_8), new MessageProperties());
     }
 

@@ -77,14 +77,17 @@ jobs:
       DOCUMENT_DB_URL: jdbc:postgresql://localhost:5432/document_db
       ASSISTANT_DB_URL: jdbc:postgresql://localhost:5432/assistant_db
       WORKPLACE_DB_URL: jdbc:postgresql://localhost:5432/workplace_db
+      WORK_DB_URL: jdbc:postgresql://localhost:5432/work_db
       IDENTITY_DB_USERNAME: postgres
       DOCUMENT_DB_USERNAME: postgres
       ASSISTANT_DB_USERNAME: postgres
       WORKPLACE_DB_USERNAME: postgres
+      WORK_DB_USERNAME: postgres
       IDENTITY_DB_PASSWORD: ci
       DOCUMENT_DB_PASSWORD: ci
       ASSISTANT_DB_PASSWORD: ci
       WORKPLACE_DB_PASSWORD: ci
+      WORK_DB_PASSWORD: ci
       JWT_SECRET: Y2ktb25seS1zZWNyZXQtY2ktb25seS1zZWNyZXQtY2ktb25seS1zZWNyZXQtMDAwMA==
       REDIS_HOST: localhost
     steps:
@@ -98,7 +101,7 @@ jobs:
         env:
           PGPASSWORD: ci
         run: |
-          for db in identity_db document_db assistant_db workplace_db; do
+          for db in identity_db document_db assistant_db workplace_db work_db; do
             psql -h localhost -U postgres -c "CREATE DATABASE $db"
           done
       - run: ./mvnw -B test

@@ -39,8 +39,6 @@ interface ChatMessageRepository extends JpaRepository<ChatMessageEntity, UUID> {
     List<ChatMessageEntity> findBySessionIdOrderByCreatedAtDesc(UUID sessionId, Pageable pageable);
 
     long countBySessionId(UUID sessionId);
-
-    List<ChatMessageEntity> findByCreatedAtAfter(LocalDateTime since);
 }
 
 interface ChatCitationRepository extends JpaRepository<ChatCitationEntity, UUID> {

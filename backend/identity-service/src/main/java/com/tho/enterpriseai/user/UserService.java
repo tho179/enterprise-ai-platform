@@ -1,11 +1,16 @@
 package com.tho.enterpriseai.user;
 
+import com.tho.enterpriseai.config.PageResponse;
+import com.tho.enterpriseai.department.Department;
+import com.tho.enterpriseai.department.DepartmentService;
 import com.tho.enterpriseai.messaging.EventPublisher;
 import com.tho.enterpriseai.messaging.Events;
 import com.tho.enterpriseai.user.dto.CreateUserRequest;
 import com.tho.enterpriseai.user.dto.ResetPasswordResponse;
 import com.tho.enterpriseai.user.dto.UpdateUserRequest;
 import com.tho.enterpriseai.user.dto.UserResponse;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -15,31 +20,82 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
-    private static final Set<String> ROLES = Set.of("EMPLOYEE", "MANAGER", "ADMIN", "IT_SUPPORT");
+    static final Set<String> ROLES = Set.of("EMPLOYEE", "MANAGER", "ADMIN", "IT_SUPPORT");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EventPublisher events;
     private final EmailPolicy emailPolicy;
+    private final DepartmentService departments;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, EventPublisher events,
-                       EmailPolicy emailPolicy) {
+                       EmailPolicy emailPolicy, DepartmentService departments) {
+        this.departments = departments;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
         this.emailPolicy = emailPolicy;
     }
 
-    public Page<UserResponse> getAllUsers(Pageable pageable) {
-        return userRepository.findAll(pageable).map(this::toResponse);
+    /** Accounts matching every given filter; a blank or null filter does not narrow. */
+    @Transactional(readOnly = true)
+    public PageResponse<UserResponse> search(String q, String role, UUID departmentId, Boolean active, Pageable pageable) {
+        String needle = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+        Page<User> page = userRepository.findAll((user, query, builder) -> {
+            List<Predicate> wanted = new ArrayList<>();
+            if (needle != null) {
+                wanted.add(builder.or(
+                        builder.like(builder.lower(user.get("fullName")), needle),
+                        builder.like(builder.lower(user.get("email")), needle),
+                        builder.like(builder.lower(user.get("position")), needle),
+                        builder.like(builder.lower(user.join("department", JoinType.LEFT).get("name")), needle)));
+            }
+            if (role != null && !role.isBlank()) {
+                wanted.add(builder.equal(user.get("role"), role));
+            }
+            if (departmentId != null) {
+                wanted.add(builder.equal(user.get("department").get("id"), departmentId));
+            }
+            if (active != null) {
+                wanted.add(builder.equal(user.get("active"), active));
+            }
+            return builder.and(wanted.toArray(Predicate[]::new));
+        }, pageable);
+        Map<UUID, String> managers = userRepository
+                .findAllById(page.stream().map(User::getManagerId).filter(Objects::nonNull).distinct().toList()).stream()
+                .collect(Collectors.toMap(User::getId, User::getFullName));
+        return PageResponse.of(page, user -> toResponse(user, managers.get(user.getManagerId())));
+    }
+
+    public record Counts(long total, long active, long admins, long itSupport) {
+    }
+
+    public Counts counts() {
+        return new Counts(userRepository.count(), userRepository.countByActiveTrue(),
+                userRepository.countByRole("ADMIN"), userRepository.countByRole("IT_SUPPORT"));
+    }
+
+    public record ManagerOption(UUID id, String fullName, UUID departmentId, String department) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<ManagerOption> managers() {
+        return userRepository.findByRoleAndActiveTrueOrderByFullName("MANAGER").stream()
+                .map(user -> new ManagerOption(user.getId(), user.getFullName(),
+                        user.getDepartment() == null ? null : user.getDepartment().getId(), user.departmentName()))
+                .toList();
     }
 
     public UserResponse createUser(CreateUserRequest request) {
@@ -58,7 +114,7 @@ public class UserService {
                 .role(role)
                 .active(true)
                 .position(blankToNull(request.getPosition()))
-                .department(blankToNull(request.getDepartment()))
+                .department(departmentOf(request.getDepartmentId()))
                 .phone(blankToNull(request.getPhone()))
                 .mustChangePassword(true)
                 .createdAt(LocalDateTime.now())
@@ -100,7 +156,7 @@ public class UserService {
         User user = findUser(id);
         user.setFullName(request.fullName().trim());
         user.setPosition(blankToNull(request.position()));
-        user.setDepartment(blankToNull(request.department()));
+        user.setDepartment(departmentOf(request.departmentId()));
         user.setPhone(blankToNull(request.phone()));
         user.setUpdatedAt(LocalDateTime.now());
         return toResponse(userRepository.save(user));
@@ -218,7 +274,16 @@ public class UserService {
         return normalized;
     }
 
+    private Department departmentOf(UUID id) {
+        return id == null ? null : departments.find(id);
+    }
+
     private UserResponse toResponse(User user) {
+        return toResponse(user, user.getManagerId() == null ? null
+                : userRepository.findById(user.getManagerId()).map(User::getFullName).orElse(null));
+    }
+
+    private static UserResponse toResponse(User user, String managerName) {
         return new UserResponse(
                 user.getId(),
                 user.getFullName(),
@@ -227,10 +292,10 @@ public class UserService {
                 user.isActive(),
                 user.getCreatedAt(),
                 user.getManagerId(),
-                user.getManagerId() == null ? null
-                        : userRepository.findById(user.getManagerId()).map(User::getFullName).orElse(null),
+                managerName,
                 user.getPosition(),
-                user.getDepartment(),
+                user.getDepartment() == null ? null : user.getDepartment().getId(),
+                user.departmentName(),
                 user.getPhone(),
                 user.isMustChangePassword()
         );

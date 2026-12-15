@@ -3,22 +3,22 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 
 dayjs.extend(relativeTime)
 
-export function countInclusiveDays(startDate: string, endDate: string): number {
-  const start = dayjs(startDate)
-  const end = dayjs(endDate)
-  if (!start.isValid() || !end.isValid() || end.isBefore(start, 'day')) return 0
-  return end.startOf('day').diff(start.startOf('day'), 'day') + 1
-}
-
-/** Monday to Friday between the two dates, both included (the server counts the same way). */
-export function countWorkingDays(startDate: string, endDate: string): number {
+/**
+ * Monday to Friday between the two dates, both included, without the public
+ * holidays given as YYYY-MM-DD (the server counts the same way, HolidayCalendar).
+ */
+export function countWorkingDays(
+  startDate: string,
+  endDate: string,
+  holidays: readonly string[] = [],
+): number {
   const start = dayjs(startDate).startOf('day')
   const end = dayjs(endDate).startOf('day')
   if (!start.isValid() || !end.isValid() || end.isBefore(start, 'day')) return 0
   let days = 0
   for (let day = start; !day.isAfter(end, 'day'); day = day.add(1, 'day')) {
     const weekday = day.day()
-    if (weekday !== 0 && weekday !== 6) days += 1
+    if (weekday !== 0 && weekday !== 6 && !holidays.includes(day.format('YYYY-MM-DD'))) days += 1
   }
   return days
 }
@@ -37,15 +37,16 @@ export function rangesOverlap(
   return !aEnd.isBefore(bStart, 'day') && !bEnd.isBefore(aStart, 'day')
 }
 
-export function isPastDate(value: string): boolean {
-  const date = dayjs(value)
-  return date.isValid() && date.startOf('day').isBefore(dayjs().startOf('day'))
-}
-
 export function formatDate(value: string | undefined | null): string {
   if (!value) return '—'
   const date = dayjs(value)
   return date.isValid() ? date.format('DD/MM/YYYY') : '—'
+}
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
+
+export function weekdayLabel(value: string): string {
+  return WEEKDAYS[dayjs(value).day()] ?? ''
 }
 
 export function formatDateTime(value: string | undefined | null): string {

@@ -8,10 +8,12 @@
 //   INFER_SOURCE_TRUST         Document.source_trust <- SourceType.trust
 //   INFER_DUPLICATES           DUPLICATE_OF / SIMILAR_TO     (Rule DUP_trung_lap)
 //   INFER_SERIES               NEW_VERSION_OF theo chuỗi     (Rule VS_chuoi_phien_ban)
+//   INFER_DECLARED_EDITIONS    NEW_VERSION_OF do người duyệt xác nhận khi tải lên
+//   INFER_RENAMED_EDITIONS     NEW_VERSION_OF theo nội dung  (Rule VS_chuoi_phien_ban)
 //   INFER_ENTITY_RESOLUTION    SAME_AS / POSSIBLY_SAME_AS    (Rule ER_hop_nhat_mo)
 //   INFER_CLAIM_FEATURES       độ tin cậy, ngữ cảnh dữ kiện  (Rule CF_do_tin_cay_du_kien)
 //   INFER_CONFLICTS            accepted / superseded / unresolved (Rule R1-R5)
-//   SELECT_AGENT_RULE          luật tác tử được kích hoạt    (AgentRule R1-R9)
+//   SELECT_AGENT_RULE          luật tác tử được kích hoạt    (AgentRule R1-R8)
 //
 // Bỏ dấu tiếng Việt trong Cypher (tương đương ids.fold của Python):
 //   trim(apoc.text.replace(toLower(replace(replace(
@@ -46,16 +48,27 @@ WITH rule, o
 WHERE o.score >= rule.similar
 MATCH (x:Document {doc_id: o.first})
 MATCH (y:Document {doc_id: o.second})
-// Khóa giữ lại: upload (mở được trong trình xem) > hiện hành > tin cậy > dài hơn.
+// Lựa chọn của người duyệt thắng phép đo: "tài liệu riêng" không bị ẩn như bản trùng;
+// bản mới chỉ sửa vài con số vẫn giống bản cũ (và bản sao của bản cũ) trên 95%.
+WHERE NOT coalesce(x.standalone, false) AND NOT coalesce(y.standalone, false)
+  AND NOT (x.replaces IS NOT NULL AND (y.doc_id = x.replaces OR any(p IN $overlaps WHERE
+        p.score >= rule.duplicate AND p.first IN [y.doc_id, x.replaces] AND p.second IN [y.doc_id, x.replaces])))
+  AND NOT (y.replaces IS NOT NULL AND (x.doc_id = y.replaces OR any(p IN $overlaps WHERE
+        p.score >= rule.duplicate AND p.first IN [x.doc_id, y.replaces] AND p.second IN [x.doc_id, y.replaces])))
+// Khóa giữ lại: upload (mở được trong trình xem) > hiện hành > quy định bắt buộc
+// (hai bản tải lên cùng nội dung, một bản gắn nhãn hướng dẫn) > tin cậy > dài hơn.
 WITH rule, o, x, y,
      [x.source_type = 'upload', coalesce(x.is_current, true),
-      coalesce(x.source_trust, 0.5), o.len_first, x.doc_id] AS kx,
+      coalesce(x.authority, '') = 'noi_bo_bat_buoc', coalesce(x.source_trust, 0.5), o.len_first, x.doc_id] AS kx,
      [y.source_type = 'upload', coalesce(y.is_current, true),
-      coalesce(y.source_trust, 0.5), o.len_second, y.doc_id] AS ky
+      coalesce(y.authority, '') = 'noi_bo_bat_buoc', coalesce(y.source_trust, 0.5), o.len_second, y.doc_id] AS ky
 WITH rule, o,
      CASE WHEN kx > ky THEN x ELSE y END AS keep,
      CASE WHEN kx > ky THEN y ELSE x END AS dup,
-     CASE WHEN o.score >= rule.duplicate THEN 'DUPLICATE_OF' ELSE 'SIMILAR_TO' END AS relation
+     CASE WHEN o.score >= rule.duplicate
+            AND toFloat(apoc.coll.min([o.len_first, o.len_second]))
+                >= rule.min_length_ratio * apoc.coll.max([o.len_first, o.len_second])
+          THEN 'DUPLICATE_OF' ELSE 'SIMILAR_TO' END AS relation
 ORDER BY o.first, o.second
 WITH rule, dup, relation, collect({keep: keep, o: o}) AS candidates
 // Một bản trùng chỉ trỏ tới bản giữ của cặp đầu tiên; SIMILAR_TO giữ tất cả.
@@ -82,6 +95,10 @@ MATCH (d:Document)
 WHERE d.source_type IN rule.source_types
   AND d.effective_date IS NOT NULL
   AND coalesce(d.superseded_reason, 'series') = 'series'
+  // Bản trùng (INFER_DUPLICATES, chạy trước) đứng sau bản được giữ: một bản Điều lệ
+  // 2021 có ở cả KB1 lẫn tài liệu tải lên chỉ là một phiên bản của chuỗi.
+  AND d.duplicate_of IS NULL
+  AND NOT coalesce(d.standalone, false)
   AND d.title =~ '(?s).*(?:19|20)\\d{2}.*'
   AND (d)-[:HAS_CHUNK]->()
 WITH rule, d,
@@ -101,6 +118,65 @@ SET r.method = 'series', r.series = series, r.rule = rule.id,
     old.is_current = false, old.superseded_by = new.doc_id,
     old.superseded_reason = 'series', old.superseded_at = datetime()
 RETURN series, old.doc_id AS old, new.doc_id AS new, old.title AS old_title, new.title AS new_title;
+
+// ---------------------------------------------------------------------
+// (3a) Người duyệt xác nhận khi tải lên: "đây là bản mới của X" (d.replaces) hay
+// "bản cũ của X" (d.replaced_by, do document-service gửi kèm các đoạn). Cùng loại cạnh với INFER_SERIES nên mọi truy
+// vấn đọc chuỗi phiên bản dùng được ngay. Chạy sau INFER_SERIES; bỏ qua khi chuỗi
+// theo tên đã xếp X mới hơn (không tạo vòng).
+// :name INFER_DECLARED_EDITIONS
+MATCH (rule:Rule {id: 'VS_chuoi_phien_ban'})
+CALL () {
+  MATCH (new:Document)
+  WHERE new.replaces IS NOT NULL AND new.duplicate_of IS NULL AND (new)-[:HAS_CHUNK]->()
+  MATCH (named:Document {doc_id: new.replaces})
+  MATCH (old:Document {doc_id: coalesce(named.duplicate_of, named.doc_id)})
+  RETURN new, old
+  UNION
+  // "Đây là bản cũ của X": chỉ khi chuỗi theo tên chưa xếp được nó.
+  MATCH (old:Document)
+  WHERE old.replaced_by IS NOT NULL AND old.duplicate_of IS NULL AND coalesce(old.is_current, true)
+  MATCH (named:Document {doc_id: old.replaced_by})
+  MATCH (new:Document {doc_id: coalesce(named.duplicate_of, named.doc_id)})
+  RETURN new, old
+}
+WITH rule, new, old
+WHERE old <> new AND NOT (old)-[:NEW_VERSION_OF*1..20]->(new)
+MERGE (new)-[r:NEW_VERSION_OF]->(old)
+SET r.method = 'series', r.declared = true, r.rule = rule.id,
+    old.is_current = false, old.superseded_by = new.doc_id,
+    old.superseded_reason = 'series', old.superseded_at = datetime()
+RETURN old.doc_id AS old, new.doc_id AS new, old.title AS old_title, new.title AS new_title;
+
+// ---------------------------------------------------------------------
+// (3b) Bản cũ mang tên khác: tệp "Phụ lục sửa đổi điều lệ lần khác" thực ra là
+// toàn văn một bản Điều lệ cũ. Tên không cùng chuỗi nên INFER_SERIES bỏ sót;
+// nội dung thì gần trùng (>= rule.renamed_overlap) một bản đã bị thay, gần hơn
+// so với bản hiện hành, và ban hành trước bản hiện hành -> cũng là bản cũ.
+// Chạy sau INFER_SERIES, trên SIMILAR_TO của INFER_DUPLICATES.
+// :name INFER_RENAMED_EDITIONS
+MATCH (rule:Rule {id: 'VS_chuoi_phien_ban'})
+MATCH (d:Document)-[s:SIMILAR_TO]-(copy:Document)
+WHERE d.source_type IN rule.source_types AND s.overlap >= rule.renamed_overlap
+  AND d.duplicate_of IS NULL AND coalesce(d.is_current, true)
+  AND NOT coalesce(d.standalone, false)
+  AND NOT (d)-[:NEW_VERSION_OF]-()
+MATCH (edition:Document {doc_id: coalesce(copy.duplicate_of, copy.doc_id)})
+MATCH (head:Document)-[:NEW_VERSION_OF* {method: 'series'}]->(edition)
+WHERE NOT ()-[:NEW_VERSION_OF {method: 'series'}]->(head)
+  AND d.effective_date < head.effective_date
+OPTIONAL MATCH (d)-[h:SIMILAR_TO]-(head)
+WITH rule, d, s, edition, head, coalesce(h.overlap, 0.0) AS to_head
+WHERE s.overlap > to_head
+ORDER BY s.overlap DESC
+WITH rule, d, collect({edition: edition, head: head, overlap: s.overlap})[0] AS best
+WITH rule, d, best.edition AS edition, best.head AS head, best.overlap AS overlap
+MERGE (head)-[r:NEW_VERSION_OF]->(d)
+SET r.method = 'series', r.rule = rule.id, r.overlap = overlap, r.same_text_as = edition.doc_id,
+    d.is_current = false, d.superseded_by = head.doc_id,
+    d.superseded_reason = 'series', d.superseded_at = datetime()
+RETURN d.doc_id AS old, head.doc_id AS new, d.title AS old_title, head.title AS new_title,
+       edition.title AS same_text_as, overlap;
 
 // ---------------------------------------------------------------------
 // (2) Hợp nhất thực thể mờ, toàn bộ bằng Cypher + APOC.
@@ -258,6 +334,7 @@ WHERE (r.max_content_words IS NULL OR $obs.content_words <= r.max_content_words)
   AND (r.last_action_prefix IS NULL
        OR coalesce($state.last_action, '') STARTS WITH r.last_action_prefix)
   AND (r.last_answered IS NULL OR r.last_answered = $state.last_answered)
+  AND (r.last_internal IS NULL OR r.last_internal = $state.last_internal)
   AND (r.attribute_found IS NULL OR r.attribute_found = $state.attribute_found)
   AND (r.not_tried IS NULL OR NOT r.not_tried IN $state.tried)
   AND (r.nothing_tried IS NULL OR r.nothing_tried = (size($state.tried) = 0))
@@ -290,3 +367,104 @@ RETURN
   } AS attributes,
   COLLECT { MATCH (l:Lexicon) RETURN [l.name, l.words] } AS lexicons,
   COLLECT { MATCH (t:EntityType {local: true}) RETURN t.name ORDER BY t.name } AS local_types;
+
+// ---------------------------------------------------------------------
+// (6) Văn bản sửa đổi một phần. $mentions: [{amendment, key, bases}] - văn bản
+// gốc mà phần mở đầu của bản sửa đổi nêu tên (bases: mọi bản của chuỗi đó);
+// $directives: [{doc_id, chunk_id, action, article, clauses}] - chỉ thị trong
+// từng đoạn. Cả hai do amendments.measure đọc từ văn bản. Chạy sau
+// CLEAR_AMENDMENTS và sau INFER_SERIES (cần biết bản nào hiện hành).
+//
+// AM2: đã có bản mới hơn của văn bản gốc -> bản sửa đổi được hợp nhất vào bản
+// mới gần nhất, không còn hiện hành.
+// :name INFER_CONSOLIDATED
+MATCH (rule:Rule {id: 'AM2_da_hop_nhat'})
+UNWIND $mentions AS m
+MATCH (a:Document {doc_id: m.amendment})
+WHERE a.effective_date IS NOT NULL AND a.duplicate_of IS NULL
+MATCH (e:Document)
+WHERE e.doc_id IN m.bases AND e.doc_id <> a.doc_id AND e.duplicate_of IS NULL
+  AND e.effective_date > a.effective_date
+WITH rule, a, e ORDER BY e.effective_date, e.doc_id
+WITH rule, a, head(collect(e)) AS edition
+MERGE (edition)-[r:CONSOLIDATES]->(a)
+SET r.rule = rule.id,
+    a.is_current = false, a.superseded_by = edition.doc_id,
+    a.superseded_reason = 'consolidated', a.superseded_at = datetime()
+RETURN a.doc_id AS amendment, a.title AS amendment_title, a.effective_date AS amendment_date,
+       edition.doc_id AS edition, edition.title AS edition_title, rule.id AS rule
+ORDER BY amendment_date, amendment;
+
+// AM1: bản sửa đổi còn hiện hành nối từng chỉ thị tới các đoạn của Điều bị sửa
+// trong bản gốc: bản hiện hành mới nhất của chuỗi, không mới hơn bản sửa đổi.
+// :name INFER_AMENDMENTS
+MATCH (rule:Rule {id: 'AM1_sua_doi_tung_dieu'})
+UNWIND $directives AS x
+MATCH (a:Document {doc_id: x.doc_id})-[:HAS_CHUNK]->(ac:Chunk {chunk_id: x.chunk_id})
+WHERE coalesce(a.is_current, true) AND a.duplicate_of IS NULL AND a.effective_date IS NOT NULL
+WITH rule, x, a, ac,
+     reduce(found = [], m IN [m IN $mentions WHERE m.amendment = a.doc_id] | found + m.bases) AS bases
+MATCH (b:Document)
+WHERE b.doc_id IN bases AND b.doc_id <> a.doc_id AND coalesce(b.is_current, true)
+  AND b.duplicate_of IS NULL AND coalesce(b.effective_date, '') <= a.effective_date
+WITH rule, x, a, ac, b ORDER BY b.effective_date DESC, b.doc_id
+WITH rule, x, a, ac, head(collect(b)) AS b
+MATCH (b)-[:HAS_CHUNK]->(bc:Chunk {article: x.article})
+MERGE (ac)-[r:AMENDS {article: x.article}]->(bc)
+SET r.action = x.action, r.clauses = x.clauses, r.rule = rule.id,
+    r.effective_date = a.effective_date
+RETURN a.doc_id AS amendment, b.doc_id AS base, x.article AS article,
+       x.clauses AS clauses, x.action AS action, count(bc) AS chunks;
+
+// Hệ quả của AM1 trên đoạn gốc: ghi chú của lần sửa mới nhất; đoạn bị thay khi
+// có một lần sửa cả Điều (không nêu khoản) bằng hành động thay thế.
+// :name APPLY_AMENDMENTS
+MATCH (rule:Rule {id: 'AM1_sua_doi_tung_dieu'})
+MATCH (a:Document)-[:HAS_CHUNK]->(ac:Chunk)-[r:AMENDS]->(bc:Chunk)
+WITH rule, bc, r, ac, a ORDER BY r.effective_date DESC, ac.chunk_id
+WITH rule, bc, collect({r: r, ac: ac, a: a}) AS changes
+WITH rule, bc, changes[0] AS latest,
+     [c IN changes WHERE size(c.r.clauses) = 0 AND c.r.action IN rule.replacing_actions] AS whole
+WITH bc, latest, whole, split(latest.a.effective_date, '-') AS ymd
+SET bc.amended_by = latest.ac.chunk_id,
+    bc.amended_note = 'Điều ' + latest.r.article
+      + CASE WHEN size(latest.r.clauses) > 0
+             THEN ' (khoản ' + apoc.text.join(latest.r.clauses, ', ') + ')' ELSE '' END
+      + CASE latest.r.action WHEN 'bai_bo' THEN ' đã bị bãi bỏ'
+                             WHEN 'bo_sung' THEN ' đã được bổ sung'
+                             ELSE ' đã được sửa đổi' END
+      + ' bởi "' + latest.a.title + '", hiệu lực ' + ymd[2] + '/' + ymd[1] + '/' + ymd[0],
+    bc.superseded_by = CASE WHEN size(whole) > 0 THEN whole[0].ac.chunk_id END
+RETURN count(bc) AS amended, count(bc.superseded_by) AS superseded;
+
+// Bản sửa đổi sau thay bản sửa đổi trước: đoạn chỉ thị cũ bị thay khi mọi Điều
+// nó sửa đều đã được một bản mới hơn sửa lại cả Điều.
+// :name APPLY_AMENDMENT_CHAINS
+MATCH (rule:Rule {id: 'AM1_sua_doi_tung_dieu'})
+MATCH (old:Chunk)-[r1:AMENDS]->(t:Chunk)
+OPTIONAL MATCH (t)<-[r2:AMENDS]-(new:Chunk)
+WHERE new <> old AND r2.effective_date > r1.effective_date
+  AND size(r2.clauses) = 0 AND r2.action IN rule.replacing_actions
+WITH old, r1, new, r2 ORDER BY r2.effective_date DESC
+WITH old, r1, head(collect(new)) AS newer
+WITH old, collect(newer) AS newers, count(r1) AS targets
+WHERE size(newers) = targets
+SET old.superseded_by = newers[0].chunk_id
+RETURN count(old) AS superseded;
+
+// Đoạn của tài liệu tải lên chịu ảnh hưởng, để chép cờ sang payload Qdrant
+// (truy xuất vector không đọc Neo4j).
+// :name AMENDMENT_FLAGS
+// Tài liệu tải lên đã có bản mới hơn trong chuỗi phiên bản (INFER_SERIES) cũng bị
+// loại khỏi Qdrant như bản đã được hợp nhất; bản sao của một tài liệu tải lên
+// khác cũng vậy, khi ai đọc được bản sao cũng đọc được bản được giữ.
+MATCH (d:Document {source_type: 'upload'})-[:HAS_CHUNK]->(c:Chunk)
+OPTIONAL MATCH (kept:Document {doc_id: d.duplicate_of, source_type: 'upload'})
+WHERE '*' IN kept.allowed_roles OR all(role IN d.allowed_roles WHERE role IN kept.allowed_roles)
+WITH d, c, kept IS NOT NULL AS copied
+WHERE c.superseded_by IS NOT NULL OR c.amended_note IS NOT NULL OR copied
+   OR d.superseded_reason IN ['consolidated', 'series']
+RETURN c.chunk_id AS chunk_id,
+       (copied OR c.superseded_by IS NOT NULL
+        OR coalesce(d.superseded_reason, '') IN ['consolidated', 'series']) AS superseded,
+       c.amended_note AS amended_note;

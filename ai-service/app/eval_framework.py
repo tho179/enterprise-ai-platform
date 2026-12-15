@@ -221,8 +221,10 @@ class RAGEvaluator:
         latency_ms = round((time.time() - started) * 1000, 2)
 
         answer = response.answer
-        cited_ids = [citation.chunk_id for citation in response.citations]
-        cited_texts = [citation.snippet for citation in response.citations]
+        # Further reading is not evidence: it must not turn a wrong answer into a hit.
+        evidence = [citation for citation in response.citations if not citation.further_reading]
+        cited_ids = [citation.chunk_id for citation in evidence]
+        cited_texts = [citation.snippet for citation in evidence]
         retrieved_ids = list(response.retrieved_chunk_ids or [])
         refused = not cited_ids
 

@@ -252,7 +252,8 @@ def chat_completion(
     """Return the reply text; raises when no model could answer, so callers can fall back.
 
     `budget_s` bounds the whole call, every model of the chain included: each
-    attempt gets at most what is left (and at most LLM_TIMEOUT_S), and once
+    attempt gets at most what is left (and at most LLM_TIMEOUT_S, or
+    LLM_FAILOVER_S while another model of the chain can take over), and once
     under MIN_ATTEMPT_S is left no further model is tried.
     """
     limit = max_tokens or settings.LLM_MAX_TOKENS
@@ -267,10 +268,14 @@ def chat_completion(
         return _call_one(llm, messages, temperature, limit, attempt_timeout())
 
     last_error: Optional[Exception] = None
-    for member in llm.members:
+    for position, member in enumerate(llm.members):
         if _is_resting(member):
             continue
         timeout = attempt_timeout()
+        # A slow model is dropped for the next one, except the model on this
+        # machine (slow by nature) and the last one able to answer.
+        if member.provider != "local" and any(not _is_resting(other) for other in llm.members[position + 1:]):
+            timeout = min(timeout, settings.LLM_FAILOVER_S)
         if timeout < MIN_ATTEMPT_S:
             last_error = last_error or TimeoutError(f"LLM budget of {budget_s:.0f} s spent")
             break

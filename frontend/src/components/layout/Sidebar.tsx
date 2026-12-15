@@ -12,6 +12,7 @@ import type { WorkspaceCounts } from '@/components/layout/useWorkspaceCounts'
 /** Items grouped by what the user is doing, not by how the system is built. */
 const GROUPS: { title: string; keys: string[] }[] = [
   { title: 'Làm việc', keys: ['dashboard', 'chat', 'search', 'documents'] },
+  { title: 'Công việc', keys: ['my-tasks', 'my-time', 'team', 'team-work', 'my-evaluations', 'team-evaluations'] },
   { title: 'Quản trị', keys: ['reports', 'upload', 'users'] },
   // Review queues: each item shows only for the roles that may open it.
   { title: 'Kiểm duyệt', keys: ['reviews', 'suggestions', 'ai-monitoring'] },
@@ -61,6 +62,8 @@ export function Sidebar({
     if (item.key === 'approvals') return counts.pendingApprovals || undefined
     if (item.key === 'reviews') return counts.pendingReviews || undefined
     if (item.key === 'queue') return counts.queueOpen || undefined
+    if (item.key === 'my-tasks') return counts.myOpenTasks || undefined
+    if (item.key === 'team-work') return counts.tasksToAccept || undefined
     return undefined
   }
   const alertFor = (item: RailItem): boolean =>

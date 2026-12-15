@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   BulbOutlined,
   CheckCircleOutlined,
@@ -11,14 +11,16 @@ import {
 } from '@ant-design/icons'
 import { Button, Form, Input, Modal, Radio, Skeleton, Table, Tag, App as AntApp } from 'antd'
 import type { TableProps } from 'antd'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { ticketsApi } from '@/api/tickets'
-import type { Citation, Ticket, TicketCategory, TicketPriority } from '@/api/types'
+import type { Citation, Ticket, TicketCategory, TicketPriority, TicketStatus } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { CitationCard, CitationModal } from '@/components/citations/CitationList'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
+import { ExternalAiHelp } from '@/components/workflow/ExternalAiHelp'
+import { ProposeGuide } from '@/components/workflow/ProposeGuide'
 import { TicketAttachment } from '@/components/workflow/TicketAttachment'
 import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -32,14 +34,10 @@ import {
 } from '@/lib/constants'
 import { formatDateTime } from '@/lib/dates'
 import { formatPercent } from '@/lib/format'
+import { useDebounced } from '@/lib/useDebounced'
 import { usePageTitle } from '@/lib/usePageTitle'
 
-const PRIORITY_ORDER: Record<Ticket['priority'], number> = {
-  URGENT: 0,
-  HIGH: 1,
-  MEDIUM: 2,
-  LOW: 3,
-}
+const PAGE_SIZE = 10
 
 const ACTIVE_STATUSES: Ticket['status'][] = ['OPEN', 'REOPENED', 'IN_PROGRESS']
 const STATUS_OPTIONS: Ticket['status'][] = [
@@ -59,54 +57,36 @@ export function TicketQueuePage() {
   const [resolveForm] = Form.useForm<{ note: string }>()
   const [query, setQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(null)
   const [resolveOpen, setResolveOpen] = useState(false)
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null)
   const statusFilter = searchParams.get('status') ?? ''
 
+  const search = useDebounced(query.trim())
+  const filterKey = `${statusFilter}|${priorityFilter}|${search}`
+  // A new filter starts again at the first page.
+  const [paging, setPaging] = useState({ filterKey, page: 1 })
+  const page = paging.filterKey === filterKey ? paging.page : 1
+
   const ticketsQuery = useQuery({
-    queryKey: ['tickets', 'queue'],
-    queryFn: () => ticketsApi.list(),
+    queryKey: ['tickets', 'queue', statusFilter, priorityFilter, search, page],
+    queryFn: () =>
+      ticketsApi.page({
+        status: statusFilter ? [statusFilter as TicketStatus] : ACTIVE_STATUSES,
+        priority: priorityFilter || undefined,
+        q: search || undefined,
+        page: page - 1,
+        size: PAGE_SIZE,
+      }),
+    placeholderData: keepPreviousData,
   })
+  const countsQuery = useQuery({ queryKey: ['tickets', 'counts'], queryFn: ticketsApi.counts })
+  const counts = countsQuery.data
 
-  const tickets = ticketsQuery.data ?? []
-  const selectedTicket = tickets.find((ticket) => ticket.id === selectedId) ?? null
-
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase()
-    return tickets
-      .filter((ticket) =>
-        statusFilter
-          ? ticket.status === statusFilter
-          : ACTIVE_STATUSES.includes(ticket.status),
-      )
-      .filter((ticket) => !priorityFilter || ticket.priority === priorityFilter)
-      .filter(
-        (ticket) =>
-          !search ||
-          ticket.title.toLowerCase().includes(search) ||
-          ticket.ticketCode.toLowerCase().includes(search) ||
-          ticket.requesterName.toLowerCase().includes(search),
-      )
-      .sort((a, b) => {
-        const aActive = ACTIVE_STATUSES.includes(a.status) ? 0 : 1
-        const bActive = ACTIVE_STATUSES.includes(b.status) ? 0 : 1
-        if (aActive !== bActive) return aActive - bActive
-        const priority = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]
-        if (priority !== 0) return priority
-        return b.createdAt.localeCompare(a.createdAt)
-      })
-  }, [tickets, statusFilter, priorityFilter, query])
-
-  useEffect(() => {
-    if (filtered.length === 0) {
-      setSelectedId(null)
-      return
-    }
-    if (!filtered.some((ticket) => ticket.id === selectedId)) {
-      setSelectedId(filtered[0].id)
-    }
-  }, [filtered, selectedId])
+  const tickets = ticketsQuery.data?.content ?? []
+  const total = ticketsQuery.data?.totalElements ?? 0
+  const selectedTicket = tickets.find((ticket) => ticket.id === chosenId) ?? tickets[0] ?? null
+  const selectedId = selectedTicket?.id ?? null
 
   // A suggestion runs a knowledge-base search (and an LLM call): only when asked
   // for, not on every ticket the IT staff click through.
@@ -120,8 +100,7 @@ export function TicketQueuePage() {
   })
 
   const refreshQueue = () => {
-    void queryClient.invalidateQueries({ queryKey: ['tickets', 'queue'] })
-    void queryClient.invalidateQueries({ queryKey: ['tickets', 'mine'] })
+    void queryClient.invalidateQueries({ queryKey: ['tickets'] })
     void queryClient.invalidateQueries({ queryKey: ['notifications'] })
   }
 
@@ -175,19 +154,6 @@ export function TicketQueuePage() {
     },
     onError: (error) => message.error(error.message),
   })
-
-  const openCount = tickets.filter(
-    (ticket) => ticket.status === 'OPEN' || ticket.status === 'REOPENED',
-  ).length
-  const inProgress = tickets.filter(
-    (ticket) => ticket.status === 'IN_PROGRESS',
-  ).length
-  const resolved = tickets.filter(
-    (ticket) => ticket.status === 'RESOLVED' || ticket.status === 'CLOSED',
-  ).length
-  const urgent = tickets.filter(
-    (ticket) => ticket.priority === 'URGENT' && ticket.status !== 'CLOSED',
-  ).length
 
   const setStatusFilter = (value: string) => {
     const next = new URLSearchParams(searchParams)
@@ -244,10 +210,10 @@ export function TicketQueuePage() {
       />
 
       <div className="kpi-grid">
-        <KpiCard label="Cần tiếp nhận" value={openCount} hint="Mới hoặc mở lại" />
-        <KpiCard label="Đang xử lý" value={inProgress} hint="Đã có người phụ trách" />
-        <KpiCard label="Đã xử lý" value={resolved} hint="Chờ đóng hoặc đã đóng" />
-        <KpiCard label="Khẩn cấp" value={urgent} hint="Chưa đóng" />
+        <KpiCard label="Cần tiếp nhận" value={counts?.toAssign ?? '—'} hint="Mới hoặc mở lại" />
+        <KpiCard label="Đang xử lý" value={counts?.inProgress ?? '—'} hint="Đã có người phụ trách" />
+        <KpiCard label="Đã xử lý" value={counts?.done ?? '—'} hint="Chờ đóng hoặc đã đóng" />
+        <KpiCard label="Khẩn cấp" value={counts?.urgent ?? '—'} hint="Chưa xử lý xong" />
       </div>
 
       <div className="queue-layout">
@@ -263,7 +229,7 @@ export function TicketQueuePage() {
               aria-label="Tìm ticket"
             />
             <div className="toolbar__right muted text-sm">
-              {filtered.length} ticket
+              {total} ticket
             </div>
           </div>
           <div className="filter-rows">
@@ -271,7 +237,7 @@ export function TicketQueuePage() {
               <span className="filter-row__label">Trạng thái</span>
               <ChoiceButtons
                 ariaLabel="Lọc theo trạng thái"
-                allLabel="Tất cả"
+                allLabel="Chưa xong"
                 value={statusFilter}
                 onChange={(value) => setStatusFilter(value)}
                 options={STATUS_OPTIONS.map((status) => ({
@@ -300,20 +266,27 @@ export function TicketQueuePage() {
               message="Không tải được hàng đợi IT."
               onRetry={() => ticketsQuery.refetch()}
             />
-          ) : filtered.length > 0 ? (
+          ) : tickets.length > 0 || ticketsQuery.isLoading ? (
             <div className="table-card">
               <Table<Ticket>
                 rowKey="id"
                 columns={columns}
-                dataSource={filtered}
+                dataSource={tickets}
                 loading={ticketsQuery.isLoading}
-                pagination={{ pageSize: 8, hideOnSinglePage: true }}
+                pagination={{
+                  current: page,
+                  pageSize: PAGE_SIZE,
+                  total,
+                  onChange: (next) => setPaging({ filterKey, page: next }),
+                  showSizeChanger: false,
+                  hideOnSinglePage: true,
+                }}
                 scroll={{ x: 560 }}
                 rowClassName={(ticket) =>
                   ticket.id === selectedId ? 'table-row--selected' : ''
                 }
                 onRow={(ticket) => ({
-                  onClick: () => setSelectedId(ticket.id),
+                  onClick: () => setChosenId(ticket.id),
                   style: { cursor: 'pointer' },
                 })}
               />
@@ -428,6 +401,10 @@ export function TicketQueuePage() {
                       Phân loại lại
                     </Button>
                   )}
+                  {selectedTicket.resolutionNote &&
+                  (selectedTicket.status === 'RESOLVED' || selectedTicket.status === 'CLOSED') ? (
+                    <ProposeGuide key={selectedTicket.id} ticket={selectedTicket} />
+                  ) : null}
                 </div>
 
                 <div className="queue-suggestion">
@@ -490,6 +467,15 @@ export function TicketQueuePage() {
                           Không tìm thấy tài liệu tham khảo phù hợp.
                         </div>
                       )}
+                    </div>
+                  ) : null}
+                  {selectedTicket.status !== 'RESOLVED' && selectedTicket.status !== 'CLOSED' ? (
+                    <div className="mt-8">
+                      <ExternalAiHelp
+                        key={selectedTicket.id}
+                        ticket={selectedTicket}
+                        prominent={Boolean(suggestion) && suggestion?.source !== 'kb'}
+                      />
                     </div>
                   ) : null}
                 </div>

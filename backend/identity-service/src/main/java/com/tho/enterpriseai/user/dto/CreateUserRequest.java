@@ -6,9 +6,10 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.UUID;
+
 @Getter
 @Setter
-
 public class CreateUserRequest {
 
     @NotBlank(message = "Full name is required!")
@@ -28,8 +29,7 @@ public class CreateUserRequest {
     @Size(max = 120)
     private String position;
 
-    @Size(max = 120)
-    private String department;
+    private UUID departmentId;
 
     @Size(max = 30)
     private String phone;

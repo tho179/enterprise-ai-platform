@@ -99,7 +99,12 @@ def test_kb_attribute_citation_points_to_its_source():
     response = KBAttributeTool(lambda: store)("Vốn điều lệ", "Vốn điều lệ?", ["EMPLOYEE"])
     assert store.roles == ["EMPLOYEE"]
     [citation] = response.citations
-    assert (citation.source_type, citation.title) == ("pdf", "Dieu le cong ty 2026")
+    # The stored ASCII title is shown accented (app/knowledge_graph/titles.py).
+    assert (citation.source_type, citation.title) == ("pdf", "Điều lệ công ty 2026")
+    # Amendments that share a number are told apart by the year they took effect.
+    from app.knowledge_graph.titles import display_title
+    assert display_title("Phu luc sua doi dieu le lan 1 1") == "Phụ lục sửa đổi điều lệ lần 1 (2016)"
+    assert display_title("Quy chế hoạt động Hội đồng Quản trị") == "Quy chế hoạt động Hội đồng Quản trị"
     assert citation.source_uri.endswith("Dieu_le_cong_ty_2026.pdf")
 
 

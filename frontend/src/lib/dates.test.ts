@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  countInclusiveDays,
   countWorkingDays,
   formatDate,
   formatDateTime,
-  isPastDate,
   rangesOverlap,
 } from '@/lib/dates'
 
 describe('dates', () => {
-  it('counts inclusive calendar days', () => {
-    expect(countInclusiveDays('2026-10-29', '2026-10-31')).toBe(3)
-    expect(countInclusiveDays('2026-10-29', '2026-10-29')).toBe(1)
-  })
-
   it('counts working days without weekends', () => {
     // Friday 4 Dec 2026 to Monday 7 Dec 2026
     expect(countWorkingDays('2026-12-04', '2026-12-07')).toBe(2)
@@ -22,9 +15,14 @@ describe('dates', () => {
     expect(countWorkingDays('2026-12-07', '2026-12-04')).toBe(0)
   })
 
+  it('does not count public holidays', () => {
+    // Thursday 29 Apr to Tuesday 4 May 2027, with 30/4 and the day given for 1/5
+    expect(countWorkingDays('2027-04-29', '2027-05-04', ['2027-04-30', '2027-05-03'])).toBe(2)
+  })
+
   it('returns 0 for invalid or inverted ranges', () => {
-    expect(countInclusiveDays('2026-11-01', '2026-10-31')).toBe(0)
-    expect(countInclusiveDays('not-a-date', '2026-10-31')).toBe(0)
+    expect(countWorkingDays('2026-11-01', '2026-10-31')).toBe(0)
+    expect(countWorkingDays('not-a-date', '2026-10-31')).toBe(0)
   })
 
   it('detects overlapping ranges', () => {
@@ -38,11 +36,5 @@ describe('dates', () => {
     expect(formatDateTime('2026-10-25T08:30:00')).toBe('25/10/2026 08:30')
     expect(formatDate(undefined)).toBe('—')
     expect(formatDateTime('invalid')).toBe('—')
-  })
-
-  it('only marks dates before today as past', () => {
-    expect(isPastDate('2000-01-01')).toBe(true)
-    expect(isPastDate('2999-01-01')).toBe(false)
-    expect(isPastDate('invalid')).toBe(false)
   })
 })

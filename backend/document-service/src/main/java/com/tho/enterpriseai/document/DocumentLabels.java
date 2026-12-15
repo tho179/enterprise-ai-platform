@@ -38,6 +38,15 @@ public final class DocumentLabels {
     public static final String REVIEW_APPROVED = "APPROVED";
     public static final String REVIEW_REJECTED = "REJECTED";
 
+    /** What an uploaded version is to the documents already there (ADR 0021). */
+    public static final String RELATION_NEW = "NEW";
+    public static final String RELATION_DUPLICATE = "DUPLICATE";
+    public static final String RELATION_NEW_VERSION = "NEW_VERSION";
+    public static final String RELATION_OLD_VERSION = "OLD_VERSION";
+    public static final String RELATION_AMENDS = "AMENDS";
+    public static final Set<String> RELATIONS = Set.of(RELATION_NEW, RELATION_DUPLICATE,
+            RELATION_NEW_VERSION, RELATION_OLD_VERSION, RELATION_AMENDS);
+
     /** Months until a document is due for its periodic review. */
     public static final int REVIEW_PERIOD_MONTHS = 12;
 

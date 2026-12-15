@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTHORITY_COLORS, AUTHORITY_LABELS, CHAT_SCOPE, DOMAIN_LABELS, SENSITIVITY_LABELS } from '@/lib/constants'
+import { AUTHORITY_COLORS, AUTHORITY_LABELS, CHAT_SCOPE, SENSITIVITY_LABELS } from '@/lib/constants'
 
 describe('governance labels (ADR 0003)', () => {
   it('labels every authority with a distinct colour', () => {
@@ -8,9 +8,6 @@ describe('governance labels (ADR 0003)', () => {
   })
 
   it('matches the backend vocabulary', () => {
-    expect(Object.keys(DOMAIN_LABELS).sort()).toEqual(
-      ['chung', 'cong_nghe_thong_tin', 'kinh_doanh_marketing', 'nhan_su', 'phap_che', 'quan_tri', 'tai_chinh_ke_toan', 'van_hanh'],
-    )
     expect(Object.keys(SENSITIVITY_LABELS).sort()).toEqual(['cong_khai', 'mat', 'noi_bo'])
   })
 

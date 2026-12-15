@@ -1,5 +1,6 @@
 package com.tho.enterpriseai.config;
 
+import com.tho.enterpriseai.document.DocumentComparisonService;
 import com.tho.enterpriseai.document.DocumentController;
 import com.tho.enterpriseai.document.DocumentReviewController;
 import com.tho.enterpriseai.document.DocumentReviewService;
@@ -31,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -58,6 +60,8 @@ class SecurityRulesTest {
     private DocumentService documentService;
     @MockitoBean
     private DocumentReviewService reviewService;
+    @MockitoBean
+    private DocumentComparisonService comparisons;
 
     private MockMvc mvc;
 
@@ -99,7 +103,9 @@ class SecurityRulesTest {
         for (String role : List.of("EMPLOYEE", "IT_SUPPORT")) {
             mvc.perform(multipart("/api/documents/upload").with(as(role))).andExpect(status().isForbidden());
             mvc.perform(multipart("/api/documents/" + id + "/versions").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(multipart("/api/documents/suggest-fields").with(as(role))).andExpect(status().isForbidden());
         }
+        mvc.perform(multipart("/api/documents/suggest-fields").with(as("MANAGER"))).andExpect(status().is(not403()));
         // A manager gets past the HTTP rule (the service then checks ownership of a document).
         mvc.perform(multipart("/api/documents/upload").with(as("MANAGER"))).andExpect(status().is(not403()));
         mvc.perform(multipart("/api/documents/" + id + "/versions").with(as("MANAGER"))).andExpect(status().is(not403()));
@@ -115,6 +121,16 @@ class SecurityRulesTest {
     }
 
     @Test
+    void onlyItStaffAndAdministratorsProposeItGuides() throws Exception {
+        for (String role : List.of("EMPLOYEE", "MANAGER")) {
+            mvc.perform(post("/api/documents/it-guides").contentType(MediaType.APPLICATION_JSON).content("{}")
+                    .with(as(role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/api/documents/it-guides").contentType(MediaType.APPLICATION_JSON).content("{}")
+                .with(as("IT_SUPPORT"))).andExpect(status().isAccepted());
+    }
+
+    @Test
     void onlyAdministratorsReview() throws Exception {
         String id = UUID.randomUUID().toString();
         for (String role : List.of("EMPLOYEE", "MANAGER")) {
@@ -123,6 +139,21 @@ class SecurityRulesTest {
             mvc.perform(post("/api/documents/versions/" + id + "/reject").with(as(role))).andExpect(status().isForbidden());
         }
         mvc.perform(get("/api/documents/reviews/pending").with(as("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void whoeverMayUploadSeesAndSettlesTheComparison() throws Exception {
+        String version = "/api/documents/versions/" + UUID.randomUUID();
+        String choice = "{\"relation\":\"NEW\"}";
+        mvc.perform(get(version + "/comparison").with(as("EMPLOYEE"))).andExpect(status().isForbidden());
+        mvc.perform(put(version + "/relation").contentType(MediaType.APPLICATION_JSON).content(choice)
+                .with(as("EMPLOYEE"))).andExpect(status().isForbidden());
+        for (String role : List.of("IT_SUPPORT", "MANAGER", "ADMIN")) {
+            mvc.perform(get(version + "/comparison").with(as(role))).andExpect(status().isOk());
+            mvc.perform(post(version + "/comparison").with(as(role))).andExpect(status().isOk());
+            mvc.perform(put(version + "/relation").contentType(MediaType.APPLICATION_JSON).content(choice)
+                    .with(as(role))).andExpect(status().isOk());
+        }
     }
 
     private static org.hamcrest.Matcher<Integer> not403() {

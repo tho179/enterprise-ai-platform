@@ -17,8 +17,6 @@ fastapi==0.165.0
 filelock==4.2.4
 flatbuffers==25.12.19
 fsspec==2026.9.0
-google-auth==2.63.1
-google-genai==3.6.1
 grpcio==1.85.4
 h11==0.16.0
 h2==4.4.1

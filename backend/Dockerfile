@@ -14,10 +14,12 @@ RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extr
 
 COPY pom.xml .
 COPY platform-common ./platform-common
+COPY platform-directory ./platform-directory
 COPY identity-service ./identity-service
 COPY document-service ./document-service
 COPY assistant-service ./assistant-service
 COPY workplace-service ./workplace-service
+COPY work-service ./work-service
 COPY api-gateway ./api-gateway
 # The Maven cache is shared by the builds of all services, one build at a time.
 RUN --mount=type=cache,target=/root/.m2,sharing=locked \

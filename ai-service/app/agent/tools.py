@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
+from app.knowledge_graph.titles import display_title
 from app.rag_service import REFUSAL_TEXT, RAGService
 from app.schemas import AskResponse, CitationItem
 
@@ -68,19 +69,19 @@ class KBAttributeTool:
                 section_path=list(row.get("section_path") or []),
                 pages=_pages(row),
                 snippet=row.get("text") or "",
-                title=row.get("title"),
+                title=display_title(row.get("title")),
                 source_type=row.get("source_type"),
                 source_uri=row.get("source_uri"),
             )
             for index, row in enumerate([best, *history[:2]], start=1)
         ]
         lines = [
-            f"{attribute} hiện hành là **{_vnd(best['value'])}**, theo {best['title']} "
+            f"{attribute} hiện hành là **{_vnd(best['value'])}**, theo {display_title(best['title'])} "
             f"({_when(best)}) [1]."
         ]
         if history:
             older = "; ".join(
-                f"{_vnd(row['value'])} ({row['title']}, {_when(row)}) [{index}]"
+                f"{_vnd(row['value'])} ({display_title(row['title'])}, {_when(row)}) [{index}]"
                 for index, row in enumerate(history[:2], start=2)
             )
             lines.append(

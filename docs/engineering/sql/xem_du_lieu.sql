@@ -1,6 +1,9 @@
--- Các câu SQL để xem dữ liệu của EAKWP (PostgreSQL, database enterprise_ai_db).
--- Chạy trong pgAdmin (Query Tool) hoặc:
---   docker compose exec postgres psql -U admin -d enterprise_ai_db
+-- Các câu SQL để xem dữ liệu của EAKWP (PostgreSQL). Mỗi service có database riêng:
+--   identity_db (người dùng), document_db (tài liệu, đoạn, nạp), assistant_db (hỏi đáp,
+--   nhật ký AI), workplace_db (nghỉ phép, yêu cầu IT), work_db (công việc, đánh giá).
+-- Chạy cả file bằng psql (các dòng \connect tự chuyển database):
+--   docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d identity_db' < docs/engineering/sql/xem_du_lieu.sql
+-- Trong pgAdmin, mở Query Tool trên database ghi ở đầu mỗi phần.
 -- Tất cả chỉ ĐỌC dữ liệu (SELECT). Đừng sửa/xóa trực tiếp: PostgreSQL, Qdrant và
 -- Neo4j dùng chung chunk_id, thay đổi tài liệu phải đi qua giao diện web.
 
@@ -8,25 +11,38 @@
 -- 0. TỔNG QUAN
 -- =====================================================================
 
--- 0.1 Số dòng của từng bảng
+-- 0.1 Số dòng của các bảng chính, theo database
+\connect identity_db
 SELECT 'users' AS bang, count(*) FROM users
-UNION ALL SELECT 'documents', count(*) FROM documents
+UNION ALL SELECT 'departments', count(*) FROM departments;
+\connect document_db
+SELECT 'documents' AS bang, count(*) FROM documents
 UNION ALL SELECT 'document_versions', count(*) FROM document_versions
 UNION ALL SELECT 'document_chunks', count(*) FROM document_chunks
-UNION ALL SELECT 'ingestion_tasks', count(*) FROM ingestion_tasks
-UNION ALL SELECT 'ai_audit_logs', count(*) FROM ai_audit_logs
+UNION ALL SELECT 'ingestion_tasks', count(*) FROM ingestion_tasks;
+\connect assistant_db
+SELECT 'ai_audit_logs' AS bang, count(*) FROM ai_audit_logs
 UNION ALL SELECT 'chat_sessions', count(*) FROM chat_sessions
 UNION ALL SELECT 'chat_messages', count(*) FROM chat_messages
 UNION ALL SELECT 'chat_citations', count(*) FROM chat_citations
 UNION ALL SELECT 'qa_suggestions', count(*) FROM qa_suggestions;
+\connect workplace_db
+SELECT 'leave_requests' AS bang, count(*) FROM leave_requests
+UNION ALL SELECT 'it_tickets', count(*) FROM it_tickets
+UNION ALL SELECT 'notifications', count(*) FROM notifications;
+\connect work_db
+SELECT 'work_tasks' AS bang, count(*) FROM work_tasks
+UNION ALL SELECT 'time_entries', count(*) FROM time_entries
+UNION ALL SELECT 'evaluations', count(*) FROM evaluations;
 
--- 0.2 Các lần nâng cấp lược đồ (Flyway V1–V10)
+-- 0.2 Các lần nâng cấp lược đồ của một service (Flyway); chạy trên database của service đó
 SELECT version, description, installed_on, success
 FROM flyway_schema_history ORDER BY installed_rank;
 
 -- =====================================================================
 -- 1. NGƯỜI DÙNG
 -- =====================================================================
+\connect identity_db
 
 -- 1.1 Danh sách tài khoản (không lấy cột password: đó là chuỗi băm BCrypt)
 SELECT email, full_name, role, active, created_at
@@ -39,6 +55,7 @@ FROM users GROUP BY role ORDER BY role;
 -- =====================================================================
 -- 2. TÀI LIỆU VÀ NHÃN QUẢN TRỊ
 -- =====================================================================
+\connect document_db
 
 -- 2.1 Tất cả tài liệu với nhãn, vòng đời và phiên bản hiện hành
 SELECT d.document_code, d.title, d.category,
@@ -147,6 +164,7 @@ LIMIT 30;
 -- =====================================================================
 -- 6. NHẬT KÝ AI (KIỂM TOÁN)
 -- =====================================================================
+\connect assistant_db
 
 -- 6.1 Các lượt hỏi gần nhất (câu hỏi đã được che email, số điện thoại, CCCD)
 SELECT created_at, user_email, user_role, action, status, model_used,

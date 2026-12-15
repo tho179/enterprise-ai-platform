@@ -41,17 +41,6 @@ function renderAt(path: string) {
 
 describe('account provisioning (ADR 0012)', () => {
   beforeEach(() => {
-    // antd's form grid asks for breakpoints; jsdom has no matchMedia.
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      onchange: null,
-    }))
     replaceSession.mockReset()
     vi.mocked(profileApi.changePassword).mockReset()
   })

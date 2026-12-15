@@ -18,7 +18,7 @@ def fake_rag(citations=("answer",), answer="HĐQT gồm 03 đến 11 thành viê
     rag.ask.return_value = SimpleNamespace(
         answer=answer,
         model_used="fake",
-        citations=[SimpleNamespace(chunk_id=c, snippet=answer) for c in citations],
+        citations=[SimpleNamespace(chunk_id=c, snippet=answer, further_reading=False) for c in citations],
         retrieved_chunk_ids=list(retrieved),
     )
     return rag

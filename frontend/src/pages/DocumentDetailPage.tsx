@@ -534,6 +534,13 @@ export function DocumentDetailPage() {
           Phiên bản mới sẽ được nạp song song và chỉ thay thế bản hiện hành sau khi
           pipeline hoàn tất.
         </p>
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title="Phiên bản mới thay toàn bộ nội dung bản hiện hành"
+          description="Văn bản chỉ sửa đổi một số Điều (bản điều chỉnh, phụ lục sửa đổi) hãy tải lên thành tài liệu mới: hệ thống tự nối từng Điều được sửa với văn bản gốc, các Điều còn lại vẫn được dùng."
+        />
         {uploadError ? (
           <Alert type="error" showIcon title={uploadError} style={{ marginBottom: 12 }} />
         ) : null}

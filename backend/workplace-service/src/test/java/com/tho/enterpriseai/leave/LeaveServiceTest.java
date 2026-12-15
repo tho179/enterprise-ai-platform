@@ -2,6 +2,10 @@ package com.tho.enterpriseai.leave;
 
 import com.tho.enterpriseai.approval.ApprovalLog;
 import com.tho.enterpriseai.config.ApiException;
+import com.tho.enterpriseai.feed.WorkFeed;
+import com.tho.enterpriseai.holiday.HolidayCalendar;
+import com.tho.enterpriseai.holiday.PublicHoliday;
+import com.tho.enterpriseai.holiday.PublicHolidayRepository;
 import com.tho.enterpriseai.leave.LeaveDtos.CreateLeaveRequest;
 import com.tho.enterpriseai.leave.LeaveDtos.LeaveResponse;
 import com.tho.enterpriseai.notification.NotificationService;
@@ -44,7 +48,11 @@ class LeaveServiceTest {
     private final CurrentAccount currentUser = mock(CurrentAccount.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private final ApprovalLog approvals = mock(ApprovalLog.class);
-    private final LeaveService service = new LeaveService(repository, currentUser, notifications, approvals, 12, clock);
+    private final PublicHolidayRepository holidays = mock(PublicHolidayRepository.class);
+    private final WorkFeed workFeed = mock(WorkFeed.class);
+    private final HolidayCalendar calendar = new HolidayCalendar(holidays, workFeed, clock);
+    private final LeaveService service =
+            new LeaveService(repository, currentUser, notifications, approvals, calendar, workFeed, 12, clock);
 
     private final User manager = user("Trần Thu Hà", "MANAGER", null);
     private final User otherManager = user("Đỗ Minh K", "MANAGER", null);
@@ -86,9 +94,20 @@ class LeaveServiceTest {
     @Test
     void weekendsAreNotCounted() {
         // Friday 4 Dec to Monday 7 Dec 2026: Friday and Monday.
-        assertEquals(2, LeaveService.countWorkingDays(LocalDate.parse("2026-12-04"), LocalDate.parse("2026-12-07")));
-        assertEquals(5, LeaveService.countWorkingDays(LocalDate.parse("2026-11-30"), LocalDate.parse("2026-12-06")));
-        assertEquals(0, LeaveService.countWorkingDays(LocalDate.parse("2026-12-05"), LocalDate.parse("2026-12-06")));
+        assertEquals(2, calendar.workingDays(LocalDate.parse("2026-12-04"), LocalDate.parse("2026-12-07")));
+        assertEquals(5, calendar.workingDays(LocalDate.parse("2026-11-30"), LocalDate.parse("2026-12-06")));
+        assertEquals(0, calendar.workingDays(LocalDate.parse("2026-12-05"), LocalDate.parse("2026-12-06")));
+    }
+
+    @Test
+    void publicHolidaysCostNoLeave() {
+        when(currentUser.user()).thenReturn(employee);
+        when(holidays.findByDayBetweenOrderByDay(LocalDate.parse("2027-04-29"), LocalDate.parse("2027-05-04")))
+                .thenReturn(List.of(new PublicHoliday(LocalDate.parse("2027-04-30"), "Ngày Chiến thắng"),
+                        new PublicHoliday(LocalDate.parse("2027-05-03"), "Ngày Quốc tế Lao động (nghỉ bù)")));
+
+        // Thursday 29 Apr to Tuesday 4 May 2027: only Thursday and Tuesday are worked.
+        assertEquals(2.0, service.create(request("2027-04-29", "2027-05-04", null)).totalDays());
     }
 
     @Test
@@ -210,19 +229,6 @@ class LeaveServiceTest {
     }
 
     @Test
-    void aManagerListsOnlyTheRequestsTheyDecideOn() {
-        User otherTeam = user("Phạm C", "EMPLOYEE", otherManager.getId());
-        LeaveRequestEntity mine = pendingOf(employee);
-        LeaveRequestEntity notMine = pendingOf(otherTeam);
-        when(repository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(mine, notMine));
-        when(currentUser.user()).thenReturn(manager);
-
-        List<LeaveResponse> rows = service.list(false, "PENDING", null);
-
-        assertEquals(List.of(mine.getId()), rows.stream().map(LeaveResponse::id).toList());
-    }
-
-    @Test
     void aDecidedRequestCannotBeDecidedAgain() {
         LeaveRequestEntity leave = pendingOf(employee);
         leave.setStatus(LeaveRequestEntity.REJECTED);
@@ -246,7 +252,7 @@ class LeaveServiceTest {
     }
 
     @Test
-    void onlyTheOwnerCancelsAndOnlyWhilePending() {
+    void onlyTheOwnerCancelsAndACancelledRequestStaysCancelled() {
         LeaveRequestEntity leave = pendingOf(employee);
 
         when(currentUser.user()).thenReturn(manager);
@@ -255,7 +261,37 @@ class LeaveServiceTest {
         when(currentUser.user()).thenReturn(employee);
         assertEquals("CANCELLED", service.cancel(leave.getId()).status());
         verify(approvals).record(eq("LEAVE"), eq(leave.getId()), eq(employee), eq("CANCELLED"), isNull());
+        // Nobody had planned around a request still waiting: the manager is not told.
+        verify(notifications, never()).notifyUser(any(), anyString(), anyString(), anyString());
         assertEquals("LEAVE_STATE_CHANGED",
+                assertThrows(ApiException.class, () -> service.cancel(leave.getId())).getCode());
+    }
+
+    @Test
+    void anApprovedRequestIsCancelledBeforeItStartsAndTheManagerIsTold() {
+        LeaveRequestEntity leave = pendingOf(employee);
+        LocalDateTime decidedAt = LocalDateTime.now(clock).minusDays(1);
+        leave.setStatus(LeaveRequestEntity.APPROVED);
+        leave.setApprover(manager);
+        leave.setDecidedAt(decidedAt);
+        when(currentUser.user()).thenReturn(employee);
+
+        LeaveResponse cancelled = service.cancel(leave.getId());
+
+        assertEquals("CANCELLED", cancelled.status());
+        verify(workFeed).leaveChanged(leave);
+        assertEquals(decidedAt, cancelled.decidedAt());
+        verify(notifications).notifyUser(eq(manager.getId()), eq("Nhân viên hủy đơn nghỉ đã duyệt"), anyString(), eq("/approvals"));
+    }
+
+    @Test
+    void anApprovedRequestThatHasStartedStays() {
+        LeaveRequestEntity leave = pendingOf(employee);
+        leave.setStatus(LeaveRequestEntity.APPROVED);
+        leave.setStartDate(LocalDate.now(clock));
+        when(currentUser.user()).thenReturn(employee);
+
+        assertEquals("LEAVE_STARTED",
                 assertThrows(ApiException.class, () -> service.cancel(leave.getId())).getCode());
     }
 

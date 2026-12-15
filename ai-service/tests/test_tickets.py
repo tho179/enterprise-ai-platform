@@ -1,7 +1,7 @@
 """IT ticket classification and handling suggestions (no network, no tokens)."""
 from types import SimpleNamespace
 
-from app import tickets
+from app import pii, tickets
 from app.llm_client import LLM
 
 
@@ -124,3 +124,81 @@ def test_a_slow_kb_lookup_falls_back_to_the_checklist(monkeypatch):
     assert response.status_code == 200
     assert response.json()["source"] == "checklist"
     assert _time.monotonic() - started < 1.0
+
+
+# ------------------------------------------------ what leaves the company (ADR 0004)
+
+
+def test_secrets_people_and_machines_are_masked():
+    masked = pii.mask(
+        "Anh A (nva@congty.vn, 0912 345 678) vào 192.168.1.20:8080 và \\\\fs01\\ketoan, "
+        "mật khẩu là Abc@123, máy srv-erp01, trang erp.congty.vn, CCCD 001099012345"
+    )
+    for secret in ("nva@", "345 678", "192.168", "fs01", "Abc@123", "srv-erp01", "erp.congty.vn", "001099012345"):
+        assert secret not in masked, masked
+    assert "mật khẩu là [đã ẩn]" in masked
+
+
+def test_ordinary_error_text_is_kept():
+    text = "Outlook báo lỗi 0x800CCC0E khi gửi thư, Windows 11 bản 24H2"
+    assert pii.mask(text) == text
+
+
+class RecordingClient(FakeLLMClient):
+    def _create(self, **params):
+        self.sent = params["messages"][-1]["content"]
+        return super()._create(**params)
+
+
+def test_classification_sends_masked_text_to_allowed_providers_only():
+    client = RecordingClient('{"category": "OTHER", "priority": "LOW", "confidence": 0.9}')
+    text = "Nhờ xem giúp, gọi 0912345678"
+    tickets.classify("Cần hỗ trợ", text, lambda: LLM(client, "m", "gemini"))
+    assert "0912345678" not in client.sent
+
+    # OpenRouter's free models may keep prompts: not allowed for internal text.
+    other = FakeLLMClient("{}")
+    assert tickets.classify("Cần hỗ trợ", text, lambda: LLM(other, "m", "openrouter"))["source"] == "rules"
+    assert other.calls == 0
+
+
+HELP = (
+    '{"causes": ["Hồ sơ Outlook hỏng"], "steps": ['
+    '{"text": "Tạo lại hồ sơ, sao lưu tệp OST trước", "risk": "careful"},'
+    '{"text": "Kiểm tra kết nối mạng, xem https://vi.du/khong-co", "risk": "safe"}]}'
+)
+
+
+def test_external_help_puts_safe_steps_first_and_drops_links():
+    client = RecordingClient(HELP)
+    result = tickets.external_help("Sự cố: Outlook lỗi, hỏi nva@congty.vn", "Khởi động lại", lambda: LLM(client, "m", "gemini"))
+    assert result["available"] and result["model"] == "m"
+    assert [step["risk"] for step in result["steps"]] == ["safe", "careful"]
+    assert "http" not in result["steps"][0]["text"]
+    assert "Đã thử: Khởi động lại" in client.sent and "nva@" not in client.sent
+    assert "nva@" not in result["sent"]
+
+
+def test_external_help_is_off_when_the_company_says_so(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "TICKET_EXTERNAL_AI", False)
+    client = FakeLLMClient(HELP)
+    outside = tickets.external_help("Outlook lỗi", "", lambda: LLM(client, "m", "gemini"))
+    assert (outside["available"], outside["reason"], client.calls) == (False, "no_provider", 0)
+    # A model on the company's own machine still answers.
+    assert tickets.external_help("Outlook lỗi", "", lambda: LLM(client, "m", "local"))["available"]
+
+
+def test_a_failed_external_call_says_so():
+    class Broken(FakeLLMClient):
+        def _create(self, **params):
+            raise RuntimeError("quota")
+
+    result = tickets.external_help("Outlook lỗi", "", lambda: LLM(Broken(""), "m", "gemini"))
+    assert (result["available"], result["reason"]) == (False, "failed")
+
+
+def test_the_draft_shows_the_masked_ticket():
+    draft = tickets.help_draft("VPN lỗi 809", "Gọi 0912345678", "NETWORK")
+    assert draft == "Sự cố: VPN lỗi 809\nNhóm: Mạng\nMô tả: Gọi [số điện thoại]"

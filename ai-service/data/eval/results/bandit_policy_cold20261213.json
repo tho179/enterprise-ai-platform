@@ -1,0 +1,416 @@
+{
+  "reward": "passed - 0.02 * latency_s",
+  "episodes": 200,
+  "summary": {
+    "always_flat_rag": {
+      "mean_reward": 0.5137
+    },
+    "always_graph_rag": {
+      "mean_reward": 0.7685
+    },
+    "always_hybrid_rag": {
+      "mean_reward": 0.6937
+    },
+    "bandit_leave_one_out": {
+      "mean_reward": 0.6802
+    },
+    "oracle_best_arm": {
+      "mean_reward": 0.843
+    },
+    "rule_based_agent": {
+      "mean_reward": 0.7572
+    }
+  },
+  "learned_policy": {
+    "article|entity=1|article=1": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 1,
+        "graph_rag": 3,
+        "hybrid_rag": 2
+      },
+      "mean_reward": {
+        "flat_rag": -0.05,
+        "graph_rag": 0.971,
+        "hybrid_rag": 0.928
+      },
+      "questions": 1
+    },
+    "count|entity=0|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 1,
+        "graph_rag": 2,
+        "hybrid_rag": 1
+      },
+      "mean_reward": {
+        "flat_rag": 0.963,
+        "graph_rag": 0.972,
+        "hybrid_rag": 0.949
+      },
+      "questions": 1
+    },
+    "count|entity=1|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 10,
+        "graph_rag": 28,
+        "hybrid_rag": 12
+      },
+      "mean_reward": {
+        "flat_rag": 0.55,
+        "graph_rag": 0.968,
+        "hybrid_rag": 0.687
+      },
+      "questions": 6
+    },
+    "list|entity=0|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 3,
+        "graph_rag": 4,
+        "hybrid_rag": 3
+      },
+      "mean_reward": {
+        "flat_rag": 0.88,
+        "graph_rag": 0.929,
+        "hybrid_rag": 0.868
+      },
+      "questions": 1
+    },
+    "list|entity=1|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 4,
+        "graph_rag": 8,
+        "hybrid_rag": 6
+      },
+      "mean_reward": {
+        "flat_rag": -0.086,
+        "graph_rag": 0.442,
+        "hybrid_rag": 0.251
+      },
+      "questions": 3
+    },
+    "open|entity=0|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 11,
+        "graph_rag": 11,
+        "hybrid_rag": 10
+      },
+      "mean_reward": {
+        "flat_rag": 0.956,
+        "graph_rag": 0.971,
+        "hybrid_rag": 0.938
+      },
+      "questions": 4
+    },
+    "open|entity=1|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 6,
+        "graph_rag": 11,
+        "hybrid_rag": 8
+      },
+      "mean_reward": {
+        "flat_rag": 0.264,
+        "graph_rag": 0.586,
+        "hybrid_rag": 0.539
+      },
+      "questions": 2
+    },
+    "time|entity=0|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 1,
+        "graph_rag": 2,
+        "hybrid_rag": 1
+      },
+      "mean_reward": {
+        "flat_rag": -0.067,
+        "graph_rag": 0.96,
+        "hybrid_rag": 0.924
+      },
+      "questions": 1
+    },
+    "time|entity=1|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 4,
+        "graph_rag": 4,
+        "hybrid_rag": 3
+      },
+      "mean_reward": {
+        "flat_rag": 0.927,
+        "graph_rag": 0.96,
+        "hybrid_rag": 0.916
+      },
+      "questions": 2
+    },
+    "yes_no|entity=0|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 3,
+        "graph_rag": 3,
+        "hybrid_rag": 2
+      },
+      "mean_reward": {
+        "flat_rag": 0.93,
+        "graph_rag": 0.956,
+        "hybrid_rag": 0.918
+      },
+      "questions": 1
+    },
+    "yes_no|entity=1|article=0": {
+      "arm": "graph_rag",
+      "pulls": {
+        "flat_rag": 11,
+        "graph_rag": 16,
+        "hybrid_rag": 5
+      },
+      "mean_reward": {
+        "flat_rag": 0.485,
+        "graph_rag": 0.654,
+        "hybrid_rag": 0.128
+      },
+      "questions": 4
+    }
+  },
+  "per_question": {
+    "q001": {
+      "context": "count|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9509532,
+        "graph_rag": 0.9717438,
+        "hybrid_rag": 0.9426514
+      }
+    },
+    "q002": {
+      "context": "count|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.947726,
+        "graph_rag": 0.9699458,
+        "hybrid_rag": 0.9425518
+      }
+    },
+    "q003": {
+      "context": "count|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.0448694,
+        "graph_rag": 0.9741528,
+        "hybrid_rag": -0.04863939999999999
+      }
+    },
+    "q004": {
+      "context": "count|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.053671,
+        "graph_rag": 0.9704596,
+        "hybrid_rag": 0.91816
+      }
+    },
+    "q005": {
+      "context": "list|entity=0|article=0",
+      "chosen": "hybrid_rag",
+      "rewards": {
+        "flat_rag": 0.8799042,
+        "graph_rag": 0.9289666,
+        "hybrid_rag": 0.8677172
+      }
+    },
+    "q006": {
+      "context": "time|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.931411,
+        "graph_rag": 0.9691596,
+        "hybrid_rag": 0.9161627999999999
+      }
+    },
+    "q007": {
+      "context": "time|entity=0|article=0",
+      "chosen": "hybrid_rag",
+      "rewards": {
+        "flat_rag": -0.0672548,
+        "graph_rag": 0.9596962,
+        "hybrid_rag": 0.923739
+      }
+    },
+    "q008": {
+      "context": "open|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9121319999999999,
+        "graph_rag": -0.047839200000000005,
+        "hybrid_rag": -0.1069522
+      }
+    },
+    "q009": {
+      "context": "time|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9234792000000001,
+        "graph_rag": 0.9508616,
+        "hybrid_rag": 0.9161632
+      }
+    },
+    "q010": {
+      "context": "count|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.0675204,
+        "graph_rag": 0.9520582,
+        "hybrid_rag": 0.9208198
+      }
+    },
+    "q011": {
+      "context": "yes_no|entity=1|article=0",
+      "chosen": "flat_rag",
+      "rewards": {
+        "flat_rag": -0.0732212,
+        "graph_rag": 0.9754168,
+        "hybrid_rag": 0.9232058
+      }
+    },
+    "q012": {
+      "context": "yes_no|entity=0|article=0",
+      "chosen": "hybrid_rag",
+      "rewards": {
+        "flat_rag": 0.9301036,
+        "graph_rag": 0.9564916,
+        "hybrid_rag": 0.9177164
+      }
+    },
+    "q013": {
+      "context": "yes_no|entity=1|article=0",
+      "chosen": "hybrid_rag",
+      "rewards": {
+        "flat_rag": 0.9475288,
+        "graph_rag": -0.0261692,
+        "hybrid_rag": -0.062824
+      }
+    },
+    "q014": {
+      "context": "yes_no|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.0634936,
+        "graph_rag": -0.0479954,
+        "hybrid_rag": -0.071401
+      }
+    },
+    "q015": {
+      "context": "yes_no|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9376856,
+        "graph_rag": 0.959216,
+        "hybrid_rag": 0.9255074
+      }
+    },
+    "q016": {
+      "context": "list|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.0935044,
+        "graph_rag": 0.9479008,
+        "hybrid_rag": 0.877823
+      }
+    },
+    "q017": {
+      "context": "list|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.0417616,
+        "graph_rag": -0.034592399999999995,
+        "hybrid_rag": -0.0374392
+      }
+    },
+    "q018": {
+      "context": "open|entity=0|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9715542,
+        "graph_rag": 0.9692736,
+        "hybrid_rag": 0.9733124
+      }
+    },
+    "q019": {
+      "context": "open|entity=1|article=0",
+      "chosen": "flat_rag",
+      "rewards": {
+        "flat_rag": -0.0593842,
+        "graph_rag": 0.9480866,
+        "hybrid_rag": 0.9266402
+      }
+    },
+    "q020": {
+      "context": "list|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": -0.11693,
+        "graph_rag": -0.0635556,
+        "hybrid_rag": -0.1363424
+      }
+    },
+    "q021": {
+      "context": "article|entity=1|article=1",
+      "chosen": "hybrid_rag",
+      "rewards": {
+        "flat_rag": -0.0495124,
+        "graph_rag": 0.9707526,
+        "hybrid_rag": 0.9283354
+      }
+    },
+    "q101": {
+      "context": "open|entity=0|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9723096,
+        "graph_rag": 0.9776412,
+        "hybrid_rag": 0.9636656
+      }
+    },
+    "q102": {
+      "context": "open|entity=0|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9247065999999999,
+        "graph_rag": 0.9591414,
+        "hybrid_rag": 0.9069726
+      }
+    },
+    "q103": {
+      "context": "count|entity=0|article=0",
+      "chosen": "hybrid_rag",
+      "rewards": {
+        "flat_rag": 0.962845,
+        "graph_rag": 0.9717898,
+        "hybrid_rag": 0.948553
+      }
+    },
+    "q104": {
+      "context": "count|entity=1|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9645360000000001,
+        "graph_rag": 0.9697384,
+        "hybrid_rag": 0.9515068
+      }
+    },
+    "q105": {
+      "context": "open|entity=0|article=0",
+      "chosen": "graph_rag",
+      "rewards": {
+        "flat_rag": 0.9292278,
+        "graph_rag": 0.9482158,
+        "hybrid_rag": 0.9097928
+      }
+    }
+  }
+}

@@ -11,13 +11,14 @@ import {
   RobotOutlined,
   SwapOutlined,
 } from '@ant-design/icons'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { reportsApi } from '@/api/reports'
-import type { EmployeeLeaveFigures, ReportSummary } from '@/api/types'
+import type { DepartmentFigures, EmployeeLeaveFigures, ReportSummary } from '@/api/types'
 import { BarChart, RingStat, ShareBar, UsageBar } from '@/components/charts/Charts'
 import type { ChartRow } from '@/components/charts/Charts'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
+import { DepartmentSelect } from '@/components/ui/DepartmentSelect'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Panel } from '@/components/ui/Panel'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -53,11 +54,39 @@ const PRIORITIES: { key: keyof ReportSummary['tickets']['byPriority']; color: st
   { key: 'LOW', color: 'neutral' },
 ]
 
+const EMPLOYEES_PER_PAGE = 6
+
+const DEPARTMENT_COLUMNS: TableProps<DepartmentFigures>['columns'] = [
+  { title: 'Phòng ban', dataIndex: 'department', key: 'department', ellipsis: true },
+  { title: 'Nhân viên', dataIndex: 'employees', key: 'employees', align: 'right', width: 110,
+    sorter: (a, b) => a.employees - b.employees, render: formatNumber },
+  { title: 'Ngày nghỉ đã duyệt', dataIndex: 'approvedLeaveDays', key: 'approvedLeaveDays', align: 'right', width: 170,
+    sorter: (a, b) => a.approvedLeaveDays - b.approvedLeaveDays, render: formatNumber },
+  { title: 'TB mỗi người', key: 'average', align: 'right', width: 130,
+    render: (_: unknown, row) =>
+      row.employees ? formatNumber(Math.round((row.approvedLeaveDays / row.employees) * 10) / 10) : '—' },
+  { title: 'Đơn chờ duyệt', dataIndex: 'pendingLeaveRequests', key: 'pendingLeaveRequests', align: 'right', width: 130,
+    render: formatNumber },
+  { title: 'Ticket IT đã gửi', dataIndex: 'tickets', key: 'tickets', align: 'right', width: 140,
+    sorter: (a, b) => a.tickets - b.tickets, render: formatNumber },
+]
+
 export function ReportsPage() {
   usePageTitle('Thống kê')
   const thisYear = new Date().getFullYear()
   const [year, setYear] = useState(thisYear)
-  const query = useQuery({ queryKey: ['reports', year], queryFn: () => reportsApi.summary(year) })
+  const [departmentId, setDepartmentId] = useState<string>()
+  const [employeePage, setEmployeePage] = useState(1)
+  const query = useQuery({
+    queryKey: ['reports', year, departmentId],
+    queryFn: () => reportsApi.summary(year, departmentId),
+    placeholderData: keepPreviousData,
+  })
+  const employeesQuery = useQuery({
+    queryKey: ['reports', 'employees', year, departmentId, employeePage],
+    queryFn: () => reportsApi.employees({ year, departmentId, page: employeePage - 1, size: EMPLOYEES_PER_PAGE }),
+    placeholderData: keepPreviousData,
+  })
   const report = query.data
   const loading = query.isLoading
 
@@ -75,7 +104,17 @@ export function ReportsPage() {
     : []
 
   const employeeColumns: TableProps<EmployeeLeaveFigures>['columns'] = [
-    { title: 'Nhân viên', dataIndex: 'fullName', key: 'fullName', ellipsis: true },
+    {
+      title: 'Nhân viên',
+      key: 'fullName',
+      ellipsis: true,
+      render: (_: unknown, row) => (
+        <div className="table-title-cell">
+          <span className="table-title">{row.fullName}</span>
+          {row.department ? <span className="table-sub">{row.department}</span> : null}
+        </div>
+      ),
+    },
     {
       title: 'Đã dùng / phép năm',
       key: 'usage',
@@ -88,10 +127,8 @@ export function ReportsPage() {
           </span>
         </div>
       ),
-      sorter: (a, b) => a.approvedDays - b.approvedDays,
     },
-    { title: 'Còn lại', dataIndex: 'remainingDays', key: 'remainingDays', align: 'right', width: 90,
-      sorter: (a, b) => a.remainingDays - b.remainingDays, render: formatNumber },
+    { title: 'Còn lại', dataIndex: 'remainingDays', key: 'remainingDays', align: 'right', width: 90, render: formatNumber },
     { title: 'Không lương', dataIndex: 'unpaidDays', key: 'unpaidDays', align: 'right', width: 105,
       render: (value: number) => (value ? formatNumber(value) : '—') },
     { title: 'Chờ duyệt', dataIndex: 'pendingDays', key: 'pendingDays', align: 'right', width: 95,
@@ -105,17 +142,29 @@ export function ReportsPage() {
         title="Thống kê"
         description={
           report?.scope === 'TEAM'
-            ? 'Nghỉ phép của nhân viên bạn phụ trách và tình hình xử lý yêu cầu IT.'
+            ? 'Nghỉ phép của nhân viên bạn quản lý trực tiếp hoặc thuộc phòng bạn làm trưởng phòng, và tình hình xử lý yêu cầu IT.'
             : 'Nghỉ phép của toàn công ty và tình hình xử lý yêu cầu IT.'
         }
         actions={
-          <ChoiceButtons
-            size="middle"
-            ariaLabel="Năm thống kê"
-            value={year}
-            onChange={(value) => setYear(Number(value) || thisYear)}
-            options={[thisYear - 2, thisYear - 1, thisYear].map((value) => ({ value, label: `Năm ${value}` }))}
-          />
+          <div className="row row--wrap" style={{ gap: 8 }}>
+            <DepartmentSelect
+              value={departmentId}
+              onChange={(next) => {
+                setDepartmentId(next)
+                setEmployeePage(1)
+              }}
+            />
+            <ChoiceButtons
+              size="middle"
+              ariaLabel="Năm thống kê"
+              value={year}
+              onChange={(value) => {
+                setYear(Number(value) || thisYear)
+                setEmployeePage(1)
+              }}
+              options={[thisYear - 2, thisYear - 1, thisYear].map((value) => ({ value, label: `Năm ${value}` }))}
+            />
+          </div>
         }
       />
 
@@ -144,22 +193,42 @@ export function ReportsPage() {
               {loading ? <div className="chart-skeleton" /> : <ShareBar caption="Tỷ lệ đơn nghỉ theo trạng thái" unit="đơn" rows={leaveRows} />}
             </Panel>
             <Panel title="Ngày phép theo nhân viên" className="report-panel" flush>
-              {report && report.leave.employees.length > 0 ? (
+              {employeesQuery.data && employeesQuery.data.totalElements > 0 ? (
                 <Table<EmployeeLeaveFigures>
                   rowKey="userId"
                   size="small"
                   columns={employeeColumns}
-                  dataSource={report.leave.employees}
-                  pagination={{ pageSize: 6, hideOnSinglePage: true }}
+                  dataSource={employeesQuery.data.content}
+                  pagination={{
+                    current: employeePage,
+                    pageSize: EMPLOYEES_PER_PAGE,
+                    total: employeesQuery.data.totalElements,
+                    onChange: setEmployeePage,
+                    showSizeChanger: false,
+                    hideOnSinglePage: true,
+                  }}
                   scroll={{ x: 640 }}
                 />
-              ) : loading ? (
+              ) : employeesQuery.isLoading ? (
                 <div className="chart-skeleton" />
               ) : (
                 <EmptyState title="Chưa có nhân viên" description="Gán quản lý trực tiếp trong trang Người dùng." />
               )}
             </Panel>
           </div>
+
+          {report && report.departments.length > 1 ? (
+            <Panel title="Theo phòng ban" className="report-panel" flush>
+              <Table<DepartmentFigures>
+                rowKey={(row) => row.departmentId ?? row.department}
+                size="small"
+                columns={DEPARTMENT_COLUMNS}
+                dataSource={report.departments}
+                pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
+                scroll={{ x: 640 }}
+              />
+            </Panel>
+          ) : null}
 
           <h2 className="section-title">
             <span className="section-title__dot section-title__dot--it" aria-hidden />

@@ -11,6 +11,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import tools.jackson.databind.ObjectMapper;
+
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -28,12 +30,14 @@ public class OutboxRelay {
 
     private final OutboxRepository outbox;
     private final RabbitTemplate rabbit;
+    private final ObjectMapper json;
     private final Clock clock;
     private boolean brokerDown;
 
-    public OutboxRelay(OutboxRepository outbox, RabbitTemplate rabbit, Clock clock) {
+    public OutboxRelay(OutboxRepository outbox, RabbitTemplate rabbit, ObjectMapper json, Clock clock) {
         this.outbox = outbox;
         this.rabbit = rabbit;
+        this.json = json;
         this.clock = clock;
     }
 
@@ -69,13 +73,17 @@ public class OutboxRelay {
         outbox.deletePublishedBefore(LocalDateTime.now(clock).minusDays(1));
     }
 
-    private static Message toMessage(OutboxEvent event) {
+    private Message toMessage(OutboxEvent event) {
         MessageProperties properties = new MessageProperties();
         properties.setMessageId(event.getId().toString());
         properties.setType(event.getEventType());
         properties.setContentType(MessageProperties.CONTENT_TYPE_JSON);
         properties.setContentEncoding(StandardCharsets.UTF_8.name());
         properties.setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+        String traceParent = json.readTree(event.getEnvelope()).path("traceParent").asString(null);
+        if (traceParent != null) {
+            properties.setHeader(TraceHeader.NAME, traceParent);  // the consumer continues this trace
+        }
         return MessageBuilder.withBody(event.getEnvelope().getBytes(StandardCharsets.UTF_8))
                 .andProperties(properties)
                 .build();

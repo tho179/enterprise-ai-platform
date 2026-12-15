@@ -1,5 +1,5 @@
 import { api } from '@/api/client'
-import type { DecisionEntry, LeaveRequest, LeaveStatus } from '@/api/types'
+import type { DecisionEntry, LeaveRequest, LeaveStatus, PageResponse } from '@/api/types'
 
 export interface LeaveBalance {
   total: number
@@ -9,12 +9,27 @@ export interface LeaveBalance {
   remaining: number
 }
 
-interface ListParams {
-  mine?: boolean
-  status?: LeaveStatus
+interface PageParams {
+  status?: LeaveStatus[]
   /** One employee's requests (managers): the history shown next to a pending request. */
   userId?: string
+  departmentId?: string
+  page?: number
+  size?: number
+  /** Field and direction, e.g. "decidedAt,desc"; newest request first by default. */
+  sort?: string
 }
+
+/** What waits for this manager's decision and what was decided. */
+export interface LeaveCounts {
+  pending: number
+  pendingDays: number
+  approved: number
+  rejected: number
+}
+
+/** More requests than one person sends in many years. */
+const ALL_MINE = 500
 
 interface CreateLeaveInput {
   startDate: string
@@ -26,8 +41,24 @@ interface CreateLeaveInput {
 }
 
 export const leaveApi = {
-  async list(params: ListParams = {}): Promise<LeaveRequest[]> {
-    const { data } = await api.get<LeaveRequest[]>('/api/leave-requests', { params })
+  /** The signed-in person's own requests. */
+  async mine(): Promise<LeaveRequest[]> {
+    const { data } = await api.get<PageResponse<LeaveRequest>>('/api/leave-requests', {
+      params: { mine: true, size: ALL_MINE },
+    })
+    return data.content
+  },
+
+  /** Requests this person decides on, one page at a time. */
+  async page({ status, ...params }: PageParams): Promise<PageResponse<LeaveRequest>> {
+    const { data } = await api.get<PageResponse<LeaveRequest>>('/api/leave-requests', {
+      params: { ...params, status: status?.join(',') },
+    })
+    return data
+  },
+
+  async counts(): Promise<LeaveCounts> {
+    const { data } = await api.get<LeaveCounts>('/api/leave-requests/counts')
     return data
   },
 

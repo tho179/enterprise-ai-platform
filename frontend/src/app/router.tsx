@@ -21,6 +21,13 @@ import { LeavePage } from '@/pages/LeavePage'
 import { ApprovalsPage } from '@/pages/ApprovalsPage'
 import { TicketsPage } from '@/pages/TicketsPage'
 import { TicketQueuePage } from '@/pages/TicketQueuePage'
+import { MyTasksPage } from '@/pages/MyTasksPage'
+import { MyTimePage } from '@/pages/MyTimePage'
+import { TeamWorkPage } from '@/pages/TeamWorkPage'
+import { TeamPage } from '@/pages/TeamPage'
+import { MyEvaluationsPage } from '@/pages/MyEvaluationsPage'
+import { TeamEvaluationsPage } from '@/pages/TeamEvaluationsPage'
+import { EvaluationDetailPage } from '@/pages/EvaluationDetailPage'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
@@ -119,6 +126,63 @@ export function AppRoutes() {
             element={
               <RequireRole roles={ROLE_RULES.handleTickets}>
                 <TicketQueuePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="work/tasks"
+            element={
+              <RequireRole roles={ROLE_RULES.doWork}>
+                <MyTasksPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="work/time"
+            element={
+              <RequireRole roles={ROLE_RULES.doWork}>
+                <MyTimePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="team"
+            element={
+              <RequireRole roles={ROLE_RULES.leadWork}>
+                <TeamPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="work/team"
+            element={
+              <RequireRole roles={ROLE_RULES.leadWork}>
+                <TeamWorkPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="evaluations"
+            element={
+              <RequireRole roles={ROLE_RULES.doWork}>
+                <MyEvaluationsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="evaluations/team"
+            element={
+              <RequireRole roles={ROLE_RULES.leadWork}>
+                <TeamEvaluationsPage />
+              </RequireRole>
+            }
+          />
+          <Route path="evaluations/:id" element={<EvaluationDetailPage />} />
+          <Route
+            path="evaluations/team/:id"
+            element={
+              <RequireRole roles={ROLE_RULES.leadWork}>
+                <EvaluationDetailPage />
               </RequireRole>
             }
           />

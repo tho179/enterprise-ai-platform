@@ -7,14 +7,14 @@ import {
   MenuOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Avatar, Badge, Button, Drawer, Empty, Spin, Tag, Tooltip } from 'antd'
+import { Avatar, Badge, Button, Drawer, Empty, Spin, Tag } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { notificationsApi } from '@/api/notifications'
 import { profileApi } from '@/api/profile'
 import { ChangePasswordModal } from '@/components/account/ChangePasswordModal'
 import { useAuth } from '@/auth/AuthContext'
-import { DEMO_MODE, ROLE_LABELS } from '@/lib/constants'
+import { ROLE_LABELS } from '@/lib/constants'
 import { formatRelative } from '@/lib/dates'
 import { initials } from '@/lib/format'
 import { getShellMeta } from '@/components/layout/navConfig'
@@ -123,13 +123,6 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         <p className="topbar__subtitle hide-tablet">{meta.subtitle}</p>
       </div>
       <div className="topbar__actions">
-        {DEMO_MODE ? (
-          <Tooltip title="Một số phân hệ dùng dữ liệu mô phỏng (MSW).">
-            <Tag color="gold" className="hide-tablet" style={{ margin: 0 }}>
-              Demo
-            </Tag>
-          </Tooltip>
-        ) : null}
         {/*
           A drawer with a mask, not a popover: it closes only on its mask or X.
           A popover closes on any outside mousedown, and some browser extensions
@@ -143,7 +136,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           aria-expanded={notifOpen}
           onClick={() => setNotifOpen(true)}
         >
-          <Badge count={unread} size="small" offset={[-2, 2]}>
+          <Badge count={unread} size="small" offset={[unread > 9 ? 12 : 2, 3]}>
             <BellOutlined />
           </Badge>
         </button>

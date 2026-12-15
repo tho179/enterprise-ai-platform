@@ -17,7 +17,7 @@ public final class LeaveDtos {
     public record CreateLeaveRequest(
             @NotNull(message = "Vui lòng chọn ngày bắt đầu.") LocalDate startDate,
             @NotNull(message = "Vui lòng chọn ngày kết thúc.") LocalDate endDate,
-            // Ignored: the server counts the working days itself (LeaveService.countWorkingDays).
+            // Ignored: the server counts the working days itself (HolidayCalendar.workingDays).
             Double totalDays,
             @NotBlank(message = "Vui lòng nhập lý do nghỉ.") @Size(max = 1000, message = "Lý do tối đa 1000 ký tự.") String reason,
             // True once the employee has confirmed that days beyond the allowance are unpaid.

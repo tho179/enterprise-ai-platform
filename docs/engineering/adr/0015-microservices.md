@@ -1,6 +1,7 @@
 # ADR 0015 — Four services with their own databases, one gateway, events through RabbitMQ
 
-- Status: accepted (2026-11-29); amends ADR 0001 (one backend in front of ai-service)
+- Status: accepted (2026-11-29); amends ADR 0001 (one backend in front of ai-service);
+  amended by ADR 0018 (work-service) and ADR 0019 (circuit breakers, tracing)
 - Related: `backend/` (Maven modules), `platform-common`, `api-gateway`,
   `docker-compose.yml`, `deploy/postgres/init`, `scripts/split-database.ps1`
 

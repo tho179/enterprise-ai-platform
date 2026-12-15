@@ -1,20 +1,17 @@
 import { useEffect, useState } from 'react'
 import { ArrowRightOutlined, LockOutlined, MailOutlined } from '@ant-design/icons'
-import { Alert, Button, Form, Input, Modal, Result, Tag, Typography } from 'antd'
+import { Alert, Button, Form, Input, Modal, Result, Typography } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { FORGOT_PASSWORD_SENT, authApi } from '@/api/auth'
 import { loginErrorMessage, normalizeError } from '@/api/errors'
 import { useAuth } from '@/auth/AuthContext'
-import { DEMO_MODE, ROLE_LABELS, defaultRouteForRole } from '@/lib/constants'
+import { defaultRouteForRole } from '@/lib/constants'
 import { usePageTitle } from '@/lib/usePageTitle'
-import { demoAccounts, demoUsers } from '@/mocks/fixtures'
 
 interface LoginFormValues {
   email: string
   password: string
 }
-
-const DEMO_PASSWORD = 'Demo@123'
 
 export function LoginPage() {
   usePageTitle('Đăng nhập')
@@ -153,45 +150,6 @@ export function LoginPage() {
             Đăng nhập
           </Button>
         </Form>
-
-        {DEMO_MODE ? (
-          <div className="login-card__demo">
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <strong style={{ color: 'var(--text-2)', fontSize: 12 }}>
-                Tài khoản demo
-              </strong>
-              <Tag color="gold" style={{ margin: 0 }}>
-                Mật khẩu: {DEMO_PASSWORD}
-              </Tag>
-            </div>
-            <div className="demo-account-list">
-              {demoAccounts.map((account) => {
-                const user = demoUsers.find((item) => item.id === account.userId)
-                if (!user) return null
-                return (
-                  <button
-                    key={account.email}
-                    type="button"
-                    className="demo-account"
-                    onClick={() => {
-                      form.setFieldsValue({
-                        email: account.email,
-                        password: DEMO_PASSWORD,
-                      })
-                      setError(null)
-                    }}
-                  >
-                    <span>
-                      <span className="demo-account__email">{account.email}</span>
-                      <span className="demo-account__name">{user.fullName}</span>
-                    </span>
-                    <Tag style={{ margin: 0 }}>{ROLE_LABELS[user.role]}</Tag>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ) : null}
 
         <p className="login-card__provision">
           Chưa có tài khoản? Tài khoản do quản trị viên cấp, hãy liên hệ bộ phận IT.

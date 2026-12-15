@@ -64,3 +64,38 @@ def suggest_handling(payload: TicketText) -> SuggestResponse:
             raise
 
     return SuggestResponse(**tickets.suggest(payload.title, payload.description, payload.category, ask))
+
+
+class HelpDraft(BaseModel):
+    text: str
+
+
+class HelpRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=6000)
+    tried: str = Field(default="", max_length=2000)
+
+
+class HelpStep(BaseModel):
+    text: str
+    risk: str
+
+
+class HelpResponse(BaseModel):
+    available: bool
+    # Why there is no answer: "no_provider" (none allowed or configured) or "failed".
+    reason: Optional[str] = None
+    causes: List[str]
+    steps: List[HelpStep]
+    model: Optional[str] = None
+    # The text as it was sent, for the ticket's log.
+    sent: str
+
+
+@router.post("/external-help/draft", response_model=HelpDraft)
+def external_help_draft(payload: TicketText) -> HelpDraft:
+    return HelpDraft(text=tickets.help_draft(payload.title, payload.description, payload.category))
+
+
+@router.post("/external-help", response_model=HelpResponse)
+def external_help(payload: HelpRequest) -> HelpResponse:
+    return HelpResponse(**tickets.external_help(payload.text, payload.tried))

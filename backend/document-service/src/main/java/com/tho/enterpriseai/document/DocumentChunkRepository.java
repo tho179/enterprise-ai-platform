@@ -20,6 +20,4 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunkEnti
 
     @Transactional
     void deleteByDocumentId(UUID documentId);
-
-    long countByVersionId(UUID versionId);
 }

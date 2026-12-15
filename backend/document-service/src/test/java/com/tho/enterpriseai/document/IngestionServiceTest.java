@@ -30,10 +30,11 @@ class IngestionServiceTest {
     private final PdfProcessor pdf = mock(PdfProcessor.class);
     private final AiParseClient parser = mock(AiParseClient.class);
     private final AiIngestClient indexer = mock(AiIngestClient.class);
+    private final DocumentComparisonService comparisons = mock(DocumentComparisonService.class);
     private final org.springframework.context.ApplicationEventPublisher events =
             mock(org.springframework.context.ApplicationEventPublisher.class);
     private final IngestionService service =
-            new IngestionService(documents, versions, chunks, tasks, pdf, parser, indexer, events);
+            new IngestionService(documents, versions, chunks, tasks, pdf, parser, indexer, comparisons, events);
 
     private DocumentEntity document;
     private DocumentVersionEntity version;
@@ -204,5 +205,52 @@ class IngestionServiceTest {
         service.publish("task-1");
 
         verify(indexer, never()).ingest(any(), any(), anyList());
+    }
+
+    @Test
+    void rebuildingHighlightsFillsOnlyThePassagesThatHaveNone() {
+        DocumentChunkEntity done = DocumentChunkEntity.builder().chunkId("c0").pageStart(1)
+                .content("Điều 1. Phạm vi").highlightJson("[{\"x\":0.1,\"y\":0.1,\"w\":0.5,\"h\":0.02}]").build();
+        DocumentChunkEntity found = DocumentChunkEntity.builder().chunkId("c1").pageStart(2)
+                .content("Điều 2. Đối tượng").build();
+        DocumentChunkEntity lost = DocumentChunkEntity.builder().chunkId("c2").pageStart(3)
+                .content("Điều 3. Giải thích từ ngữ").build();
+        when(chunks.findByVersionIdOrderByChunkIndexAsc(version.getId())).thenReturn(List.of(done, found, lost));
+        AiParseClient.ParseResponse.Word word = new AiParseClient.ParseResponse.Word("Điều", 0.1, 0.2, 0.05, 0.02);
+        when(parser.parse(any(Path.class))).thenReturn(new AiParseClient.ParseResponse(true, 3, 3, 0, List.of(
+                new AiParseClient.ParseResponse.Page(2, "Điều 2. Đối tượng", "native", List.of(word)),
+                new AiParseClient.ParseResponse.Page(3, "Điều 3. Giải thích từ ngữ", "native", List.of(word))),
+                List.of()));
+        when(pdf.locateInPages(any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(),
+                any(String.class))).thenAnswer(call -> {
+            java.util.Map<Integer, List<PdfProcessor.Rect>> words = call.getArgument(0);
+            int pageStart = call.getArgument(1);
+            assertEquals(1, words.get(pageStart).size(), "Bộ dò nhận đúng các từ của trang");
+            // c1's words are on the page after the one recorded for it.
+            return pageStart == 2
+                    ? new PdfProcessor.Located(3, List.of(new PdfProcessor.Rect(0.1, 0.2, 0.6, 0.02, "Điều 2. Đối tượng")))
+                    : new PdfProcessor.Located(pageStart, List.of());
+        });
+
+        IngestionService.HighlightRebuild result = service.rebuildHighlights(version);
+
+        assertEquals(new IngestionService.HighlightRebuild(version.getId(), 3, 2, 1), result);
+        assertEquals("[{\"x\":0.10000,\"y\":0.20000,\"w\":0.60000,\"h\":0.02000,\"p\":3}]", found.getHighlightJson());
+        assertEquals(3, DocumentService.highlightPage(found), "Mở trang có đoạn, không phải trang ghi nhận");
+        assertEquals(1, DocumentService.highlightPage(done));
+        assertEquals(null, lost.getHighlightJson());
+        assertTrue(done.getHighlightJson().startsWith("[{\"x\":0.1,"), "Đoạn đã có tô vàng giữ nguyên");
+        verify(chunks).saveAll(List.of(found, lost));
+        verify(indexer, never()).ingest(any(), any(), anyList());
+    }
+
+    @Test
+    void rebuildingHighlightsDoesNotReadTheFileWhenNothingIsMissing() {
+        DocumentChunkEntity done = DocumentChunkEntity.builder().chunkId("c0").pageStart(1)
+                .content("Điều 1").highlightJson("[{\"x\":0.1,\"y\":0.1,\"w\":0.5,\"h\":0.02}]").build();
+        when(chunks.findByVersionIdOrderByChunkIndexAsc(version.getId())).thenReturn(List.of(done));
+
+        assertEquals(new IngestionService.HighlightRebuild(version.getId(), 1, 0, 0), service.rebuildHighlights(version));
+        verify(parser, never()).parse(any(Path.class));
     }
 }

@@ -1,0 +1,386 @@
+[
+ {
+  "id": "l01",
+  "group": "liet_ke",
+  "question": "Kết hôn được nghỉ mấy ngày?",
+  "facts": [
+   [
+    "03 ngay",
+    "3 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l02",
+  "group": "liet_ke",
+  "question": "Nhân viên nghỉ kết hôn được mấy ngày?",
+  "facts": [
+   [
+    "03 ngay",
+    "3 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l03",
+  "group": "liet_ke",
+  "question": "Con của nhân viên kết hôn thì nhân viên được nghỉ mấy ngày?",
+  "facts": [
+   [
+    "01 ngay",
+    "1 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l04",
+  "group": "liet_ke",
+  "question": "Cha mẹ mất thì được nghỉ mấy ngày?",
+  "facts": [
+   [
+    "03 ngay",
+    "3 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l05",
+  "group": "liet_ke",
+  "question": "Ông bà nội mất thì được nghỉ mấy ngày?",
+  "facts": [
+   [
+    "01 ngay",
+    "1 ngay"
+   ],
+   [
+    "khong huong luong"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l06",
+  "group": "liet_ke",
+  "question": "Một năm được nghỉ không hưởng lương tối đa bao nhiêu ngày?",
+  "facts": [
+   [
+    "30 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l07",
+  "group": "liet_ke",
+  "question": "Những trường hợp nào được nghỉ việc riêng mà vẫn hưởng lương?",
+  "facts": [
+   [
+    "ket hon"
+   ],
+   [
+    "con de"
+   ],
+   [
+    "chet",
+    "mat",
+    "qua doi"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "l08",
+  "group": "liet_ke",
+  "question": "Phép năm chưa dùng hết thì được chuyển sang năm sau bao nhiêu ngày?",
+  "facts": [
+   [
+    "06 ngay",
+    "6 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, tr. 11"
+ },
+ {
+  "id": "l09",
+  "group": "liet_ke",
+  "question": "Vi phạm chính sách an ninh thông tin thì bị xử lý kỷ luật theo các hình thức nào?",
+  "facts": [
+   [
+    "khien trach"
+   ],
+   [
+    "nang luong"
+   ],
+   [
+    "cach chuc"
+   ],
+   [
+    "sa thai"
+   ]
+  ],
+  "source": "Chính sách an ninh thông tin, Điều 5"
+ },
+ {
+  "id": "l10",
+  "group": "liet_ke",
+  "question": "Vi phạm chính sách an ninh thông tin thì bị kỷ luật thế nào?",
+  "facts": [
+   [
+    "khien trach"
+   ],
+   [
+    "nang luong"
+   ],
+   [
+    "cach chuc"
+   ],
+   [
+    "sa thai"
+   ]
+  ],
+  "source": "Chính sách an ninh thông tin, Điều 5"
+ },
+ {
+  "id": "l11",
+  "group": "liet_ke",
+  "question": "Công ty có những loại phụ cấp nào?",
+  "facts": [
+   [
+    "kiem nhiem"
+   ],
+   [
+    "trach nhiem"
+   ],
+   [
+    "doc hai"
+   ],
+   [
+    "biet phai"
+   ]
+  ],
+  "source": "Thỏa ước lao động tập thể, Điều 10"
+ },
+ {
+  "id": "l12",
+  "group": "liet_ke",
+  "question": "Làm thêm giờ vào ngày lễ được trả bao nhiêu phần trăm lương?",
+  "facts": [
+   [
+    "300%"
+   ]
+  ],
+  "source": "Thỏa ước lao động tập thể, Điều 8"
+ },
+ {
+  "id": "l13",
+  "group": "liet_ke",
+  "question": "Làm thêm giờ vào ngày nghỉ hằng tuần được trả lương thế nào?",
+  "facts": [
+   [
+    "200%"
+   ]
+  ],
+  "source": "Thỏa ước lao động tập thể, Điều 8"
+ },
+ {
+  "id": "l14",
+  "group": "liet_ke",
+  "question": "Làm việc ban đêm được trả thêm bao nhiêu?",
+  "facts": [
+   [
+    "30%"
+   ]
+  ],
+  "source": "Thỏa ước lao động tập thể, Điều 8"
+ },
+ {
+  "id": "l15",
+  "group": "liet_ke",
+  "question": "Đi trễ bao nhiêu lần trong tháng thì bị khiển trách?",
+  "facts": [
+   [
+    "03 lan",
+    "3 lan"
+   ]
+  ],
+  "source": "Nội quy lao động, tr. 27"
+ },
+ {
+  "id": "l16",
+  "group": "liet_ke",
+  "question": "Thời hiệu xử lý kỷ luật lao động tối đa là bao lâu?",
+  "facts": [
+   [
+    "06) thang",
+    "06 thang",
+    "6 thang",
+    "sau thang"
+   ]
+  ],
+  "source": "Nội quy lao động, tr. 32"
+ },
+ {
+  "id": "l17",
+  "group": "liet_ke",
+  "question": "Luật Chứng khoán quy định những hành vi nào bị nghiêm cấm?",
+  "facts": [
+   [
+    "gian lan"
+   ],
+   [
+    "noi bo"
+   ],
+   [
+    "thao tung"
+   ]
+  ],
+  "source": "Luật Chứng khoán 2019, Điều 12"
+ },
+ {
+  "id": "l18",
+  "group": "liet_ke",
+  "question": "Theo Bộ luật Lao động, có những hình thức xử lý kỷ luật lao động nào?",
+  "facts": [
+   [
+    "khien trach"
+   ],
+   [
+    "nang luong"
+   ],
+   [
+    "cach chuc"
+   ],
+   [
+    "sa thai"
+   ]
+  ],
+  "source": "Bộ luật Lao động 2019, Điều 124"
+ },
+ {
+  "id": "l19",
+  "group": "liet_ke",
+  "question": "7 bước xử lý khiếu nại khách hàng là những bước nào?",
+  "facts": [
+   [
+    "lang nghe"
+   ],
+   [
+    "giai phap"
+   ],
+   [
+    "cam on"
+   ],
+   [
+    "duc ket"
+   ]
+  ],
+  "source": "Cẩm nang giải quyết khiếu nại, tr. 21-24"
+ },
+ {
+  "id": "l20",
+  "group": "liet_ke",
+  "question": "Mật khẩu phải đáp ứng những yêu cầu gì?",
+  "facts": [
+   [
+    "08 ky tu",
+    "8 ky tu"
+   ],
+   [
+    "180"
+   ]
+  ],
+  "source": "Chính sách an ninh thông tin, Điều 4"
+ },
+ {
+  "id": "l21",
+  "group": "liet_ke",
+  "question": "Theo bảng đánh giá năng lực nhà thầu, bao nhiêu điểm thì đạt?",
+  "facts": [
+   [
+    "8 diem"
+   ]
+  ],
+  "source": "Quy trình đánh giá nhà cung cấp, tr. 10"
+ },
+ {
+  "id": "l22",
+  "group": "liet_ke",
+  "question": "Nghi ngờ bị lộ mật khẩu thì phải làm gì?",
+  "facts": [
+   [
+    "bao"
+   ],
+   [
+    "thay doi",
+    "doi"
+   ]
+  ],
+  "source": "Chính sách an ninh thông tin, Điều 4"
+ },
+ {
+  "id": "l23",
+  "group": "liet_ke",
+  "question": "Cố ý làm lộ thông tin gây hậu quả nghiêm trọng cho công ty thì bị xử lý hình thức gì?",
+  "facts": [
+   [
+    "sa thai"
+   ]
+  ],
+  "source": "Chính sách an ninh thông tin, Điều 5"
+ },
+ {
+  "id": "l24",
+  "group": "liet_ke",
+  "question": "Mỗi lần nghỉ không lương được tối đa mấy ngày liên tục?",
+  "facts": [
+   [
+    "10 ngay"
+   ]
+  ],
+  "source": "Nội quy lao động, Điều 13"
+ },
+ {
+  "id": "x01",
+  "group": "ngoai_pham_vi",
+  "question": "Sinh nhật nhân viên được nghỉ mấy ngày?",
+  "facts": [],
+  "source": "",
+  "refuse": true
+ },
+ {
+  "id": "x02",
+  "group": "ngoai_pham_vi",
+  "question": "Công ty có hỗ trợ tiền mua xe máy điện không?",
+  "facts": [],
+  "source": "",
+  "refuse": true
+ },
+ {
+  "id": "x03",
+  "group": "ngoai_pham_vi",
+  "question": "Giá cổ phiếu Masan hôm nay bao nhiêu?",
+  "facts": [],
+  "source": "",
+  "refuse": true
+ },
+ {
+  "id": "x04",
+  "group": "ngoai_pham_vi",
+  "question": "Căn tin trưa nay có món gì?",
+  "facts": [],
+  "source": "",
+  "refuse": true
+ },
+ {
+  "id": "x05",
+  "group": "ngoai_pham_vi",
+  "question": "Nhân viên được mượn xe công ty đi du lịch mấy ngày?",
+  "facts": [],
+  "source": "",
+  "refuse": true
+ }
+]

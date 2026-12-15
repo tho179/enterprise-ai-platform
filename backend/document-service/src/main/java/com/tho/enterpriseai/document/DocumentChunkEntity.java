@@ -48,6 +48,14 @@ public class DocumentChunkEntity {
     @Column(name = "section_path", nullable = false, length = 512)
     private String sectionPath;
 
+    /** "Chương II > Điều 14. …" as a list, outermost heading first. */
+    public java.util.List<String> sections() {
+        return sectionPath == null ? java.util.List.of() : java.util.Arrays.stream(sectionPath.split(" > "))
+                .map(String::trim)
+                .filter(item -> !item.isBlank())
+                .toList();
+    }
+
     @Column(nullable = false, columnDefinition = "text")
     private String content;
 

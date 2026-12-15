@@ -16,6 +16,9 @@ public record PendingReviewDto(
         /** Account of the uploader; null for versions uploaded before it was kept. */
         UUID uploadedById,
         LocalDateTime uploadedAt,
+        /** Comparison with the knowledge base and what was decided about it (ADR 0021); null when none. */
+        String comparisonVerdict,
+        String relation,
         DocumentGovernanceDto governance
 ) {
 }

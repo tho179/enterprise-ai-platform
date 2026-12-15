@@ -2,6 +2,8 @@ package com.tho.enterpriseai.config;
 
 import com.tho.enterpriseai.auth.AuthController;
 import com.tho.enterpriseai.auth.AuthService;
+import com.tho.enterpriseai.department.DepartmentController;
+import com.tho.enterpriseai.department.DepartmentService;
 import com.tho.enterpriseai.security.JwtService;
 import com.tho.enterpriseai.user.MeController;
 import com.tho.enterpriseai.user.ProfileService;
@@ -34,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** identity-service's role rules and the internal token on /internal/**. */
 @WebMvcTest(controllers = {UserController.class, MeController.class, AuthController.class, UserDirectoryController.class,
-        com.tho.enterpriseai.reset.PasswordResetController.class})
+        com.tho.enterpriseai.reset.PasswordResetController.class, DepartmentController.class})
 @Import({SecurityConfig.class, JwtService.class, SecurityRulesTest.WebSecurity.class})
 @TestPropertySource(properties = {"jwt.secret=" + SecurityRulesTest.SECRET, "app.internal-token=test-internal"})
 class SecurityRulesTest {
@@ -51,6 +53,10 @@ class SecurityRulesTest {
     private JwtService jwt;
     @MockitoBean
     private UserService userService;
+    @MockitoBean
+    private DepartmentService departmentService;
+    @MockitoBean
+    private com.tho.enterpriseai.user.EmployeeImportService employeeImport;
     @MockitoBean
     private ProfileService profileService;
     @MockitoBean
@@ -104,6 +110,20 @@ class SecurityRulesTest {
         }
         mvc.perform(get("/api/users/password-reset-requests")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/users/password-reset-requests").with(as("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void everyoneReadsTheDepartmentsAndOnlyAdminsChangeThem() throws Exception {
+        String body = "{\"code\":\"KT\",\"name\":\"Phòng Kỹ thuật\"}";
+        for (String role : List.of("EMPLOYEE", "MANAGER", "IT_SUPPORT")) {
+            mvc.perform(get("/api/departments").with(as(role))).andExpect(status().isOk());
+            mvc.perform(post("/api/departments").contentType(MediaType.APPLICATION_JSON).content(body)
+                    .with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/users/import").with(as(role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/departments")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/departments").contentType(MediaType.APPLICATION_JSON).content(body)
+                .with(as("ADMIN"))).andExpect(status().isCreated());
     }
 
     @Test

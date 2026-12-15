@@ -1,7 +1,7 @@
 # ADR 0012 — Accounts are given by the administrator
 
 - Status: accepted (2026-11-29)
-- Related: `AuthService.register`, `UserService` (`createUser`, `updateDetails`,
+- Related: `UserService` (`createUser`, `updateDetails`,
   `resetPassword`), `ProfileService`, `MeController`, `PasswordPolicy`,
   `JwtAuthenticationFilter`, Flyway `V11__user_profile.sql`; frontend
   `ProfilePage`, `ChangePasswordPage`, `UsersPage` (account drawer), `RequireAuth`
@@ -21,9 +21,8 @@ account.
 
 ## Decision
 
-1. **No self-registration.** `register` answers `403` "Hệ thống không cho tự đăng
-   ký. Tài khoản do quản trị viên cấp." unless `app.self-registration=true`
-   (env `SELF_REGISTRATION`, default `false`). The login page says accounts come
+1. **No self-registration.** There is no endpoint for it (it was switched off at
+   first and removed on 2026-12-12). The login page says accounts come
    from the administrator or IT.
 2. **The administrator gives a temporary password.** `createUser` checks it with
    `PasswordPolicy` and sets `must_change_password`. `POST /api/users/{id}/reset-password`

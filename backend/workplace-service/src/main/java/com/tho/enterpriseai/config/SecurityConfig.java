@@ -26,12 +26,15 @@ public class SecurityConfig {
                         // The JWT of a WebSocket comes as ?token= and is checked in NotificationSocket.beforeHandshake.
                         .requestMatchers("/ws/notifications").permitAll()
                         .requestMatchers("/api/reports/**").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/holidays").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/holidays/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/it-requests/*/classify").hasAnyRole("IT_SUPPORT", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/leave-requests/*/approve", "/api/leave-requests/*/reject")
                         .hasAnyRole("MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/it-requests/*/assign", "/api/it-requests/*/resolve")
                         .hasAnyRole("IT_SUPPORT", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/it-requests/*/suggestions").hasAnyRole("IT_SUPPORT", "ADMIN")
+                        .requestMatchers("/api/it-requests/*/external-help").hasAnyRole("IT_SUPPORT", "ADMIN")
                         .anyRequest().authenticated());
         return http.build();
     }

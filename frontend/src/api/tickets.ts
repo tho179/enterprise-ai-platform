@@ -1,19 +1,35 @@
-import { api } from '@/api/client'
+import { api, AI_TIMEOUT_MS } from '@/api/client'
 import type {
   Classification,
   DecisionEntry,
+  ExternalHelp,
+  PageResponse,
   Ticket,
   TicketCategory,
   TicketPriority,
+  TicketStatus,
   TicketSuggestion,
 } from '@/api/types'
 
-interface ListParams {
-  mine?: boolean
-  status?: string
+interface PageParams {
+  status?: TicketStatus[]
   priority?: string
   q?: string
+  page?: number
+  size?: number
 }
+
+/** The IT queue at a glance; `mine` are the tickets the signed-in person is working on. */
+export interface QueueCounts {
+  toAssign: number
+  inProgress: number
+  done: number
+  urgent: number
+  mine: number
+}
+
+/** The most the server returns at once. */
+const ALL_MINE = 200
 
 interface CreateTicketInput {
   title: string
@@ -27,8 +43,24 @@ interface CreateTicketInput {
 }
 
 export const ticketsApi = {
-  async list(params: ListParams = {}): Promise<Ticket[]> {
-    const { data } = await api.get<Ticket[]>('/api/it-requests', { params })
+  /** The tickets the signed-in person sent. */
+  async mine(): Promise<Ticket[]> {
+    const { data } = await api.get<PageResponse<Ticket>>('/api/it-requests', {
+      params: { mine: true, size: ALL_MINE },
+    })
+    return data.content
+  },
+
+  /** The IT queue, unfinished and most urgent first, one page at a time. */
+  async page({ status, ...params }: PageParams): Promise<PageResponse<Ticket>> {
+    const { data } = await api.get<PageResponse<Ticket>>('/api/it-requests', {
+      params: { ...params, status: status?.join(',') },
+    })
+    return data
+  },
+
+  async counts(): Promise<QueueCounts> {
+    const { data } = await api.get<QueueCounts>('/api/it-requests/counts')
     return data
   },
 
@@ -51,7 +83,22 @@ export const ticketsApi = {
   },
 
   async suggestions(id: string): Promise<TicketSuggestion> {
-    const { data } = await api.get<TicketSuggestion>(`/api/it-requests/${id}/suggestions`)
+    const { data } = await api.get<TicketSuggestion>(`/api/it-requests/${id}/suggestions`, {
+      timeout: AI_TIMEOUT_MS,
+    })
+    return data
+  },
+
+  /** The masked text that would be sent to the outside AI; nothing is sent by this call. */
+  async externalHelpDraft(id: string): Promise<string> {
+    const { data } = await api.get<{ text: string }>(`/api/it-requests/${id}/external-help`)
+    return data.text
+  },
+
+  async askExternalAi(id: string, text: string, tried: string): Promise<ExternalHelp> {
+    const { data } = await api.post<ExternalHelp>(`/api/it-requests/${id}/external-help`, { text, tried }, {
+      timeout: AI_TIMEOUT_MS,
+    })
     return data
   },
 

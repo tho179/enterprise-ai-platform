@@ -1,11 +1,15 @@
 package com.tho.enterpriseai.leave;
 
 import com.tho.enterpriseai.approval.ApprovalLog;
+import com.tho.enterpriseai.config.PageResponse;
 import com.tho.enterpriseai.leave.LeaveDtos.CreateLeaveRequest;
 import com.tho.enterpriseai.leave.LeaveDtos.DecisionRequest;
 import com.tho.enterpriseai.leave.LeaveDtos.LeaveBalance;
 import com.tho.enterpriseai.leave.LeaveDtos.LeaveResponse;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,12 +27,19 @@ public class LeaveController {
     }
 
     @GetMapping
-    public List<LeaveResponse> list(
+    public PageResponse<LeaveResponse> list(
             @RequestParam(defaultValue = "false") boolean mine,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) UUID userId
+            @RequestParam(required = false) List<String> status,
+            @RequestParam(required = false) UUID userId,
+            @RequestParam(required = false) UUID departmentId,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return service.list(mine, status == null || status.isBlank() ? null : status, userId);
+        return service.list(mine, status, userId, departmentId, pageable);
+    }
+
+    @GetMapping("/counts")
+    public LeaveService.Counts counts() {
+        return service.counts();
     }
 
     @GetMapping("/{id}/history")

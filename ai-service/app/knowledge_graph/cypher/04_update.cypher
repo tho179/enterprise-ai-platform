@@ -12,7 +12,8 @@
 
 // :name FIND_CURRENT
 MATCH (d:Document {source_uri: $source_uri, is_current: true})
-RETURN d { .doc_id, .content_hash, .version } AS doc
+RETURN d { .doc_id, .content_hash, .version, .title,
+           .authority, .domain, .sensitivity, .allowed_roles } AS doc
 ORDER BY d.version DESC
 LIMIT 1;
 

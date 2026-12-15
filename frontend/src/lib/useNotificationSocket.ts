@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import type { AppNotification } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
-import { DEMO_MODE } from '@/lib/constants'
 
 const MIN_RETRY_MS = 2_000
 const MAX_RETRY_MS = 30_000
@@ -42,7 +41,7 @@ export function useNotificationSocket() {
   const token = session?.accessToken
 
   useEffect(() => {
-    if (!token || (DEMO_MODE && token.startsWith('mock-token-')) || typeof WebSocket === 'undefined') {
+    if (!token || typeof WebSocket === 'undefined') {
       return undefined
     }
     let socket: WebSocket | null = null

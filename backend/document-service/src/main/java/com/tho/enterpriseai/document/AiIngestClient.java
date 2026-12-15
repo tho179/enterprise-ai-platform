@@ -1,15 +1,16 @@
 package com.tho.enterpriseai.document;
 
+import com.tho.enterpriseai.config.ServiceClients;
 import com.tho.enterpriseai.messaging.EventPublisher;
 import com.tho.enterpriseai.messaging.Events;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,20 +32,13 @@ public class AiIngestClient {
     private final EventPublisher events;
 
     public AiIngestClient(
+            ServiceClients clients,
             @Value("${app.ai-service-url}") String baseUrl,
-            @Value("${app.ai-internal-token:}") String internalToken,
             @Value("${app.ai-read-timeout-ms:600000}") int readTimeoutMs,
             EventPublisher events
     ) {
         this.events = events;
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(readTimeoutMs);
-        this.client = RestClient.builder()
-                .baseUrl(baseUrl)
-                .requestFactory(factory)
-                .defaultHeader("X-Internal-Token", internalToken)
-                .build();
+        this.client = clients.to(baseUrl, Duration.ofSeconds(10), Duration.ofMillis(readTimeoutMs));
     }
 
     public void deleteDocumentVectors(String documentId) {
@@ -89,13 +83,8 @@ public class AiIngestClient {
                 metadata.put("page_start", chunk.getPageStart());
                 metadata.put("page_end", chunk.getPageEnd());
                 metadata.put("chunk_index", chunk.getChunkIndex());
-                String section = chunk.getSectionPath();
-                metadata.put("section_path", section == null || section.isBlank()
-                        ? List.of()
-                        : List.of(section.split(" > ")).stream()
-                                .map(String::trim)
-                                .filter(item -> !item.isBlank())
-                                .toList());
+                metadata.put("section_path", chunk.sections());
+                addRelation(metadata, version);
 
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("chunk_id", chunk.getChunkId());
@@ -113,6 +102,27 @@ public class AiIngestClient {
                     .toBodilessEntity();
         }
         indexChanged(document.getId(), "ingested");
+    }
+
+    /** What a person decided about this version (ADR 0021); 09_inference.cypher applies it. */
+    private static void addRelation(Map<String, Object> metadata, DocumentVersionEntity version) {
+        if (version.getRelation() == null) {
+            return;
+        }
+        String key = switch (version.getRelation()) {
+            case DocumentLabels.RELATION_NEW_VERSION -> "replaces";
+            case DocumentLabels.RELATION_OLD_VERSION -> "replaced_by";
+            case DocumentLabels.RELATION_AMENDS -> "amends";
+            default -> null;
+        };
+        if (key != null) {
+            metadata.put(key, version.getRelationTarget());
+        }
+        metadata.put("standalone", DocumentLabels.RELATION_NEW.equals(version.getRelation()));
+        // Used only when the text carries no date of its own.
+        if (version.getReviewedAt() != null && !DocumentLabels.RELATION_OLD_VERSION.equals(version.getRelation())) {
+            metadata.put("declared_on", version.getReviewedAt().toLocalDate().toString());
+        }
     }
 
     private void indexChanged(UUID documentId, String reason) {

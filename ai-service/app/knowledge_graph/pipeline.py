@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-from . import consistency, ontology
+from . import amendments, consistency, ontology
 from .extract import build_link_record, build_pdf_record, extract_entities, source_uri_for
 
 KB1 = "KB1"  # tài liệu PDF nghiệp vụ
@@ -55,6 +55,30 @@ def load_pdf(
     update: bool = False,
 ) -> Dict[str, Any]:
     return apply_record(store, build_pdf_record(path, title=title), kb_id, update=update)
+
+
+KEPT_ON_REREAD = ("version", "authority", "domain", "sensitivity", "allowed_roles")
+
+
+def reread_pdf(store, path, kb_id: str = KB1) -> Dict[str, Any]:
+    """Read an unchanged file again after the reader improved.
+
+    The file is the same document, so this is not a new version: its passages
+    are replaced, and its labels (ADR 0003) and version number stay.
+    """
+    record = build_pdf_record(path)
+    doc = record["doc"]
+    current = store.find_current(doc["source_uri"])
+    if current:
+        doc.update({key: current[key] for key in KEPT_ON_REREAD if current.get(key) is not None})
+        store.delete_document(current["doc_id"])
+    store.upsert_record(kb_id, f"Kho {kb_id}", record)
+    return {
+        "action": "reread" if current else "insert",
+        "doc_id": doc["doc_id"],
+        "chunks": len(record["chunks"]),
+        "previous": current["doc_id"] if current else None,
+    }
 
 
 def load_links(
@@ -118,32 +142,55 @@ def maintain(store) -> Dict[str, Any]:
     """
     store.infer_source_trust()
 
-    overlaps = consistency.measure_overlaps(store.document_texts())
-    duplicates = store.infer_duplicates(overlaps)
+    duplicates = store.infer_duplicates(measure_overlaps(store))
 
     series = store.infer_series()
+
+    amended = resolve_amendments(store)
 
     pairs = store.infer_entity_resolution()
 
     weights = store.recompute_relation_weights()
 
-    attributes = ontology.get().attributes
-    claims = [
-        claim
-        for chunk in store.claim_source_chunks()
-        for claim in consistency.extract_claims(chunk, attributes)
-    ]
-    result = store.infer_claims(claims)
+    result = resolve_claims(store)
 
     return {
         "duplicates": duplicates,
         "series": series,
+        "amendments": amended,
         "entity_pairs": pairs,
         "relation_weights": weights,
         "claims": result["claims"],
         "conflicts": result["conflicts"],
         "written": {"claims": result["written"], "conflicts": len(result["conflicts"])},
     }
+
+
+def measure_overlaps(store) -> List[Dict[str, Any]]:
+    """Shingle overlap of every document pair; about a second for 76 documents."""
+    return consistency.measure_overlaps(store.document_texts())
+
+
+def resolve_claims(store) -> Dict[str, Any]:
+    """Single-valued facts ("Vốn điều lệ") stated by the documents in force."""
+    attributes = ontology.get().attributes
+    claims = [
+        claim
+        for chunk in store.claim_source_chunks()
+        for claim in consistency.extract_claims(chunk, attributes)
+    ]
+    return store.infer_claims(claims)
+
+
+def resolve_amendments(store) -> Dict[str, Any]:
+    """Partial amendments (rules AM1, AM2). Safe to re-run; cheap enough to run
+    after every upload. Python reads directives and named base documents;
+    09_inference.cypher decides what is consolidated and what is replaced."""
+    documents = store.amendment_source_documents()
+    measured = amendments.measure(documents)
+    return store.infer_amendments(
+        amendments.chunk_articles(documents), measured["directives"], measured["mentions"]
+    )
 
 
 def rrf_fuse(

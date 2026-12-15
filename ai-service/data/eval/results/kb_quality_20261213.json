@@ -1,0 +1,392 @@
+{
+  "structure": {
+    "Q_SIZE": [
+      {
+        "category": "node",
+        "kind": "Chunk",
+        "total": 5420
+      },
+      {
+        "category": "node",
+        "kind": "Entity",
+        "total": 1321
+      },
+      {
+        "category": "node",
+        "kind": "Alias",
+        "total": 144
+      },
+      {
+        "category": "node",
+        "kind": "Document",
+        "total": 76
+      },
+      {
+        "category": "node",
+        "kind": "Concept",
+        "total": 50
+      },
+      {
+        "category": "node",
+        "kind": "Claim",
+        "total": 32
+      },
+      {
+        "category": "node",
+        "kind": "ExtractionMethod",
+        "total": 12
+      },
+      {
+        "category": "node",
+        "kind": "Rule",
+        "total": 11
+      },
+      {
+        "category": "node",
+        "kind": "AgentRule",
+        "total": 8
+      },
+      {
+        "category": "node",
+        "kind": "EntityType",
+        "total": 6
+      },
+      {
+        "category": "node",
+        "kind": "IngestRun",
+        "total": 5
+      },
+      {
+        "category": "node",
+        "kind": "SourceType",
+        "total": 4
+      },
+      {
+        "category": "node",
+        "kind": "KnowledgeBase",
+        "total": 3
+      },
+      {
+        "category": "node",
+        "kind": "Lexicon",
+        "total": 3
+      },
+      {
+        "category": "node",
+        "kind": "Attribute",
+        "total": 2
+      },
+      {
+        "category": "relationship",
+        "kind": "MENTIONS",
+        "total": 13580
+      },
+      {
+        "category": "relationship",
+        "kind": "HAS_CHUNK",
+        "total": 5420
+      },
+      {
+        "category": "relationship",
+        "kind": "APPLIES_TO",
+        "total": 4120
+      },
+      {
+        "category": "relationship",
+        "kind": "RELATES_TO",
+        "total": 3356
+      },
+      {
+        "category": "relationship",
+        "kind": "REFERENCES",
+        "total": 253
+      },
+      {
+        "category": "relationship",
+        "kind": "POSSIBLY_SAME_AS",
+        "total": 225
+      },
+      {
+        "category": "relationship",
+        "kind": "ALIAS_OF",
+        "total": 144
+      },
+      {
+        "category": "relationship",
+        "kind": "HAS_DOCUMENT",
+        "total": 121
+      },
+      {
+        "category": "relationship",
+        "kind": "FROM_SOURCE",
+        "total": 76
+      },
+      {
+        "category": "relationship",
+        "kind": "INSTANCE_OF",
+        "total": 50
+      },
+      {
+        "category": "relationship",
+        "kind": "REALIZES",
+        "total": 50
+      },
+      {
+        "category": "relationship",
+        "kind": "SAME_AS",
+        "total": 40
+      },
+      {
+        "category": "relationship",
+        "kind": "ASSERTS",
+        "total": 32
+      },
+      {
+        "category": "relationship",
+        "kind": "OF_ATTRIBUTE",
+        "total": 32
+      },
+      {
+        "category": "relationship",
+        "kind": "CONSOLIDATES",
+        "total": 21
+      },
+      {
+        "category": "relationship",
+        "kind": "CONFLICTS_WITH",
+        "total": 13
+      },
+      {
+        "category": "relationship",
+        "kind": "SIMILAR_TO",
+        "total": 10
+      },
+      {
+        "category": "relationship",
+        "kind": "DUPLICATE_OF",
+        "total": 8
+      },
+      {
+        "category": "relationship",
+        "kind": "UPDATED",
+        "total": 5
+      },
+      {
+        "category": "relationship",
+        "kind": "NEW_VERSION_OF",
+        "total": 3
+      },
+      {
+        "category": "relationship",
+        "kind": "MERGED_INTO",
+        "total": 2
+      },
+      {
+        "category": "relationship",
+        "kind": "DESCRIBES",
+        "total": 2
+      }
+    ],
+    "Q_COVERAGE": [
+      {
+        "source_type": "pdf",
+        "documents": 35,
+        "chunks": 1265,
+        "chunk_entity_coverage": 0.8411,
+        "chunk_semantic_coverage": 0.8158,
+        "avg_entities_per_chunk": 2.8
+      },
+      {
+        "source_type": "upload",
+        "documents": 31,
+        "chunks": 4124,
+        "chunk_entity_coverage": 0.8361,
+        "chunk_semantic_coverage": 0.8043,
+        "avg_entities_per_chunk": 2.43
+      },
+      {
+        "source_type": "web",
+        "documents": 10,
+        "chunks": 31,
+        "chunk_entity_coverage": 0.5484,
+        "chunk_semantic_coverage": 0.4194,
+        "avg_entities_per_chunk": 0.94
+      }
+    ],
+    "Q_INTEGRITY": [
+      {
+        "orphan_chunks": 0,
+        "empty_documents": 0,
+        "documents_without_kb": 0,
+        "orphan_entities": 0,
+        "cross_document_references": 0,
+        "stale_versions_still_current": 0,
+        "orphan_claims": 0
+      }
+    ],
+    "Q_CONSISTENCY": [
+      {
+        "duplicate_documents": 8,
+        "same_as_pairs": 40,
+        "pending_review_pairs": 225,
+        "claims": 32,
+        "accepted_claims": 19,
+        "superseded_claims": 13,
+        "suspect_claims": 0,
+        "unresolved_claims": 0,
+        "conflict_edges": 13
+      }
+    ],
+    "Q_CONFIDENCE": [
+      {
+        "method": "alias_full",
+        "mentions": 5345,
+        "avg_confidence": 0.9,
+        "entities": 38
+      },
+      {
+        "method": "regex_article",
+        "mentions": 2980,
+        "avg_confidence": 0.95,
+        "entities": 224
+      },
+      {
+        "method": "heading",
+        "mentions": 2824,
+        "avg_confidence": 0.6,
+        "entities": 864
+      },
+      {
+        "method": "gazetteer_law",
+        "mentions": 587,
+        "avg_confidence": 0.9,
+        "entities": 9
+      },
+      {
+        "method": "alias_folded",
+        "mentions": 534,
+        "avg_confidence": 0.6,
+        "entities": 25
+      },
+      {
+        "method": "alias_en",
+        "mentions": 511,
+        "avg_confidence": 0.85,
+        "entities": 23
+      },
+      {
+        "method": "regex_date",
+        "mentions": 290,
+        "avg_confidence": 0.95,
+        "entities": 51
+      },
+      {
+        "method": "regex_law",
+        "mentions": 283,
+        "avg_confidence": 0.7,
+        "entities": 65
+      },
+      {
+        "method": "regex_decree",
+        "mentions": 113,
+        "avg_confidence": 0.95,
+        "entities": 67
+      },
+      {
+        "method": "alias_abbrev",
+        "mentions": 113,
+        "avg_confidence": 0.75,
+        "entities": 9
+      }
+    ],
+    "Q_RELATION_CONFIDENCE": [
+      {
+        "band": "cao (>=0.5)",
+        "relationships": 273
+      },
+      {
+        "band": "thap (<0.2)",
+        "relationships": 2912
+      },
+      {
+        "band": "trung binh (0.2-0.5)",
+        "relationships": 171
+      }
+    ],
+    "Q_FRESHNESS": [
+      {
+        "last_update": "2026-12-12T19:09:43.63Z",
+        "last_source": "data/documents/quy_che_va_quy_trinh/Quy_che_quan_tri_rui_ro.pdf",
+        "ingest_runs": 5,
+        "current_documents": 52,
+        "historical_documents": 24,
+        "documents_without_date": 29
+      }
+    ]
+  },
+  "extraction_precision": {
+    "per_method": {
+      "alias_abbrev": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 77
+      },
+      "alias_en": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 487
+      },
+      "alias_folded": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 236
+      },
+      "alias_full": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 4062
+      },
+      "gazetteer_law": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 451
+      },
+      "heading": {
+        "labelled": 15,
+        "precision": 0.867,
+        "population": 2365
+      },
+      "regex_article": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 2542
+      },
+      "regex_date": {
+        "labelled": 15,
+        "precision": 1.0,
+        "population": 234
+      },
+      "regex_decree": {
+        "labelled": 4,
+        "precision": 1.0,
+        "population": 110
+      },
+      "regex_law": {
+        "labelled": 3,
+        "precision": 0.667,
+        "population": 281
+      }
+    },
+    "weighted_precision": 0.962,
+    "sample_file": "data/eval/kb_entity_sample_v2.json",
+    "unlabelled": 0,
+    "recheck_after_fix": {
+      "labelled": 127,
+      "still_extracted": 59,
+      "fixed_false_positives": 1,
+      "lost_true_positives": 67,
+      "sample_precision_before": 0.976,
+      "sample_precision_after": 0.966
+    }
+  }
+}

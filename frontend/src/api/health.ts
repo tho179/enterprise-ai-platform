@@ -1,7 +1,5 @@
 import { api } from '@/api/client'
 import type { HealthSnapshot } from '@/api/types'
-import { DEMO_MODE } from '@/lib/constants'
-import { demoHealth } from '@/mocks/fixtures'
 
 interface AiHealthResponse {
   status?: string
@@ -21,7 +19,6 @@ export const healthApi = {
         latencyMs: Math.round(performance.now() - started),
       }
     } catch {
-      if (DEMO_MODE) return demoHealth
       return { ai: 'down' }
     }
   },

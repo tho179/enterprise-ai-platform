@@ -12,6 +12,9 @@ logger = logging.getLogger(__name__)
 # Recent (query, passage) scores. The agent's second pass (hybrid after flat)
 # re-scores mostly the same passages; a hit costs nothing instead of ~40 ms.
 CACHE_SIZE = 4096
+# Answer windows run from 40 to 240 tokens and a batch is padded to its longest:
+# small batches score the same and take a third less time on a CPU than 32.
+BATCH_SIZE = 8
 
 
 class RerankerService:
@@ -45,7 +48,8 @@ class RerankerService:
         missing = list(dict.fromkeys(pair for pair, score in zip(pairs, scores) if score is None))
         if missing:
             computed = dict(zip(missing, (
-                float(score) for score in self.model.predict(missing, show_progress_bar=False)
+                float(score)
+                for score in self.model.predict(missing, batch_size=BATCH_SIZE, show_progress_bar=False)
             )))
             with self._cache_lock:
                 self._cache.update(computed)

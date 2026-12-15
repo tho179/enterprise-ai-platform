@@ -1,9 +1,14 @@
 package com.tho.enterpriseai.gateway;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.cloud.circuitbreaker.resilience4j.ReactiveResilience4JCircuitBreakerFactory;
+import org.springframework.cloud.circuitbreaker.resilience4j.Resilience4JConfigurationProperties;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -54,8 +59,16 @@ class AccountCheckFilterTest {
             exchange.close();
         });
         identity.start();
-        filter = new AccountCheckFilter("http://127.0.0.1:" + identity.getAddress().getPort(),
+        filter = new AccountCheckFilter(breakers(), ObservationRegistry.NOOP, "http://127.0.0.1:" + identity.getAddress().getPort(),
                 "service-secret", Duration.ofSeconds(2));
+    }
+
+    private static ReactiveResilience4JCircuitBreakerFactory breakers() {
+        ReactiveResilience4JCircuitBreakerFactory factory = new ReactiveResilience4JCircuitBreakerFactory(
+                CircuitBreakerRegistry.ofDefaults(), TimeLimiterRegistry.ofDefaults(), null,
+                new Resilience4JConfigurationProperties());
+        new UnavailableService().circuitBreakers(Duration.ofSeconds(5)).customize(factory);
+        return factory;
     }
 
     @AfterEach

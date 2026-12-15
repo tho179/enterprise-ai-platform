@@ -1,10 +1,11 @@
 #!/bin/sh
 # Runs once, when the postgres volume is empty (docker-entrypoint-initdb.d).
 # Each service gets its own login and database and can reach no other (ADR 0015).
-# An existing volume from the monolith gets them from scripts/split-database.ps1.
+# An existing volume gets them from scripts/split-database.ps1 (from the monolith)
+# and scripts/add-work-database.ps1 (work_db).
 set -eu
 
-for service in identity document assistant workplace; do
+for service in identity document assistant workplace work; do
     var="$(echo "$service" | tr '[:lower:]' '[:upper:]')_DB_PASSWORD"
     password="$(printenv "$var" || true)"
     if [ -z "$password" ]; then

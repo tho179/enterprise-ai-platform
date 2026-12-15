@@ -1,5 +1,6 @@
 package com.tho.enterpriseai.user;
 
+import com.tho.enterpriseai.department.Department;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -12,7 +13,6 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-
 public class User {
 
     @Id
@@ -46,8 +46,9 @@ public class User {
     private String position;
 
     /** Department, kept by the administrator (HR data). */
-    @Column
-    private String department;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "department_id")
+    private Department department;
 
     /** The only profile field the user edits. */
     @Column
@@ -66,6 +67,10 @@ public class User {
 
     public boolean isActive() {
         return active == null || active;
+    }
+
+    public String departmentName() {
+        return department == null ? null : department.getName();
     }
 
 }

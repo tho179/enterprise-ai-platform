@@ -1,6 +1,7 @@
 package com.tho.enterpriseai.leave;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -9,15 +10,21 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-public interface LeaveRequestRepository extends JpaRepository<LeaveRequestEntity, UUID> {
+public interface LeaveRequestRepository extends JpaRepository<LeaveRequestEntity, UUID>,
+        JpaSpecificationExecutor<LeaveRequestEntity> {
 
-    List<LeaveRequestEntity> findAllByOrderByCreatedAtDesc();
+    record StatusCount(String status, long requests, double days) {
+    }
 
-    List<LeaveRequestEntity> findByStatusOrderByCreatedAtDesc(String status);
+    List<LeaveRequestEntity> findByStatusAndEndDateGreaterThanEqual(String status, LocalDate day);
 
-    List<LeaveRequestEntity> findByUserIdOrderByCreatedAtDesc(UUID userId);
-
-    List<LeaveRequestEntity> findByUserIdAndStatusOrderByCreatedAtDesc(UUID userId, String status);
+    /** Per status, the requests this person decides on: their direct reports', or everyone's for an administrator. */
+    @Query("""
+            select new com.tho.enterpriseai.leave.LeaveRequestRepository$StatusCount(l.status, count(l), sum(l.totalDays))
+            from LeaveRequestEntity l
+            where l.user.id <> :deciderId and (:everyone = true or l.user.managerId = :deciderId)
+            group by l.status""")
+    List<StatusCount> countDecidedBy(@Param("deciderId") UUID deciderId, @Param("everyone") boolean everyone);
 
     /** Requests of this user, in these states, that share at least one day with [from, to]. */
     @Query("""

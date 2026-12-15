@@ -4,15 +4,23 @@ import com.tho.enterpriseai.ai.AiGatewayClient;
 import com.tho.enterpriseai.approval.ApprovalEntity;
 import com.tho.enterpriseai.approval.ApprovalLog;
 import com.tho.enterpriseai.config.ApiException;
+import com.tho.enterpriseai.config.PageResponse;
+import com.tho.enterpriseai.feed.WorkFeed;
 import com.tho.enterpriseai.notification.NotificationService;
-import com.tho.enterpriseai.user.CurrentAccount;
+import com.tho.enterpriseai.security.Roles;
 import com.tho.enterpriseai.ticket.TicketDtos.Classification;
 import com.tho.enterpriseai.ticket.TicketDtos.CreateTicketRequest;
+import com.tho.enterpriseai.ticket.TicketDtos.ExternalHelp;
+import com.tho.enterpriseai.ticket.TicketDtos.HelpDraft;
+import com.tho.enterpriseai.ticket.TicketDtos.HelpStep;
 import com.tho.enterpriseai.ticket.TicketDtos.Suggestion;
 import com.tho.enterpriseai.ticket.TicketDtos.TicketResponse;
+import com.tho.enterpriseai.user.CurrentAccount;
 import com.tho.enterpriseai.user.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.Clock;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,7 +41,8 @@ import java.util.UUID;
 /**
  * IT tickets: an employee reports a problem with an AI-proposed category and
  * priority (CN-09); the IT staff take it, get AI handling steps from the
- * knowledge base, resolve and close it (CN-10).
+ * knowledge base, or from an outside AI when the base has no document, resolve
+ * and close it (CN-10).
  *
  * OPEN -> IN_PROGRESS (taken) -> RESOLVED -> CLOSED; the requester may reopen
  * a RESOLVED or CLOSED ticket (REOPENED), which goes back to the queue.
@@ -43,12 +53,15 @@ public class TicketService {
     private static final Logger logger = LoggerFactory.getLogger(TicketService.class);
     static final Set<String> HANDLERS = Set.of("IT_SUPPORT", "ADMIN");
 
+    private static final int MAX_PAGE = 200;
+
     private final TicketRepository repository;
     private final CurrentAccount currentAccount;
     private final NotificationService notifications;
     private final AiGatewayClient ai;
     private final ApprovalLog approvals;
     private final TicketAttachmentStore attachments;
+    private final WorkFeed workFeed;
     private final Clock clock;
 
     public TicketService(
@@ -58,6 +71,7 @@ public class TicketService {
             AiGatewayClient ai,
             ApprovalLog approvals,
             TicketAttachmentStore attachments,
+            WorkFeed workFeed,
             Clock clock
     ) {
         this.repository = repository;
@@ -66,6 +80,7 @@ public class TicketService {
         this.ai = ai;
         this.approvals = approvals;
         this.attachments = attachments;
+        this.workFeed = workFeed;
         this.clock = clock;
     }
 
@@ -73,23 +88,50 @@ public class TicketService {
     public record Attachment(Path file, String name, String type) {
     }
 
-    /** IT staff and admins see the whole queue unless mine=true; everyone else sees their own tickets. */
+    /**
+     * IT staff and admins see the whole queue unless mine=true, unfinished tickets
+     * first and the most urgent on top; everyone else sees their own, newest first.
+     */
     @Transactional(readOnly = true)
-    public List<TicketResponse> list(boolean mine, String status, String priority, String q) {
+    public PageResponse<TicketResponse> list(boolean mine, List<String> statuses, String priority, String q,
+                                             int page, int size) {
         User user = currentAccount.user();
-        boolean everyone = !mine && HANDLERS.contains(user.getRole());
-        List<TicketEntity> rows = everyone
-                ? repository.findAllByOrderByCreatedAtDesc()
-                : repository.findByRequesterIdOrderByCreatedAtDesc(user.getId());
-        String needle = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        return rows.stream()
-                .filter(ticket -> status == null || status.equals(ticket.getStatus()))
-                .filter(ticket -> priority == null || priority.equals(ticket.getPriority()))
-                .filter(ticket -> needle.isEmpty()
-                        || ticket.getTitle().toLowerCase(Locale.ROOT).contains(needle)
-                        || ticket.getTicketCode().toLowerCase(Locale.ROOT).contains(needle))
-                .map(TicketResponse::from)
-                .toList();
+        boolean queue = !mine && HANDLERS.contains(user.getRole());
+        String needle = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+        return PageResponse.of(repository.findAll((ticket, query, builder) -> {
+            List<Predicate> wanted = new ArrayList<>();
+            if (!queue) {
+                wanted.add(builder.equal(ticket.get("requester").get("id"), user.getId()));
+            }
+            if (statuses != null && !statuses.isEmpty()) {
+                wanted.add(ticket.get("status").in(statuses));
+            }
+            if (priority != null) {
+                wanted.add(builder.equal(ticket.get("priority"), priority));
+            }
+            if (needle != null) {
+                wanted.add(builder.or(
+                        builder.like(builder.lower(ticket.get("title")), needle),
+                        builder.like(builder.lower(ticket.get("ticketCode")), needle),
+                        builder.like(builder.lower(ticket.get("requester").get("fullName")), needle)));
+            }
+            if (queue) {
+                query.orderBy(
+                        builder.asc(builder.selectCase(ticket.<String>get("status"))
+                                .when(TicketEntity.RESOLVED, 1).when(TicketEntity.CLOSED, 1).otherwise(0)),
+                        builder.asc(builder.selectCase(ticket.<String>get("priority"))
+                                .when("URGENT", 0).when("HIGH", 1).when("MEDIUM", 2).otherwise(3)),
+                        builder.desc(ticket.get("createdAt")));
+            } else {
+                query.orderBy(builder.desc(ticket.get("createdAt")));
+            }
+            return builder.and(wanted.toArray(Predicate[]::new));
+        }, PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, MAX_PAGE)))), TicketResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public TicketRepository.QueueCounts queueCounts() {
+        return repository.queueCounts(requireHandler().getId());
     }
 
     /** The AI's proposal shown before sending; without the AI service the employee picks by hand. */
@@ -154,6 +196,7 @@ public class TicketService {
         ticket.setStatus(TicketEntity.IN_PROGRESS);
         ticket.setAssignedAt(LocalDateTime.now(clock));
         approvals.record(ApprovalEntity.IT, ticket.getId(), handler, "ASSIGNED", null);
+        workFeed.ticketChanged(ticket);
         notifications.notifyUser(ticket.getRequester().getId(),
                 "Ticket " + ticket.getTicketCode() + " đã được tiếp nhận",
                 handler.getFullName() + " đang xử lý yêu cầu \"" + ticket.getTitle() + "\".",
@@ -170,14 +213,69 @@ public class TicketService {
         body.put("title", ticket.getTitle());
         body.put("description", ticket.getDescription());
         body.put("category", ticket.getCategory());
-        if (!"ADMIN".equals(handler.getRole())) {
-            body.put("user_roles", List.of(handler.getRole()));
+        if (!Roles.ADMIN.equals(handler.getRole())) {
+            body.put("user_roles", Roles.readableBy(handler.getRole()));
         }
+        return toSuggestion(askAi("/api/v1/tickets/suggest", body));
+    }
+
+    /** The masked text the handler checks and edits before anything leaves the company (ADR 0017). */
+    public HelpDraft externalHelpDraft(UUID id) {
+        TicketEntity ticket = beingHandled(id);
+        Map<String, Object> result = askAi("/api/v1/tickets/external-help/draft", Map.of(
+                "title", ticket.getTitle(), "description", ticket.getDescription(), "category", ticket.getCategory()));
+        return new HelpDraft(String.valueOf(result.get("text")));
+    }
+
+    /**
+     * Asks an outside LLM for general troubleshooting knowledge. The ticket's log
+     * keeps who asked, which model answered and the text as it was sent. Not one
+     * transaction: the model may take tens of seconds and must not hold a
+     * database connection meanwhile.
+     */
+    public ExternalHelp askExternalAi(UUID id, String text, String tried) {
+        TicketEntity ticket = beingHandled(id);
+        User handler = currentAccount.user();
+        Map<String, Object> result = askAi("/api/v1/tickets/external-help",
+                Map.of("text", text, "tried", tried == null ? "" : tried));
+        if (!Boolean.TRUE.equals(result.get("available"))) {
+            boolean notAllowed = "no_provider".equals(result.get("reason"));
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, notAllowed ? "EXTERNAL_AI_OFF" : "EXTERNAL_AI_FAILED",
+                    notAllowed ? "Công ty chưa cho phép hoặc chưa cấu hình AI bên ngoài cho yêu cầu IT."
+                            : "AI bên ngoài chưa trả lời được, vui lòng thử lại sau.");
+        }
+        String model = String.valueOf(result.get("model"));
+        approvals.record(ApprovalEntity.IT, ticket.getId(), handler, "EXTERNAL_AI",
+                "Mô hình " + model + ". Nội dung đã gửi: " + result.get("sent"));
+        return toExternalHelp(result, model);
+    }
+
+    static ExternalHelp toExternalHelp(Map<String, Object> result, String model) {
+        List<String> causes = result.get("causes") instanceof List<?> list
+                ? list.stream().map(String::valueOf).toList() : List.of();
+        List<HelpStep> steps = result.get("steps") instanceof List<?> list
+                ? list.stream().filter(Map.class::isInstance).map(Map.class::cast)
+                .map(step -> new HelpStep(String.valueOf(step.get("text")), String.valueOf(step.get("risk")))).toList()
+                : List.of();
+        return new ExternalHelp(causes, steps, model);
+    }
+
+    /** A ticket still being worked on, for the IT staff. */
+    private TicketEntity beingHandled(UUID id) {
+        requireHandler();
+        TicketEntity ticket = find(id);
+        if (TicketEntity.RESOLVED.equals(ticket.getStatus()) || TicketEntity.CLOSED.equals(ticket.getStatus())) {
+            throw ApiException.conflict("TICKET_STATE_CHANGED", "Ticket đã xử lý xong, không cần hỏi thêm AI.");
+        }
+        return ticket;
+    }
+
+    private Map<String, Object> askAi(String path, Map<String, Object> body) {
         try {
-            Map<String, Object> result = ai.post("/api/v1/tickets/suggest", body);
-            return toSuggestion(result);
+            Map<String, Object> result = ai.post(path, body);
+            return result == null ? Map.of() : result;
         } catch (RestClientException exception) {
-            logger.error("Ticket suggestions failed", exception);
+            logger.error("ai-service call {} failed", path, exception);
             throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_UNAVAILABLE",
                     "Dịch vụ AI đang gặp sự cố, vui lòng thử lại sau.");
         }
@@ -208,6 +306,7 @@ public class TicketService {
         ticket.setResolutionNote(note.trim());
         ticket.setResolvedAt(LocalDateTime.now(clock));
         approvals.record(ApprovalEntity.IT, ticket.getId(), handler, TicketEntity.RESOLVED, note);
+        workFeed.ticketChanged(ticket);
         notifications.notifyUser(ticket.getRequester().getId(),
                 "Ticket " + ticket.getTicketCode() + " đã được xử lý",
                 "Cách xử lý: " + note.trim() + " Nếu sự cố vẫn còn, bạn có thể mở lại ticket.",
@@ -230,6 +329,7 @@ public class TicketService {
         ticket.setStatus(TicketEntity.CLOSED);
         ticket.setClosedAt(LocalDateTime.now(clock));
         approvals.record(ApprovalEntity.IT, ticket.getId(), user, TicketEntity.CLOSED, null);
+        workFeed.ticketChanged(ticket);
         return TicketResponse.from(ticket);
     }
 
@@ -246,7 +346,9 @@ public class TicketService {
         ticket.setStatus(TicketEntity.REOPENED);
         ticket.setResolvedAt(null);
         ticket.setClosedAt(null);
+        ticket.setReopenCount(ticket.getReopenCount() + 1);
         approvals.record(ApprovalEntity.IT, ticket.getId(), user, TicketEntity.REOPENED, null);
+        workFeed.ticketChanged(ticket);
         String title = "Ticket " + ticket.getTicketCode() + " được mở lại";
         String body = user.getFullName() + " báo sự cố \"" + ticket.getTitle() + "\" vẫn còn.";
         if (ticket.getAssignee() != null) {
@@ -273,6 +375,7 @@ public class TicketService {
         ticket.setPriority(priority);
         approvals.record(ApprovalEntity.IT, ticket.getId(), handler, "RECLASSIFIED",
                 comment == null || comment.isBlank() ? change : change + ". " + comment.trim());
+        workFeed.ticketChanged(ticket);
         return TicketResponse.from(ticket);
     }
 

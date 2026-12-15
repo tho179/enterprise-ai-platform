@@ -107,7 +107,7 @@ public class PasswordResetService {
                 .map(request -> {
                     User user = byId.get(request.getUserId());
                     return new PendingRequest(request.getId(), user.getId(), user.getFullName(), user.getEmail(),
-                            user.getDepartment(), user.getPhone(), request.getNote(), request.getRequestedAt());
+                            user.departmentName(), user.getPhone(), request.getNote(), request.getRequestedAt());
                 })
                 .toList();
     }

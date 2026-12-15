@@ -2,7 +2,7 @@
 
 - Status: accepted (recorded 2026-11-28; the decision predates the ADR series)
 - Related: `ai-service/app/rag_service.py`, `retriever.py`, `answer_policy.py`,
-  `agent/`, `knowledge_graph/`, `docs/evaluation_graphrag.md`
+  `agent/`, `knowledge_graph/`, `docs/engineering/evaluation/graphrag.md`
 
 ## Context
 
@@ -38,7 +38,7 @@ answer that sounds right is worse than no answer.
 ## Alternatives rejected
 
 - Vector-only RAG: misses exact articles and numbers, and has no structure to
-  explain an answer (ablation in `docs/evaluation_graphrag.md`).
+  explain an answer (ablation in `docs/engineering/evaluation/graphrag.md`).
 - LLM agent with free tool use: harder to audit, non-deterministic, more
   prompt-injection surface.
 - Fine-tuning a model on the documents: no citations, stale on every change.

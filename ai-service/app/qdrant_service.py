@@ -9,6 +9,9 @@ from qdrant_client.models import (
     Filter,
     FilterSelector,
     FieldCondition,
+    IsEmptyCondition,
+    MatchAny,
+    PayloadField,
     MatchValue
 )
 from app.config import settings
@@ -160,3 +163,41 @@ class QdrantService:
         except Exception as exc:
             logger.error(f"Error deleting vectors for document {document_id}: {exc}")
             return 0
+
+    # Keys written by set_amendment_flags (rules AM1/AM2 of the knowledge base).
+    AMENDMENT_KEYS = ["superseded", "amended_note"]
+
+    def set_amendment_flags(self, flags: List[Dict[str, Any]]) -> int:
+        """Mirror the KB's amendment decisions onto the points of uploaded chunks.
+
+        flags: [{chunk_id, superseded, amended_note}] for every affected chunk
+        (AMENDMENT_FLAGS). Earlier flags are cleared first, so a chunk no
+        longer amended becomes plain evidence again.
+        """
+        self.client.delete_payload(
+            collection_name=self.collection_name,
+            keys=self.AMENDMENT_KEYS,
+            points=FilterSelector(filter=Filter(should=[
+                FieldCondition(key="superseded", match=MatchValue(value=True)),
+                Filter(must_not=[IsEmptyCondition(is_empty=PayloadField(key="amended_note"))]),
+            ])),
+        )
+        superseded = [flag["chunk_id"] for flag in flags if flag.get("superseded")]
+        if superseded:
+            self.client.set_payload(
+                collection_name=self.collection_name,
+                payload={"superseded": True},
+                points=FilterSelector(filter=Filter(must=[
+                    FieldCondition(key="chunk_id", match=MatchAny(any=superseded))
+                ])),
+            )
+        for flag in flags:
+            if flag.get("amended_note"):
+                self.client.set_payload(
+                    collection_name=self.collection_name,
+                    payload={"amended_note": flag["amended_note"]},
+                    points=FilterSelector(filter=Filter(must=[
+                        FieldCondition(key="chunk_id", match=MatchValue(value=flag["chunk_id"]))
+                    ])),
+                )
+        return len(flags)

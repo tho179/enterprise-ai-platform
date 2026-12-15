@@ -3,6 +3,7 @@ import { canApproveLeave, canHandleTickets, canReviewDocuments } from '@/lib/per
 import { documentsApi } from '@/api/documents'
 import { leaveApi } from '@/api/leave'
 import { ticketsApi } from '@/api/tickets'
+import { tasksApi } from '@/api/work'
 import { useAuth } from '@/auth/AuthContext'
 import { documentState } from '@/lib/documentState'
 
@@ -20,6 +21,9 @@ export interface WorkspaceCounts {
   /** Document versions waiting for a reviewer (MANAGER, ADMIN). */
   pendingReviews: number
   queueOpen: number
+  myOpenTasks: number
+  /** Results handed in by the people this person leads. */
+  tasksToAccept: number
   categories: Record<string, number>
 }
 
@@ -33,8 +37,8 @@ export function useWorkspaceCounts(): WorkspaceCounts {
   })
 
   const pendingQuery = useQuery({
-    queryKey: ['leave', 'pending'],
-    queryFn: () => leaveApi.list({ status: 'PENDING' }),
+    queryKey: ['leave', 'counts'],
+    queryFn: leaveApi.counts,
     enabled: canApproveLeave(session?.role),
   })
 
@@ -46,9 +50,15 @@ export function useWorkspaceCounts(): WorkspaceCounts {
   })
 
   const queueQuery = useQuery({
-    queryKey: ['tickets', 'queue'],
-    queryFn: () => ticketsApi.list(),
+    queryKey: ['tickets', 'counts'],
+    queryFn: ticketsApi.counts,
     enabled: canHandleTickets(session?.role),
+  })
+
+  const tasksQuery = useQuery({
+    queryKey: ['work', 'counts'],
+    queryFn: tasksApi.counts,
+    enabled: session !== null,
   })
 
   const documents = documentsQuery.data?.items ?? []
@@ -68,12 +78,11 @@ export function useWorkspaceCounts(): WorkspaceCounts {
     failedDocuments: documents.filter(
       (document) => document.currentVersion.status === 'FAILED',
     ).length,
-    pendingApprovals: pendingQuery.data?.length ?? 0,
+    pendingApprovals: pendingQuery.data?.pending ?? 0,
     pendingReviews: reviewsQuery.data?.length ?? 0,
-    queueOpen:
-      queueQuery.data?.filter((ticket) =>
-        ['OPEN', 'REOPENED', 'IN_PROGRESS'].includes(ticket.status),
-      ).length ?? 0,
+    queueOpen: (queueQuery.data?.toAssign ?? 0) + (queueQuery.data?.inProgress ?? 0),
+    myOpenTasks: tasksQuery.data?.myOpen ?? 0,
+    tasksToAccept: tasksQuery.data?.toAccept ?? 0,
     categories,
   }
 }

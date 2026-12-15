@@ -15,6 +15,7 @@ from app import document_scope
 from app.answer_policy import _content_tokens
 from app.config import settings
 from app.embedding_service import fold_text
+from app.knowledge_graph import compare
 from app.knowledge_graph.enrich import embed_chunks, enrich_entities
 from app.knowledge_graph.extract import build_record_from_ingest_chunks, extract_entities
 from app.knowledge_graph.pipeline import KB
@@ -46,15 +47,6 @@ def get_store() -> Neo4jStore:
                 raise
             _store = store
         return _store
-
-
-def reset_store() -> None:
-    """Close the shared driver (tests/reloads)."""
-    global _store
-    with _lock:
-        if _store is not None:
-            _store.close()
-            _store = None
 
 
 def _mark_unavailable(exc: Exception) -> None:
@@ -155,6 +147,91 @@ def delete_graph_document(
         return 0
 
 
+def sync_amendments(qdrant: Any = None, store: Optional[Neo4jStore] = None) -> Dict[str, Any]:
+    """Settle the corpus after uploads change it: copies, editions, amendments
+    (AM1, AM2) and the facts read from the text, then mirror the decisions on
+    uploaded chunks into Qdrant. Never raises: the upload itself has succeeded.
+
+    Entity resolution (11 s, only widens the search by aliases) comes last, once
+    answers are already right.
+    """
+    if store is None and not _graph_enabled():
+        return {}
+    try:
+        from app.knowledge_graph import pipeline
+
+        store = store or get_store()
+        with _sync_lock:  # two runs would clear each other's decisions
+            # Copies first: a copy is not an edition. Editions next: the amendment
+            # rules read is_current. Facts last: they come from documents in force.
+            duplicates = store.infer_duplicates(pipeline.measure_overlaps(store))
+            series = store.infer_series()
+            result = pipeline.resolve_amendments(store)
+            result["duplicates"], result["series"] = duplicates, series
+            if qdrant is not None:
+                result["qdrant_flags"] = qdrant.set_amendment_flags(store.amendment_flags())
+            result["conflicts"] = len(pipeline.resolve_claims(store)["conflicts"])
+            document_scope.invalidate()  # a replaced edition is named with the one in force
+            logger.info(
+                "Corpus settled: %d copies, %d editions replaced, %d amendments consolidated, "
+                "%d chunks amended, %d superseded",
+                sum(1 for pair in duplicates if pair["relation"] == "DUPLICATE_OF"), len(series),
+                len(result["consolidated"]), result["amended_chunks"], result["superseded_chunks"],
+            )
+            store.infer_entity_resolution()
+            store.recompute_relation_weights()
+        return result
+    except Exception as exc:
+        logger.warning("Corpus rules skipped: %s", exc)
+        return {}
+
+
+def compare_document(
+    new: compare.Document,
+    pending: Iterable[compare.Document] = (),
+    previous_id: Optional[str] = None,
+    target_id: Optional[str] = None,
+    store: Optional[Neo4jStore] = None,
+) -> Dict[str, Any]:
+    """One new document against the knowledge base and the versions waiting for a
+    reviewer (compare.py). Thresholds come from rule DUP_trung_lap."""
+    store = store or get_store()
+    rule = store.compare_rule()
+    known = [compare.Document(**row) for row in store.compare_documents()]
+    return compare.compare(
+        new, [*known, *pending], rule["duplicate"], rule["similar"], rule["min_ratio"],
+        previous_id=previous_id, target_id=target_id,
+    )
+
+
+_amendment_timer: Optional[threading.Timer] = None
+_sync_lock = threading.Lock()
+
+
+def schedule_amendments(qdrant: Any = None, delay: Optional[float] = None) -> None:
+    """Run sync_amendments once, `delay` seconds after the last call.
+
+    The backend ingests a document in batches of 32 chunks; the rules read the
+    whole corpus, so they run once the batches stop arriving, off the request.
+    """
+    global _amendment_timer
+    if not _graph_enabled():
+        return
+    wait = settings.AMENDMENT_SYNC_DELAY if delay is None else delay
+    with _lock:
+        if _amendment_timer is not None:
+            _amendment_timer.cancel()
+        _amendment_timer = threading.Timer(wait, sync_amendments, kwargs={"qdrant": qdrant})
+        _amendment_timer.daemon = True
+        _amendment_timer.start()
+
+
+def amendments_pending() -> bool:
+    """True from an upload until the amendment rules have run over it."""
+    timer = _amendment_timer
+    return timer is not None and timer.is_alive()
+
+
 def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any]:
     """Map a Cypher row to the same shape as a Qdrant hit."""
     content = str(row.get("content") or "")
@@ -188,6 +265,8 @@ def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any
                 for item in (row.get("section_path") or [])
                 if str(item).strip()
             ],
+            # Set by rule AM1 when a later amendment changed this article.
+            "amended_note": row.get("amended_note"),
         },
         "from_graph": True,
         "article_match": article_match,
@@ -195,6 +274,36 @@ def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any
         # Cosine of the question to the chunk, for hits of the vector index only.
         "similarity": row.get("similarity"),
     }
+
+
+def rest_of_section(
+    hits: List[Dict[str, Any]], store: Optional[Neo4jStore] = None, ahead: int = 2
+) -> List[Dict[str, Any]]:
+    """The neighbouring passages of these hits in the same article, as hits of
+    their own: each keeps its place, so an answer read there is cited there."""
+    if not hits or (store is None and not _graph_enabled()):
+        return []
+    by_id = {hit.get("chunk_id"): hit for hit in hits if hit.get("chunk_id")}
+    try:
+        rows = (store or get_store()).next_to_chunks(list(by_id), ahead)
+    except Exception as exc:
+        logger.warning("Neighbouring passages skipped: %s", exc)
+        return []
+    found: Dict[str, Dict[str, Any]] = {}
+    for row in rows:
+        found.setdefault(row["chunk_id"], {
+            "chunk_id": row["chunk_id"],
+            "content": row["content"],
+            "score": by_id[row["of"]].get("score", 0.0),
+            "next_to": (row["of"], row["step"]),
+            "metadata": {
+                **(by_id[row["of"]].get("metadata") or {}),
+                "page_start": row["page_start"],
+                "page_end": row["page_end"],
+                "amended_note": row["amended_note"],
+            },
+        })
+    return list(found.values())
 
 
 def text_query(question: str) -> str:

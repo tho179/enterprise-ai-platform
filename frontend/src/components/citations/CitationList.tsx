@@ -37,6 +37,7 @@ export function CitationCard({
   active?: boolean
   onSelect?: (citation: Citation) => void
 }) {
+  const section = citation.section_path?.join(' ')
   return (
     <button
       type="button"
@@ -47,12 +48,14 @@ export function CitationCard({
       <div className="citation-card__head">
         <span className="citation-card__index">{citation.index}</span>
         <span className="citation-card__path">
-          {citation.section_path?.join(' ') || 'Đoạn trích'}
+          {/* Several documents may state the same rule: the name tells them apart. */}
+          {citation.title || section || 'Đoạn trích'}
         </span>
         <span className="score-pill" style={{ marginLeft: 'auto' }} title="Điểm liên quan của đoạn trích">
           {formatRelevance(citation.score)}
         </span>
       </div>
+      {citation.title && section ? <div className="citation-card__section">{section}</div> : null}
       <div className="citation-card__meta">
         {citation.authority ? (
           // ADR 0003: a binding rule, internal guidance or an external reference.
@@ -60,13 +63,8 @@ export function CitationCard({
             {AUTHORITY_LABELS[citation.authority]}
           </Tag>
         ) : null}
-        <span title={citation.title ?? undefined}>{sourceLabel(citation)}</span>
+        <span>{sourceLabel(citation)}</span>
         <span>{citation.pages || 'Không rõ trang'}</span>
-        {citation.document_id && isUploadCitation(citation) ? (
-          <span className="mono" style={{ fontSize: 10 }}>
-            {citation.document_id.slice(0, 18)}
-          </span>
-        ) : null}
       </div>
       <div className="citation-card__snippet">{citation.snippet}</div>
     </button>
@@ -215,6 +213,9 @@ export function CitationModal({
     >
       {citation ? (
         <div className="stack" style={{ gap: 14 }}>
+          {citation.amended_note ? (
+            <Alert type="warning" showIcon title="Điều này đã được sửa đổi" description={`${citation.amended_note}.`} />
+          ) : null}
           {isUploadCitation(citation) && isPdfFormat(citation.file_format) ? (
             <div>
               <div className="muted text-sm">PDF gốc với đoạn trích được tô vàng</div>

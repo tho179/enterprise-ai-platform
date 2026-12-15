@@ -1,6 +1,6 @@
 """Learn the retrieval-mode policy from rewards: a contextual bandit (RL).
 
-The rule-based agent hard-codes which retrieval mode to use (rules R5-R7).
+The rule-based agent fixes the order of the retrieval modes (rules R5, R6).
 Here the same decision is learned: each question is a context, each retrieval
 mode an arm, and the reward of an arm is what the benchmark measured when that
 mode answered the question:
@@ -12,13 +12,15 @@ entity present, article number). Learning uses UCB1 per context with replay of
 the logged rewards; the policy is evaluated with leave-one-out so a question is
 never scored by a policy that has seen its reward.
 
-  docker compose exec ai-service python scripts/20_bandit_policy.py
+  docker compose exec ai-service python scripts/20_bandit_policy.py --tag current20261212
 
-Needs data/eval/results/{flat,graph,hybrid}_rag_generic.json (15_run_eval.py).
+Reads data/eval/results/kb_{flat,graph,hybrid}_rag_<tag>.json and kb_agent_<tag>.json
+(25_eval_by_group.py --tag <tag>), the 26 hand-labelled questions only.
 With 26 questions this shows the mechanism, not a statistically strong result.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -39,12 +41,16 @@ EPISODES = 200
 SEED = 7
 
 
-def load_rewards() -> Tuple[Dict[str, Dict[str, float]], Dict[str, str]]:
+def hand_labelled(run: str, tag: str) -> List[Dict]:
+    data = json.loads((RESULTS / f"kb_{run}_{tag}.json").read_text(encoding="utf-8"))
+    return [item for item in data["summary"]["questions"] if item["question_id"].startswith("q")]
+
+
+def load_rewards(tag: str) -> Tuple[Dict[str, Dict[str, float]], Dict[str, str]]:
     rewards: Dict[str, Dict[str, float]] = defaultdict(dict)
     questions: Dict[str, str] = {}
     for arm in ARMS:
-        data = json.loads((RESULTS / f"{arm}_generic.json").read_text(encoding="utf-8"))
-        for item in data["questions"]:
+        for item in hand_labelled(arm, tag):
             reward = float(item["is_passed"]) - LATENCY_COST * item["latency_ms"] / 1000
             rewards[item["question_id"]][arm] = reward
             questions[item["question_id"]] = item["question"]
@@ -81,7 +87,10 @@ def train_ucb(qids: List[str], rewards, contexts, episodes: int = EPISODES, seed
 
 
 def main() -> int:
-    rewards, questions = load_rewards()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tag", required=True, help="tag of the 25_eval_by_group.py run to learn from")
+    args = parser.parse_args()
+    rewards, questions = load_rewards(args.tag)
     qids = sorted(rewards)
     contexts = {qid: context(questions[qid]) for qid in qids}
 
@@ -102,16 +111,11 @@ def main() -> int:
         "bandit_leave_one_out": score(lambda q: chosen[q]),
         "oracle_best_arm": {"mean_reward": round(sum(max(rewards[q].values()) for q in qids) / len(qids), 4)},
     }
-    agent_file = RESULTS / "agent_generic.json"
-    if agent_file.exists():
-        agent = json.loads(agent_file.read_text(encoding="utf-8"))
-        summary["rule_based_agent"] = {
-            "mean_reward": round(
-                sum(float(i["is_passed"]) - LATENCY_COST * i["latency_ms"] / 1000 for i in agent["questions"])
-                / len(agent["questions"]),
-                4,
-            )
-        }
+    agent = hand_labelled("agent", args.tag)
+    summary["rule_based_agent"] = {
+        "mean_reward": round(
+            sum(float(i["is_passed"]) - LATENCY_COST * i["latency_ms"] / 1000 for i in agent) / len(agent), 4)
+    }
 
     final_policy, counts, totals = train_ucb(qids, rewards, contexts)
     learned = {
@@ -130,7 +134,7 @@ def main() -> int:
         "learned_policy": learned,
         "per_question": {q: {"context": contexts[q], "chosen": chosen[q], "rewards": rewards[q]} for q in qids},
     }
-    (RESULTS / "bandit_policy.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    (RESULTS / f"bandit_policy_{args.tag}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("| Chính sách | Phần thưởng TB |")
     print("|---|---:|")

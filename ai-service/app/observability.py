@@ -1,13 +1,34 @@
-"""Per-step latency for the RAG pipeline."""
+"""Per-step latency for the RAG pipeline, and the trace id of the request in every log line."""
+import logging
+import re
 import threading
 import time
 from collections import defaultdict, deque
 from contextlib import contextmanager
-from typing import Deque, Dict
+from contextvars import ContextVar
+from typing import Deque, Dict, Optional
+
+# W3C traceparent: version-traceid-spanid-flags. The Java services send it (ADR 0019).
+_TRACE_PARENT = re.compile(r"^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$")
+_trace_id: ContextVar[str] = ContextVar("trace_id", default="")
 
 _WINDOW = 500
 _lock = threading.Lock()
 _samples: Dict[str, Deque[float]] = defaultdict(lambda: deque(maxlen=_WINDOW))
+
+
+def follow_trace(trace_parent: Optional[str]) -> None:
+    """Remember the caller's trace for the log lines of this request."""
+    match = _TRACE_PARENT.match(trace_parent or "")
+    _trace_id.set(match.group(1) if match else "")
+
+
+class TraceIdFilter(logging.Filter):
+    """Gives each record the ``trace_id`` the log format prints."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.trace_id = _trace_id.get()
+        return True
 
 
 class StepTimer:

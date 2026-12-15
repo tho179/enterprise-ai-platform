@@ -3,6 +3,7 @@ package com.tho.enterpriseai.document;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitWidthDestination;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -166,6 +168,15 @@ class PdfProcessorTest {
                                 .containsKey("evidence"),
                         "Thiếu named destination để mở đúng vùng vàng"
                 );
+                // FitH: vừa bề ngang trang, mép trên ngay trên vùng vàng (y từ 0,1 đến 0,3).
+                var destination = document.getDocumentCatalog().getNames().getDests()
+                        .getNames().get("evidence");
+                assertInstanceOf(PDPageFitWidthDestination.class, destination,
+                        "Trình xem phải mở vừa bề ngang trang, không phóng to cắt mất lề");
+                float pageTop = document.getPage(0).getCropBox().getUpperRightY();
+                int top = ((PDPageFitWidthDestination) destination).getTop();
+                assertTrue(top > pageTop * 0.9f - 1 && top <= pageTop,
+                        "Mép trên phải nằm ngay trên vùng vàng: " + top);
                 BufferedImage image = new PDFRenderer(document).renderImage(0, 1f);
                 int yellow = 0;
                 for (int y = 0; y < image.getHeight(); y++) {
@@ -193,5 +204,112 @@ class PdfProcessorTest {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    private List<PdfProcessor.Rect> locate(List<PdfProcessor.Rect> page, List<String> passage) {
+        return processor.locateInPages(java.util.Map.of(1, page), 1, 1, String.join(" ", passage)).lines();
+    }
+
+    /** Words laid out ten to a line from the top of the page, then a page number on its own line. */
+    private static List<PdfProcessor.Rect> pageWords(List<String> words, boolean pageNumber) {
+        List<PdfProcessor.Rect> rects = new java.util.ArrayList<>();
+        for (int i = 0; i < words.size(); i++) {
+            rects.add(new PdfProcessor.Rect(0.1 + 0.08 * (i % 10), 0.1 + 0.03 * (i / 10), 0.07, 0.02, words.get(i)));
+        }
+        if (pageNumber) {
+            rects.add(new PdfProcessor.Rect(0.5, 0.95, 0.02, 0.02, "21"));
+        }
+        return rects;
+    }
+
+    private static List<String> words(String prefix, int count) {
+        List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            out.add(prefix + i);
+        }
+        return out;
+    }
+
+    @Test
+    void highlightsAPassageThatSitsWhollyOnThePage() {
+        List<String> before = words("truoc", 20);
+        List<String> passage = words("Điều", 25);
+        List<String> all = new java.util.ArrayList<>(before);
+        all.addAll(passage);
+        all.addAll(words("sau", 15));
+
+        List<PdfProcessor.Rect> lines = locate(pageWords(all, true), passage);
+
+        // Words 20..44: lines 3, 4 and 5 of the page.
+        assertEquals(3, lines.size());
+        assertEquals(0.1 + 0.03 * 2, lines.get(0).y(), 1e-9);
+    }
+
+    @Test
+    void highlightsTheHeadOfAPassageThatRunsOnToTheNextPage() {
+        // Only the first 12 of 30 words are on this page; the page ends with its number.
+        List<String> passage = words("Điều", 30);
+        List<String> all = new java.util.ArrayList<>(words("truoc", 18));
+        all.addAll(passage.subList(0, 12));
+
+        List<PdfProcessor.Rect> lines = locate(pageWords(all, true), passage);
+
+        assertFalse(lines.isEmpty(), "Đoạn chạy sang trang sau phải được tô phần đầu");
+        // Words 18..29: the end of line 2 and line 3; the page number is not highlighted.
+        assertEquals(2, lines.size());
+        assertTrue(lines.stream().allMatch(line -> line.y() < 0.9), "Không tô số trang");
+    }
+
+    @Test
+    void ignoresAHeadTooShortToTrust() {
+        List<String> passage = words("Điều", 30);
+        List<String> all = new java.util.ArrayList<>(words("truoc", 25));
+        all.addAll(passage.subList(0, 5));
+
+        assertTrue(locate(pageWords(all, false), passage).isEmpty());
+    }
+
+    @Test
+    void stepsOverAFewWordsThatOnlyThePageOrOnlyThePassageHas() {
+        // The page has a footnote mark and a page number inside the passage; the passage
+        // has two words (a dropped line break artefact) that the page does not.
+        List<String> passage = words("Điều", 40);
+        List<String> page = new java.util.ArrayList<>(words("truoc", 10));
+        page.addAll(passage.subList(0, 12));
+        page.add("(1)");
+        page.add("21");
+        page.addAll(passage.subList(12, 25));
+        page.addAll(passage.subList(27, 40));
+        page.addAll(words("sau", 10));
+
+        List<PdfProcessor.Rect> lines = locate(pageWords(page, false), passage);
+
+        // Words 10..49 of the page: lines 2 to 5.
+        assertEquals(4, lines.size());
+        assertEquals(0.1 + 0.03, lines.get(0).y(), 1e-9);
+    }
+
+    @Test
+    void findsAPassageOnTheNextPageWhenItsFirstPageHoldsOnlyTheOverlap() {
+        List<String> passage = words("Điều", 30);
+        java.util.Map<Integer, List<PdfProcessor.Rect>> pages = java.util.Map.of(
+                7, pageWords(words("khac", 40), true),
+                8, pageWords(passage, true));
+
+        PdfProcessor.Located located = processor.locateInPages(pages, 7, 8, "ty. " + String.join(" ", passage));
+
+        assertEquals(8, located.page());
+        assertEquals(3, located.lines().size());
+    }
+
+    @Test
+    void leavesAPassageThatIsNotOnItsPagesUnhighlighted() {
+        java.util.Map<Integer, List<PdfProcessor.Rect>> pages = java.util.Map.of(
+                7, pageWords(words("khac", 40), true));
+
+        PdfProcessor.Located located = processor.locateInPages(pages, 7, 8, String.join(" ", words("Điều", 30)));
+
+        assertEquals(7, located.page());
+        assertTrue(located.lines().isEmpty());
     }
 }

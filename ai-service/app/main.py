@@ -12,20 +12,24 @@ from app.config import settings
 from app.api.v1.search import router as search_router
 from app.api.v1.ingest import router as ingest_router
 from app.api.v1.chat import router as chat_router
+from app.api.v1.compare import router as compare_router
 from app.api.v1.extract import router as extract_router
+from app.api.v1.fields import router as fields_router
 from app.api.v1.knowledge_graph import router as knowledge_graph_router
 from app.api.v1.evaluation import router as evaluation_router
 from app.api.v1.tickets import router as tickets_router
 from app.knowledge_graph.service import get_store
 from app.llm_client import resolve_llm
-from app.observability import latency_snapshot
+from app.observability import TraceIdFilter, follow_trace, latency_snapshot
 from app.warmup import start_in_background as start_warm_up
 
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    format="%(asctime)s [%(levelname)s] [ai-service,%(trace_id)s] %(name)s: %(message)s"
 )
+for _handler in logging.getLogger().handlers:
+    _handler.addFilter(TraceIdFilter())
 logger = logging.getLogger(__name__)
 
 @asynccontextmanager
@@ -56,6 +60,7 @@ PUBLIC_PATHS = {"/", "/health", "/health/dependencies", "/docs", "/openapi.json"
 @app.middleware("http")
 async def require_internal_token(request: Request, call_next):
     """Only the backend gateway, which holds the shared token, may call the API."""
+    follow_trace(request.headers.get("traceparent"))
     expected = settings.INTERNAL_API_TOKEN
     if expected and request.url.path not in PUBLIC_PATHS and request.method != "OPTIONS":
         supplied = request.headers.get("X-Internal-Token", "")
@@ -122,6 +127,8 @@ app.include_router(search_router, prefix="/api/v1")
 app.include_router(ingest_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
 app.include_router(extract_router, prefix="/api/v1")
+app.include_router(compare_router, prefix="/api/v1")
+app.include_router(fields_router, prefix="/api/v1")
 app.include_router(tickets_router, prefix="/api/v1")
 if settings.RESEARCH_API_ENABLED:
     app.include_router(knowledge_graph_router, prefix="/api/v1")

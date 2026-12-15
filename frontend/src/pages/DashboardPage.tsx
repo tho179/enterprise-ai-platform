@@ -8,6 +8,7 @@ import {
   ExclamationCircleOutlined,
   FileTextOutlined,
   MessageOutlined,
+  ProfileOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input, Skeleton, Tag } from 'antd'
@@ -16,6 +17,7 @@ import { documentsApi } from '@/api/documents'
 import { leaveApi } from '@/api/leave'
 import { ticketsApi } from '@/api/tickets'
 import { usersApi } from '@/api/users'
+import { tasksApi } from '@/api/work'
 import { useAuth } from '@/auth/AuthContext'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -31,13 +33,6 @@ import { canReviewDocuments } from '@/lib/permissions'
 import type { Ticket } from '@/api/types'
 
 const ACTIVE_TICKET_STATUSES: Ticket['status'][] = ['OPEN', 'REOPENED', 'IN_PROGRESS']
-const PRIORITY_ORDER: Record<Ticket['priority'], number> = {
-  URGENT: 0,
-  HIGH: 1,
-  MEDIUM: 2,
-  LOW: 3,
-}
-
 export function DashboardPage() {
   usePageTitle('Tổng quan')
   const { session } = useAuth()
@@ -53,7 +48,7 @@ export function DashboardPage() {
   })
   const leaveQuery = useQuery({
     queryKey: ['leave', 'mine'],
-    queryFn: () => leaveApi.list({ mine: true }),
+    queryFn: leaveApi.mine,
     enabled: isEmployeeLike,
   })
   const balanceQuery = useQuery({
@@ -62,23 +57,39 @@ export function DashboardPage() {
     enabled: isEmployeeLike,
   })
   const pendingApprovalsQuery = useQuery({
-    queryKey: ['leave', 'pending'],
-    queryFn: () => leaveApi.list({ status: 'PENDING' }),
+    queryKey: ['leave', 'pending', 'dashboard'],
+    queryFn: () => leaveApi.page({ status: ['PENDING'], size: 4 }),
     enabled: role === 'MANAGER',
   })
   const myTicketsQuery = useQuery({
     queryKey: ['tickets', 'mine'],
-    queryFn: () => ticketsApi.list({ mine: true }),
+    queryFn: ticketsApi.mine,
     enabled: role !== 'ADMIN',
   })
   const queueQuery = useQuery({
-    queryKey: ['tickets', 'queue'],
-    queryFn: () => ticketsApi.list(),
+    queryKey: ['tickets', 'queue', 'dashboard'],
+    queryFn: () => ticketsApi.page({ status: ['OPEN', 'REOPENED'], size: 4 }),
+    enabled: role === 'IT_SUPPORT',
+  })
+  // Assigned work, nearest due date first, and the team's results waiting to be accepted.
+  const workTasksQuery = useQuery({
+    queryKey: ['work', 'tasks', 'mine', 'dashboard'],
+    queryFn: () => tasksApi.list({ mine: true, status: ['TODO', 'IN_PROGRESS'], size: 3 }),
+    enabled: role !== 'ADMIN',
+  })
+  const toAcceptQuery = useQuery({
+    queryKey: ['work', 'tasks', 'team', 'dashboard'],
+    queryFn: () => tasksApi.list({ status: ['SUBMITTED'], size: 3 }),
+    enabled: role === 'MANAGER',
+  })
+  const queueCountsQuery = useQuery({
+    queryKey: ['tickets', 'counts'],
+    queryFn: ticketsApi.counts,
     enabled: role === 'IT_SUPPORT',
   })
   const usersQuery = useQuery({
-    queryKey: ['users'],
-    queryFn: usersApi.list,
+    queryKey: ['users', 'counts'],
+    queryFn: usersApi.counts,
     enabled: role === 'ADMIN',
   })
 
@@ -108,18 +119,7 @@ export function DashboardPage() {
   const mineOpen = myTickets.filter((item) =>
     ACTIVE_TICKET_STATUSES.includes(item.status),
   ).length
-  const pendingApprovals = pendingApprovalsQuery.data ?? []
-  const queue = queueQuery.data ?? []
-  const queueActive = queue.filter(
-    (ticket) => ticket.status === 'OPEN' || ticket.status === 'REOPENED',
-  )
-  const myAssigned = queue.filter(
-    (ticket) =>
-      ticket.assigneeId === session?.id && ticket.status === 'IN_PROGRESS',
-  ).length
-  const resolved = queue.filter((ticket) => ticket.status === 'RESOLVED').length
-  const users = usersQuery.data ?? []
-  const activeUsers = users.filter((user) => user.active).length
+  const pendingApprovals = pendingApprovalsQuery.data?.totalElements ?? 0
 
   // A category keeps its colour whichever others are empty: the slot follows
   // its place in DOCUMENT_CATEGORIES, not its rank in the list shown.
@@ -134,7 +134,7 @@ export function DashboardPage() {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 5)
 
-  const prepareLeaves = pendingApprovals.slice(0, 4)
+  const prepareLeaves = pendingApprovalsQuery.data?.content ?? []
   const reviewTasks = pendingReviews.slice(0, 3).map((item) => ({
     key: `review-${item.versionId}`,
     icon: <ClockCircleOutlined />,
@@ -142,9 +142,7 @@ export function DashboardPage() {
     meta: `v${item.versionNumber} · Chờ duyệt · ${item.uploadedBy}`,
     to: '/documents/reviews',
   }))
-  const itTasks = [...queueActive]
-    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
-    .slice(0, 4)
+  const itTasks = queueQuery.data?.content ?? []
   const adminTasks = documents
     .filter((document) =>
       ['FAILED', 'PROCESSING'].includes(document.currentVersion.status),
@@ -193,15 +191,15 @@ export function DashboardPage() {
           },
           {
             label: 'Người dùng hoạt động',
-            value: activeUsers,
-            hint: `${users.length} tài khoản`,
+            value: usersQuery.data?.active ?? 0,
+            hint: `${usersQuery.data?.total ?? 0} tài khoản`,
           },
         ]
       : role === 'MANAGER'
         ? [
             {
               label: 'Đơn chờ duyệt',
-              value: pendingApprovals.length,
+              value: pendingApprovals,
               hint: 'Cần quản lý xử lý',
             },
             {
@@ -226,18 +224,18 @@ export function DashboardPage() {
           ? [
               {
                 label: 'Ticket cần xử lý',
-                value: queueActive.length,
+                value: queueCountsQuery.data?.toAssign ?? 0,
                 hint: 'Mới hoặc mở lại',
               },
               {
                 label: 'Đang xử lý của tôi',
-                value: myAssigned,
+                value: queueCountsQuery.data?.mine ?? 0,
                 hint: 'Được gán cho bạn',
               },
               {
                 label: 'Đã xử lý',
-                value: resolved,
-                hint: 'Chờ đóng ticket',
+                value: queueCountsQuery.data?.done ?? 0,
+                hint: 'Chờ đóng hoặc đã đóng',
               },
               {
                 label: 'Tài liệu đã nạp',
@@ -270,7 +268,23 @@ export function DashboardPage() {
               },
             ]
 
-  const tasks =
+  const workTasks = [
+    ...(toAcceptQuery.data?.content ?? []).map((item) => ({
+      key: `accept-${item.id}`,
+      icon: <CheckSquareOutlined />,
+      title: `Nghiệm thu: ${item.title}`,
+      meta: `${item.assignee.fullName} · Hạn ${formatDate(item.dueDate)}`,
+      to: '/work/team',
+    })),
+    ...(workTasksQuery.data?.content ?? []).map((item) => ({
+      key: `task-${item.id}`,
+      icon: <ProfileOutlined />,
+      title: item.title,
+      meta: `Hạn ${formatDate(item.dueDate)}${item.overdue ? ', đã quá hạn' : ''} · ${item.progress}%`,
+      to: '/work/tasks',
+    })),
+  ]
+  const roleTasks =
     role === 'MANAGER'
       ? [
           ...prepareLeaves.map((item) => ({
@@ -305,6 +319,7 @@ export function DashboardPage() {
               to: `/documents/${item.id}`,
             }))].slice(0, 5)
           : employeeTasks
+  const tasks = [...workTasks, ...roleTasks].slice(0, 6)
 
   return (
     <div>

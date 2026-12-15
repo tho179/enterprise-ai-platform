@@ -11,6 +11,14 @@ export interface AuthSession {
   mustChangePassword?: boolean
 }
 
+/** One page of a list (PageResponse of the services); page starts at 0. */
+export interface PageResponse<T> {
+  content: T[]
+  totalElements: number
+  page: number
+  size: number
+}
+
 export interface User {
   id: string
   fullName: string
@@ -22,6 +30,7 @@ export interface User {
   managerId?: string | null
   managerName?: string | null
   position?: string | null
+  departmentId?: string | null
   department?: string | null
   phone?: string | null
   /** Still on the password the administrator set. */
@@ -87,7 +96,85 @@ export interface PendingReview {
   uploadedBy: string
   uploadedById?: string | null
   uploadedAt: string
+  /** Comparison with the knowledge base and what was decided (ADR 0021). */
+  comparisonVerdict?: ComparisonVerdict | null
+  relation?: VersionRelation | null
   governance: DocumentGovernance
+}
+
+/** What an uploaded version is to the documents already there (ADR 0021). */
+export type VersionRelation = 'NEW' | 'DUPLICATE' | 'NEW_VERSION' | 'OLD_VERSION' | 'AMENDS'
+/** The measured suggestion; UNSURE leaves it to a person. */
+export type ComparisonVerdict = VersionRelation | 'UNSURE'
+
+export interface ComparisonChange {
+  section: string
+  previousSection?: string
+  before?: string[]
+  after?: string[]
+}
+
+export interface ComparisonChanges {
+  targetId: string
+  targetTitle: string
+  byArticle: boolean
+  changed: ComparisonChange[]
+  added: ComparisonChange[]
+  removed: ComparisonChange[]
+  changedCount: number
+  addedCount: number
+  removedCount: number
+  unchangedCount: number
+}
+
+export interface ComparisonCandidate {
+  documentId: string
+  title: string
+  sourceType: 'upload' | 'pdf' | 'web' | 'pending' | string
+  overlap: number
+  inForce: boolean
+  replacedBy?: string | null
+}
+
+export interface VersionComparison {
+  versionId: string
+  /** Null when it has not been compared (an older version, or the AI service was unreachable). */
+  comparedAt: string | null
+  verdict: ComparisonVerdict | null
+  targetId?: string | null
+  targetTitle?: string | null
+  reasons: string[]
+  warnings: string[]
+  candidates: ComparisonCandidate[]
+  amendedArticles: { article: string; clauses: string[]; action: string }[]
+  changes: ComparisonChanges | null
+  comparedWith: number
+  /** It concerns a document the viewer may not read; an administrator decides. */
+  restricted: boolean
+  relation: VersionRelation | null
+  relationTargetId?: string | null
+  relationTargetTitle?: string | null
+  relationBy?: string | null
+  relationAt?: string | null
+  mayChoose: boolean
+  needsChoice: boolean
+}
+
+/** The upload form's fields an AI model may fill (ADR 0022). */
+export type SuggestedField = 'title' | 'category' | 'authority'
+
+export interface Suggestion {
+  value: string
+  /** The words of the file it rests on. */
+  quote: string
+}
+
+export interface FieldSuggestions {
+  available: boolean
+  /** Why there is none: no model may read this sensitivity, no text in the file, or the AI failed. */
+  reason: 'no_provider' | 'no_text' | 'failed' | null
+  fields: Partial<Record<SuggestedField, Suggestion>>
+  model: string | null
 }
 
 export interface DocumentSummary {
@@ -104,6 +191,8 @@ export interface DocumentSummary {
 
 export interface DocumentDetail extends DocumentSummary {
   versions: DocumentVersion[]
+  /** The newer edition that replaced this document; its title is empty when the viewer may not read it. */
+  replacedBy?: { id: string | null; title: string | null } | null
 }
 
 export interface DocumentChunk {
@@ -136,6 +225,8 @@ export interface Citation {
   sensitivity?: Sensitivity | null
   /** pdf, docx, xlsx, md, html, txt (ADR 0006). Only PDF has a highlighted view. */
   file_format?: string | null
+  /** Set when a later amendment changed part of this article (KB rule AM1). */
+  amended_note?: string | null
 }
 
 export interface ChatTurn {
@@ -255,6 +346,7 @@ export interface DecisionEntry {
 export interface EmployeeLeaveFigures {
   userId: string
   fullName: string
+  department?: string | null
   approvedDays: number
   unpaidDays: number
   pendingDays: number
@@ -270,7 +362,6 @@ export interface ReportSummary {
     approvedDays: number
     unpaidDays: number
     averageDecisionHours: number | null
-    employees: EmployeeLeaveFigures[]
   }
   tickets: {
     byStatus: Record<TicketStatus, number>
@@ -282,6 +373,16 @@ export interface ReportSummary {
     aiCategoryAgreement: number | null
     reclassified: number
   }
+  departments: DepartmentFigures[]
+}
+
+export interface DepartmentFigures {
+  departmentId?: string | null
+  department: string
+  employees: number
+  approvedLeaveDays: number
+  pendingLeaveRequests: number
+  tickets: number
 }
 
 export interface Classification {
@@ -295,6 +396,13 @@ export interface TicketSuggestion {
   citations: Citation[]
   /** "kb": written from cited KB passages; "checklist": the default list for the category. */
   source?: 'kb' | 'checklist' | 'none'
+}
+
+/** General knowledge of an outside AI about an incident: no citations, to be checked by the IT staff. */
+export interface ExternalHelp {
+  causes: string[]
+  steps: { text: string; risk: 'safe' | 'careful' }[]
+  model: string
 }
 
 export interface AppNotification {

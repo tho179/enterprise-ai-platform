@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas import IngestBatchRequest, IngestResponse, DeleteVectorsResponse
 from app.embedding_service import EmbeddingService
-from app.knowledge_graph.service import delete_graph_document, enrich_new_entities, sync_ingest_chunks
+from app.knowledge_graph.service import (
+    delete_graph_document,
+    enrich_new_entities,
+    schedule_amendments,
+    sync_ingest_chunks,
+)
 from app.qdrant_service import QdrantService
 
 logger = logging.getLogger(__name__)
@@ -35,6 +40,8 @@ def ingest_chunks(
         graph_synced_count = sync_ingest_chunks(raw_chunks)
         if graph_synced_count:
             enrich_new_entities(embedder)
+            # A new document may amend, or be, an edition of one already loaded.
+            schedule_amendments(qdrant)
         total_in_db = qdrant.count()
 
         return IngestResponse(
@@ -61,6 +68,8 @@ def delete_document_vectors(
     try:
         deleted_count = qdrant.delete_by_document_id(document_id, version_id=version_id)
         graph_deleted_count = delete_graph_document(document_id, version_id=version_id)
+        if graph_deleted_count:
+            schedule_amendments(qdrant)
         return DeleteVectorsResponse(
             success=True,
             deleted_count=deleted_count,

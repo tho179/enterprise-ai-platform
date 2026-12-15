@@ -69,12 +69,26 @@ public class AiAnswerCache {
         return !(request.get("history") instanceof List<?> history) || history.isEmpty();
     }
 
-    public Optional<Map<String, Object>> get(String role, Map<String, Object> request) {
-        if (!enabled || !cacheable(request)) {
+    /**
+     * The knowledge-base version now, or null when Redis is down. Read once, before
+     * the question is answered: an answer prepared while a document changed is then
+     * stored under the version it was read from, not the new one.
+     */
+    public String version() {
+        try {
+            return Optional.ofNullable(redis.opsForValue().get(VERSION_KEY)).orElse("0");
+        } catch (DataAccessException exception) {
+            logger.warn("Answer cache version unavailable: {}", exception.getMessage());
+            return null;
+        }
+    }
+
+    public Optional<Map<String, Object>> get(String version, String role, Map<String, Object> request) {
+        if (!enabled || version == null || !cacheable(request)) {
             return Optional.empty();
         }
         try {
-            String stored = redis.opsForValue().get(key(role, request));
+            String stored = redis.opsForValue().get(key(version, role, request));
             if (stored == null) {
                 return Optional.empty();
             }
@@ -85,12 +99,12 @@ public class AiAnswerCache {
         }
     }
 
-    public void put(String role, Map<String, Object> request, Map<String, Object> response) {
-        if (!enabled || !cacheable(request) || !worthKeeping(response)) {
+    public void put(String version, String role, Map<String, Object> request, Map<String, Object> response) {
+        if (!enabled || version == null || !cacheable(request) || !worthKeeping(response)) {
             return;
         }
         try {
-            redis.opsForValue().set(key(role, request), json.writeValueAsString(response), ttl);
+            redis.opsForValue().set(key(version, role, request), json.writeValueAsString(response), ttl);
         } catch (DataAccessException | JacksonException exception) {
             logger.warn("Answer cache write skipped: {}", exception.getMessage());
         }
@@ -109,7 +123,9 @@ public class AiAnswerCache {
         return response != null
                 && response.get("answer") instanceof String answer && !answer.isBlank()
                 && response.get("citations") instanceof List<?> cited && !cited.isEmpty()
-                && AiGatewayService.flags(response) == null;
+                && AiGatewayService.flags(response) == null
+                // ai-service has yet to mark the articles a new upload amends.
+                && !Boolean.FALSE.equals(response.get("cacheable"));
     }
 
     /** Lower case, NFC, single spaces, no final punctuation. */
@@ -121,8 +137,7 @@ public class AiAnswerCache {
         return text.replaceAll("[\\s?.!…]+$", "");
     }
 
-    String key(String role, Map<String, Object> request) {
-        String version = Optional.ofNullable(redis.opsForValue().get(VERSION_KEY)).orElse("0");
+    private static String key(String version, String role, Map<String, Object> request) {
         Map<String, Object> scope = new TreeMap<>();
         for (String field : SCOPE_FIELDS) {
             Object value = request.get(field);

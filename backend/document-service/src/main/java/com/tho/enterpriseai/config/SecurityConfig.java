@@ -28,9 +28,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/documents/versions/*/approve",
                                 "/api/documents/versions/*/reject").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/*/retire", "/api/documents/*/restore").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/documents/upload").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/upload",
+                                "/api/documents/suggest-fields").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/it-guides").hasAnyRole("IT_SUPPORT", "ADMIN")
                         // A manager only for documents they look after: DocumentService.requireMayAddVersion.
                         .requestMatchers(HttpMethod.POST, "/api/documents/*/versions").hasAnyRole("MANAGER", "ADMIN")
+                        // The uploader of the version, or an administrator: DocumentComparisonService.
+                        .requestMatchers("/api/documents/versions/*/comparison", "/api/documents/versions/*/relation")
+                                .hasAnyRole("IT_SUPPORT", "MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/documents/versions/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/documents/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasRole("ADMIN")

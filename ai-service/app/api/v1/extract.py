@@ -1,7 +1,9 @@
 import logging
 import os
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator, Tuple
 
 import pymupdf
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
@@ -35,10 +37,9 @@ def build_extract_chunks(pages: list[dict], nodes: list[dict] | None = None) -> 
     ]
 
 
-@router.post("", response_model=ExtractResponse)
-def extract_pdf(file: UploadFile = File(...)) -> ExtractResponse:
-    """Extract a document: PDF pages (OCR where there is no text layer), or the
-    sections of a DOCX/XLSX/Markdown/HTML/TXT file (ADR 0006)."""
+@contextmanager
+def saved_upload(file: UploadFile) -> Iterator[Tuple[str, str]]:
+    """The uploaded file on disk while it is read: (path, suffix). Removed afterwards."""
     filename = file.filename or "document.pdf"
     suffix = Path(filename).suffix.lower()
     if suffix != ".pdf" and not supported(filename):
@@ -59,7 +60,19 @@ def extract_pdf(file: UploadFile = File(...)) -> ExtractResponse:
                 if size > MAX_PDF_BYTES:
                     raise HTTPException(status_code=413, detail="Tệp vượt quá 25 MB.")
                 output.write(block)
+        yield temp_path, suffix
+    finally:
+        try:
+            os.unlink(temp_path)
+        except OSError:
+            pass
 
+
+@router.post("", response_model=ExtractResponse)
+def extract_pdf(file: UploadFile = File(...)) -> ExtractResponse:
+    """Extract a document: PDF pages (OCR where there is no text layer), or the
+    sections of a DOCX/XLSX/Markdown/HTML/TXT file (ADR 0006)."""
+    with saved_upload(file) as (temp_path, suffix):
         if suffix != ".pdf":
             return _extract_structured(temp_path, suffix)
 
@@ -104,11 +117,6 @@ def extract_pdf(file: UploadFile = File(...)) -> ExtractResponse:
             ],
             chunks=build_extract_chunks(pages),
         )
-    finally:
-        try:
-            os.unlink(temp_path)
-        except OSError:
-            pass
 
 
 def _extract_structured(path: str, suffix: str) -> ExtractResponse:

@@ -26,6 +26,7 @@ public class IngestionService {
     private final PdfProcessor pdfProcessor;
     private final AiParseClient aiParseClient;
     private final AiIngestClient aiIngestClient;
+    private final DocumentComparisonService comparisons;
     private final ApplicationEventPublisher events;
 
     public IngestionService(
@@ -36,8 +37,10 @@ public class IngestionService {
             PdfProcessor pdfProcessor,
             AiParseClient aiParseClient,
             AiIngestClient aiIngestClient,
+            DocumentComparisonService comparisons,
             ApplicationEventPublisher events
     ) {
+        this.comparisons = comparisons;
         this.events = events;
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
@@ -128,11 +131,15 @@ public class IngestionService {
             version.setChunkCount(chunks.size());
             versionRepository.save(version);
             updateTask(task, "PROCESSING", 3, chunks.size(),
-                    "Đã tạo " + chunks.size() + " đoạn trích, đang tạo embedding.");
+                    "Đã tạo " + chunks.size() + " đoạn trích, đang "
+                            + (version.isApproved() ? "tạo embedding." : "so sánh với kho tri thức."));
 
             // Review gate (ADR 0003): a version reaches the AI stores only once
             // approved. Until then the previous approved version keeps answering.
             if (!version.isApproved() || document.isRetired()) {
+                if (!document.isRetired()) {
+                    comparisons.compare(document, version);
+                }
                 version.setStatus("INGESTED");
                 version.setErrorMessage(null);
                 versionRepository.save(version);
@@ -234,13 +241,7 @@ public class IngestionService {
             }
             String chunkId = "doc-" + document.getId() + "-v" + version.getVersionNumber()
                     + "-c" + chunk.index();
-            List<PdfProcessor.Rect> highlight = pdfProcessor.locateInPage(
-                    new PdfProcessor.PageText(
-                            pageStart,
-                            "",
-                            wordsByPage.getOrDefault(pageStart, List.of())),
-                    content
-            );
+            PdfProcessor.Located highlight = pdfProcessor.locateInPages(wordsByPage, pageStart, pageEnd, content);
             chunks.add(DocumentChunkEntity.builder()
                     .documentId(document.getId())
                     .versionId(version.getId())
@@ -252,7 +253,7 @@ public class IngestionService {
                     .headingLevel(chunk.headingLevel())
                     .sectionPath(sectionPath)
                     .content(content)
-                    .highlightJson(toHighlightJson(highlight))
+                    .highlightJson(toHighlightJson(highlight, pageStart))
                     .build());
         }
         return chunks;
@@ -321,6 +322,45 @@ public class IngestionService {
         }
     }
 
+    /** Tô vàng tính lại cho một phiên bản: số đoạn, số đoạn đang thiếu và số đoạn tìm được. */
+    public record HighlightRebuild(UUID versionId, int chunks, int missingBefore, int found) {
+    }
+
+    /**
+     * Tính lại vùng tô vàng cho những đoạn của phiên bản chưa có, từ tọa độ từng từ
+     * mà AI service đọc lại từ tệp gốc. Nội dung đoạn, vector và trạng thái phiên bản
+     * không đổi; dùng cho tài liệu nạp trước khi cách định vị được sửa (PDF có lớp chữ
+     * trước đây chỉ có khung cả dòng, đoạn chạy sang trang sau không được tô).
+     */
+    public HighlightRebuild rebuildHighlights(DocumentVersionEntity version) {
+        List<DocumentChunkEntity> chunks = chunkRepository.findByVersionIdOrderByChunkIndexAsc(version.getId());
+        List<DocumentChunkEntity> missing = chunks.stream()
+                .filter(chunk -> chunk.getHighlightJson() == null || chunk.getHighlightJson().isBlank())
+                .toList();
+        if (missing.isEmpty()) {
+            return new HighlightRebuild(version.getId(), chunks.size(), 0, 0);
+        }
+
+        AiParseClient.ParseResponse parsed = aiParseClient.parse(Path.of(version.getStoragePath()));
+        Map<Integer, List<PdfProcessor.Rect>> wordsByPage = new HashMap<>();
+        for (AiParseClient.ParseResponse.Page page : parsed.pages()) {
+            wordsByPage.put(page.page(), toWords(page.words()));
+        }
+        int found = 0;
+        for (DocumentChunkEntity chunk : missing) {
+            PdfProcessor.Located located = pdfProcessor.locateInPages(
+                    wordsByPage, chunk.getPageStart(), chunk.getPageEnd(), chunk.getContent());
+            if (!located.lines().isEmpty()) {
+                chunk.setHighlightJson(toHighlightJson(located, chunk.getPageStart()));
+                found++;
+            }
+        }
+        chunkRepository.saveAll(missing);
+        logger.info("Highlights of version {}: {} of {} missing passages found ({} passages)",
+                version.getId(), found, missing.size(), chunks.size());
+        return new HighlightRebuild(version.getId(), chunks.size(), missing.size(), found);
+    }
+
     private List<PdfProcessor.PageText> toPageTexts(AiParseClient.ParseResponse parsed) {
         if (parsed.pages() == null) {
             return List.of();
@@ -347,6 +387,18 @@ public class IngestionService {
      * Serialize danh sách khung dòng thành JSON dạng
      * [{"x":0.1,"y":0.2,"w":0.3,"h":0.05}] hoặc null nếu không có.
      */
+    /**
+     * Như trên; khi đoạn nằm ở trang sau trang đầu ghi nhận, mỗi khung mang thêm "p" là
+     * trang đó để bản xem trước mở đúng trang (DocumentService.highlightPage).
+     */
+    private String toHighlightJson(PdfProcessor.Located located, int pageStart) {
+        String json = toHighlightJson(located.lines());
+        if (json == null || located.page() == pageStart) {
+            return json;
+        }
+        return json.replace("}", ",\"p\":" + located.page() + "}");
+    }
+
     private String toHighlightJson(List<PdfProcessor.Rect> rects) {
         if (rects == null || rects.isEmpty()) {
             return null;

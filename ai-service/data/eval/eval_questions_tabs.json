@@ -375,7 +375,7 @@
   "difficulty": "easy",
   "document": "Bộ luật Lao động số 45/2019/QH14",
   "gold_chunk_ids": [
-   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c30"
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c33"
   ],
   "answer_facts": [
    "180 ngày"
@@ -390,7 +390,7 @@
   "difficulty": "easy",
   "document": "Bộ luật Lao động số 45/2019/QH14",
   "gold_chunk_ids": [
-   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c141"
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c144"
   ],
   "answer_facts": [
    "12 ngày"
@@ -405,7 +405,7 @@
   "difficulty": "easy",
   "document": "Bộ luật Lao động số 45/2019/QH14",
   "gold_chunk_ids": [
-   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c131"
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c134"
   ],
   "answer_facts": [
    "08 giờ",
@@ -421,7 +421,7 @@
   "difficulty": "easy",
   "document": "Bộ luật Lao động số 45/2019/QH14",
   "gold_chunk_ids": [
-   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c134"
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c137"
   ],
   "answer_facts": [
    "200 giờ"
@@ -436,7 +436,7 @@
   "difficulty": "easy",
   "document": "Bộ luật Lao động số 45/2019/QH14",
   "gold_chunk_ids": [
-   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c148"
+   "doc-b71cd74e-af0c-42a8-8761-11a92288bd06-v1-c151"
   ],
   "answer_facts": [
    "10 người"
@@ -496,7 +496,7 @@
   "difficulty": "easy",
   "document": "Nghị định 81/2018/NĐ-CP",
   "gold_chunk_ids": [
-   "doc-409d2fd9-8a43-4e9a-bbf2-3f922077ae5c-v1-c6"
+   "doc-409d2fd9-8a43-4e9a-bbf2-3f922077ae5c-v1-c8"
   ],
   "answer_facts": [
    "50%"
@@ -511,7 +511,7 @@
   "difficulty": "easy",
   "document": "Nghị định 356/2025/NĐ-CP",
   "gold_chunk_ids": [
-   "doc-6fea7248-68bf-4673-84f4-e6a0abcdb581-v1-c19"
+   "doc-6fea7248-68bf-4673-84f4-e6a0abcdb581-v1-c21"
   ],
   "answer_facts": [
    "72 giờ"

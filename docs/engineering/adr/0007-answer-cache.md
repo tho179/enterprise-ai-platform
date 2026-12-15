@@ -32,6 +32,13 @@ over; the documents behind the answer change rarely.
   `ai:answers:version` after each change. Old entries are never read again and
   expire with their TTL. Scripts that change the KB directly (e.g.
   `scripts/29_fix_ocr_text.py`) end with `redis-cli INCR ai:answers:version`.
+- The version is read once, before the question is answered (2026-12-12): an
+  answer prepared while a document changed is stored under the version it was
+  read from, so it is not served after the change.
+- Not stored while the amendment rules (ADR 0016) have yet to run over an
+  upload: they start `AMENDMENT_SYNC_DELAY` after the last batch, later than the
+  version change, and until then an amended article still looks current.
+  ai-service says so with `cacheable: false` (`amendments_pending`).
 - A cached answer is still a new message in the user's history, still counts
   against the rate limit and is audited with model `cache:<model>`. The
   monitoring page shows the share of questions served from the cache.

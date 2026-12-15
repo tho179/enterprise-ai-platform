@@ -1,5 +1,6 @@
 package com.tho.enterpriseai.messaging;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,9 @@ public final class Events {
     public static final String DOCUMENT_INDEX_CHANGED = "document.index-changed";
     public static final String NOTIFICATION_REQUESTED = "notification.requested";
     public static final String USER_EMAIL_CHANGED = "user.email-changed";
+    public static final String HOLIDAY_CHANGED = "holiday.changed";
+    public static final String LEAVE_CHANGED = "leave.changed";
+    public static final String TICKET_CHANGED = "ticket.changed";
 
     private Events() {
     }
@@ -38,7 +42,10 @@ public final class Events {
             boolean mustChangePassword,
             LocalDateTime passwordChangedAt,
             LocalDateTime createdAt,
-            LocalDateTime updatedAt
+            LocalDateTime updatedAt,
+            UUID departmentId,
+            /** The department's head, an account with the MANAGER role. */
+            UUID departmentHeadId
     ) {
     }
 
@@ -59,5 +66,28 @@ public final class Events {
      * the new address; audit logs keep the address used at the time.
      */
     public record UserEmailChanged(UUID userId, String oldEmail, String newEmail) {
+    }
+
+    /** workplace-service: a public holiday was added, or removed ({@code active} = false). */
+    public record HolidayChanged(LocalDate day, String name, boolean active) {
+    }
+
+    /** workplace-service: a leave request was decided on or cancelled; days off count while {@code approved}. */
+    public record LeaveChanged(UUID leaveId, UUID userId, LocalDate startDate, LocalDate endDate, boolean approved) {
+    }
+
+    /** workplace-service: an IT ticket someone works on changed; its full state, without what the requester wrote below the title. */
+    public record TicketChanged(
+            UUID ticketId,
+            String ticketCode,
+            String title,
+            String priority,
+            String status,
+            UUID assigneeId,
+            LocalDateTime createdAt,
+            LocalDateTime assignedAt,
+            LocalDateTime resolvedAt,
+            int reopenCount
+    ) {
     }
 }

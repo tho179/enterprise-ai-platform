@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.answer_policy import _answer_shape, _list_windows, select_evidence
+from app.answer_policy import _answer_shape, _list_windows, count_wording, select_evidence
 from app.config import settings
 from app.rag_service import RAGService
 
@@ -32,6 +32,7 @@ def hit(chunk_id, content, score=0.8):
     "question, passage, expected",
     [
         ("Hội đồng có bao nhiêu thành viên?", "Hội đồng có 05 thành viên chính thức.", "count"),
+        ("Hội đồng quản trị có bao nhiêu người?", "Hội đồng Quản trị có từ 03 đến 11 thành viên.", "count"),
         ("Công ty có bao nhiêu chi nhánh?", "Công ty hiện có 12 chi nhánh trên toàn quốc.", "count"),
         ("Thời gian thử việc tối đa là bao lâu?", "Thời gian thử việc không quá 60 ngày.", "time"),
         ("Tỷ lệ đóng góp của cổ đông là bao nhiêu?", "Cổ đông góp tỷ lệ 35% vốn.", "ratio"),
@@ -172,6 +173,19 @@ def test_llm_refusal_drops_citations():
     assert response.citations == []
 
 
+def test_refusal_leaves_no_marker_pointing_at_a_source_not_shown():
+    response = _ask(["Tôi chưa tìm thấy thông tin để trả lời [7]."])
+    assert response.citations == []
+    assert "[7]" not in response.answer
+
+
+def test_partial_answer_keeps_the_sources_it_names():
+    response = _ask(["Chưa tìm thấy quy định riêng cho câu hỏi này; Hội đồng Quản trị có từ 03 đến 11 thành viên [1].",
+                     '{"supported": true}'])
+    assert [citation.index for citation in response.citations] == [1]
+    assert "[1]" in response.answer
+
+
 def test_unreadable_verdict_keeps_answer_as_unverified():
     response = _ask(["Có từ 03 đến 11 thành viên [1].", "không rõ"])
     assert response.answer.startswith("Có từ 03")
@@ -273,6 +287,16 @@ def test_article_question_prefers_the_chunk_inside_that_article(generic_only):
     assert [h["chunk_id"] for h in selected] == ["dieu11"]
 
 
+def test_table_of_contents_line_does_not_answer_for_the_article(generic_only):
+    heading = "Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty"
+    contents = hit("contents", heading + ".... 32")
+    contents["metadata"] = {"section_path": [heading]}
+    body = hit("body", "1. Hội đồng Quản trị phải bổ nhiệm ít nhất một người phụ trách quản trị Công ty.")
+    body["metadata"] = {"section_path": [heading]}
+    selected = select_evidence(f"{heading} quy định những gì?", [contents, body], 3, FakeReranker())
+    assert [item["chunk_id"] for item in selected] == ["body"]
+
+
 def test_low_scored_ocr_text_of_the_asked_article_still_answers(generic_only):
     mention = hit("dieu5", "Các quyền và nghĩa vụ kèm theo cổ phần quy định tại Điều 11.")
     mention["metadata"] = {"section_path": ["Điều 5. Vốn điều lệ"]}
@@ -329,6 +353,59 @@ def test_near_duplicate_windows_do_not_crowd_out_the_answer(generic_only):
     selected = select_evidence("nhân viên được nghỉ phép năm bao nhiêu ngày?", [hit("c", chunk)], top_k=3, reranker=Recording())
     assert any("12 ngày" in text for text in seen)
     assert "12 ngày" in selected[0]["answer_window"]
+
+
+def _from(document, content, title="", authority="noi_bo_bat_buoc"):
+    return {"chunk_id": f"{document}-c", "content": content, "score": 0.8,
+            "metadata": {"document_id": document, "title": title or document, "authority": authority}}
+
+
+BOARD = [
+    _from("quy-che-hdqt", "Số lượng thành viên Hội đồng Quản trị từ 03 đến 11 người."),
+    _from("dieu-le-2026", "Hội đồng Quản trị gồm ít nhất 03 thành viên và nhiều nhất 11 thành viên."),
+    _from("quy-trinh", "Hội đồng kỷ luật có bao nhiêu thành viên thì lập biên bản với 07 thành viên."),
+    _from("luat-dn", "Hội đồng quản trị có từ 03 đến 11 thành viên theo Điều lệ công ty.",
+          "Luật Doanh nghiệp số 59/2020/QH14", "tham_khao_ngoai"),
+    _from("giao-trinh", "Hội đồng quản trị thường có 3 đến 12 thành viên.", "Giáo trình quản trị", "tham_khao_ngoai"),
+]
+BOARD_SCORES = ScoreByText({"từ 03 đến 11 người": 5.0, "ít nhất 03": 4.5, "Hội đồng kỷ luật": 0.5,
+                            "theo Điều lệ công ty": 4.0, "thường có 3": 4.2})
+
+
+def test_every_company_document_stating_the_rule_is_cited(generic_only):
+    question = "Hội đồng Quản trị có bao nhiêu thành viên?"
+    selected = select_evidence(question, BOARD, 3, BOARD_SCORES)
+    # The disciplinary board scores far lower, the law and the textbook step back.
+    assert [item["metadata"]["document_id"] for item in selected] == ["quy-che-hdqt", "dieu-le-2026"]
+
+
+def test_a_document_repeating_the_statement_counts_under_any_heading(generic_only):
+    hits = [
+        _from("quy-che", "Hội đồng Quản trị có từ 03 đến 11 thành viên."),
+        _from("dieu-le", "Điều 26. Thành phần, ứng cử, đề cử thành viên 1. Hội đồng Quản trị có từ 03 đến 11 thành viên."),
+        _from("quy-trinh", "Hội đồng kỷ luật gồm 07 thành viên do Tổng Giám đốc chỉ định."),
+    ]
+    scores = ScoreByText({"Điều 26": 5.0, "từ 03 đến 11": 8.5, "Hội đồng kỷ luật": 5.0})
+    selected = select_evidence("Hội đồng Quản trị có bao nhiêu thành viên?", hits, 3, scores)
+    assert [item["metadata"]["document_id"] for item in selected] == ["quy-che", "dieu-le"]
+
+
+def test_one_source_per_answer_when_asked_for(generic_only, monkeypatch):
+    monkeypatch.setattr(settings, "ANSWER_SOURCES", 1)
+    assert len(select_evidence("Hội đồng Quản trị có bao nhiêu thành viên?", BOARD, 3, BOARD_SCORES)) == 1
+
+
+def test_the_law_is_further_reading_the_textbook_is_not(generic_only):
+    references = []
+    select_evidence("Hội đồng Quản trị có bao nhiêu thành viên?", BOARD, 3, BOARD_SCORES, references=references)
+    assert [item["metadata"]["document_id"] for item in references] == ["luat-dn"]
+
+
+def test_external_only_answers_have_no_further_reading(generic_only):
+    references = []
+    selected = select_evidence("Hội đồng Quản trị có bao nhiêu thành viên?", BOARD[3:], 3, BOARD_SCORES,
+                               references=references)
+    assert selected and references == []
 
 
 def test_only_citations_the_answer_uses_are_kept():
@@ -439,3 +516,24 @@ def test_an_external_only_answer_needs_stronger_evidence(generic_only):
     # -1.39 clears the ordinary gate (-1.5) but not the external one (-1.0).
     assert select_evidence(question, hits, 3, ScoredReranker({"bảo hành": -1.39})) == []
     assert [item["chunk_id"] for item in select_evidence(question, hits, 3, ScoredReranker({"bảo hành": -0.2}))] == ["undp"]
+
+
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        ("hội đồng quản trị có mấy người", "hội đồng quản trị có bao nhiêu người"),
+        ("Họp mấy lần một năm?", "Họp bao nhiêu lần một năm?"),
+        ("hoi dong quan tri co may nguoi", "hoi dong quan tri co bao nhieu nguoi"),
+        # "máy", "some" and "which weekday" are not questions about a number.
+        ("Máy tính công ty cấp có mang về được không?", "Máy tính công ty cấp có mang về được không?"),
+        ("may tinh cap cho nhan vien", "may tinh cap cho nhan vien"),
+        ("Mấy ngày nay VPN hỏng", "Mấy ngày nay VPN hỏng"),
+        ("Mấy quy định này áp dụng cho ai?", "Mấy quy định này áp dụng cho ai?"),
+        ("Họp vào thứ mấy?", "Họp vào thứ mấy?"),
+        # A duration keeps its wording.
+        ("Nghỉ phép năm mấy ngày?", "Nghỉ phép năm mấy ngày?"),
+        ("Nhiệm kỳ mấy năm?", "Nhiệm kỳ mấy năm?"),
+    ],
+)
+def test_count_wording(question, expected):
+    assert count_wording(question) == expected

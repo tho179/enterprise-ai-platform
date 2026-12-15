@@ -1,7 +1,9 @@
 package com.tho.enterpriseai.document;
 
+import com.tho.enterpriseai.config.ApiException;
 import com.tho.enterpriseai.document.dto.*;
 import com.tho.enterpriseai.security.CurrentUser;
+import com.tho.enterpriseai.security.Roles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +46,8 @@ public class DocumentService {
     private final IngestionService ingestionService;
     private final IngestionQueue ingestionQueue;
     private final AiIngestClient aiIngestClient;
+    private final DocumentComparisonService comparisons;
+    private final AiFieldClient fieldClient;
     private final CurrentUser currentUser;
     private final PdfProcessor pdfProcessor;
     private final Path uploadDir;
@@ -58,6 +62,8 @@ public class DocumentService {
             IngestionService ingestionService,
             IngestionQueue ingestionQueue,
             AiIngestClient aiIngestClient,
+            DocumentComparisonService comparisons,
+            AiFieldClient fieldClient,
             CurrentUser currentUser,
             PdfProcessor pdfProcessor,
             @Value("${app.upload-dir}") String uploadDir,
@@ -71,6 +77,8 @@ public class DocumentService {
         this.ingestionService = ingestionService;
         this.ingestionQueue = ingestionQueue;
         this.aiIngestClient = aiIngestClient;
+        this.comparisons = comparisons;
+        this.fieldClient = fieldClient;
         this.currentUser = currentUser;
         this.pdfProcessor = pdfProcessor;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
@@ -118,6 +126,7 @@ public class DocumentService {
 
         StoredFile stored = store(file);
         try {
+            refuseKnownFile(stored.hash());
             LocalDateTime now = LocalDateTime.now();
             DocumentEntity document = documentRepository.save(DocumentEntity.builder()
                     .documentCode(code)
@@ -159,6 +168,24 @@ public class DocumentService {
         }
     }
 
+    /**
+     * A resolved ticket's solution, written up by the IT staff, as a new document of
+     * the IT domain. It follows the normal path: nothing reaches the AI before an
+     * administrator approves it. One guide per ticket ("HD-" + ticket code).
+     */
+    public UploadTicketDto proposeItGuide(ItGuideRequest request) {
+        String title = normalizeText(request.title(), "Tiêu đề tài liệu", 200);
+        String content = normalizeText(request.content(), "Nội dung hướng dẫn", 20_000);
+        String code = normalizeCode("HD-" + (request.ticketCode() == null ? "" : request.ticketCode().trim()));
+        if (documentRepository.existsByDocumentCodeIgnoreCase(code)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cách xử lý của ticket này đã được đề xuất vào kho tri thức.");
+        }
+        return upload(code, title, "Hướng dẫn", "IT_SUPPORT", DocumentLabels.AUTHORITY_GUIDANCE,
+                "cong_nghe_thong_tin", DocumentLabels.SENSITIVITY_INTERNAL, null,
+                MarkdownFile.of(code + ".md", "# " + title + "\n\n" + content + "\n"));
+    }
+
     public UploadTicketDto uploadVersion(UUID documentId, MultipartFile file) {
         DocumentEntity document = findDocument(documentId);
         requireMayAddVersion(document);
@@ -171,12 +198,22 @@ public class DocumentService {
 
         StoredFile stored = store(file);
         try {
+            refuseKnownFile(stored.hash());
             int nextVersion = versions.stream()
                     .mapToInt(DocumentVersionEntity::getVersionNumber)
                     .max()
                     .orElse(0) + 1;
             LocalDateTime now = LocalDateTime.now();
+            // What the document is to the others ("new edition of X") holds for its next version too.
+            DocumentVersionEntity published = versions.stream()
+                    .filter(item -> item.isCurrent() && item.isApproved())
+                    .findFirst().orElseGet(DocumentVersionEntity::new);
             DocumentVersionEntity version = versionRepository.save(DocumentVersionEntity.builder()
+                    .relation(published.getRelation())
+                    .relationTarget(published.getRelationTarget())
+                    .relationTargetTitle(published.getRelationTargetTitle())
+                    .relationBy(published.getRelationBy())
+                    .relationAt(published.getRelationAt())
                     .documentId(document.getId())
                     .versionNumber(nextVersion)
                     .status("PROCESSING")
@@ -255,6 +292,20 @@ public class DocumentService {
         return new UploadTicketDto(task.getId(), version.getId(), version.getDocumentId());
     }
 
+    /** Tính lại vùng tô vàng còn thiếu của một phiên bản PDF đã nạp (IngestionService.rebuildHighlights). */
+    public IngestionService.HighlightRebuild rebuildHighlights(UUID versionId) {
+        DocumentVersionEntity version = versionRepository.findById(versionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy phiên bản."));
+        if (!"INGESTED".equals(version.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Chỉ tính lại được phiên bản đã nạp xong.");
+        }
+        requirePdf(version);
+        existingFile(version);
+        return ingestionService.rebuildHighlights(version);
+    }
+
     public DocumentListDto list(String q, String category, String status) {
         String keyword = (q == null || q.isBlank()) ? null : q.trim();
         String cat = (category == null || category.isBlank()) ? null : category.trim();
@@ -301,7 +352,8 @@ public class DocumentService {
                 document.getCreatedBy(),
                 toVersionDto(current),
                 versions,
-                DocumentReviewService.governance(document)
+                DocumentReviewService.governance(document),
+                comparisons.replacement(document)
         );
     }
 
@@ -501,7 +553,7 @@ public class DocumentService {
         requirePdf(selection.version());
         List<PdfProcessor.Rect> rects = parseHighlight(selection.chunk().getHighlightJson());
         return pdfProcessor.renderPageWithHighlight(
-                existingFile(selection.version()), selection.chunk().getPageStart(), rects, 2.0f);
+                existingFile(selection.version()), highlightPage(selection.chunk()), rects, 2.0f);
     }
 
     /**
@@ -513,7 +565,25 @@ public class DocumentService {
         requirePdf(selection.version());
         List<PdfProcessor.Rect> rects = parseHighlight(selection.chunk().getHighlightJson());
         return pdfProcessor.renderPdfWithHighlight(
-                existingFile(selection.version()), selection.chunk().getPageStart(), rects);
+                existingFile(selection.version()), highlightPage(selection.chunk()), rects);
+    }
+
+    private static final java.util.regex.Pattern HIGHLIGHT_PAGE =
+            java.util.regex.Pattern.compile("\"p\":([0-9]+)");
+
+    /**
+     * Trang có vùng tô vàng: trang đầu của đoạn, trừ khi vùng tô ghi trang khác ("p") vì
+     * trang đầu chỉ chứa phần chồng lấn với đoạn trước (IngestionService.toHighlightJson).
+     */
+    static int highlightPage(DocumentChunkEntity chunk) {
+        String json = chunk.getHighlightJson();
+        if (json != null) {
+            java.util.regex.Matcher matcher = HIGHLIGHT_PAGE.matcher(json);
+            if (matcher.find()) {
+                return Integer.parseInt(matcher.group(1));
+            }
+        }
+        return chunk.getPageStart();
     }
 
     private List<PdfProcessor.Rect> parseHighlight(String highlightJson) {
@@ -548,6 +618,23 @@ public class DocumentService {
                 .message("Đã nhận tệp, chờ xử lý.")
                 .updatedAt(LocalDateTime.now())
                 .build());
+    }
+
+    /** The same file again: stopped before it is read, whatever its name (ADR 0021). */
+    private void refuseKnownFile(String hash) {
+        for (DocumentVersionEntity version : versionRepository.findByFileHash(hash)) {
+            if (DocumentLabels.REVIEW_REJECTED.equals(version.getReviewStatus()) || "FAILED".equals(version.getStatus())) {
+                continue;
+            }
+            DocumentEntity document = documentRepository.findById(version.getDocumentId()).orElse(null);
+            if (document == null || document.isRetired()) {
+                continue;
+            }
+            throw ApiException.conflict("DUPLICATE_FILE", canRead(document) && publishedToCurrentUser(document)
+                    ? "Tệp này giống hệt “" + document.getTitle() + "” (mã " + document.getDocumentCode()
+                            + ", phiên bản " + version.getVersionNumber() + ") đã có trong kho."
+                    : "Tệp này giống hệt một tài liệu đã có trong kho mà bạn không có quyền xem. Hãy liên hệ quản trị viên.");
+        }
     }
 
     private DocumentEntity findDocument(UUID id) {
@@ -589,9 +676,7 @@ public class DocumentService {
     }
 
     private boolean canRead(DocumentEntity document) {
-        String role = currentUser.role();
-        List<String> allowed = document.allowedRoleList();
-        return "ADMIN".equals(role) || allowed.contains("*") || allowed.contains(role);
+        return Roles.mayRead(currentUser.role(), document.allowedRoleList());
     }
 
     private String normalizeRoles(String value) {
@@ -700,13 +785,34 @@ public class DocumentService {
         return text;
     }
 
-    private StoredFile store(MultipartFile file) {
+    /** Proposals for the upload form, from the opening of a file that is not stored (ADR 0022). */
+    public FieldSuggestionsDto suggestFields(String sensitivity, MultipartFile file) {
+        requireFile(file);
+        if (sensitivity == null || sensitivity.isBlank()) {
+            // It decides which models may read the file: never assumed here.
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn mức nhạy cảm trước.");
+        }
+        String label = DocumentLabels.check(sensitivity, DocumentLabels.SENSITIVITIES, null, "Mức nhạy cảm");
+        String extension = DocumentFormats.extensionOf(file.getOriginalFilename());
+        try (InputStream input = file.getInputStream()) {
+            DocumentFormats.checkHeader(extension, input.readNBytes(DocumentFormats.HEADER_BYTES));
+        } catch (IOException exception) {
+            return FieldSuggestionsDto.none("failed");
+        }
+        return fieldClient.suggest(file, extension, label);
+    }
+
+    private static void requireFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp tài liệu.");
         }
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Tệp vượt quá 25 MB.");
         }
+    }
+
+    private StoredFile store(MultipartFile file) {
+        requireFile(file);
         String original = file.getOriginalFilename() == null ? "tailieu.pdf" : file.getOriginalFilename();
         String fileName = Paths.get(original).getFileName().toString();
         String extension = DocumentFormats.extensionOf(fileName);

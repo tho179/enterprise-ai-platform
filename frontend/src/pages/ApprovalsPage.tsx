@@ -18,18 +18,23 @@ import {
   Tag,
 } from 'antd'
 import type { TableProps } from 'antd'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { leaveApi } from '@/api/leave'
 import type { LeaveRequest } from '@/api/types'
+import { HolidayCalendar } from '@/components/leave/HolidayCalendar'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { DecisionTimeline } from '@/components/workflow/DecisionTimeline'
+import { DepartmentSelect } from '@/components/ui/DepartmentSelect'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useAuth } from '@/auth/AuthContext'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
 import { formatDate, formatDateTime } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
+import { may } from '@/lib/permissions'
 import { usePageTitle } from '@/lib/usePageTitle'
+
+const PAGE_SIZE = 10
 
 type DecisionMode = 'approve' | 'reject'
 
@@ -48,9 +53,26 @@ export function ApprovalsPage() {
     mode: DecisionMode
   } | null>(null)
 
-  const leavesQuery = useQuery({
-    queryKey: ['leave', 'all'],
-    queryFn: () => leaveApi.list(),
+  const [departmentId, setDepartmentId] = useState<string>()
+  const [pendingPage, setPendingPage] = useState(1)
+  const [historyPage, setHistoryPage] = useState(1)
+  const countsQuery = useQuery({ queryKey: ['leave', 'counts'], queryFn: leaveApi.counts })
+  const pendingQuery = useQuery({
+    queryKey: ['leave', 'pending', departmentId, pendingPage],
+    queryFn: () => leaveApi.page({ status: ['PENDING'], departmentId, page: pendingPage - 1, size: PAGE_SIZE }),
+    placeholderData: keepPreviousData,
+  })
+  const historyQuery = useQuery({
+    queryKey: ['leave', 'decided', departmentId, historyPage],
+    queryFn: () =>
+      leaveApi.page({
+        status: ['APPROVED', 'REJECTED', 'CANCELLED'],
+        departmentId,
+        page: historyPage - 1,
+        size: PAGE_SIZE,
+        sort: 'decidedAt,desc',
+      }),
+    placeholderData: keepPreviousData,
   })
 
   const decisionMutation = useMutation({
@@ -74,26 +96,19 @@ export function ApprovalsPage() {
       )
       setDecision(null)
       form.resetFields()
-      void queryClient.invalidateQueries({ queryKey: ['leave', 'all'] })
-      void queryClient.invalidateQueries({ queryKey: ['leave', 'pending'] })
-      void queryClient.invalidateQueries({ queryKey: ['leave', 'balance'] })
+      void queryClient.invalidateQueries({ queryKey: ['leave'] })
       void queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
     onError: (error) => {
       message.error(error.message)
-      void queryClient.invalidateQueries({ queryKey: ['leave', 'all'] })
-      void queryClient.invalidateQueries({ queryKey: ['leave', 'pending'] })
+      void queryClient.invalidateQueries({ queryKey: ['leave'] })
     },
   })
 
-  const leaves = leavesQuery.data ?? []
-  const pending = leaves.filter((leave) => leave.status === 'PENDING')
-  const history = leaves
-    .filter((leave) => leave.status !== 'PENDING')
-    .sort((a, b) => (b.decidedAt ?? b.createdAt).localeCompare(a.decidedAt ?? a.createdAt))
-  const pendingDays = pending.reduce((total, leave) => total + leave.totalDays, 0)
-  const approved = leaves.filter((leave) => leave.status === 'APPROVED').length
-  const rejected = leaves.filter((leave) => leave.status === 'REJECTED').length
+  const counts = countsQuery.data
+  const pending = pendingQuery.data?.content ?? []
+  const history = historyQuery.data?.content ?? []
+  const historyTotal = historyQuery.data?.totalElements ?? 0
 
   const openDecision = (request: LeaveRequest, mode: DecisionMode) => {
     setDecision({ request, mode })
@@ -238,26 +253,39 @@ export function ApprovalsPage() {
             : 'Đơn nghỉ phép của nhân viên do bạn quản lý trực tiếp. Đơn đã xử lý được lưu trong lịch sử.'
         }
         actions={
-          <Tag icon={<InboxOutlined />} color={pending.length > 0 ? 'gold' : 'default'}>
-            {pending.length} đơn đang chờ
+          <Tag icon={<InboxOutlined />} color={counts?.pending ? 'gold' : 'default'}>
+            {counts?.pending ?? 0} đơn đang chờ
           </Tag>
         }
       />
 
       <div className="kpi-grid">
-        <KpiCard label="Chờ duyệt" value={pending.length} hint="Cần xử lý" />
-        <KpiCard label="Ngày nghỉ chờ duyệt" value={pendingDays} hint="Tổng ngày yêu cầu" />
-        <KpiCard label="Đã duyệt" value={approved} hint="Tất cả thời gian" />
-        <KpiCard label="Từ chối" value={rejected} hint="Tất cả thời gian" />
+        <KpiCard label="Chờ duyệt" value={counts?.pending ?? '—'} hint="Cần xử lý" />
+        <KpiCard label="Ngày nghỉ chờ duyệt" value={counts ? formatNumber(counts.pendingDays) : '—'} hint="Tổng ngày yêu cầu" />
+        <KpiCard label="Đã duyệt" value={counts?.approved ?? '—'} hint="Tất cả thời gian" />
+        <KpiCard label="Từ chối" value={counts?.rejected ?? '—'} hint="Tất cả thời gian" />
       </div>
 
-      {leavesQuery.isError ? (
+      {pendingQuery.isError || historyQuery.isError ? (
         <ErrorState
           message="Không tải được danh sách đơn nghỉ."
-          onRetry={() => leavesQuery.refetch()}
+          onRetry={() => {
+            void pendingQuery.refetch()
+            void historyQuery.refetch()
+          }}
         />
       ) : (
         <Tabs
+          tabBarExtraContent={
+            <DepartmentSelect
+              value={departmentId}
+              onChange={(next) => {
+                setDepartmentId(next)
+                setPendingPage(1)
+                setHistoryPage(1)
+              }}
+            />
+          }
           items={[
             {
               key: 'pending',
@@ -265,7 +293,7 @@ export function ApprovalsPage() {
                 <span>
                   Chờ duyệt{' '}
                   <Badge
-                    count={pending.length}
+                    count={counts?.pending ?? 0}
                     size="small"
                     style={{ backgroundColor: 'var(--brand-700)' }}
                   />
@@ -278,8 +306,15 @@ export function ApprovalsPage() {
                       rowKey="id"
                       columns={pendingColumns}
                       dataSource={pending}
-                      loading={leavesQuery.isLoading}
-                      pagination={false}
+                      loading={pendingQuery.isLoading}
+                      pagination={{
+                        current: pendingPage,
+                        pageSize: PAGE_SIZE,
+                        total: pendingQuery.data?.totalElements ?? 0,
+                        onChange: setPendingPage,
+                        showSizeChanger: false,
+                        hideOnSinglePage: true,
+                      }}
                       scroll={{ x: 920 }}
                       expandable={{
                         expandedRowRender: (leave) => (
@@ -299,7 +334,7 @@ export function ApprovalsPage() {
             },
             {
               key: 'history',
-              label: `Lịch sử (${history.length})`,
+              label: `Lịch sử (${historyTotal})`,
               children:
                 history.length > 0 ? (
                   <div className="table-card">
@@ -315,8 +350,15 @@ export function ApprovalsPage() {
                           />
                         ),
                       }}
-                      loading={leavesQuery.isLoading}
-                      pagination={{ pageSize: 8, hideOnSinglePage: true }}
+                      loading={historyQuery.isLoading}
+                      pagination={{
+                        current: historyPage,
+                        pageSize: PAGE_SIZE,
+                        total: historyTotal,
+                        onChange: setHistoryPage,
+                        showSizeChanger: false,
+                        hideOnSinglePage: true,
+                      }}
                       scroll={{ x: 960 }}
                     />
                   </div>
@@ -326,6 +368,11 @@ export function ApprovalsPage() {
                     description="Các đơn đã duyệt hoặc từ chối sẽ xuất hiện tại đây."
                   />
                 ),
+            },
+            {
+              key: 'holidays',
+              label: 'Lịch nghỉ lễ',
+              children: <HolidayCalendar editable={may(session?.role, 'manageHolidays')} />,
             },
           ]}
         />
@@ -415,10 +462,11 @@ export function ApprovalsPage() {
 function PastLeaves({ request }: { request: LeaveRequest }) {
   const query = useQuery({
     queryKey: ['leave', 'employee', request.userId],
-    queryFn: () => leaveApi.list({ userId: request.userId }),
+    queryFn: () => leaveApi.page({ userId: request.userId, size: 100 }),
   })
-  const earlier = (query.data ?? []).filter((leave) => leave.id !== request.id).slice(0, 5)
-  const approvedDays = (query.data ?? [])
+  const requests = query.data?.content ?? []
+  const earlier = requests.filter((leave) => leave.id !== request.id).slice(0, 5)
+  const approvedDays = requests
     .filter((leave) => leave.status === 'APPROVED')
     .reduce((total, leave) => total + leave.totalDays, 0)
 

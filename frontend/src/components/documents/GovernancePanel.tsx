@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, App as AntApp, Button, Form, Input, Modal, Popconfirm, Select, Space, Tag } from 'antd'
 import { StableDatePicker } from '@/components/ui/StablePicker'
 import { useMutation } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { documentsApi } from '@/api/documents'
 import type { Authority, DocumentDetail, Sensitivity } from '@/api/types'
@@ -12,6 +13,7 @@ import {
   SENSITIVITY_LABELS,
 } from '@/lib/constants'
 import { formatDate } from '@/lib/dates'
+import { ComparisonPanel } from '@/components/documents/ComparisonPanel'
 
 interface GovernancePanelProps {
   document: DocumentDetail
@@ -142,6 +144,30 @@ export function GovernancePanel({ document, role, userId, userName, onChanged }:
         ) : null}
       </Space>
 
+      {document.replacedBy ? (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={
+            <>
+              Đã có bản mới hơn
+              {document.replacedBy.title ? (
+                <>
+                  :{' '}
+                  {document.replacedBy.id ? (
+                    <Link to={`/documents/${document.replacedBy.id}`}>{document.replacedBy.title}</Link>
+                  ) : (
+                    document.replacedBy.title
+                  )}
+                </>
+              ) : null}
+            </>
+          }
+          description="Trợ lý AI trả lời theo bản mới; tài liệu này được giữ để tra cứu."
+        />
+      ) : null}
+
       {pending.length > 0 ? (
         <Alert
           type="warning"
@@ -152,39 +178,45 @@ export function GovernancePanel({ document, role, userId, userName, onChanged }:
               {pending.map((version) => {
                 const ownUpload = version.createdById ? version.createdById === userId : userName === version.createdBy
                 return (
-                  <Space key={version.id} wrap>
-                    <span className="mono">v{version.versionNumber}</span>
-                    <span className="muted">tải lên bởi {version.createdBy}</span>
-                    <Tag>{REVIEW_STATUS_LABELS.PENDING_REVIEW}</Tag>
-                    {isReviewer ? (
-                      <>
-                        <Button
-                          size="small"
-                          type="primary"
-                          loading={approve.isPending && approve.variables === version.id}
-                          onClick={() =>
-                            ownUpload
-                              ? modal.confirm({
-                                  title: `Tự duyệt phiên bản v${version.versionNumber}?`,
-                                  content:
-                                    'Bạn là người tải lên phiên bản này. Sau khi duyệt, tài liệu được ghi vào Qdrant và Neo4j, và trợ lý AI bắt đầu dùng. Lịch sử ghi "Tự duyệt".',
-                                  okText: 'Tự duyệt',
-                                  cancelText: 'Hủy',
-                                  onOk: () => approve.mutateAsync(version.id),
-                                })
-                              : approve.mutate(version.id)
-                          }
-                        >
-                          {ownUpload ? 'Tự duyệt' : 'Duyệt'}
-                        </Button>
-                        <Button size="small" onClick={() => setRejecting(version.id)}>
-                          Từ chối
-                        </Button>
-                      </>
-                    ) : (
-                      <span className="muted">Chờ quản trị viên duyệt</span>
-                    )}
-                  </Space>
+                  <div key={version.id}>
+                    <Space wrap>
+                      <span className="mono">v{version.versionNumber}</span>
+                      <span className="muted">tải lên bởi {version.createdBy}</span>
+                      <Tag>{REVIEW_STATUS_LABELS.PENDING_REVIEW}</Tag>
+                      {isReviewer ? (
+                        <>
+                          <Button
+                            size="small"
+                            type="primary"
+                            loading={approve.isPending && approve.variables === version.id}
+                            onClick={() =>
+                              ownUpload
+                                ? modal.confirm({
+                                    title: `Tự duyệt phiên bản v${version.versionNumber}?`,
+                                    content:
+                                      'Bạn là người tải lên phiên bản này. Sau khi duyệt, tài liệu được ghi vào Qdrant và Neo4j, và trợ lý AI bắt đầu dùng. Lịch sử ghi "Tự duyệt".',
+                                    okText: 'Tự duyệt',
+                                    cancelText: 'Hủy',
+                                    onOk: () => approve.mutateAsync(version.id),
+                                  })
+                                : approve.mutate(version.id)
+                            }
+                          >
+                            {ownUpload ? 'Tự duyệt' : 'Duyệt'}
+                          </Button>
+                          <Button size="small" onClick={() => setRejecting(version.id)}>
+                            Từ chối
+                          </Button>
+                        </>
+                      ) : (
+                        <span className="muted">Chờ quản trị viên duyệt</span>
+                      )}
+                    </Space>
+                    {/* Who may see it and choose is checked by the server. */}
+                    {role && role !== 'EMPLOYEE' ? (
+                      <ComparisonPanel versionId={version.id} onChanged={onChanged} />
+                    ) : null}
+                  </div>
                 )
               })}
             </Space>

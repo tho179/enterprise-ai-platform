@@ -37,13 +37,14 @@ GROUPS = ["goc_26_cau", "dieu_khoan_upload", "dieu_khoan_kb1", "kb2_web", "thuoc
 
 
 def evaluate(rag, questions, run: str):
+    # The generic answer policy for every run, as in production: the runs then
+    # differ only in where the candidates come from.
+    settings.ANSWER_DOMAIN_RULES = False
     if run == "agent":
         from app.agent import RuleBasedAgent
 
-        settings.ANSWER_DOMAIN_RULES = False
         service, architecture = RuleBasedAgent(rag=rag), "hybrid_rag"
     else:
-        settings.ANSWER_DOMAIN_RULES = True
         service, architecture = rag, run
     config = EvalConfig(run_name=f"kb_{run}", architecture=architecture, use_llm=False)
     return RAGEvaluator(rag_service=service).evaluate_benchmark(questions, config)

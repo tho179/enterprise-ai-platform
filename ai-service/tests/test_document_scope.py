@@ -24,6 +24,20 @@ def test_year_tells_versions_apart():
     assert resolve("Theo Dieu le cong ty 2026, Điều 11 quy định gì?", DOCUMENTS).document_ids == ["p2026"]
 
 
+def test_replaced_edition_leads_to_the_one_in_force():
+    documents = [
+        {"doc_id": "u2021", "title": "Điều lệ công ty - 2021", "current_id": "p2026",
+         "current_title": "Dieu le cong ty 2026"},
+        {"doc_id": "p2026", "title": "Dieu le cong ty 2026", "current_id": None, "current_title": None},
+    ]
+    scope = resolve("Theo Điều lệ công ty - 2021, Điều 27 quy định những gì?", documents)
+    assert scope.document_ids == ["p2026"]
+    assert scope.titles == ["Dieu le cong ty 2026"]
+    assert scope.replaced == [("Điều lệ công ty - 2021", "Dieu le cong ty 2026")]
+    assert scope.query == "Điều 27 quy định những gì?"
+    assert resolve("Theo Điều lệ công ty 2026, Điều 27?", documents).replaced == []
+
+
 def test_longest_title_wins():
     scope = resolve("Theo Phu luc sua doi dieu le lan khac 1, Điều 4 là gì?", DOCUMENTS)
     assert scope.document_ids == ["plk1"]
@@ -74,3 +88,22 @@ def test_titles_unavailable_means_no_scope(monkeypatch):
     document_scope.invalidate()
     monkeypatch.setattr(document_scope, "_load_titles", boom)
     assert resolve("Theo Nội quy lao động, nghỉ mấy ngày?") is None
+
+
+def test_an_edition_is_also_known_by_its_short_name():
+    documents = [
+        {"doc_id": "u2021", "title": "Điều lệ công ty - 2021", "current_id": "p2026",
+         "current_title": "Dieu le cong ty 2026"},
+        {"doc_id": "p2026", "title": "Dieu le cong ty 2026"},
+    ]
+    for question in (
+        "Theo Điều lệ 2021, Hội đồng Quản trị có bao nhiêu thành viên?",
+        "Theo điều lệ năm 2021, Hội đồng Quản trị có bao nhiêu thành viên?",
+        "Theo điều lệ công ty năm 2021, Hội đồng Quản trị có bao nhiêu thành viên?",
+    ):
+        scope = resolve(question, documents)
+        assert scope.document_ids == ["p2026"], question
+        assert scope.replaced == [("Điều lệ công ty - 2021", "Dieu le cong ty 2026")]
+        assert scope.query == "Hội đồng Quản trị có bao nhiêu thành viên?"
+    assert resolve("Năm 2021 công ty có sửa điều lệ không?", documents) is None
+    assert resolve("Điều lệ 2026 nói gì về cổ tức?", documents).replaced == []

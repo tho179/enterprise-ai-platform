@@ -56,34 +56,52 @@ class AiAnswerCacheTest {
 
     @Test
     void theSameQuestionWrittenDifferentlyIsServed() {
-        cache.put("EMPLOYEE", ask("Nghỉ phép năm  bao nhiêu ngày?"), answered());
+        cache.put(cache.version(), "EMPLOYEE", ask("Nghỉ phép năm  bao nhiêu ngày?"), answered());
 
         assertEquals("Tối đa 12 ngày.",
-                cache.get("EMPLOYEE", ask("nghỉ phép năm bao nhiêu ngày")).orElseThrow().get("answer"));
-        assertTrue(cache.get("EMPLOYEE", ask("Nghỉ ốm bao nhiêu ngày?")).isEmpty());
+                cache.get(cache.version(), "EMPLOYEE", ask("nghỉ phép năm bao nhiêu ngày")).orElseThrow().get("answer"));
+        assertTrue(cache.get(cache.version(), "EMPLOYEE", ask("Nghỉ ốm bao nhiêu ngày?")).isEmpty());
     }
 
     @Test
     void anotherRoleOrScopeOrKnowledgeVersionMisses() {
-        cache.put("EMPLOYEE", ask("q"), answered());
+        cache.put(cache.version(), "EMPLOYEE", ask("q"), answered());
 
-        assertTrue(cache.get("MANAGER", ask("q")).isEmpty());
+        assertTrue(cache.get(cache.version(), "MANAGER", ask("q")).isEmpty());
         Map<String, Object> scoped = ask("q");
         scoped.put("domains", List.of("nhan_su"));
-        assertTrue(cache.get("EMPLOYEE", scoped).isEmpty());
+        assertTrue(cache.get(cache.version(), "EMPLOYEE", scoped).isEmpty());
 
         cache.invalidateAll();
-        assertTrue(cache.get("EMPLOYEE", ask("q")).isEmpty());
+        assertTrue(cache.get(cache.version(), "EMPLOYEE", ask("q")).isEmpty());
+    }
+
+    @Test
+    void anAnswerPreparedWhileADocumentChangedIsNotServedAfterTheChange() {
+        String before = cache.version();
+        cache.invalidateAll();
+        cache.put(before, "EMPLOYEE", ask("q"), answered());
+
+        assertTrue(cache.get(cache.version(), "EMPLOYEE", ask("q")).isEmpty());
+    }
+
+    @Test
+    void anAnswerGivenBeforeTheAmendmentRulesRanIsNotStored() {
+        Map<String, Object> early = new HashMap<>(answered());
+        early.put("cacheable", false);
+        cache.put(cache.version(), "EMPLOYEE", ask("q"), early);
+
+        verify(values, never()).set(anyString(), anyString(), any(Duration.class));
     }
 
     @Test
     void refusalsFlaggedAnswersAndFollowUpsAreNotStored() {
-        cache.put("EMPLOYEE", ask("a"), Map.of("answer", "Không tìm thấy.", "citations", List.of()));
-        cache.put("EMPLOYEE", ask("b"), Map.of("answer", "x", "citations", List.of(1),
+        cache.put(cache.version(), "EMPLOYEE", ask("a"), Map.of("answer", "Không tìm thấy.", "citations", List.of()));
+        cache.put(cache.version(), "EMPLOYEE", ask("b"), Map.of("answer", "x", "citations", List.of(1),
                 "guardrail_flags", List.of("injection:ignore_instructions")));
         Map<String, Object> followUp = ask("c");
         followUp.put("history", List.of(Map.of("role", "user", "content", "trước đó")));
-        cache.put("EMPLOYEE", followUp, answered());
+        cache.put(cache.version(), "EMPLOYEE", followUp, answered());
 
         verify(values, never()).set(anyString(), anyString(), any(Duration.class));
         assertFalse(AiAnswerCache.cacheable(followUp));

@@ -1,14 +1,6 @@
 import { api } from '@/api/client'
 import { normalizeError } from '@/api/errors'
-import type { Role, User } from '@/api/types'
-import { DEMO_MODE } from '@/lib/constants'
-import { demoUsers } from '@/mocks/fixtures'
-
-let fallbackUsers: User[] = [...demoUsers]
-
-function backendUnavailable(error: unknown): boolean {
-  return DEMO_MODE && normalizeError(error).status === 0
-}
+import type { PageResponse, Role, User } from '@/api/types'
 
 interface CreateUserInput {
   fullName: string
@@ -16,15 +8,57 @@ interface CreateUserInput {
   password: string
   role: Role
   position?: string
-  department?: string
+  departmentId?: string
   phone?: string
 }
 
 export interface UpdateUserInput {
   fullName: string
   position?: string | null
-  department?: string | null
+  departmentId?: string | null
   phone?: string | null
+}
+
+interface UserPageParams {
+  q?: string
+  role?: string
+  departmentId?: string
+  active?: boolean
+  page: number
+  size: number
+}
+
+export interface UserCounts {
+  total: number
+  active: number
+  admins: number
+  itSupport: number
+}
+
+/** An active manager, to choose a direct manager or a department head from. */
+export interface ManagerOption {
+  id: string
+  fullName: string
+  departmentId?: string | null
+  department?: string | null
+}
+
+export interface ImportRow {
+  row: number
+  fullName: string
+  email: string
+  role?: Role | null
+  department?: string | null
+  managerEmail?: string | null
+  errors: string[]
+  temporaryPassword?: string | null
+}
+
+export interface ImportResult {
+  committed: boolean
+  total: number
+  invalid: number
+  rows: ImportRow[]
 }
 
 /** A "Quên mật khẩu" request waiting for an administrator (identity-service). */
@@ -39,6 +73,9 @@ export interface PasswordResetRequest {
   requestedAt: string
 }
 
+/** Hashing a temporary password for each of up to 500 people takes a while. */
+const IMPORT_TIMEOUT_MS = 60_000
+
 export const usersApi = {
   async resetRequests(): Promise<PasswordResetRequest[]> {
     const { data } = await api.get<PasswordResetRequest[]>('/api/users/password-reset-requests')
@@ -49,19 +86,30 @@ export const usersApi = {
     await api.post(`/api/users/password-reset-requests/${id}/reject`, { reason: reason || null })
   },
 
-  async list(): Promise<User[]> {
-    try {
-      const { data } = await api.get<User[] | { content?: User[] }>('/api/users')
-      const items: User[] = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.content)
-        ? data.content
-        : []
-      return items.map((user) => ({ ...user, active: user.active ?? true }))
-    } catch (error) {
-      if (backendUnavailable(error)) return fallbackUsers
-      throw normalizeError(error)
-    }
+  async page(params: UserPageParams): Promise<PageResponse<User>> {
+    const { data } = await api.get<PageResponse<User>>('/api/users', { params })
+    return data
+  },
+
+  async counts(): Promise<UserCounts> {
+    const { data } = await api.get<UserCounts>('/api/users/counts')
+    return data
+  },
+
+  async managers(): Promise<ManagerOption[]> {
+    const { data } = await api.get<ManagerOption[]>('/api/users/managers')
+    return data
+  },
+
+  /** Checks an Excel file; with commit, creates every account in it or none. */
+  async importExcel(file: File, commit: boolean): Promise<ImportResult> {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await api.post<ImportResult>('/api/users/import', form, {
+      params: { commit },
+      timeout: IMPORT_TIMEOUT_MS,
+    })
+    return data
   },
 
   async create(input: CreateUserInput): Promise<User> {
@@ -69,18 +117,6 @@ export const usersApi = {
       const { data } = await api.post<User>('/api/users', input)
       return { ...data, active: data.active ?? true }
     } catch (error) {
-      if (backendUnavailable(error)) {
-        const created: User = {
-          id: `u-local-${Date.now()}`,
-          fullName: input.fullName,
-          email: input.email,
-          role: input.role,
-          active: true,
-          createdAt: new Date().toISOString(),
-        }
-        fallbackUsers = [created, ...fallbackUsers]
-        return created
-      }
       throw normalizeError(error)
     }
   },
@@ -110,11 +146,6 @@ export const usersApi = {
       const { data } = await api.patch<User>(`/api/users/${id}/role`, { role })
       return data
     } catch (error) {
-      if (backendUnavailable(error)) {
-        fallbackUsers = fallbackUsers.map((item) => (item.id === id ? { ...item, role } : item))
-        const found = fallbackUsers.find((item) => item.id === id)
-        if (found) return found
-      }
       throw normalizeError(error)
     }
   },
@@ -143,11 +174,6 @@ export const usersApi = {
       const { data } = await api.patch<User>(`/api/users/${id}/status`, { active })
       return data
     } catch (error) {
-      if (backendUnavailable(error)) {
-        fallbackUsers = fallbackUsers.map((item) => (item.id === id ? { ...item, active } : item))
-        const found = fallbackUsers.find((item) => item.id === id)
-        if (found) return found
-      }
       throw normalizeError(error)
     }
   },

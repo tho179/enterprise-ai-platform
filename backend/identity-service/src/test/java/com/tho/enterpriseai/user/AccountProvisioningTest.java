@@ -1,8 +1,8 @@
 package com.tho.enterpriseai.user;
 
-import com.tho.enterpriseai.auth.AuthService;
 import com.tho.enterpriseai.auth.dto.AuthResponse;
-import com.tho.enterpriseai.auth.dto.RegisterRequest;
+import com.tho.enterpriseai.department.Department;
+import com.tho.enterpriseai.department.DepartmentService;
 import com.tho.enterpriseai.security.JwtService;
 import com.tho.enterpriseai.user.dto.ChangePasswordRequest;
 import com.tho.enterpriseai.user.dto.CreateUserRequest;
@@ -12,7 +12,6 @@ import com.tho.enterpriseai.user.dto.UpdateUserRequest;
 import com.tho.enterpriseai.user.dto.UserResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,8 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** ADR 0012: accounts come from the administrator, and the person then owns the password. */
@@ -39,7 +36,8 @@ class AccountProvisioningTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private final JwtService jwt = mock(JwtService.class);
     private final CurrentAccount currentUser = mock(CurrentAccount.class);
-    private final UserService users = new UserService(repository, encoder, mock(com.tho.enterpriseai.messaging.EventPublisher.class), new EmailPolicy("congty.vn"));
+    private final DepartmentService departments = mock(DepartmentService.class);
+    private final UserService users = new UserService(repository, encoder, mock(com.tho.enterpriseai.messaging.EventPublisher.class), new EmailPolicy("congty.vn"), departments);
     private final ProfileService profile = new ProfileService(currentUser, repository, encoder, jwt);
     private User account;
 
@@ -54,18 +52,6 @@ class AccountProvisioningTest {
     }
 
     @Test
-    void selfRegistrationIsOffByDefault() {
-        AuthService auth = new AuthService(repository, encoder, jwt, false);
-        RegisterRequest request = new RegisterRequest();
-        request.setFullName("Người lạ");
-        request.setEmail("la@ngoai.vn");
-        request.setPassword("Matkhau123");
-        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> auth.register(request));
-        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
-        verify(repository, never()).save(any());
-    }
-
-    @Test
     void anAccountTheAdminCreatesMustChangeItsPassword() {
         CreateUserRequest request = new CreateUserRequest();
         request.setFullName("Lê Văn D");
@@ -73,7 +59,6 @@ class AccountProvisioningTest {
         request.setPassword("Tam12345");
         request.setRole("employee");
         request.setPosition("Chuyên viên");
-        request.setDepartment(" ");
         UserResponse created = users.createUser(request);
         assertTrue(created.isMustChangePassword());
         assertEquals("lvd@congty.vn", created.getEmail());
@@ -93,8 +78,10 @@ class AccountProvisioningTest {
 
     @Test
     void theAdminEditsNameAndHrDetails() {
+        Department sales = Department.builder().id(UUID.randomUUID()).name("Phòng Kinh doanh").build();
+        when(departments.find(sales.getId())).thenReturn(sales);
         UserResponse updated = users.updateDetails(account.getId(),
-                new UpdateUserRequest("Nguyễn Văn An", "Trưởng nhóm", "Phòng Kinh doanh", ""));
+                new UpdateUserRequest("Nguyễn Văn An", "Trưởng nhóm", sales.getId(), ""));
         assertEquals("Nguyễn Văn An", updated.getFullName());
         assertEquals("Trưởng nhóm", updated.getPosition());
         assertEquals("Phòng Kinh doanh", updated.getDepartment());

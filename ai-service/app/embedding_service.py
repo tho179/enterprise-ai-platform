@@ -1,12 +1,21 @@
 from typing import List, Dict, Any, Optional, Union
 import logging
 import re
+import sys
 import unicodedata
+from functools import lru_cache
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
 
+# Every combining mark, removed after NFD decomposition.
+_MARKS = re.compile("[" + "".join(chr(c) for c in range(sys.maxunicode + 1) if unicodedata.combining(chr(c))) + "]+")
+
+
+# One question folds the same words, windows and passages about 27,000 times
+# (retriever, answer_policy); uncached that was 70% of the search time.
+@lru_cache(maxsize=16384)
 def fold_text(text: str) -> str:
     """
     Chuẩn hóa văn bản trước khi nhúng: bỏ dấu tiếng Việt (ổ -> o, đ -> d),
@@ -16,7 +25,7 @@ def fold_text(text: str) -> str:
     if not text:
         return ""
     decomposed = unicodedata.normalize("NFD", text)
-    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    stripped = _MARKS.sub("", decomposed)
     stripped = stripped.replace("\u0111", "d").replace("\u0110", "D")
     return re.sub(r"\s+", " ", stripped.casefold()).strip()
 
@@ -56,7 +65,7 @@ class EmbeddingService:
         logger.info(f"Đã khởi tạo Embedding Model thành công (Kích thước: {self.vector_dim} chiều)")
 
     def _prepare(self, text: str, prefix: str) -> str:
-        # Giữ dấu: đo trên bộ nhãn (docs/evaluation_graphrag.md) cho thấy bỏ dấu
+        # Giữ dấu: đo trên bộ nhãn (docs/engineering/evaluation/graphrag.md) cho thấy bỏ dấu
         # làm E5 mất phần lớn tín hiệu tiếng Việt. fold_text chỉ dùng khớp từ khóa.
         prepared = fold_text(text) if settings.EMBEDDING_FOLD_TEXT else " ".join(text.split())
         return f"{prefix}{prepared}" if prefix else prepared

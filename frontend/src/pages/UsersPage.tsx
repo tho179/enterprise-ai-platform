@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CopyOutlined,
   IdcardOutlined,
@@ -24,16 +24,20 @@ import {
   Radio,
   Select,
   Table,
+  Tabs,
   Tag,
 } from 'antd'
 import type { TableProps } from 'antd'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import type { Role, User } from '@/api/types'
 import { usersApi } from '@/api/users'
-import type { UpdateUserInput } from '@/api/users'
+import type { ManagerOption, UpdateUserInput } from '@/api/users'
 import { PASSWORD_RULES } from '@/api/profile'
 import { useAuth } from '@/auth/AuthContext'
+import { DepartmentManager } from '@/components/users/DepartmentManager'
+import { ImportEmployees } from '@/components/users/ImportEmployees'
+import { DepartmentSelect } from '@/components/ui/DepartmentSelect'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -42,6 +46,7 @@ import { RoleTag } from '@/components/ui/Tags'
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/constants'
 import { formatDate, formatDateTime } from '@/lib/dates'
 import { initials } from '@/lib/format'
+import { useDebounced } from '@/lib/useDebounced'
 import { usePageTitle } from '@/lib/usePageTitle'
 
 interface CreateUserValues {
@@ -50,18 +55,14 @@ interface CreateUserValues {
   password: string
   role: Role
   position?: string
-  department?: string
+  departmentId?: string
   phone?: string
 }
 
-const DEPARTMENTS = [
-  'Ban Giám đốc',
-  'Phòng Hành chính - Nhân sự',
-  'Phòng Tài chính - Kế toán',
-  'Phòng Kinh doanh',
-  'Phòng Marketing',
-  'Phòng Công nghệ thông tin',
-]
+const PAGE_SIZE = 10
+
+/** Enough to reset a password: an account of the list, or the sender of a "Quên mật khẩu" request. */
+type ResetTarget = Pick<User, 'id' | 'fullName' | 'email'>
 
 const ASSIGNABLE_ROLES: Role[] = ['EMPLOYEE', 'MANAGER', 'IT_SUPPORT', 'ADMIN']
 
@@ -72,7 +73,7 @@ export function UsersPage() {
   const [editForm] = Form.useForm<UpdateUserInput>()
   // One drawer per account instead of a dropdown menu: a dropdown closes on any
   // stray mousedown (some browser extensions send those), a drawer does not.
-  const [manageId, setManageId] = useState<string | null>(null)
+  const [managed, setManaged] = useState<User | null>(null)
   const [tempPassword, setTempPassword] = useState<{ name: string; email: string; value: string } | null>(null)
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -82,16 +83,42 @@ export function UsersPage() {
     () => searchParams.get('new') === '1',
   )
   const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<'accounts' | 'departments'>('accounts')
   const roleFilter = searchParams.get('role') ?? ''
 
   useEffect(() => {
     if (searchParams.get('new') === '1') setCreateOpen(true)
   }, [searchParams])
 
+  const [departmentId, setDepartmentId] = useState<string>()
+  const search = useDebounced(query.trim())
+  const filterKey = `${roleFilter}|${departmentId ?? ''}|${search}`
+  // A new filter starts again at the first page.
+  const [paging, setPaging] = useState({ filterKey, page: 1 })
+  const page = paging.filterKey === filterKey ? paging.page : 1
   const usersQuery = useQuery({
-    queryKey: ['users'],
-    queryFn: usersApi.list,
+    queryKey: ['users', 'page', roleFilter, departmentId, search, page],
+    queryFn: () =>
+      usersApi.page({
+        q: search || undefined,
+        role: roleFilter || undefined,
+        departmentId,
+        page: page - 1,
+        size: PAGE_SIZE,
+      }),
+    placeholderData: keepPreviousData,
   })
+  const countsQuery = useQuery({ queryKey: ['users', 'counts'], queryFn: usersApi.counts })
+  const counts = countsQuery.data
+  const managersQuery = useQuery({ queryKey: ['users', 'managers'], queryFn: usersApi.managers })
+  const managers = managersQuery.data ?? []
+
+  /** After a change: the open drawer shows the new account, the list and the counts reload. */
+  const changed = (user: User) => {
+    setManaged((current) => (current?.id === user.id ? user : current))
+    void queryClient.invalidateQueries({ queryKey: ['users'] })
+    void queryClient.invalidateQueries({ queryKey: ['departments'] })
+  }
 
   const createMutation = useMutation({
     mutationFn: (values: CreateUserValues) => usersApi.create(values),
@@ -99,7 +126,7 @@ export function UsersPage() {
       message.success(`Đã tạo tài khoản cho ${user.email}.`)
       setCreateOpen(false)
       createForm.resetFields()
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      changed(user)
       const next = new URLSearchParams(searchParams)
       next.delete('new')
       setSearchParams(next, { replace: true })
@@ -114,7 +141,7 @@ export function UsersPage() {
       message.success(
         `Đã đổi vai trò của ${user.fullName} thành ${ROLE_LABELS[user.role]}.`,
       )
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      changed(user)
     },
     onError: (error) => message.error(error.message),
   })
@@ -126,7 +153,7 @@ export function UsersPage() {
       const before = previousName ?? 'chưa có'
       const after = user.managerName ?? 'chưa có (quản trị viên duyệt đơn)'
       message.success(`Đã đổi quản lý trực tiếp của ${user.fullName}: ${before} → ${after}.`)
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      changed(user)
     },
     onError: (error) => message.error(error.message),
   })
@@ -137,9 +164,9 @@ export function UsersPage() {
    */
   const confirmManager = (employee: User, managerId: string | null) => {
     if ((employee.managerId ?? null) === managerId) return
-    const next = managerId ? users.find((candidate) => candidate.id === managerId) ?? null : null
+    const next = managerId ? managers.find((candidate) => candidate.id === managerId) ?? null : null
     const otherDepartment =
-      next?.department && employee.department && next.department !== employee.department
+      next?.departmentId && employee.departmentId && next.departmentId !== employee.departmentId
     modal.confirm({
       title: `Đổi quản lý trực tiếp của ${employee.fullName}?`,
       width: 520,
@@ -179,7 +206,7 @@ export function UsersPage() {
           ? `Đã mở khóa tài khoản ${user.email}.`
           : `Đã khóa tài khoản ${user.email}.`,
       )
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      changed(user)
     },
     onError: (error) => message.error(error.message),
   })
@@ -190,7 +217,7 @@ export function UsersPage() {
     onSuccess: (user, { previous }) => {
       message.success(`Đã đổi email đăng nhập: ${previous} → ${user.email}.`)
       setEmailDraft(user.email)
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      changed(user)
     },
     onError: (error) => message.error(error.message),
   })
@@ -222,13 +249,13 @@ export function UsersPage() {
     mutationFn: ({ id, input }: { id: string; input: UpdateUserInput }) => usersApi.update(id, input),
     onSuccess: (user) => {
       message.success(`Đã lưu thông tin của ${user.fullName}.`)
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      changed(user)
     },
     onError: (error) => message.error(error.message),
   })
 
   const resetMutation = useMutation({
-    mutationFn: (user: User) => usersApi.resetPassword(user.id).then((value) => ({ user, value })),
+    mutationFn: (user: ResetTarget) => usersApi.resetPassword(user.id).then((value) => ({ user, value })),
     onSuccess: ({ user, value }) => {
       setTempPassword({ name: user.fullName, email: user.email, value })
       void queryClient.invalidateQueries({ queryKey: ['users'] })
@@ -256,21 +283,20 @@ export function UsersPage() {
     onError: (error) => message.error(error.message),
   })
 
-  const users = usersQuery.data ?? []
-  const managed = users.find((user) => user.id === manageId) ?? null
+  const users = usersQuery.data?.content ?? []
 
   const openManage = (user: User) => {
-    setManageId(user.id)
+    setManaged(user)
     setEmailDraft(user.email)
     editForm.setFieldsValue({
       fullName: user.fullName,
       position: user.position ?? '',
-      department: user.department ?? undefined,
+      departmentId: user.departmentId ?? undefined,
       phone: user.phone ?? '',
     })
   }
 
-  const confirmReset = (user: User) =>
+  const confirmReset = (user: ResetTarget) =>
     modal.confirm({
       title: `Đặt lại mật khẩu cho ${user.fullName}?`,
       content:
@@ -291,27 +317,6 @@ export function UsersPage() {
       cancelText: 'Hủy',
       onOk: () => statusMutation.mutateAsync({ id: user.id, active: !user.active }),
     })
-  const filtered = users.filter((user) => {
-    const search = query.trim().toLowerCase()
-    const matchesSearch =
-      !search ||
-      user.fullName.toLowerCase().includes(search) ||
-      user.email.toLowerCase().includes(search) ||
-      (user.position ?? '').toLowerCase().includes(search) ||
-      (user.department ?? '').toLowerCase().includes(search)
-    const matchesRole = !roleFilter || user.role === roleFilter
-    return matchesSearch && matchesRole
-  })
-
-  const counts = useMemo(
-    () => ({
-      total: users.length,
-      active: users.filter((user) => user.active).length,
-      admins: users.filter((user) => user.role === 'ADMIN').length,
-      it: users.filter((user) => user.role === 'IT_SUPPORT').length,
-    }),
-    [users],
-  )
 
   const updateRoleFilter = (role: string) => {
     const next = new URLSearchParams(searchParams)
@@ -439,7 +444,7 @@ export function UsersPage() {
     },
   ]
 
-  const hasFilters = Boolean(query || roleFilter)
+  const hasFilters = Boolean(query || roleFilter || departmentId)
 
   return (
     <div>
@@ -447,9 +452,12 @@ export function UsersPage() {
         title="Người dùng"
         description="Quản lý tài khoản nội bộ, vai trò truy cập và trạng thái hoạt động."
         actions={
-          <Button type="primary" icon={<UserAddOutlined />} onClick={openCreate}>
-            Thêm người dùng
-          </Button>
+          <div className="row" style={{ gap: 8 }}>
+            <ImportEmployees />
+            <Button type="primary" icon={<UserAddOutlined />} onClick={openCreate}>
+              Thêm người dùng
+            </Button>
+          </div>
         }
       />
 
@@ -466,112 +474,133 @@ export function UsersPage() {
                 Xác minh người yêu cầu ngoài hệ thống (gọi số điện thoại trong hồ sơ hoặc gặp trực tiếp) trước khi
                 cấp mật khẩu tạm. Không xác minh được thì từ chối.
               </span>
-              {resetRequests.map((request) => {
-                const target = users.find((user) => user.id === request.userId)
-                return (
-                  <div key={request.id} className="row row--wrap" style={{ gap: 8 }}>
-                    <strong>{request.fullName}</strong>
-                    <span className="muted">
-                      {request.email}
-                      {request.department ? ` · ${request.department}` : ''}
-                      {request.phone ? ` · ${request.phone}` : ''} · {formatDateTime(request.requestedAt)}
-                    </span>
-                    {request.note ? <span>“{request.note}”</span> : null}
-                    <span style={{ marginLeft: 'auto' }} className="row" >
-                      <Button
-                        size="small"
-                        type="primary"
-                        icon={<KeyOutlined />}
-                        disabled={!target}
-                        onClick={() => target && confirmReset(target)}
-                      >
-                        Đặt lại mật khẩu
-                      </Button>
-                      <Popconfirm
-                        title="Từ chối yêu cầu này?"
-                        description="Người yêu cầu không nhận được mật khẩu tạm."
-                        okText="Từ chối"
-                        cancelText="Hủy"
-                        onConfirm={() => rejectResetMutation.mutate(request.id)}
-                      >
-                        <Button size="small">Từ chối</Button>
-                      </Popconfirm>
-                    </span>
-                  </div>
-                )
-              })}
+              {resetRequests.map((request) => (
+                <div key={request.id} className="row row--wrap" style={{ gap: 8 }}>
+                  <strong>{request.fullName}</strong>
+                  <span className="muted">
+                    {request.email}
+                    {request.department ? ` · ${request.department}` : ''}
+                    {request.phone ? ` · ${request.phone}` : ''} · {formatDateTime(request.requestedAt)}
+                  </span>
+                  {request.note ? <span>“{request.note}”</span> : null}
+                  <span style={{ marginLeft: 'auto' }} className="row" >
+                    <Button
+                      size="small"
+                      type="primary"
+                      icon={<KeyOutlined />}
+                      onClick={() =>
+                        confirmReset({ id: request.userId, fullName: request.fullName, email: request.email })
+                      }
+                    >
+                      Đặt lại mật khẩu
+                    </Button>
+                    <Popconfirm
+                      title="Từ chối yêu cầu này?"
+                      description="Người yêu cầu không nhận được mật khẩu tạm."
+                      okText="Từ chối"
+                      cancelText="Hủy"
+                      onConfirm={() => rejectResetMutation.mutate(request.id)}
+                    >
+                      <Button size="small">Từ chối</Button>
+                    </Popconfirm>
+                  </span>
+                </div>
+              ))}
             </div>
           }
         />
       ) : null}
 
       <div className="kpi-grid">
-        <KpiCard label="Tổng người dùng" value={counts.total} hint="Tất cả tài khoản" />
-        <KpiCard label="Đang hoạt động" value={counts.active} hint="Có thể đăng nhập" />
-        <KpiCard label="Quản trị viên" value={counts.admins} hint="Toàn quyền hệ thống" />
-        <KpiCard label="Hỗ trợ IT" value={counts.it} hint="Xử lý yêu cầu kỹ thuật" />
+        <KpiCard label="Tổng người dùng" value={counts?.total ?? '—'} hint="Tất cả tài khoản" />
+        <KpiCard label="Đang hoạt động" value={counts?.active ?? '—'} hint="Có thể đăng nhập" />
+        <KpiCard label="Quản trị viên" value={counts?.admins ?? '—'} hint="Toàn quyền hệ thống" />
+        <KpiCard label="Hỗ trợ IT" value={counts?.itSupport ?? '—'} hint="Xử lý yêu cầu kỹ thuật" />
       </div>
 
-      <div className="toolbar">
-        <Input
-          prefix={<SearchOutlined />}
-          placeholder="Tìm theo tên, email, chức vụ, phòng ban"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          allowClear
-          style={{ maxWidth: 330 }}
-          aria-label="Tìm người dùng"
-        />
-        <ChoiceButtons
-          ariaLabel="Lọc theo vai trò"
-          allLabel="Mọi vai trò"
-          value={roleFilter}
-          onChange={(value) => updateRoleFilter(value)}
-          options={ASSIGNABLE_ROLES.map((role) => ({
-            value: role,
-            label: ROLE_LABELS[role],
-          }))}
-        />
-        <div className="toolbar__right muted text-sm">
-          {filtered.length} / {users.length} tài khoản
-        </div>
-      </div>
-
-      {usersQuery.isError ? (
-        <ErrorState
-          message="Không tải được danh sách người dùng."
-          onRetry={() => usersQuery.refetch()}
-        />
+      <Tabs
+        activeKey={tab}
+        onChange={(next) => setTab(next as 'accounts' | 'departments')}
+        items={[
+          { key: 'accounts', label: 'Tài khoản' },
+          { key: 'departments', label: 'Phòng ban' },
+        ]}
+      />
+      {tab === 'departments' ? (
+        <DepartmentManager managers={managers} />
       ) : (
-        <div className="table-card">
-          <Table<User>
-            rowKey="id"
-            columns={columns}
-            dataSource={filtered}
-            loading={usersQuery.isLoading}
-            pagination={{ pageSize: 8, showSizeChanger: true }}
-            locale={{
-              emptyText: (
-                <EmptyState
-                  title="Không có người dùng phù hợp"
-                  description="Thử thay đổi từ khóa hoặc bộ lọc vai trò."
-                  action={
-                    hasFilters ? (
-                      <Button
-                        onClick={() => {
-                          setQuery('')
-                          updateRoleFilter('')
-                        }}
-                      >
-                        Xóa bộ lọc
-                      </Button>
-                    ) : null
-                  }
-                />
-              ),
-            }}
-          />
-        </div>
+        <>
+          <div className="toolbar">
+            <Input
+              prefix={<SearchOutlined />}
+              placeholder="Tìm theo tên, email, chức vụ"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              allowClear
+              style={{ maxWidth: 330 }}
+              aria-label="Tìm người dùng"
+            />
+            <ChoiceButtons
+              ariaLabel="Lọc theo vai trò"
+              allLabel="Mọi vai trò"
+              value={roleFilter}
+              onChange={(value) => updateRoleFilter(value)}
+              options={ASSIGNABLE_ROLES.map((role) => ({
+                value: role,
+                label: ROLE_LABELS[role],
+              }))}
+            />
+            <DepartmentSelect value={departmentId} onChange={setDepartmentId} />
+            <div className="toolbar__right muted text-sm">
+              {usersQuery.data?.totalElements ?? 0} tài khoản
+            </div>
+          </div>
+
+          {usersQuery.isError ? (
+            <ErrorState
+              message="Không tải được danh sách người dùng."
+              onRetry={() => usersQuery.refetch()}
+            />
+          ) : (
+            <div className="table-card">
+              <Table<User>
+                rowKey="id"
+                columns={columns}
+                dataSource={users}
+                loading={usersQuery.isLoading}
+                pagination={{
+                  current: page,
+                  pageSize: PAGE_SIZE,
+                  total: usersQuery.data?.totalElements ?? 0,
+                  onChange: (next) => setPaging({ filterKey, page: next }),
+                  showSizeChanger: false,
+                }}
+                locale={{
+                  emptyText: (
+                    <EmptyState
+                      title="Không có người dùng phù hợp"
+                      description="Thử thay đổi từ khóa hoặc bộ lọc vai trò."
+                      action={
+                        hasFilters ? (
+                          <Button
+                            onClick={() => {
+                              setQuery('')
+                              updateRoleFilter('')
+                              setDepartmentId(undefined)
+                            }}
+                          >
+                            Xóa bộ lọc
+                          </Button>
+                        ) : null
+                      }
+                    />
+                  ),
+                }}
+              />
+            </div>
+          )}
+
+        </>
       )}
 
       <div className="docs-footnote">
@@ -614,15 +643,6 @@ export function UsersPage() {
             rules={[
               { required: true, message: 'Vui lòng nhập email.' },
               { type: 'email', message: 'Email không hợp lệ.' },
-              {
-                validator: async (_, value: string) => {
-                  if (!value) return
-                  const duplicated = users.some(
-                    (user) => user.email.toLowerCase() === value.toLowerCase(),
-                  )
-                  if (duplicated) throw new Error('Email đã được sử dụng.')
-                },
-              },
             ]}
           >
             <Input placeholder="nhanvien@congty.vn" />
@@ -633,13 +653,8 @@ export function UsersPage() {
           <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
             <Input placeholder="Ví dụ: Chuyên viên" />
           </Form.Item>
-          <Form.Item label="Phòng ban" name="department">
-              <Radio.Group
-                className="choice-group"
-                optionType="button"
-                buttonStyle="solid"
-                options={DEPARTMENTS.map((value) => ({ value, label: value }))}
-              />
+          <Form.Item label="Phòng ban" name="departmentId">
+            <DepartmentSelect placeholder="Chưa có phòng ban" style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item
             label="Mật khẩu tạm"
@@ -692,7 +707,7 @@ export function UsersPage() {
         placement="right"
         size={440}
         open={managed !== null}
-        onClose={() => setManageId(null)}
+        onClose={() => setManaged(null)}
         destroyOnHidden
       >
         {managed ? (
@@ -724,7 +739,7 @@ export function UsersPage() {
                     input: {
                       fullName: values.fullName.trim(),
                       position: values.position?.trim() || null,
-                      department: values.department || null,
+                      departmentId: values.departmentId || null,
                       phone: values.phone?.trim() || null,
                     },
                   })
@@ -744,13 +759,8 @@ export function UsersPage() {
                 <Form.Item label="Chức vụ" name="position" rules={[{ max: 120 }]}>
                   <Input placeholder="Ví dụ: Chuyên viên" />
                 </Form.Item>
-                <Form.Item label="Phòng ban" name="department">
-                  <Radio.Group
-                    className="choice-group"
-                    optionType="button"
-                    buttonStyle="solid"
-                    options={DEPARTMENTS.map((value) => ({ value, label: value }))}
-                  />
+                <Form.Item label="Phòng ban" name="departmentId">
+                  <DepartmentSelect placeholder="Chưa có phòng ban" style={{ width: '100%' }} />
                 </Form.Item>
                 <Form.Item
                   label="Số điện thoại"
@@ -818,7 +828,7 @@ export function UsersPage() {
                   aria-label={`Quản lý trực tiếp của ${managed.fullName}`}
                   showSearch={{ optionFilterProp: 'search' }}
                   onChange={(value: string) => confirmManager(managed, value || null)}
-                  options={managerOptions(managed, users)}
+                  options={managerOptions(managed, managers)}
                 />
                 <div className="muted text-sm" style={{ marginTop: 6 }}>
                   Người duyệt đơn nghỉ phép của {managed.fullName}. Quản lý cùng phòng được xếp trước;
@@ -898,16 +908,14 @@ export function UsersPage() {
  * Managers who can be chosen, those of the employee's department first, each
  * shown with their department; "Chưa có" sends the employee's leave to the administrators.
  */
-function managerOptions(employee: User, users: User[]) {
-  const candidates = users.filter(
-    (candidate) => candidate.role === 'MANAGER' && candidate.active && candidate.id !== employee.id,
-  )
-  const toOption = (candidate: User) => ({
+function managerOptions(employee: User, managers: ManagerOption[]) {
+  const candidates = managers.filter((candidate) => candidate.id !== employee.id)
+  const toOption = (candidate: ManagerOption) => ({
     value: candidate.id,
     label: candidate.department ? `${candidate.fullName} · ${candidate.department}` : candidate.fullName,
     search: `${candidate.fullName} ${candidate.department ?? ''}`,
   })
-  const same = candidates.filter((candidate) => employee.department && candidate.department === employee.department)
+  const same = candidates.filter((candidate) => employee.departmentId && candidate.departmentId === employee.departmentId)
   const others = candidates.filter((candidate) => !same.includes(candidate))
   const none = { value: '', label: 'Chưa có — quản trị viên duyệt đơn nghỉ', search: 'chua co quan tri' }
   if (same.length === 0) return [none, ...others.map(toOption)]

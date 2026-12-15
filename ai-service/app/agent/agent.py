@@ -5,9 +5,10 @@ import logging
 import time
 from typing import Any, Dict, List, Optional
 
+from app import document_scope
 from app.config import settings
 from app.knowledge_graph.service import _graph_enabled, get_store
-from app.rag_service import RAGService
+from app.rag_service import EXTERNAL_AUTHORITY, RAGService
 from app.schemas import AskResponse
 
 from .perception import perceive
@@ -46,6 +47,13 @@ class RuleBasedAgent:
             logger.warning("Agent: Neo4j unavailable for rule selection (%s)", exc)
             return None
 
+    @staticmethod
+    def _grounding(response: AskResponse) -> int:
+        """2: company documents answer; 1: external references only; 0: no answer."""
+        if not response.citations:
+            return 0
+        return 1 if all(c.authority == EXTERNAL_AUTHORITY for c in response.citations) else 2
+
     @property
     def retriever(self):  # used by callers that share the cached retriever
         return self.rag.retriever
@@ -57,6 +65,10 @@ class RuleBasedAgent:
         state = AgentState(graph_available=graph)
         trace: List[Dict[str, Any]] = [{"step": 0, "perception": observation.as_dict()}]
         response: Optional[AskResponse] = None
+        # In the external tab, or when the question names the text it is about,
+        # an external reference is the answer asked for.
+        authorities = kwargs.get("authorities")
+        external_asked = authorities == [EXTERNAL_AUTHORITY] or document_scope.resolve(query) is not None
 
         # The policy is the AgentRule nodes of the KB; without a graph the same
         # table is read from 08_rules.cypher.
@@ -91,10 +103,16 @@ class RuleBasedAgent:
             elif rule.action.startswith("retrieve:"):
                 mode = rule.action.split(":", 1)[1]
                 state.tried.append(mode)
-                response = self.retrieve(query, mode, **kwargs)
-                state.last_answered = bool(response.citations)
-                entry["result"] = "answered" if state.last_answered else "gate_refused"
-                entry["citations"] = len(response.citations)
+                found = self.retrieve(query, mode, **kwargs)
+                entry["result"] = "answered" if found.citations else "gate_refused"
+                entry["citations"] = len(found.citations)
+                # A second search replaces the first one only when it does better:
+                # internal rules over external references, any answer over none.
+                if response is None or self._grounding(found) > self._grounding(response):
+                    response = found
+                grounding = self._grounding(response)
+                state.last_answered = grounding > 0
+                state.last_internal = grounding == 2 or (grounding == 1 and external_asked)
             state.last_action = rule.action
             entry["ms"] = round((time.time() - step_started) * 1000, 1)
             trace.append(entry)
@@ -106,6 +124,3 @@ class RuleBasedAgent:
         logger.info("Agent: %s", [(item.get("rule"), item.get("result")) for item in trace[1:]])
         return response
 
-
-def agent_enabled() -> bool:
-    return settings.AGENT_ENABLED

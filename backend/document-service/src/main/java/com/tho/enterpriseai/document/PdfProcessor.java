@@ -11,7 +11,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.blend.BlendMode;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination;
-import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitRectangleDestination;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitWidthDestination;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +27,12 @@ import java.util.regex.Pattern;
 @Component
 public class PdfProcessor {
 
+    /** Shortest head of a passage, at the bottom of a page, that is trusted to be it. */
+    private static final int MIN_PARTIAL_WORDS = 8;
+    /** First words of a passage that may be missing from its page (an overlap printed earlier). */
+    private static final int MAX_HEAD_SKIP = 12;
+    /** Most words that only the page or only the passage may have in a row. */
+    private static final int MAX_SKIP = 12;
     private static final int MAX_CHARS = 1400;
     private static final int OVERLAP_CHARS = 160;
     private static final int MAX_OVERLAP_CHARS = 400;
@@ -65,11 +71,6 @@ public class PdfProcessor {
                 pages,
                 "Không trích xuất được văn bản từ PDF, kể cả OCR."
         );
-    }
-
-    /** Locate an AI-service chunk inside the word boxes of its first page. */
-    public List<Rect> locateInPage(PageText page, String content) {
-        return locate(page.words(), content);
     }
 
     private PdfContent chunkPages(int pageCount, List<PageText> pages, String emptyMessage) {
@@ -125,35 +126,111 @@ public class PdfProcessor {
                 validChunkTokens.add(token);
             }
         }
-        if (validChunkTokens.isEmpty() || validChunkTokens.size() > pageTokens.size()) {
+        if (validChunkTokens.isEmpty()) {
             return List.of();
         }
         String[] targets = validChunkTokens.toArray(new String[0]);
+        String[] tokens = pageTokens.toArray(new String[0]);
 
-        int bestStart = -1;
-        int bestHits = 0;
-        int limit = pageTokens.size() - targets.length;
-        for (int start = 0; start <= limit; start++) {
-            int hits = 0;
-            for (int offset = 0; offset < targets.length; offset++) {
-                if (pageTokens.get(start + offset).equals(targets[offset])) {
-                    hits++;
-                }
-            }
-            if (hits > bestHits) {
-                bestHits = hits;
-                bestStart = start;
-                if (hits == targets.length) {
+        // Start wherever a page word is one of the first words of the passage (its very
+        // first words may be an overlap with the passage before, printed elsewhere), then
+        // walk both in step, stepping over a few words that only one of them has: a page
+        // number, a footnote mark, a line the chunker dropped.
+        Alignment best = null;
+        int heads = Math.min(targets.length, MAX_HEAD_SKIP + 1);
+        for (int start = 0; start < tokens.length; start++) {
+            for (int head = 0; head < heads; head++) {
+                if (tokens[start].equals(targets[head])) {
+                    Alignment candidate = align(tokens, targets, start, head);
+                    if (best == null || candidate.hits() > best.hits()) {
+                        best = candidate;
+                    }
                     break;
                 }
             }
+            if (best != null && best.hits() == targets.length) {
+                break;
+            }
         }
-        // Cần khớp phần lớn nội dung mới tin được là đoạn này.
-        if (bestStart < 0 || bestHits * 2 < targets.length) {
+        // Cần khớp phần lớn nội dung mới tin được là đoạn này; phần đầu của một đoạn chạy
+        // sang trang sau còn phải đủ dài để không khớp nhầm vài từ chung chung.
+        if (best == null
+                || best.hits() < Math.min(targets.length, MIN_PARTIAL_WORDS)
+                || best.hits() * 2 < best.passageWords()) {
             return List.of();
         }
+        // From the first to the last matching word: not the page number after it.
+        return groupLines(pageWords.subList(best.firstWord(), best.lastWord() + 1));
+    }
 
-        return groupLines(pageWords.subList(bestStart, bestStart + targets.length));
+    /** Where a passage lies among the words of a page, and how many of its words agree. */
+    private record Alignment(int firstWord, int lastWord, int passageWords, int hits) {
+    }
+
+    private static Alignment align(String[] page, String[] passage, int start, int head) {
+        int i = start;
+        int j = head;
+        int hits = 0;
+        int last = start;
+        while (i < page.length && j < passage.length) {
+            if (page[i].equals(passage[j])) {
+                hits++;
+                last = i;
+                i++;
+                j++;
+                continue;
+            }
+            int walked = j - head;
+            if (walked >= 20 && hits * 3 < walked) {
+                break;      // not this passage: stop early
+            }
+            int step = resync(page, passage, i, j);
+            if (step > 0) {
+                i += step;
+            } else if (step < 0) {
+                j -= step;
+            } else {
+                i++;
+                j++;
+            }
+        }
+        return new Alignment(start, last, j - head, hits);
+    }
+
+    /** Words to skip on the page (&gt; 0) or in the passage (&lt; 0) until two words agree again; 0 if none. */
+    private static int resync(String[] page, String[] passage, int i, int j) {
+        for (int skip = 1; skip <= MAX_SKIP; skip++) {
+            if (agree(page, passage, i + skip, j)) {
+                return skip;
+            }
+            if (agree(page, passage, i, j + skip)) {
+                return -skip;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean agree(String[] page, String[] passage, int i, int j) {
+        return i + 1 < page.length && j + 1 < passage.length
+                && page[i].equals(passage[j]) && page[i + 1].equals(passage[j + 1]);
+    }
+
+    /** Một đoạn đã định vị: trang có đoạn và các khung dòng cần tô (rỗng nếu không tìm thấy). */
+    public record Located(int page, List<Rect> lines) {
+    }
+
+    /**
+     * Định vị đoạn trên trang đầu của nó, rồi các trang sau trong phạm vi của đoạn: trang
+     * đầu ghi nhận cho đoạn đôi khi chỉ chứa phần chồng lấn với đoạn trước.
+     */
+    public Located locateInPages(Map<Integer, List<Rect>> wordsByPage, int pageStart, int pageEnd, String content) {
+        for (int page = pageStart; page <= Math.max(pageStart, pageEnd); page++) {
+            List<Rect> lines = locate(wordsByPage.getOrDefault(page, List.of()), content);
+            if (!lines.isEmpty()) {
+                return new Located(page, lines);
+            }
+        }
+        return new Located(pageStart, List.of());
     }
 
     private static String fold(Map<String, String> cache, String value) {
@@ -371,14 +448,9 @@ public class PdfProcessor {
             PDRectangle box = page.getCropBox();
             float pageWidth = box.getWidth();
             float pageHeight = box.getHeight();
-            float minX = box.getLowerLeftX();
-            float maxX = box.getUpperRightX();
+            // Mép trên của vùng vàng cao nhất; không có vùng vàng thì là đầu trang.
             float maxY = box.getUpperRightY();
-            float minY = maxY - 24;
             if (!rects.isEmpty()) {
-                minX = Float.MAX_VALUE;
-                minY = Float.MAX_VALUE;
-                maxX = -Float.MAX_VALUE;
                 maxY = -Float.MAX_VALUE;
                 try (PDPageContentStream content = new PDPageContentStream(
                         pdf, page, PDPageContentStream.AppendMode.APPEND, true)) {
@@ -394,14 +466,11 @@ public class PdfProcessor {
                         float y = box.getLowerLeftY() + (float) ((1 - rect.y() - rect.h()) * pageHeight);
                         content.addRect(x, y, width, height);
                         content.fill();
-                        minX = Math.min(minX, x);
-                        minY = Math.min(minY, y);
-                        maxX = Math.max(maxX, x + width);
                         maxY = Math.max(maxY, y + height);
                     }
                 }
             }
-            addEvidenceDestination(pdf, page, minX, minY, maxX, maxY);
+            addEvidenceDestination(pdf, page, maxY);
             try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
                 pdf.save(out);
                 return out.toByteArray();
@@ -414,9 +483,12 @@ public class PdfProcessor {
     /**
      * Điểm đến có tên để trình xem PDF nhảy thẳng tới vùng vàng thay vì mở ở
      * đầu trang; fragment #nameddest=evidence dùng được cả với blob URL.
+     * Dùng FitH (vừa bề ngang trang, mép trên ngay trên vùng vàng) chứ không
+     * dùng FitR: FitR phóng to đúng khung vùng vàng nên trình xem cắt mất
+     * hai bên trang và người đọc thấy trang bị lệch.
      */
     private void addEvidenceDestination(
-            PDDocument pdf, PDPage page, float left, float bottom, float right, float top
+            PDDocument pdf, PDPage page, float top
     ) throws IOException {
         float margin = 12f;
         PDDocumentCatalog catalog = pdf.getDocumentCatalog();
@@ -431,11 +503,8 @@ public class PdfProcessor {
         entries = entries == null ? new HashMap<>() : new HashMap<>(entries);
 
         PDRectangle box = page.getCropBox();
-        PDPageFitRectangleDestination destination = new PDPageFitRectangleDestination();
+        PDPageFitWidthDestination destination = new PDPageFitWidthDestination();
         destination.setPage(page);
-        destination.setLeft((int) Math.max(box.getLowerLeftX(), Math.floor(left - margin)));
-        destination.setBottom((int) Math.max(box.getLowerLeftY(), Math.floor(bottom - margin)));
-        destination.setRight((int) Math.min(box.getUpperRightX(), Math.ceil(right + margin)));
         destination.setTop((int) Math.min(box.getUpperRightY(), Math.ceil(top + margin)));
         entries.put(EVIDENCE_DESTINATION, destination);
 

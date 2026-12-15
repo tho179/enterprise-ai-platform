@@ -12,8 +12,11 @@ from app.agent.rules import describe, rules_from_file
 from app.schemas import AskResponse, CitationItem
 
 
-def _response(query, answered):
-    citations = [CitationItem(index=1, chunk_id="c1", score=0.9, pages="Trang 1", snippet="x")] if answered else []
+def _response(query, answered, mode=""):
+    """answered: False, True (company documents) or "external" (references only)."""
+    authority = "tham_khao_ngoai" if answered == "external" else "noi_bo_bat_buoc"
+    citations = [CitationItem(index=1, chunk_id=f"c-{mode}", score=0.9, pages="Trang 1", snippet="x",
+                              authority=authority)] if answered else []
     return AskResponse(query=query, answer="ok" if answered else "refused", citations=citations,
                        execution_time_ms=1.0, model_used="fake", retrieved_chunk_ids=["c1"])
 
@@ -27,7 +30,7 @@ class FakeRAG:
 
     def ask(self, query, retrieval_mode, **kwargs):
         self.calls.append(retrieval_mode)
-        return _response(query, self.answers.get(retrieval_mode, False))
+        return _response(query, self.answers.get(retrieval_mode, False), retrieval_mode)
 
 
 class FakeStore:
@@ -110,41 +113,58 @@ def test_attribute_question_is_answered_from_the_kb_without_retrieval(make_agent
 
 
 def test_attribute_missing_in_kb_falls_back_to_retrieval(make_agent):
-    agent, rag = make_agent({"flat_rag": True}, rows=[])
+    agent, rag = make_agent({"hybrid_rag": True}, rows=[])
     response = agent.ask("Vốn điều lệ hiện nay là bao nhiêu?")
-    assert rag.calls == ["flat_rag"]
-    assert _rules(response)[:2] == ["R3_thuoc_tinh_mot_gia_tri", "R7_mac_dinh_vector"]
+    assert rag.calls == ["hybrid_rag"]
+    assert _rules(response)[:2] == ["R3_thuoc_tinh_mot_gia_tri", "R5_tim_moi_tai_lieu"]
     assert response.citations
 
 
-def test_entity_rule_r6_is_behind_a_flag(make_agent, monkeypatch):
-    from app.config import settings
-
-    monkeypatch.setattr(settings, "AGENT_ENTITY_HYBRID", True)
+@pytest.mark.parametrize("question", [
+    "Thời gian thử việc tối đa là bao lâu?", "Điều 15 của Điều lệ quy định gì?",
+    "Hội đồng Quản trị gồm bao nhiêu thành viên?",
+])
+def test_every_question_searches_all_documents_first(make_agent, question):
     agent, rag = make_agent({"hybrid_rag": True})
-    response = agent.ask("Hội đồng Quản trị gồm bao nhiêu thành viên?")
-    assert rag.calls == ["hybrid_rag"] and _rules(response)[0] == "R6_co_thuc_the_trong_kb"
-
-
-def test_article_question_goes_straight_to_hybrid(make_agent):
-    agent, rag = make_agent({"hybrid_rag": True})
-    agent.ask("Điều 15 của Điều lệ quy định gì?")
+    response = agent.ask(question)
     assert rag.calls == ["hybrid_rag"]
+    assert _rules(response) == ["R5_tim_moi_tai_lieu", "R2_tra_loi_xong"]
 
 
-def test_no_entity_uses_vector_then_retries_with_graph(make_agent):
-    agent, rag = make_agent({"flat_rag": False, "hybrid_rag": True})
+def test_a_refusal_is_checked_again_by_vector_search(make_agent):
+    agent, rag = make_agent({"hybrid_rag": False, "flat_rag": True})
     response = agent.ask("Thời gian thử việc tối đa là bao lâu?")
-    assert rag.calls == ["flat_rag", "hybrid_rag"]
-    assert _rules(response) == ["R7_mac_dinh_vector", "R8_thu_lai_mo_rong", "R2_tra_loi_xong"]
+    assert rag.calls == ["hybrid_rag", "flat_rag"]
+    assert _rules(response) == ["R5_tim_moi_tai_lieu", "R6_doi_chieu_vector", "R2_tra_loi_xong"]
+
+
+def test_a_company_document_replaces_an_external_reference(make_agent):
+    agent, rag = make_agent({"hybrid_rag": "external", "flat_rag": True})
+    response = agent.ask("Thời giờ làm việc bình thường là bao lâu?")
+    assert rag.calls == ["hybrid_rag", "flat_rag"]
+    assert [c.chunk_id for c in response.citations] == ["c-flat_rag"]
+
+
+@pytest.mark.parametrize("second", [False, "external"])
+def test_external_reference_answers_when_no_company_document_does(make_agent, second):
+    agent, rag = make_agent({"hybrid_rag": "external", "flat_rag": second})
+    response = agent.ask("Cổ tức phải được thanh toán trong thời hạn bao lâu?")
+    assert [c.chunk_id for c in response.citations] == ["c-hybrid_rag"]
+    assert _rules(response) == ["R5_tim_moi_tai_lieu", "R6_doi_chieu_vector", "R7_chi_co_tham_khao"]
+
+
+def test_the_external_tab_is_not_searched_twice(make_agent):
+    agent, rag = make_agent({"hybrid_rag": "external", "flat_rag": True})
+    agent.ask("Cổ tức phải được thanh toán trong thời hạn bao lâu?", authorities=["tham_khao_ngoai"])
+    assert rag.calls == ["hybrid_rag"]
 
 
 def test_refusal_keeps_the_pipeline_candidates(make_agent):
     agent, rag = make_agent({})
     response = agent.ask("Thời gian thử việc tối đa là bao lâu?")
-    assert rag.calls == ["flat_rag", "hybrid_rag"]
+    assert rag.calls == ["hybrid_rag", "flat_rag"]
     assert response.citations == [] and response.retrieved_chunk_ids == ["c1"]
-    assert _rules(response)[-1] == "R9_tu_choi"
+    assert _rules(response)[-1] == "R8_tu_choi"
 
 
 def test_without_graph_the_agent_never_asks_for_hybrid(make_agent):

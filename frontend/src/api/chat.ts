@@ -1,7 +1,6 @@
 import { AI_TIMEOUT_MS, api } from '@/api/client'
 import { normalizeError } from '@/api/errors'
 import type { AskResponse, ChatTurn } from '@/api/types'
-import { DEMO_MODE } from '@/lib/constants'
 
 interface AskInput {
   question: string
@@ -29,17 +28,7 @@ export const chatApi = {
       )
       return data
     } catch (error) {
-      const normalized = normalizeError(error)
-      if (
-        DEMO_MODE &&
-        (normalized.status === 0 ||
-          normalized.status === 404 ||
-          normalized.status >= 500)
-      ) {
-        const { mockChatAnswer } = await import('@/mocks/chat-fallback')
-        return mockChatAnswer(input.question)
-      }
-      throw normalized
+      throw normalizeError(error)
     }
   },
 }

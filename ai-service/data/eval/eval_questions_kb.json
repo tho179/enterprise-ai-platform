@@ -7,8 +7,9 @@
   "difficulty": "easy",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+   "chk-d03feca788ab538c",
+   "chk-2954030a781ca64e",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
   ],
   "answer_facts": [
    "03",
@@ -24,7 +25,8 @@
   "difficulty": "easy",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57",
+   "chk-5b525c598affca9b",
+   "chk-f70ee47b38e5d407",
    "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c31"
   ],
   "answer_facts": [
@@ -47,14 +49,19 @@
  {
   "id": "q004",
   "question": "Nghị quyết Đại hội đồng cổ đông được thông qua khi đạt tỷ lệ bao nhiêu?",
-  "ground_truth": "",
-  "category": "out_of_scope",
+  "ground_truth": "Nghị quyết về các nội dung tại khoản 1 Điều 21 được thông qua khi cổ đông đại diện từ 65% tổng số cổ phần có quyền biểu quyết của cổ đông dự họp tán thành; các nghị quyết khác cần trên 50%.",
+  "category": "count",
   "difficulty": "medium",
-  "document": "Dieu_le_cong_ty",
-  "note": "Không tìm thấy điều khoản tỷ lệ biểu quyết của Đại hội đồng cổ đông trong văn bản đã trích xuất.",
-  "gold_chunk_ids": [],
-  "answer_facts": [],
-  "group": "out_of_scope"
+  "document": "Dieu_le_cong_ty_2026",
+  "note": "Trước đây xếp ngoài phạm vi vì Điều lệ 2021 trích xuất không có tỷ lệ; Điều 21 Điều lệ công ty 2026 có quy định.",
+  "gold_chunk_ids": [
+   "chk-c581bf4f0b4c94df"
+  ],
+  "answer_facts": [
+   "65%",
+   "50%"
+  ],
+  "group": "goc_26_cau"
  },
  {
   "id": "q005",
@@ -81,8 +88,9 @@
   "difficulty": "easy",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+   "chk-d03feca788ab538c",
+   "chk-2954030a781ca64e",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
   ],
   "answer_facts": [
    "05"
@@ -97,7 +105,7 @@
   "difficulty": "easy",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c11"
+   "chk-c68bd24a32c3afa8"
   ],
   "answer_facts": [
    "vo thoi han"
@@ -112,7 +120,7 @@
   "difficulty": "medium",
   "document": "Thoa_uoc_lao_dong_tap_the",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16"
   ],
   "answer_facts": [
    "noi quy lao dong"
@@ -122,14 +130,19 @@
  {
   "id": "q009",
   "question": "Cổ tức phải được thanh toán đầy đủ trong thời hạn bao lâu kể từ ngày kết thúc họp ĐHĐCĐ?",
-  "ground_truth": "",
-  "category": "out_of_scope",
+  "ground_truth": "Cổ tức phải được thanh toán đầy đủ trong thời hạn 06 tháng kể từ ngày kết thúc họp Đại hội đồng cổ đông thường niên.",
+  "category": "time",
   "difficulty": "medium",
-  "document": "Dieu_le_cong_ty",
-  "note": "Tài liệu không nêu thời hạn thanh toán cổ tức bằng số tháng.",
-  "gold_chunk_ids": [],
-  "answer_facts": [],
-  "group": "out_of_scope"
+  "document": "Luat_Doanh_nghiep_59_2020_QH14",
+  "note": "Trước đây xếp ngoài phạm vi vì chưa có Luật Doanh nghiệp; khoản 4 Điều 135 Luật Doanh nghiệp 59/2020/QH14 có quy định, tài liệu nội bộ không nêu.",
+  "gold_chunk_ids": [
+   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c287",
+   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c288"
+  ],
+  "answer_facts": [
+   "06 thang"
+  ],
+  "group": "goc_26_cau"
  },
  {
   "id": "q010",
@@ -139,7 +152,8 @@
   "difficulty": "hard",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41"
+   "chk-ac162af9a8b145ec",
+   "chk-7f623bfae915cee9"
   ],
   "answer_facts": [
    "hai muoi mot"
@@ -154,8 +168,10 @@
   "difficulty": "medium",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c26",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70"
+   "chk-6d2e86ae201128af",
+   "chk-54945478ad6f2640",
+   "chk-297f683e04350533",
+   "chk-436920b878d128bd"
   ],
   "answer_facts": [
    "uy ban kiem toan"
@@ -185,8 +201,9 @@
   "difficulty": "medium",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
+   "chk-6f3da8abca62caad",
+   "chk-c414aad337ba465a",
+   "chk-7e42ea3f08b3f65a",
    "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23"
   ],
   "answer_facts": [
@@ -217,8 +234,9 @@
   "difficulty": "hard",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c54"
+   "chk-b8baa5fe5c88f99b",
+   "chk-0a340ab43a2b83c2",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13"
   ],
   "answer_facts": [
    "khong duoc kiem nhiem"
@@ -233,8 +251,8 @@
   "difficulty": "medium",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36"
+   "chk-dcd532cdf27174cd",
+   "chk-8c16225443adeee4"
   ],
   "answer_facts": [
    "dinh huong phat trien"
@@ -284,8 +302,7 @@
   "difficulty": "medium",
   "document": "Dieu_le_cong_ty",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c9",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c10"
+   "chk-537fd5b34edfa0c6"
   ],
   "answer_facts": [
    "chu tich hoi dong quan tri va tong giam doc"
@@ -315,8 +332,10 @@
   "category": "multi_hop",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c42"
+   "chk-0961d3f295d62da4",
+   "chk-ac162af9a8b145ec",
+   "chk-f0e022bac599c079",
+   "chk-7f623bfae915cee9"
   ],
   "answer_facts": [
    "kien nghi"
@@ -380,9 +399,9 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c17",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c18",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c20"
   ],
   "answer_facts": [],
   "id": "g001"
@@ -394,38 +413,37 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c22"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c24"
   ],
   "answer_facts": [],
   "id": "g002"
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 33 (Quyền và nghĩa vụ của Ủy ban Kiểm toán) quy định những gì?",
-  "ground_truth": "Nội dung Điều 33. Quyền và nghĩa vụ của Ủy ban Kiểm toán của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 33. Quyền và nghĩa vụ của Ủy ban Kiểm toán của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c71",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c72",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c73"
+   "chk-2d7d7a73eed83085",
+   "chk-5f3af9cf6ee341c5",
+   "chk-bd7bc7b3843d6802"
   ],
   "answer_facts": [],
   "id": "g003"
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 27 (Quyền và nghĩa vụ của Hội đồng Quản trị) quy định những gì?",
-  "ground_truth": "Nội dung Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 27. Quyền và nghĩa vụ của Hội đồng Quản trị của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c48",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c49",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c50",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c51",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c53"
+   "chk-a1ee37980b9ed0f2",
+   "chk-b05a2819e1230407",
+   "chk-e66832d6cdc49cdf",
+   "chk-aae026343f405425",
+   "chk-c414aad337ba465a"
   ],
   "answer_facts": [],
   "id": "g004"
@@ -457,12 +475,13 @@
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 12 (Nghĩa vụ của Cổ đông) quy định những gì?",
-  "ground_truth": "Nội dung Điều 12. Nghĩa vụ của Cổ đông của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 12. Nghĩa vụ của Cổ đông của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c31"
+   "chk-2f22040f6288d4bc",
+   "chk-b148dccc04d6e4c0"
   ],
   "answer_facts": [],
   "id": "g007"
@@ -474,7 +493,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c1"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3"
   ],
   "answer_facts": [],
   "id": "g008"
@@ -498,10 +517,10 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c5",
    "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c6",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c7"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c7",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9"
   ],
   "answer_facts": [],
   "id": "g010"
@@ -520,26 +539,26 @@
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 9 (Thu hồi cổ phần) quy định những gì?",
-  "ground_truth": "Nội dung Điều 9. Thu hồi cổ phần của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 9. Thu hồi cổ phần của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c24",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c25"
+   "chk-106ce15b73b2f60c",
+   "chk-41a475639c201198",
+   "chk-06357977639f9e08"
   ],
   "answer_facts": [],
   "id": "g012"
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì?",
-  "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c15"
+   "chk-38c5bd1c16040720"
   ],
   "answer_facts": [],
   "id": "g013"
@@ -575,8 +594,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c42",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c43"
   ],
   "answer_facts": [],
   "id": "g016"
@@ -601,19 +620,19 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c19"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c21"
   ],
   "answer_facts": [],
   "id": "g018"
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 46 (Hệ thống kế toán) quy định những gì?",
-  "ground_truth": "Nội dung Điều 46. Hệ thống kế toán của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 46. Hệ thống kế toán của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c95"
+   "chk-447ce9cf3e0f4109"
   ],
   "answer_facts": [],
   "id": "g019"
@@ -625,23 +644,23 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c8",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c9"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c10",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c11"
   ],
   "answer_facts": [],
   "id": "g020"
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 11 (Quyền của Cổ đông) quy định những gì?",
-  "ground_truth": "Nội dung Điều 11. Quyền của Cổ đông của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 11. Quyền của Cổ đông của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c27",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c28",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c29",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c30"
+   "chk-d846d1e01acd6ea1",
+   "chk-3652ca15df5a19ac",
+   "chk-8e32d577cf136433",
+   "chk-dbe79f31054c03ba"
   ],
   "answer_facts": [],
   "id": "g021"
@@ -660,12 +679,12 @@
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 55 (Ngày hiệu lực) quy định những gì?",
-  "ground_truth": "Nội dung Điều 55. Ngày hiệu lực của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 55. Ngày hiệu lực của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c107"
+   "chk-e24ca6ea0938a45c"
   ],
   "answer_facts": [],
   "id": "g023"
@@ -686,13 +705,13 @@
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 30 (Biên bản họp Hội đồng Quản trị) quy định những gì?",
-  "ground_truth": "Nội dung Điều 30. Biên bản họp Hội đồng Quản trị của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 30. Biên bản họp Hội đồng Quản trị của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c65",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66"
+   "chk-a13bf4f0b71d6eaa",
+   "chk-e55842bd5881a755"
   ],
   "answer_facts": [],
   "id": "g025"
@@ -704,7 +723,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c39"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41"
   ],
   "answer_facts": [],
   "id": "g026"
@@ -716,8 +735,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c2",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c3"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c4",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c5"
   ],
   "answer_facts": [],
   "id": "g027"
@@ -729,7 +748,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16"
   ],
   "answer_facts": [],
   "id": "g028"
@@ -748,28 +767,27 @@
  },
  {
   "question": "Theo Điều lệ công ty - 2021, Điều 26 (Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị) quy định những gì?",
-  "ground_truth": "Nội dung Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị của Điều lệ công ty - 2021.",
+  "ground_truth": "Nội dung Điều 26. Thành phần và nhiệm kỳ của thành viên Hội đồng Quản trị của Dieu le cong ty 2026 (bản thay thế Điều lệ công ty - 2021).",
   "category": "article",
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c45",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c46",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c47"
+   "chk-429cf2cd0df9a5e5",
+   "chk-427f5fa38f622cef",
+   "chk-2954030a781ca64e"
   ],
   "answer_facts": [],
   "id": "g030"
  },
  {
   "question": "Theo Phu luc sua doi dieu le lan khac, Điều 53 (Giải quyết tranh chấp nội bộ) quy định những gì?",
-  "ground_truth": "Nội dung Điều 53. Giải quyết tranh chấp nội bộ của Phu luc sua doi dieu le lan khac.",
+  "ground_truth": "Nội dung Điều 53. Giải quyết tranh chấp nội bộ của Dieu le cong ty 2026 (bản thay thế Phu luc sua doi dieu le lan khac).",
   "category": "article",
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-151943469857981c",
-   "chk-1a1e28eaeba227bb"
+   "chk-f1fa917384927e47",
+   "chk-de4b439c9af29ad7"
   ],
   "answer_facts": [],
   "id": "g031"
@@ -781,10 +799,9 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-12ff176affca039d",
-   "chk-25f13af77dd76878",
-   "chk-736cea2b385fcb79",
-   "chk-e0b45c985df9faaa"
+   "chk-ba9d3b1ad2e115b5",
+   "chk-45a67ee0ed98e1e3",
+   "chk-b62d826f3ab6403f"
   ],
   "answer_facts": [],
   "id": "g032"
@@ -796,11 +813,11 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-3f231d84c1398fc2",
-   "chk-8b5533c52a2f8082",
-   "chk-98803beb32785f7e",
-   "chk-b7a9b9e9cea07215",
-   "chk-c75d2efe42918780"
+   "chk-67acb72c00cb7be1",
+   "chk-89d2dddb6873319c",
+   "chk-0b12bfe762935b32",
+   "chk-936618a86d7f797d",
+   "chk-ef0e060093765196"
   ],
   "answer_facts": [],
   "id": "g033"
@@ -812,9 +829,9 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-344fc00b7ff82180",
-   "chk-703f7a672fe7762c",
-   "chk-bf1b058d38f74c9a"
+   "chk-6d2e86ae201128af",
+   "chk-de0d860eb034694f",
+   "chk-436920b878d128bd"
   ],
   "answer_facts": [],
   "id": "g034"
@@ -826,11 +843,11 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-3761bd52d7475b5d",
-   "chk-74b0be1431e4a332",
-   "chk-7af281be9f3785e2",
-   "chk-bd223f89487f7089",
-   "chk-fff35c594bef4393"
+   "chk-8ce14c30477423a4",
+   "chk-d846d1e01acd6ea1",
+   "chk-3652ca15df5a19ac",
+   "chk-8e32d577cf136433",
+   "chk-dbe79f31054c03ba"
   ],
   "answer_facts": [],
   "id": "g035"
@@ -842,8 +859,8 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-21d0ecf38d69fef2",
-   "chk-23e288fb355bdc32"
+   "chk-31139ee71f9cd2f1",
+   "chk-8f4f646ec7448f89"
   ],
   "answer_facts": [],
   "id": "g036"
@@ -855,19 +872,19 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-5843c13150274604"
+   "chk-56eac0ecabe7dd6d"
   ],
   "answer_facts": [],
   "id": "g037"
  },
  {
   "question": "Theo Phu luc sua doi dieu le lan khac, Điều 24 (Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông) quy định những gì?",
-  "ground_truth": "Nội dung Điều 24. Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông của Phu luc sua doi dieu le lan khac.",
+  "ground_truth": "Nội dung Điều 24. Yêu cầu hủy bỏ nghị quyết của Đại Hội đồng Cổ đông của Dieu le cong ty 2026 (bản thay thế Phu luc sua doi dieu le lan khac).",
   "category": "article",
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-10f10637e410e76b"
+   "chk-a365a3a8fd687164"
   ],
   "answer_facts": [],
   "id": "g038"
@@ -879,7 +896,7 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-9a9b6edf84c44dc7"
+   "chk-9675a9c2fd16bb94"
   ],
   "answer_facts": [],
   "id": "g039"
@@ -891,21 +908,21 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-22efc91afb8604d8",
-   "chk-b9d512de43b9c941",
-   "chk-c497c559a31f47fd"
+   "chk-d69c0ac415c710cf",
+   "chk-aab14e4b012079a0",
+   "chk-0d42e3bc08ec5e9e"
   ],
   "answer_facts": [],
   "id": "g040"
  },
  {
   "question": "Theo Phu luc sua doi dieu le lan khac, Điều 4 (Phạm vi kinh doanh và hoạt động) quy định những gì?",
-  "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Phu luc sua doi dieu le lan khac.",
+  "ground_truth": "Nội dung Điều 4. Phạm vi kinh doanh và hoạt động của Dieu le cong ty 2026 (bản thay thế Phu luc sua doi dieu le lan khac).",
   "category": "article",
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-fce9fa41674133a6"
+   "chk-38c5bd1c16040720"
   ],
   "answer_facts": [],
   "id": "g041"
@@ -917,7 +934,7 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-f5c586cc1ad6367a"
+   "chk-445ad4daa94a42aa"
   ],
   "answer_facts": [],
   "id": "g042"
@@ -929,7 +946,7 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-e663e6614fbee098"
+   "chk-b8c4ff4cb0029358"
   ],
   "answer_facts": [],
   "id": "g043"
@@ -941,24 +958,24 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-13138c263bc27eb4",
-   "chk-154f7ce0d726b74a",
-   "chk-6d4c4a57b6b7e044",
-   "chk-82972852149c0f71",
-   "chk-c813acc333968e7f",
-   "chk-cb8c30a9bb9b3c03"
+   "chk-20082016efa85dcb",
+   "chk-08690801af89ca08",
+   "chk-1303698842002a07",
+   "chk-040a4585209524f7",
+   "chk-6cf56de703997c10",
+   "chk-88e19883866f254e"
   ],
   "answer_facts": [],
   "id": "g044"
  },
  {
   "question": "Theo Phu luc sua doi dieu le lan khac, Điều 35 (Tổ chức bộ máy điều hành) quy định những gì?",
-  "ground_truth": "Nội dung Điều 35. Tổ chức bộ máy điều hành của Phu luc sua doi dieu le lan khac.",
+  "ground_truth": "Nội dung Điều 35. Tổ chức bộ máy điều hành của Dieu le cong ty 2026 (bản thay thế Phu luc sua doi dieu le lan khac).",
   "category": "article",
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-c46cb9ac5f63150d"
+   "chk-90ac8762d382acb3"
   ],
   "answer_facts": [],
   "id": "g045"
@@ -970,7 +987,7 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-3d9074aa0717e570"
+   "chk-e90e3dfb273737b7"
   ],
   "answer_facts": [],
   "id": "g046"
@@ -982,24 +999,22 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-0f1225635de864ef",
-   "chk-7f89024acf49db8d",
-   "chk-ef575056b6608cdf",
-   "chk-fa14a65eb5737afe"
+   "chk-dcd532cdf27174cd",
+   "chk-7e42ea3f08b3f65a",
+   "chk-37b3bc1980629485"
   ],
   "answer_facts": [],
   "id": "g047"
  },
  {
   "question": "Theo Phu luc sua doi dieu le lan khac, Điều 31 (Người phụ trách quản trị Công ty và Thư ký Công ty) quy định những gì?",
-  "ground_truth": "Nội dung Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty của Phu luc sua doi dieu le lan khac.",
+  "ground_truth": "Nội dung Điều 31. Người phụ trách quản trị Công ty và Thư ký Công ty của Dieu le cong ty 2026 (bản thay thế Phu luc sua doi dieu le lan khac).",
   "category": "article",
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-0e7400d581e72a29",
-   "chk-b8ba2a1829702f42",
-   "chk-d3320d48a37c53a7"
+   "chk-061bfe8bc6137982",
+   "chk-d761c7ca89f4f0c3"
   ],
   "answer_facts": [],
   "id": "g048"
@@ -1011,9 +1026,9 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-72d95120b4f445d4",
-   "chk-8997e06cfa954ebb",
-   "chk-b91060462c71dfae"
+   "chk-a814451952aa3d5b",
+   "chk-2cb0c0079b81d9c3",
+   "chk-e07ef491549fc222"
   ],
   "answer_facts": [],
   "id": "g049"
@@ -1025,7 +1040,7 @@
   "group": "dieu_khoan_kb1",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "chk-70281bf5c679976c"
+   "chk-4e5d5c9cb5fa5007"
   ],
   "answer_facts": [],
   "id": "g050"
@@ -1250,24 +1265,7 @@
   "group": "thuoc_tinh",
   "difficulty": "hard",
   "gold_chunk_ids": [
-   "chk-03666f7e5d7577fd",
-   "chk-0ecc77c70955837a",
-   "chk-26d221aac111cec7",
-   "chk-2d27fb04945fc9fe",
-   "chk-463e91a1e94f0188",
-   "chk-5787560b22b79477",
-   "chk-5faadc355574b237",
-   "chk-67cd24431ff686c3",
-   "chk-6bbf3dbf1ed75c80",
-   "chk-96ebd005406599ef",
-   "chk-9b174aad7673f6ca",
-   "chk-9de3a2cc7ec71852",
-   "chk-acbfecc2747c2d74",
-   "chk-bbbad0fb8b7f7715",
-   "chk-d6757f5bda8e76a3",
-   "chk-df599abe3c70708c",
-   "chk-e7983ce3f4d30b03",
-   "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c16"
+   "chk-b290cc549c544205"
   ],
   "answer_facts": [
    "10.000"
@@ -1281,7 +1279,7 @@
   "group": "thuoc_tinh",
   "difficulty": "hard",
   "gold_chunk_ids": [
-   "chk-bbbad0fb8b7f7715"
+   "chk-b290cc549c544205"
   ],
   "answer_facts": [
    "13.074.049.490.000"

@@ -8,7 +8,6 @@ Pillow
 sentence-transformers
 qdrant-client
 openai
-google-genai
 python-multipart
 pytest
 httpx

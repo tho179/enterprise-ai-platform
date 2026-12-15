@@ -15,6 +15,10 @@ class Neo4jStore:
             uri,
             auth=(user, password),
             connection_timeout=3.0,
+            # One retry window per transaction, not the 30 s default: a question runs
+            # several graph queries, and with Neo4j down they used to hold it for
+            # 180 s before the vector fallback could answer.
+            max_transaction_retry_time=1.0,
             # Schema-less writes warn about properties that do not exist yet.
             notifications_min_severity="OFF",
         )
@@ -100,8 +104,47 @@ class Neo4jStore:
         return self._run(schema.INFER_DUPLICATES, overlaps=overlaps) if overlaps else []
 
     def infer_series(self) -> List[Dict[str, Any]]:
+        """Editions grouped by title, then those a reviewer declared, then old
+        editions filed under another name."""
         self._run(schema.CLEAR_SERIES)
-        return self._run(schema.INFER_SERIES)
+        return (
+            self._run(schema.INFER_SERIES)
+            + self._run(schema.INFER_DECLARED_EDITIONS)
+            + self._run(schema.INFER_RENAMED_EDITIONS)
+        )
+
+    def compare_documents(self) -> List[Dict[str, Any]]:
+        return self._run(schema.COMPARE_DOCUMENTS)
+
+    def compare_rule(self) -> Dict[str, Any]:
+        return self._run(schema.COMPARE_RULE)[0]
+
+    def amendment_source_documents(self) -> List[Dict[str, Any]]:
+        return self._run(schema.AMENDMENT_SOURCE_DOCUMENTS)
+
+    def infer_amendments(
+        self,
+        articles: List[Dict[str, Any]],
+        directives: List[Dict[str, Any]],
+        mentions: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Rules AM2 (consolidated into a newer edition) then AM1 (article replaced)."""
+        self._run(schema.SET_CHUNK_ARTICLES, rows=articles)
+        self._run(schema.CLEAR_AMENDMENTS)
+        consolidated = self._run(schema.INFER_CONSOLIDATED, mentions=mentions) if mentions else []
+        links = self._run(schema.INFER_AMENDMENTS, directives=directives, mentions=mentions) if directives else []
+        applied = self._run(schema.APPLY_AMENDMENTS)
+        chains = self._run(schema.APPLY_AMENDMENT_CHAINS)
+        return {
+            "consolidated": consolidated,
+            "links": links,
+            "amended_chunks": applied[0]["amended"] if applied else 0,
+            "superseded_chunks": (applied[0]["superseded"] if applied else 0)
+            + (chains[0]["superseded"] if chains else 0),
+        }
+
+    def amendment_flags(self) -> List[Dict[str, Any]]:
+        return self._run(schema.AMENDMENT_FLAGS)
 
     def claim_source_chunks(self) -> List[Dict[str, Any]]:
         return self._run(schema.CLAIM_SOURCE_CHUNKS)
@@ -280,6 +323,10 @@ class Neo4jStore:
             authorities=authorities,
         )
 
+    def next_to_chunks(self, chunk_ids: List[str], ahead: int = 2) -> List[Dict[str, Any]]:
+        """The passages before and after these in the same article, in reading order."""
+        return self._run(schema.NEXT_TO_CHUNKS, chunk_ids=chunk_ids, ahead=ahead)
+
     def chunks_missing_embedding(self, limit: int = 128) -> List[Dict[str, Any]]:
         return self._run(schema.CHUNKS_MISSING_EMBEDDING, limit=limit)
 
@@ -297,7 +344,8 @@ class Neo4jStore:
         self._run(schema.SET_ENTITY_ENRICHMENT, rows=rows)
 
     def document_titles(self, kb_id: str) -> List[Dict[str, Any]]:
-        """Current, non-duplicate documents: doc_id, title, source_type."""
+        """Documents a question may name: doc_id, title, source_type and, for a
+        replaced edition, current_id and current_title of the one in force."""
         return self._run(schema.DOCUMENT_TITLES, kb_id=kb_id)
 
     def scope_counts(self, kb_id: str, roles: Optional[List[str]]) -> List[Dict[str, Any]]:

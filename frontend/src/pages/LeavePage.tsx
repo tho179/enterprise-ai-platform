@@ -24,9 +24,11 @@ import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
+import { holidaysApi } from '@/api/holidays'
 import { leaveApi } from '@/api/leave'
 import type { LeaveRequest, LeaveStatus } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
+import { HolidayCalendar } from '@/components/leave/HolidayCalendar'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { ChoiceButtons } from '@/components/ui/ChoiceButtons'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -35,7 +37,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tags'
 import { StableRangePicker } from '@/components/ui/StablePicker'
 import { STATUS_LABELS } from '@/lib/constants'
-import { countWorkingDays, formatDate, formatDateTime, rangesOverlap } from '@/lib/dates'
+import { countWorkingDays, formatDate, formatDateTime, rangesOverlap, todayIso } from '@/lib/dates'
 import { normalizeError } from '@/api/errors'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -56,7 +58,7 @@ export function LeavePage() {
   const [form] = Form.useForm<LeaveFormValues>()
   const [statusFilter, setStatusFilter] = useState<string>('')
   const tabParam = searchParams.get('tab') ?? 'mine'
-  const activeTab = tabParam === 'new' ? 'new' : 'mine'
+  const activeTab = tabParam === 'new' || tabParam === 'holidays' ? tabParam : 'mine'
   const watchedRange = Form.useWatch('range', form) as
     | [Dayjs, Dayjs]
     | undefined
@@ -67,7 +69,7 @@ export function LeavePage() {
   })
   const leavesQuery = useQuery({
     queryKey: ['leave', 'mine'],
-    queryFn: () => leaveApi.list({ mine: true }),
+    queryFn: leaveApi.mine,
     enabled: session !== null,
   })
 
@@ -80,18 +82,23 @@ export function LeavePage() {
     .filter((leave) => leave.status === 'APPROVED')
     .reduce((total, leave) => total + leave.totalDays, 0)
 
+  // A request stays within one year, so that year's holidays are enough.
+  const holidayYear = watchedRange?.[0]?.year() ?? dayjs().year()
+  const holidaysQuery = useQuery({
+    queryKey: ['holidays', holidayYear],
+    queryFn: () => holidaysApi.list(holidayYear),
+  })
+  const holidays = (holidaysQuery.data ?? []).map((holiday) => holiday.day)
   const requestedDays = watchedRange
     ? countWorkingDays(
         watchedRange[0].format('YYYY-MM-DD'),
         watchedRange[1].format('YYYY-MM-DD'),
+        holidays,
       )
     : 0
 
   const refreshLeaveQueries = () => {
-    void queryClient.invalidateQueries({ queryKey: ['leave', 'mine'] })
-    void queryClient.invalidateQueries({ queryKey: ['leave', 'all'] })
-    void queryClient.invalidateQueries({ queryKey: ['leave', 'pending'] })
-    void queryClient.invalidateQueries({ queryKey: ['leave', 'balance'] })
+    void queryClient.invalidateQueries({ queryKey: ['leave'] })
     void queryClient.invalidateQueries({ queryKey: ['notifications'] })
   }
 
@@ -213,10 +220,14 @@ export function LeavePage() {
       width: 90,
       align: 'right',
       render: (_, leave) =>
-        leave.status === 'PENDING' ? (
+        leave.status === 'PENDING' || (leave.status === 'APPROVED' && leave.startDate > todayIso()) ? (
           <Popconfirm
             title="Hủy đơn nghỉ?"
-            description="Đơn nghỉ sẽ chuyển sang trạng thái đã hủy và không thể khôi phục."
+            description={
+              leave.status === 'APPROVED'
+                ? 'Đơn đã được duyệt. Khi hủy, ngày phép được hoàn lại và quản lý nhận thông báo.'
+                : 'Đơn nghỉ sẽ chuyển sang trạng thái đã hủy và không thể khôi phục.'
+            }
             okText="Hủy đơn"
             cancelText="Giữ lại"
             okButtonProps={{ danger: true }}
@@ -241,9 +252,9 @@ export function LeavePage() {
     const [start, end] = values.range
     const startDate = start.format('YYYY-MM-DD')
     const endDate = end.format('YYYY-MM-DD')
-    const totalDays = countWorkingDays(startDate, endDate)
+    const totalDays = countWorkingDays(startDate, endDate, holidays)
     if (totalDays <= 0) {
-      message.error('Khoảng ngày đã chọn chỉ gồm thứ Bảy, Chủ nhật; không cần xin nghỉ.')
+      message.error('Khoảng ngày đã chọn chỉ gồm cuối tuần hoặc ngày lễ; không cần xin nghỉ.')
       return
     }
     const conflict = leaves.find(
@@ -305,9 +316,7 @@ export function LeavePage() {
       <Tabs
         activeKey={activeTab}
         onChange={(key) =>
-          setSearchParams(key === 'mine' ? { tab: 'mine' } : { tab: 'new' }, {
-            replace: true,
-          })
+          setSearchParams({ tab: key }, { replace: true })
         }
         items={[
           {
@@ -340,7 +349,7 @@ export function LeavePage() {
                     />
                   </div>
                   <Tag icon={<CalendarOutlined />} color="blue">
-                    Năm 2026
+                    Năm {dayjs().year()}
                   </Tag>
                 </div>
 
@@ -420,8 +429,8 @@ export function LeavePage() {
                       />
                     </Form.Item>
                     <div className="leave-days-hint">
-                      <ClockCircleOutlined /> Số ngày làm việc nghỉ (không tính thứ Bảy, Chủ
-                      nhật): <strong>{requestedDays} ngày</strong>
+                      <ClockCircleOutlined /> Số ngày làm việc nghỉ (không tính cuối tuần và
+                      ngày lễ): <strong>{requestedDays} ngày</strong>
                     </div>
                     <Form.Item
                       label="Lý do nghỉ"
@@ -496,11 +505,16 @@ export function LeavePage() {
                     </div>
                   </div>
                   <div className="step-note">
-                    Đơn đang chờ duyệt có thể được hủy từ tab “Đơn của tôi”.
+                    Hủy được đơn đang chờ duyệt, hoặc đơn đã duyệt khi chưa đến ngày nghỉ, từ tab “Đơn của tôi”.
                   </div>
                 </Panel>
               </div>
             ),
+          },
+          {
+            key: 'holidays',
+            label: 'Lịch nghỉ lễ',
+            children: <HolidayCalendar editable={false} />,
           },
         ]}
       />

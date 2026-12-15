@@ -57,16 +57,37 @@ SET r.kind = 'entity_resolution', r.priority = 1,
 // Tài liệu trùng. overlap = tỉ lệ shingle 5 từ chung trên tập nhỏ hơn.
 // overlap >= duplicate: DUPLICATE_OF (ẩn bản trùng khỏi truy xuất)
 // similar <= overlap < duplicate: SIMILAR_TO (thường là phiên bản / phụ lục)
+// min_length_ratio: bản ngắn hơn phải dài ít nhất ngần này so với bản kia; một trích
+// đoạn nằm trọn trong văn bản dài không phải bản trùng của nó.
 // Bản giữ lại: ưu tiên upload, rồi hiện hành, tin cậy hơn, dài hơn.
 // :name RULES_DUPLICATE
 MERGE (r:Rule {id: 'DUP_trung_lap'})
-SET r.kind = 'duplicate', r.priority = 1, r.duplicate = 0.95, r.similar = 0.8,
+SET r.kind = 'duplicate', r.priority = 1, r.duplicate = 0.95, r.similar = 0.8, r.min_length_ratio = 0.6,
     r.description = 'Hai tài liệu gần như cùng nội dung: giữ một bản';
 
 // :name RULES_SERIES
 MERGE (r:Rule {id: 'VS_chuoi_phien_ban'})
-SET r.kind = 'series', r.priority = 1, r.source_types = ['pdf', 'web'],
+SET r.kind = 'series', r.priority = 1, r.source_types = ['pdf', 'web', 'upload'],
+    r.renamed_overlap = 0.9,
     r.description = 'Các văn bản cùng tên, khác năm là các phiên bản; bản mới nhất là hiện hành';
+
+// Văn bản sửa đổi một phần (bản điều chỉnh, phụ lục sửa đổi). Python chỉ đọc
+// chỉ thị "Sửa đổi, bổ sung khoản N Điều M như sau", "Bãi bỏ Điều M" và văn bản
+// gốc được nêu tên ở phần mở đầu (amendments.py); hai luật dưới đây quyết định.
+//   AM1: bản sửa đổi mới hơn bản gốc đang hiện hành -> đoạn của Điều bị sửa
+//        (replacing_actions, không nêu khoản) bị thay; sửa từng khoản thì giữ
+//        đoạn gốc và gắn ghi chú; bản sửa đổi sau thay bản sửa đổi trước.
+//   AM2: đã có một bản mới hơn của văn bản gốc -> bản sửa đổi đã được hợp nhất
+//        vào bản đó và không còn là căn cứ.
+// :name RULES_AMENDMENT
+UNWIND [
+  {id: 'AM1_sua_doi_tung_dieu', priority: 1, replacing_actions: ['sua_doi', 'bai_bo'],
+   description: 'Bản sửa đổi mới hơn thay nội dung Điều, khoản mà nó sửa trong văn bản gốc'},
+  {id: 'AM2_da_hop_nhat', priority: 2,
+   description: 'Bản sửa đổi cũ hơn một bản mới của văn bản gốc đã được hợp nhất vào bản đó'}
+] AS row
+MERGE (r:Rule {id: row.id})
+SET r += row, r.kind = 'amendment';
 
 // Độ tin cậy dữ kiện = độ tin cậy phương pháp (claim_exact / claim_folded)
 //                      x độ tin cậy nguồn x (implausible_factor nếu giá trị lệch)
@@ -82,8 +103,9 @@ SET r.kind = 'claim_confidence', r.priority = 1, r.implausible_factor = 0.5,
 //   max_content_words  số từ có nghĩa của câu hỏi <= giá trị này
 //   needs_attribute / needs_article / needs_entity   câu hỏi có / không có
 //   needs_graph        đồ thị đang sẵn sàng
-//   flag               cờ cấu hình phải bật (vd AGENT_ENTITY_HYBRID)
+//   flag               cờ cấu hình phải bật
 //   last_action, last_action_prefix, last_answered   kết quả bước trước
+//   last_internal      câu trả lời trước dựa trên tài liệu nội bộ (true | false)
 //   attribute_found    'unknown' | 'true' | 'false'
 //   not_tried          công cụ này chưa được thử
 //   nothing_tried      chưa thử công cụ truy xuất nào
@@ -94,27 +116,24 @@ UNWIND [
    description: 'Câu hỏi quá ngắn để tìm kiếm (dưới 2 từ có nghĩa)',
    max_content_words: 1},
   {id: 'R2_tra_loi_xong', priority: 2, action: 'respond',
-   description: 'Lần truy xuất trước đã có câu trả lời qua cổng bằng chứng',
-   last_action_prefix: 'retrieve:', last_answered: true},
+   description: 'Lần truy xuất trước đã có câu trả lời từ tài liệu nội bộ, qua cổng bằng chứng',
+   last_action_prefix: 'retrieve:', last_answered: true, last_internal: true},
   {id: 'R3_thuoc_tinh_mot_gia_tri', priority: 3, action: 'kb_attribute',
    description: 'Hỏi giá trị của thuộc tính chỉ có một giá trị (vốn điều lệ, mệnh giá): đọc giá trị đã giải quyết mâu thuẫn trong KB',
    needs_attribute: true, needs_graph: true, attribute_found: 'unknown'},
   {id: 'R4_thuoc_tinh_da_co', priority: 4, action: 'respond',
    description: 'KB đã có giá trị được chấp nhận cho thuộc tính',
    last_action: 'kb_attribute', attribute_found: 'true'},
-  {id: 'R5_dan_chieu_dieu_khoan', priority: 5, action: 'retrieve:hybrid_rag',
-   description: 'Câu hỏi nêu số điều (Điều N): cần đồ thị để theo cạnh REFERENCES',
-   needs_article: true, needs_graph: true, not_tried: 'hybrid_rag'},
-  {id: 'R6_co_thuc_the_trong_kb', priority: 6, action: 'retrieve:hybrid_rag',
-   description: 'Câu hỏi nhắc thực thể có trong KB (chức danh, chủ đề, văn bản): dùng truy xuất lai. Tắt mặc định (AGENT_ENTITY_HYBRID) vì thực nghiệm bandit cho thấy vector tốt hơn ở ngữ cảnh này',
-   flag: 'AGENT_ENTITY_HYBRID', needs_entity: true, needs_graph: true, not_tried: 'hybrid_rag'},
-  {id: 'R7_mac_dinh_vector', priority: 7, action: 'retrieve:flat_rag',
-   description: 'Không có thực thể nào: vector search là đủ, bỏ chi phí truy vấn đồ thị',
-   nothing_tried: true},
-  {id: 'R8_thu_lai_mo_rong', priority: 8, action: 'retrieve:hybrid_rag',
-   description: 'Vector search bị cổng bằng chứng từ chối: thử lại với truy xuất lai',
-   last_answered: false, needs_graph: true, not_tried: 'hybrid_rag'},
-  {id: 'R9_tu_choi', priority: 9, action: 'refuse',
+  {id: 'R5_tim_moi_tai_lieu', priority: 5, action: 'retrieve:hybrid_rag',
+   description: 'Tìm trong mọi tài liệu hiện hành: vector của tài liệu tải lên kết hợp đồ thị của toàn bộ KB',
+   needs_graph: true, not_tried: 'hybrid_rag'},
+  {id: 'R6_doi_chieu_vector', priority: 6, action: 'retrieve:flat_rag',
+   description: 'Bị cổng bằng chứng từ chối, chỉ có tài liệu bên ngoài, hoặc không có đồ thị: tìm lại chỉ bằng vector',
+   not_tried: 'flat_rag'},
+  {id: 'R7_chi_co_tham_khao', priority: 7, action: 'respond',
+   description: 'Không tài liệu nội bộ nào trả lời được: trả lời theo tài liệu bên ngoài, ghi rõ là tham khảo',
+   last_answered: true},
+  {id: 'R8_tu_choi', priority: 8, action: 'refuse',
    description: 'Đã thử hết công cụ mà không đủ căn cứ'}
 ] AS row
 MERGE (r:AgentRule {id: row.id})

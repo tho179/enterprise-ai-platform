@@ -32,10 +32,11 @@ class DocumentReviewServiceTest {
     private final IngestionService ingestion = mock(IngestionService.class);
     private final IngestionQueue queue = mock(IngestionQueue.class);
     private final AiIngestClient ai = mock(AiIngestClient.class);
+    private final DocumentComparisonService comparisons = mock(DocumentComparisonService.class);
     private final EventPublisher events = mock(EventPublisher.class);
     private final CurrentUser user = mock(CurrentUser.class);
     private final DocumentReviewService service =
-            new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, events, user, false);
+            new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, comparisons, events, user, false);
 
     private DocumentEntity document;
     private DocumentVersionEntity version;
@@ -107,13 +108,24 @@ class DocumentReviewServiceTest {
     @Test
     void selfReviewCanBeAllowedForAOnePersonInstallation() {
         DocumentReviewService solo =
-                new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, events, user, true);
+                new DocumentReviewService(documents, versions, tasks, ingestion, queue, ai, comparisons, events, user, true);
         when(user.id()).thenReturn(uploaderId);
 
         solo.approve(version.getId(), null);
 
         verify(queue).submit(argThat(DocumentReviewServiceTest::isPublishTask));
         assertEquals("Tự duyệt (người tải lên).", version.getReviewNote());
+    }
+
+    @Test
+    void aVersionThatResemblesAnotherDocumentWaitsForAChoice() {
+        org.mockito.Mockito.doThrow(com.tho.enterpriseai.config.ApiException.conflict("COMPARISON_CHOICE", "Hãy chọn"))
+                .when(comparisons).requireSettled(document, version);
+
+        assertThrows(com.tho.enterpriseai.config.ApiException.class, () -> service.approve(version.getId(), null));
+
+        assertEquals(DocumentLabels.REVIEW_PENDING, version.getReviewStatus());
+        verify(queue, never()).submit(any());
     }
 
     @Test

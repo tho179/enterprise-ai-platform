@@ -52,7 +52,7 @@ export function normalizeError(error: unknown): ApiError {
       return new ApiError(
         isTimeout
           ? 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.'
-          : 'Không kết nối được máy chủ. Kiểm tra backend hoặc chế độ mock.',
+          : 'Không kết nối được máy chủ. Vui lòng thử lại sau.',
         { status: isTimeout ? 408 : 0, code: error.code },
       )
     }

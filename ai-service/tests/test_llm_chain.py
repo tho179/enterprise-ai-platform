@@ -101,6 +101,18 @@ def test_each_attempt_gets_only_the_time_left_in_the_budget(monkeypatch):
     assert 0 < answering.timeouts[0] <= 15
 
 
+def test_a_slow_model_is_cut_short_only_while_another_can_take_over(monkeypatch):
+    monkeypatch.setattr(settings, "LLM_TIMEOUT_S", 90.0)
+    monkeypatch.setattr(settings, "LLM_FAILOVER_S", 8.0)
+    ask = [{"role": "user", "content": "q"}]
+    slow, last = FakeOpenAI(error=TimeoutError("slow")), FakeOpenAI()
+    assert chat_completion(chain(LLM(slow, "a", "groq"), LLM(last, "b", "gemini")), ask, budget_s=45)
+    assert slow.timeouts[0] == 8.0 and 8.0 < last.timeouts[0] <= 45
+    on_this_machine = FakeOpenAI()
+    chat_completion(chain(LLM(on_this_machine, "c", "local"), LLM(FakeOpenAI(), "d", "gemini")), ask, budget_s=45)
+    assert 8.0 < on_this_machine.timeouts[0] <= 45
+
+
 def test_no_further_model_is_tried_once_the_budget_is_spent(monkeypatch):
     slow = FakeOpenAI(error=TimeoutError("slow"))
     slow.delay = 0.3

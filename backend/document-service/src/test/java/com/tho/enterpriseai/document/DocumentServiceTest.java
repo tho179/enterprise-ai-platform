@@ -1,6 +1,9 @@
 package com.tho.enterpriseai.document;
 
+import com.tho.enterpriseai.config.ApiException;
 import com.tho.enterpriseai.document.dto.DocumentListDto;
+import com.tho.enterpriseai.document.dto.FieldSuggestionsDto;
+import com.tho.enterpriseai.document.dto.ItGuideRequest;
 import com.tho.enterpriseai.document.dto.UploadTicketDto;
 import com.tho.enterpriseai.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** Business rules of DocumentService: input checks, read permission, versions, delete order. */
@@ -43,6 +47,8 @@ class DocumentServiceTest {
     private final IngestionService ingestion = mock(IngestionService.class);
     private final IngestionQueue queue = mock(IngestionQueue.class);
     private final AiIngestClient aiIngest = mock(AiIngestClient.class);
+    private final DocumentComparisonService comparisons = mock(DocumentComparisonService.class);
+    private final AiFieldClient fields = mock(AiFieldClient.class);
     private final CurrentUser user = mock(CurrentUser.class);
     private final PdfProcessor pdf = mock(PdfProcessor.class);
 
@@ -53,7 +59,7 @@ class DocumentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DocumentService(documents, versions, chunks, tasks, ingestion, queue, aiIngest, user, pdf,
+        service = new DocumentService(documents, versions, chunks, tasks, ingestion, queue, aiIngest, comparisons, fields, user, pdf,
                 uploads.toString(), true);
         when(user.role()).thenReturn("ADMIN");
         when(user.fullName()).thenReturn("Quản trị viên");
@@ -88,6 +94,73 @@ class DocumentServiceTest {
 
     private static HttpStatus statusOf(ResponseStatusException error) {
         return HttpStatus.valueOf(error.getStatusCode().value());
+    }
+
+    // ---------------------------------------------------- the same file again (ADR 0021)
+    private DocumentVersionEntity known(DocumentEntity document, String reviewStatus) {
+        DocumentVersionEntity known = version(document.getId(), "INGESTED", true);
+        known.setReviewStatus(reviewStatus);
+        when(documents.findById(document.getId())).thenReturn(Optional.of(document));
+        when(versions.findByFileHash(anyString())).thenReturn(List.of(known));
+        when(versions.findByDocumentIdAndCurrentTrue(document.getId())).thenReturn(Optional.of(known));
+        return known;
+    }
+
+    private ApiException uploadAgain() {
+        return assertThrows(ApiException.class,
+                () -> service.upload("ql-09", "Tên khác", "Quy chế", "*", file("khac.pdf", PDF)));
+    }
+
+    @Test
+    void theSameFileIsRefusedUnderAnyNameAndNotKept() throws Exception {
+        known(document("*"), DocumentLabels.REVIEW_APPROVED);
+
+        ApiException error = uploadAgain();
+
+        assertEquals("DUPLICATE_FILE", error.getCode());
+        assertTrue(error.getMessage().contains("“Tài liệu *”"));
+        verify(documents, never()).save(any());
+        try (var stored = Files.list(uploads)) {
+            assertEquals(0, stored.count());
+        }
+    }
+
+    @Test
+    void theRefusalDoesNotNameADocumentTheUploaderMayNotRead() {
+        when(user.role()).thenReturn("MANAGER");
+        known(document("ADMIN"), DocumentLabels.REVIEW_APPROVED);
+
+        String message = uploadAgain().getMessage();
+
+        assertTrue(message.contains("không có quyền xem"));
+        assertTrue(!message.contains("Tài liệu ADMIN"));
+    }
+
+    @Test
+    void aRejectedOrRetiredFileMayBeSentAgain() {
+        DocumentEntity document = document("*");
+        DocumentVersionEntity known = known(document, DocumentLabels.REVIEW_REJECTED);
+        service.upload("ql-09", "Gửi lại", "Quy chế", "*", file("a.pdf", PDF));
+
+        known.setReviewStatus(DocumentLabels.REVIEW_APPROVED);
+        document.setLifecycleStatus(DocumentLabels.RETIRED);
+        service.upload("ql-10", "Gửi lại", "Quy chế", "*", file("a.pdf", PDF));
+    }
+
+    @Test
+    void theNextVersionKeepsWhatTheDocumentIsToTheOthers() {
+        DocumentEntity document = document("*");
+        DocumentVersionEntity published = known(document, DocumentLabels.REVIEW_APPROVED);
+        when(versions.findByFileHash(anyString())).thenReturn(List.of());
+        published.setRelation(DocumentLabels.RELATION_NEW_VERSION);
+        published.setRelationTarget("d-old");
+        when(versions.findByDocumentId(document.getId())).thenReturn(List.of(published));
+
+        service.uploadVersion(document.getId(), file("v2.pdf", PDF));
+
+        verify(versions).save(argThat(saved -> saved.getVersionNumber() == 2
+                && DocumentLabels.RELATION_NEW_VERSION.equals(saved.getRelation())
+                && "d-old".equals(saved.getRelationTarget())));
     }
 
     // ------------------------------------------------------------------ upload
@@ -132,6 +205,33 @@ class DocumentServiceTest {
                     .map(path -> path.getFileName().toString().replaceAll(".*\\.", ""))
                     .sorted().toList());
         }
+    }
+
+    @Test
+    void theItStaffProposeATicketSolutionAsAMarkdownGuideWaitingForReview() throws Exception {
+        when(user.role()).thenReturn("IT_SUPPORT");
+        when(user.email()).thenReturn("it@congty.vn");
+
+        service.proposeItGuide(new ItGuideRequest("IT-2026-0007", "Sửa lỗi VPN 809", "1. Mở cổng UDP 4500."));
+
+        verify(documents).save(argThat(document -> "HD-IT-2026-0007".equals(document.getDocumentCode())
+                && "IT_SUPPORT".equals(document.getAllowedRoles())
+                && "noi_bo_huong_dan".equals(document.getAuthority())
+                && "cong_nghe_thong_tin".equals(document.getDomain())
+                && "it@congty.vn".equals(document.getOwnerEmail())));
+        verify(versions).save(argThat(version -> "PENDING_REVIEW".equals(version.getReviewStatus())));
+        try (var stored = Files.list(uploads)) {
+            assertEquals("# Sửa lỗi VPN 809\n\n1. Mở cổng UDP 4500.\n", Files.readString(stored.findFirst().orElseThrow()));
+        }
+    }
+
+    @Test
+    void oneGuidePerTicketAndNeverAnEmptyOne() {
+        when(documents.existsByDocumentCodeIgnoreCase("HD-IT-2026-0007")).thenReturn(true);
+        assertEquals(HttpStatus.CONFLICT, statusOf(assertThrows(ResponseStatusException.class, () ->
+                service.proposeItGuide(new ItGuideRequest("IT-2026-0007", "Tiêu đề", "Nội dung")))));
+        assertEquals(HttpStatus.BAD_REQUEST, statusOf(assertThrows(ResponseStatusException.class, () ->
+                service.proposeItGuide(new ItGuideRequest("IT-2026-0008", "Tiêu đề", " ")))));
     }
 
     @Test
@@ -218,6 +318,25 @@ class DocumentServiceTest {
     }
 
     @Test
+    void inheritedRolesReadWhatEmployeesRead() {
+        DocumentEntity employees = document("EMPLOYEE");
+        DocumentEntity managers = document("MANAGER");
+        DocumentEntity itOnly = document("IT_SUPPORT");
+        when(documents.findByFilters(any(), any(), any())).thenReturn(List.of(employees, managers, itOnly));
+        for (DocumentEntity doc : List.of(employees, managers, itOnly)) {
+            when(versions.findByDocumentIdAndCurrentTrue(doc.getId()))
+                    .thenReturn(Optional.of(version(doc.getId(), "INGESTED", true)));
+        }
+
+        when(user.role()).thenReturn("IT_SUPPORT");
+        assertEquals(2, service.list(null, null, null).total(), "IT support is an employee");
+        when(user.role()).thenReturn("MANAGER");
+        assertEquals(2, service.list(null, null, null).total(), "a manager is an employee, not IT support");
+        when(user.role()).thenReturn("EMPLOYEE");
+        assertEquals(1, service.list(null, null, null).total());
+    }
+
+    @Test
     void aDocumentWaitingForReviewIsHiddenFromEmployeesButNotFromReviewers() {
         DocumentEntity published = document("*");
         DocumentEntity waiting = document("*");
@@ -250,6 +369,37 @@ class DocumentServiceTest {
                 () -> service.get(managers.getId()));
 
         assertEquals(HttpStatus.NOT_FOUND, statusOf(error));
+    }
+
+    // ------------------------------------------------- proposals for the upload form
+    @Test
+    void proposalsReadTheFileWithoutStoringIt() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "Quy chế.PDF", "application/pdf", PDF);
+        FieldSuggestionsDto proposed = FieldSuggestionsDto.none("no_text");
+        when(fields.suggest(file, "pdf", "noi_bo")).thenReturn(proposed);
+
+        assertEquals(proposed, service.suggestFields("noi_bo", file));
+
+        try (var stored = Files.list(uploads)) {
+            assertEquals(0, stored.count());
+        }
+        verifyNoInteractions(documents, versions, queue);
+    }
+
+    @Test
+    void proposalsNeedASensitivityAndAFileThatIsWhatItSays() {
+        MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf", PDF);
+        MockMultipartFile renamed = new MockMultipartFile("file", "a.docx", null, PDF);
+        MockMultipartFile program = new MockMultipartFile("file", "a.exe", null, PDF);
+        for (String sensitivity : new String[]{null, " ", "khac"}) {
+            assertEquals(HttpStatus.BAD_REQUEST, statusOf(assertThrows(ResponseStatusException.class,
+                    () -> service.suggestFields(sensitivity, file))));
+        }
+        for (MockMultipartFile wrong : List.of(renamed, program)) {
+            assertEquals(HttpStatus.BAD_REQUEST, statusOf(assertThrows(ResponseStatusException.class,
+                    () -> service.suggestFields("noi_bo", wrong))));
+        }
+        verifyNoInteractions(fields);
     }
 
     // ------------------------------------------------------- current version

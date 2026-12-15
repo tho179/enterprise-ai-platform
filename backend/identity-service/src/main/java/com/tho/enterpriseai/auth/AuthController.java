@@ -2,9 +2,7 @@ package com.tho.enterpriseai.auth;
 
 import com.tho.enterpriseai.auth.dto.AuthResponse;
 import com.tho.enterpriseai.auth.dto.LoginRequest;
-import com.tho.enterpriseai.auth.dto.RegisterRequest;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,13 +20,6 @@ public class AuthController {
     public AuthController(AuthService authService, com.tho.enterpriseai.reset.PasswordResetService passwordResets) {
         this.passwordResets = passwordResets;
         this.authService = authService;
-    }
-
-    @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request){
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(authService.register(request));
     }
 
     /**

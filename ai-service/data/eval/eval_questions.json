@@ -8,7 +8,7 @@
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
       "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66"
     ],
     "answer_facts": [
       "03",
@@ -24,7 +24,7 @@
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
       "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c32",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c57"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c79"
     ],
     "answer_facts": [
       "moi quy"
@@ -77,7 +77,7 @@
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
       "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c44"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c66"
     ],
     "answer_facts": [
       "05"
@@ -91,7 +91,7 @@
     "difficulty": "easy",
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c11"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c8"
     ],
     "answer_facts": [
       "vo thoi han"
@@ -105,7 +105,7 @@
     "difficulty": "medium",
     "document": "Thoa_uoc_lao_dong_tap_the",
     "gold_chunk_ids": [
-      "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c14"
+      "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c16"
     ],
     "answer_facts": [
       "noi quy lao dong"
@@ -130,7 +130,7 @@
     "difficulty": "hard",
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38"
     ],
     "answer_facts": [
       "hai muoi mot"
@@ -144,8 +144,8 @@
     "difficulty": "medium",
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c26",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c70"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c23",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c92"
     ],
     "answer_facts": [
       "uy ban kiem toan"
@@ -174,8 +174,8 @@
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
       "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c24",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c52"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c33",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c74"
     ],
     "answer_facts": [
       "10%"
@@ -204,7 +204,7 @@
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
       "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c13",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c54"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c76"
     ],
     "answer_facts": [
       "khong duoc kiem nhiem"
@@ -218,8 +218,8 @@
     "difficulty": "medium",
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c35",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c36"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c32",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c33"
     ],
     "answer_facts": [
       "dinh huong phat trien"
@@ -266,8 +266,8 @@
     "difficulty": "medium",
     "document": "Dieu_le_cong_ty",
     "gold_chunk_ids": [
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c9",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c10"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c6",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c7"
     ],
     "answer_facts": [
       "chu tich hoi dong quan tri va tong giam doc"
@@ -295,8 +295,8 @@
     "category": "multi_hop",
     "difficulty": "medium",
     "gold_chunk_ids": [
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c41",
-      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c42"
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c38",
+      "doc-84202bc4-4a22-46fa-8e7c-2ba11e857b68-v6-c39"
     ],
     "answer_facts": [
       "kien nghi"

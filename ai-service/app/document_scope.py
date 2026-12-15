@@ -3,8 +3,9 @@
 Several documents repeat the same clauses (Điều lệ 2021 / 2026 / Phụ lục sửa
 đổi): when the user names one, the answer must cite that one, and the title
 words ("giới thiệu chung", "Masan Consumer") must not decide which passage of
-it is picked. Titles come from the current, non-duplicate Document nodes of
-the KB; without Neo4j nothing is scoped.
+it is picked. Titles come from the non-duplicate Document nodes of the KB;
+without Neo4j nothing is scoped. Naming a replaced edition ("Điều lệ 2021")
+searches the edition in force, and the answer says so.
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import logging
 import re
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from app.config import settings
@@ -31,6 +32,9 @@ LEAD_IN = {"theo", "trang", "tai", "lieu", "van", "ban", "trong", "cua"}
 # The words that actually name a source; "của Đại hội đồng cổ đông" does not.
 NAMING = {"theo", "trang", "lieu", "ban"}
 MAX_DOCUMENTS = 3
+# An edition is titled "Điều lệ công ty - 2021"; people also write "Điều lệ 2021"
+# or "điều lệ năm 2021".
+YEAR_RE = re.compile(r"(?:19|20)\d{2}")
 # The number of a Vietnamese legal text: 45/2019/QH14, 81/2018/NĐ-CP, 116/2020/TT-BTC.
 LEGAL_NUMBER_RE = re.compile(r"\b\d{1,4}/\d{4}/[0-9A-Za-zĐđ]+(?:-[0-9A-Za-zĐđ]+)*")
 CACHE_TTL_S = 300.0
@@ -44,6 +48,8 @@ class Scope:
     document_ids: List[str]
     titles: List[str]
     query: str  # the question without the title, used for search and scoring
+    # (named edition, edition in force) when the question names an old one.
+    replaced: List[Tuple[str, str]] = field(default_factory=list)
 
 
 def _tokens(text: str) -> List[str]:
@@ -65,6 +71,10 @@ def title_variants(title: str) -> List[Tuple[List[str], bool]]:
         variants.append((_tokens(title[: number.end()]), False))
         name = _tokens(re.sub(r"(?i)\bsố\s*$", "", title[: number.start()].strip()))
         variants.append((name, True))
+    if tokens and YEAR_RE.fullmatch(tokens[-1]):
+        name, year = tokens[:-1], tokens[-1]
+        short = name[:-2] if name[-2:] == ["cong", "ty"] else name
+        variants += [(words + [*middle, year], False) for words in (name, short) for middle in (["nam"], [])]
     return [(variant, lead) for variant, lead in variants if len(variant) >= MIN_TITLE_TOKENS]
 
 
@@ -144,8 +154,19 @@ def resolve(question: str, documents: Optional[List[Dict[str, str]]] = None) -> 
     if not best:
         return None
     best = best[:MAX_DOCUMENTS]
+    # An old edition leads to the one in force; two editions named at once may
+    # lead to the same document.
+    targets = dict(
+        (document.get("current_id") or document["doc_id"],
+         document.get("current_title") or document["title"])
+        for document, _ in best
+    )
     return Scope(
-        document_ids=[document["doc_id"] for document, _ in best],
-        titles=[document["title"] for document, _ in best],
+        document_ids=list(targets),
+        titles=list(targets.values()),
         query=_strip_title(question, best[0][1]),
+        replaced=[
+            (document["title"], document["current_title"])
+            for document, _ in best if document.get("current_id")
+        ],
     )

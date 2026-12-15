@@ -1,6 +1,6 @@
 """Copy document labels from PostgreSQL (the source of truth) to Qdrant and Neo4j.
 
-    docker compose exec -T postgres psql -U admin -d enterprise_ai_db -tAc \
+    docker compose exec -T postgres psql -U admin -d document_db -tAc \
       "select json_object_agg(id, json_build_object('authority', authority, \
        'domain', domain, 'sensitivity', sensitivity)) from documents" \
       | docker compose exec -T ai-service python scripts/28_sync_labels.py

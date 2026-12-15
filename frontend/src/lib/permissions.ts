@@ -1,10 +1,4 @@
 import type { Role } from '@/api/types'
-import { defaultRouteForRole } from '@/lib/constants'
-
-export function hasAnyRole(role: Role | undefined, allowed: Role[] | undefined): boolean {
-  if (!allowed || allowed.length === 0) return true
-  return role !== undefined && allowed.includes(role)
-}
 
 /**
  * Who may do what; the router, the sidebar and the pages read these so they
@@ -21,9 +15,16 @@ export const ROLE_RULES = {
   decideLeave: ['MANAGER', 'ADMIN'],
   /** Ask for leave: everybody who works under a manager. */
   requestLeave: ['EMPLOYEE', 'MANAGER', 'IT_SUPPORT'],
+  /** Keep the calendar of paid holidays. */
+  manageHolidays: ['ADMIN'],
   manageUsers: ['ADMIN'],
   handleTickets: ['IT_SUPPORT'],
   reports: ['MANAGER', 'ADMIN'],
+  /** Own tasks, hours and evaluations: everybody who works under a manager. */
+  doWork: ['EMPLOYEE', 'MANAGER', 'IT_SUPPORT'],
+  /** Assign work, confirm hours, see the team's figures and score evaluations. */
+  leadWork: ['MANAGER', 'ADMIN'],
+  manageEvaluationPeriods: ['ADMIN'],
   suggestions: ['MANAGER', 'ADMIN'],
   aiMonitoring: ['ADMIN'],
   /** How the agent reached an answer (rule ids, timings): for administrators. */
@@ -34,10 +35,6 @@ export type RoleRule = keyof typeof ROLE_RULES
 
 export function may(role: Role | undefined, rule: RoleRule): boolean {
   return role !== undefined && (ROLE_RULES[rule] as readonly Role[]).includes(role)
-}
-
-export function canManageDocuments(role: Role | undefined): boolean {
-  return may(role, 'manageDocuments')
 }
 
 export function canUploadDocuments(role: Role | undefined): boolean {
@@ -65,14 +62,6 @@ export function canApproveLeave(role: Role | undefined): boolean {
   return may(role, 'decideLeave')
 }
 
-export function canManageUsers(role: Role | undefined): boolean {
-  return may(role, 'manageUsers')
-}
-
 export function canHandleTickets(role: Role | undefined): boolean {
   return may(role, 'handleTickets')
-}
-
-export function getDefaultRoute(role: Role | undefined): string {
-  return defaultRouteForRole(role)
 }

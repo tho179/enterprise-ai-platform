@@ -73,7 +73,7 @@ export function TicketsPage() {
 
   const ticketsQuery = useQuery({
     queryKey: ['tickets', 'mine'],
-    queryFn: () => ticketsApi.list({ mine: true }),
+    queryFn: ticketsApi.mine,
     enabled: session !== null,
   })
 
@@ -111,8 +111,7 @@ export function TicketsPage() {
       setAttachment(null)
       setClassification(null)
       setSelectedId(ticket.id)
-      void queryClient.invalidateQueries({ queryKey: ['tickets', 'mine'] })
-      void queryClient.invalidateQueries({ queryKey: ['tickets', 'queue'] })
+      void queryClient.invalidateQueries({ queryKey: ['tickets'] })
       setSearchParams({ tab: 'mine' }, { replace: true })
     },
     onError: (error) => message.error(error.message),
@@ -122,8 +121,7 @@ export function TicketsPage() {
     mutationFn: ticketsApi.reopen,
     onSuccess: () => {
       message.success('Đã mở lại yêu cầu. Bộ phận IT sẽ tiếp tục xử lý.')
-      void queryClient.invalidateQueries({ queryKey: ['tickets', 'mine'] })
-      void queryClient.invalidateQueries({ queryKey: ['tickets', 'queue'] })
+      void queryClient.invalidateQueries({ queryKey: ['tickets'] })
     },
     onError: (error) => message.error(error.message),
   })

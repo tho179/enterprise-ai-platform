@@ -8,6 +8,4 @@ import java.util.UUID;
 public interface ApprovalRepository extends JpaRepository<ApprovalEntity, UUID> {
 
     List<ApprovalEntity> findByRequestTypeAndRequestIdOrderByCreatedAtAsc(String requestType, UUID requestId);
-
-    List<ApprovalEntity> findByRequestType(String requestType);
 }

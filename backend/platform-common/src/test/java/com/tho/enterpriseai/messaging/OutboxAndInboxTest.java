@@ -38,8 +38,9 @@ class OutboxAndInboxTest {
     private final ProcessedEventRepository processed = mock(ProcessedEventRepository.class);
     private final RabbitTemplate rabbit = mock(RabbitTemplate.class);
 
-    private final EventPublisher publisher = new EventPublisher(outbox, json, clock, "document-service");
-    private final OutboxRelay relay = new OutboxRelay(outbox, rabbit, clock);
+    private final TraceHeader trace = mock(TraceHeader.class);
+    private final EventPublisher publisher = new EventPublisher(outbox, json, clock, trace, "document-service");
+    private final OutboxRelay relay = new OutboxRelay(outbox, rabbit, json, clock);
     private final InboxGuard inbox = new InboxGuard(processed, json, clock);
 
     private OutboxEvent published(String type, Object payload) {
@@ -81,6 +82,20 @@ class OutboxAndInboxTest {
     }
 
     @Test
+    void theTraceOfTheRequestTravelsWithTheEvent() {
+        String header = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+        when(trace.current()).thenReturn(header);
+        OutboxEvent row = published("a", "p");
+        when(outbox.findTop100ByPublishedAtIsNullOrderByCreatedAtAsc()).thenReturn(List.of(row));
+
+        relay.relay();
+
+        ArgumentCaptor<Message> sent = ArgumentCaptor.forClass(Message.class);
+        verify(rabbit).send(eq(Events.EXCHANGE), eq("a"), sent.capture());
+        assertEquals(header, sent.getValue().getMessageProperties().getHeader("traceparent"));
+    }
+
+    @Test
     void whileTheBrokerIsDownEventsStayInTheOutboxInOrder() {
         OutboxEvent first = OutboxEvent.builder().id(UUID.randomUUID()).eventType("a").envelope("{}").build();
         OutboxEvent second = OutboxEvent.builder().id(UUID.randomUUID()).eventType("b").envelope("{}").build();
@@ -97,7 +112,7 @@ class OutboxAndInboxTest {
 
     @Test
     void theInboxLetsAnEventThroughOnlyOnce() {
-        EventEnvelope envelope = new EventEnvelope(UUID.randomUUID(), "x", "s", Instant.now(), json.valueToTree("p"));
+        EventEnvelope envelope = new EventEnvelope(UUID.randomUUID(), "x", "s", Instant.now(), null, json.valueToTree("p"));
         when(processed.existsById(envelope.id())).thenReturn(false, true);
 
         assertTrue(inbox.firstDelivery(envelope));

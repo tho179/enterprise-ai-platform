@@ -10,6 +10,7 @@ const DECISION_LABELS: Record<string, { label: string; color: string }> = {
   CANCELLED: { label: 'Hủy đơn', color: 'gray' },
   ASSIGNED: { label: 'Tiếp nhận ticket', color: 'blue' },
   RECLASSIFIED: { label: 'Phân loại lại', color: 'orange' },
+  EXTERNAL_AI: { label: 'Hỏi AI bên ngoài', color: 'purple' },
   RESOLVED: { label: 'Xử lý xong', color: 'green' },
   CLOSED: { label: 'Đóng ticket', color: 'gray' },
   REOPENED: { label: 'Mở lại ticket', color: 'red' },

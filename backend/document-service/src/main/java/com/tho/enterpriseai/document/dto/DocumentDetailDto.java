@@ -14,6 +14,8 @@ public record DocumentDetailDto(
         String createdBy,
         DocumentVersionDto currentVersion,
         List<DocumentVersionDto> versions,
-        DocumentGovernanceDto governance
+        DocumentGovernanceDto governance,
+        /** The newer edition that replaced this document; null while it is in force. */
+        ReplacementDto replacedBy
 ) {
 }

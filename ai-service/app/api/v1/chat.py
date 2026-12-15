@@ -10,7 +10,7 @@ from app.api.v1.search import get_retriever
 from app.config import settings
 from app.domain_router import detect_domain
 from app.guardrails import injection_flags
-from app.knowledge_graph.service import _graph_enabled, get_store
+from app.knowledge_graph.service import _graph_enabled, amendments_pending, get_store
 from app.rag_service import RAGService
 from app.schemas import AskRequest, AskResponse
 
@@ -65,6 +65,8 @@ def ask_document_question(
     if input_flags:
         logger.warning("Prompt-injection patterns in the request: %s", input_flags)
 
+    # Read before retrieval: the rules may finish while the answer is written.
+    cacheable = not amendments_pending()
     try:
         # Inside the try: building the agent touches Neo4j, and its error text
         # must not reach the client either.
@@ -88,6 +90,7 @@ def ask_document_question(
             detail="Failed to generate answer",
         )
     response.guardrail_flags = sorted(set(input_flags) | set(response.guardrail_flags))
+    response.cacheable = cacheable and response.cacheable
     if payload.domains is None:
         response.detected_domain = detect_domain(cleaned_query)
     return response

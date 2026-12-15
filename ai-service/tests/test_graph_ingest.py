@@ -84,6 +84,21 @@ class TestGraphIngest(unittest.TestCase):
         self.assertEqual(record["chunks"][0]["chunk_index"], 7)
         self.assertEqual(record["chunks"][0]["version_id"], "version-uuid")
 
+    def test_only_the_batch_with_the_opening_sets_the_date(self):
+        # The backend sends 32 chunks at a time; a later batch has no opening.
+        opening, later = ({
+            "chunk_id": f"doc-d4-v1-c{index}",
+            "chunk_index": index,
+            "content": text,
+            "metadata": {"document_id": "d4", "version_id": "v1", "title": "Nội quy",
+                         "declared_on": "2026-12-12", "replaces": "d3"},
+        } for index, text in ((0, "Nội quy lao động."), (32, "Điều 30. Khen thưởng.")))
+        first = build_record_from_ingest_chunks([opening])[0]["doc"]
+        second = build_record_from_ingest_chunks([later])[0]["doc"]
+        self.assertEqual((first["effective_date"], first["replaces"]), ("2026-12-12", "d3"))
+        self.assertNotIn("effective_date", second)
+        self.assertFalse(second["standalone"])
+
     def test_build_record_keeps_each_chunk_version(self):
         record = build_record_from_ingest_chunks(
             [

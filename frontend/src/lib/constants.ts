@@ -1,15 +1,14 @@
 import type {
   Authority,
-  Domain,
+  ComparisonVerdict,
   ReviewStatus,
   Role,
   Sensitivity,
   TicketCategory,
   TicketPriority,
-  TicketStatus,
+  VersionRelation,
 } from '@/api/types'
 
-export const DEMO_MODE = import.meta.env.VITE_USE_MOCKS === 'true'
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -58,14 +57,6 @@ export const TICKET_PRIORITY_LABELS: Record<TicketPriority, string> = {
   URGENT: 'Khẩn cấp',
 }
 
-export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
-  OPEN: 'Mới',
-  IN_PROGRESS: 'Đang xử lý',
-  RESOLVED: 'Đã xử lý',
-  CLOSED: 'Đã đóng',
-  REOPENED: 'Mở lại',
-}
-
 export const DOCUMENT_CATEGORIES = ['Nội quy', 'Quy chế', 'Chính sách IT', 'Hướng dẫn', 'Tham khảo'] as const
 
 // ---------------------------------------------- governance (ADR 0003, 0004)
@@ -83,21 +74,37 @@ export const AUTHORITY_COLORS: Record<Authority, string> = {
   tham_khao_ngoai: 'gold',
 }
 
-export const DOMAIN_LABELS: Record<Domain, string> = {
-  nhan_su: 'Nhân sự – Lao động',
-  quan_tri: 'Quản trị công ty',
-  cong_nghe_thong_tin: 'IT – An toàn thông tin',
-  kinh_doanh_marketing: 'Kinh doanh – Marketing',
-  tai_chinh_ke_toan: 'Tài chính – Kế toán',
-  van_hanh: 'Vận hành',
-  phap_che: 'Pháp chế',
-  chung: 'Chung',
-}
-
 export const SENSITIVITY_LABELS: Record<Sensitivity, string> = {
   mat: 'Mật (chỉ AI nội bộ)',
   noi_bo: 'Nội bộ',
   cong_khai: 'Công khai',
+}
+
+/** What a person says an uploaded version is (ADR 0021). */
+export const RELATION_LABELS: Record<VersionRelation, string> = {
+  DUPLICATE: 'Trùng với',
+  NEW_VERSION: 'Bản mới của',
+  OLD_VERSION: 'Bản cũ của',
+  AMENDS: 'Sửa một phần',
+  NEW: 'Tài liệu riêng',
+}
+
+export const VERDICT_LABELS: Record<ComparisonVerdict, string> = {
+  DUPLICATE: 'Có vẻ trùng',
+  NEW_VERSION: 'Có vẻ là bản mới',
+  OLD_VERSION: 'Có vẻ là bản cũ',
+  AMENDS: 'Có vẻ sửa một phần',
+  UNSURE: 'Cần bạn quyết định',
+  NEW: 'Tài liệu riêng',
+}
+
+export const VERDICT_COLORS: Record<ComparisonVerdict, string> = {
+  DUPLICATE: 'red',
+  NEW_VERSION: 'blue',
+  OLD_VERSION: 'default',
+  AMENDS: 'purple',
+  UNSURE: 'gold',
+  NEW: 'green',
 }
 
 export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
@@ -117,15 +124,6 @@ export const CHAT_SCOPE: { key: ChatScopeKey; label: string; placeholder: string
   label: 'Chung',
   placeholder: 'Đặt câu hỏi về quy định, quy trình, hướng dẫn của công ty…',
 }
-
-export const TICKET_CATEGORIES: TicketCategory[] = [
-  'NETWORK',
-  'HARDWARE',
-  'SOFTWARE',
-  'ACCOUNT',
-  'OTHER',
-  'UNCLASSIFIED',
-]
 
 export const TICKET_PRIORITIES: TicketPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
 

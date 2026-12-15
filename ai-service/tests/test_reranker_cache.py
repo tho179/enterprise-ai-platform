@@ -6,7 +6,7 @@ class CountingEncoder:
     def __init__(self, model_name, **kwargs):
         self.calls = []
 
-    def predict(self, pairs, show_progress_bar=False):
+    def predict(self, pairs, batch_size=32, show_progress_bar=False):
         self.calls.append(list(pairs))
         return [float(len(passage)) for _, passage in pairs]
 

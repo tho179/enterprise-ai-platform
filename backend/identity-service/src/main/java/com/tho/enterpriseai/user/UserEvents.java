@@ -17,11 +17,13 @@ public final class UserEvents {
                 user.isActive(),
                 user.getManagerId(),
                 user.getPosition(),
-                user.getDepartment(),
+                user.departmentName(),
                 user.getPhone(),
                 user.isMustChangePassword(),
                 user.getPasswordChangedAt(),
                 user.getCreatedAt(),
-                user.getUpdatedAt());
+                user.getUpdatedAt(),
+                user.getDepartment() == null ? null : user.getDepartment().getId(),
+                user.getDepartment() == null ? null : user.getDepartment().getHeadId());
     }
 }

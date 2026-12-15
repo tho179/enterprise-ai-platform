@@ -2,7 +2,8 @@
 // 05_retrieval.cypher - Truy xuất đồ thị cho luồng RAG (GraphRAG)
 //
 // Mọi truy vấn lọc qua cùng điều kiện:
-//   - tài liệu hiện hành (is_current) và không phải bản trùng (duplicate_of)
+//   - tài liệu hiện hành (is_current), không phải bản trùng (duplicate_of), và
+//     đoạn chưa bị một văn bản sửa đổi thay thế (superseded_by, luật AM1)
 //   - bộ lọc quyền: source_type, document_id, allowed_roles
 //   - MENTIONS có độ tin cậy >= $min_confidence
 // Kết quả trả về cùng dạng cột để service.graph_hit_from_row() chuyển thành
@@ -20,7 +21,7 @@ MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d)
 WHERE kb.kb_id IN $kb_ids
   AND coalesce(m.confidence, 1.0) >= $min_confidence
   AND (seed = e OR NOT EXISTS { MATCH (:EntityType {name: seed.type, local: true}) })
-  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND c.superseded_by IS NULL
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
@@ -36,7 +37,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start,
+       c.page_start AS page_start, c.amended_note AS amended_note,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, related, 'entity' AS via
 ORDER BY matched DESC, related ASC, c.chunk_index
@@ -48,7 +49,7 @@ LIMIT $limit;
 UNWIND $seed_ids AS seed_id
 MATCH (seed:Chunk {chunk_id: seed_id})-[:REFERENCES*1..2]-(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
 WHERE NOT c.chunk_id IN $seed_ids
-  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND c.superseded_by IS NULL
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
@@ -59,7 +60,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start,
+       c.page_start AS page_start, c.amended_note AS amended_note,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, 1 AS related, 'references' AS via
 ORDER BY matched DESC, c.chunk_index
@@ -74,7 +75,7 @@ WHERE NOT EXISTS { MATCH (:EntityType {name: e.type, local: true}) }
 MATCH (e)<-[m:MENTIONS]-(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
 WHERE NOT c.chunk_id IN $seed_ids
   AND coalesce(m.confidence, 1.0) >= $min_confidence
-  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND c.superseded_by IS NULL
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
@@ -85,7 +86,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start,
+       c.page_start AS page_start, c.amended_note AS amended_note,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, 2 AS related, 'shared_entity' AS via
 ORDER BY matched DESC, c.chunk_index
@@ -100,7 +101,7 @@ CALL db.index.fulltext.queryNodes('chunk_text', $text_query, {limit: $pool})
 YIELD node AS c, score
 MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d:Document)-[:HAS_CHUNK]->(c)
 WHERE kb.kb_id IN $kb_ids
-  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND c.superseded_by IS NULL
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
@@ -111,7 +112,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start,
+       c.page_start AS page_start, c.amended_note AS amended_note,
        c.page_end AS page_end, c.section_path AS section_path,
        1 AS matched, 0 AS related, 'text' AS via
 ORDER BY score DESC
@@ -126,7 +127,7 @@ YIELD node AS c, score
 WHERE score >= $min_score
 MATCH (kb:KnowledgeBase)-[:HAS_DOCUMENT]->(d:Document)-[:HAS_CHUNK]->(c)
 WHERE kb.kb_id IN $kb_ids
-  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL
+  AND coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND c.superseded_by IS NULL
   AND ($source_type IS NULL OR d.source_type = $source_type)
   AND ($document_id IS NULL OR d.doc_id = $document_id)
   AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
@@ -137,7 +138,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start,
+       c.page_start AS page_start, c.amended_note AS amended_note,
        c.page_end AS page_end, c.section_path AS section_path,
        1 AS matched, 0 AS related, 'vector' AS via, score AS similarity
 ORDER BY score DESC
@@ -165,11 +166,18 @@ RETURN node.name AS name, score
 ORDER BY score DESC;
 
 // Tài liệu có thể được gọi tên trong câu hỏi ("Theo Nội quy lao động, ...").
-// Bản cũ và bản trùng bị loại: câu hỏi nêu tên phải dẫn tới bản hiện hành.
+// Bản trùng bị loại. Bản cũ trong một chuỗi phiên bản vẫn gọi tên được, nhưng
+// dẫn tới bản hiện hành (current_id): câu trả lời luôn theo bản đang có hiệu lực.
 // :name DOCUMENT_TITLES
 MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(d:Document)
-WHERE coalesce(d.is_current, true) AND d.duplicate_of IS NULL AND d.title IS NOT NULL
-RETURN DISTINCT d.doc_id AS doc_id, d.title AS title, d.source_type AS source_type
+WHERE d.duplicate_of IS NULL AND d.title IS NOT NULL
+  AND (coalesce(d.is_current, true) OR d.superseded_reason = 'series')
+OPTIONAL MATCH (head:Document)-[:NEW_VERSION_OF* {method: 'series'}]->(d)
+WHERE coalesce(head.is_current, true)
+WITH DISTINCT d, head
+WHERE coalesce(d.is_current, true) OR head IS NOT NULL
+RETURN d.doc_id AS doc_id, d.title AS title, d.source_type AS source_type,
+       head.doc_id AS current_id, head.title AS current_title
 ORDER BY title;
 
 // :name ENTITY_NAMES
@@ -221,6 +229,21 @@ RETURN count(DISTINCT d) AS documents,
        count(DISTINCT r) AS relationships,
        count(DISTINCT ref) AS references,
        count(DISTINCT applies) AS applies_to;
+
+// Phần còn lại của điều khoản: đoạn liền trước và hai đoạn liền sau, cùng tài liệu,
+// cùng section_path. Đoạn bị cắt theo độ dài, nên danh sách "các hình thức sau: ..."
+// có thể nằm ở đoạn kế tiếp. Đoạn gốc đã qua bộ lọc quyền, và đoạn kề thuộc cùng tài liệu.
+// :name NEXT_TO_CHUNKS
+UNWIND range(0, size($chunk_ids) - 1) AS rank
+MATCH (d:Document)-[:HAS_CHUNK]->(c:Chunk {chunk_id: $chunk_ids[rank]})
+MATCH (d)-[:HAS_CHUNK]->(n:Chunk)
+WHERE n.chunk_index - c.chunk_index IN [-1] + range(1, $ahead)
+  AND n.section_path = c.section_path AND size(c.section_path) > 0
+  AND coalesce(n.version_id, '') = coalesce(c.version_id, '')
+  AND n.superseded_by IS NULL AND NOT n.chunk_id IN $chunk_ids
+RETURN c.chunk_id AS of, n.chunk_index - c.chunk_index AS step, n.chunk_id AS chunk_id, n.text AS content, n.page_start AS page_start,
+       n.page_end AS page_end, n.amended_note AS amended_note
+ORDER BY rank, n.chunk_index;
 
 // Tài liệu theo nhãn mà vai trò được đọc, để giao diện ẩn tab hỏi đáp trống (ADR 0009).
 // :name SCOPE_COUNTS

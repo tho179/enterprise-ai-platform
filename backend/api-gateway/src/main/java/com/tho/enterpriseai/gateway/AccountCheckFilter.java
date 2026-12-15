@@ -1,8 +1,11 @@
 package com.tho.enterpriseai.gateway;
 
+import io.micrometer.observation.ObservationRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreakerFactory;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -48,14 +51,22 @@ public class AccountCheckFilter implements GlobalFilter, Ordered {
 
     private final WebClient identity;
     private final Duration timeout;
+    private final ReactiveCircuitBreaker breaker;
 
     public AccountCheckFilter(
+            ReactiveCircuitBreakerFactory<?, ?> breakers,
+            ObservationRegistry observations,
             @Value("${gateway.identity-service-url}") String identityUrl,
             @Value("${gateway.internal-token}") String internalToken,
             @Value("${gateway.account-check-timeout:3s}") Duration timeout
     ) {
-        this.identity = WebClient.builder().baseUrl(identityUrl).defaultHeader(INTERNAL_TOKEN, internalToken).build();
+        this.identity = WebClient.builder()
+                .baseUrl(identityUrl)
+                .defaultHeader(INTERNAL_TOKEN, internalToken)
+                .observationRegistry(observations)
+                .build();
         this.timeout = timeout;
+        this.breaker = breakers.create("account-check");
     }
 
     @Override
@@ -84,7 +95,7 @@ public class AccountCheckFilter implements GlobalFilter, Ordered {
         if (token == null || path.startsWith("/api/auth/")) {
             return chain.filter(forwarded);
         }
-        return identity.get()
+        Mono<Verdict> check = identity.get()
                 .uri("/internal/auth/check")
                 .header("X-Checked-Token", token)
                 .header("X-Original-Path", path)
@@ -99,14 +110,14 @@ public class AccountCheckFilter implements GlobalFilter, Ordered {
                     }
                     return answer.releaseBody().then(Mono.just(Verdict.UNAVAILABLE));
                 })
-                .timeout(timeout)
-                .onErrorResume(unreachable -> {
-                    logger.warn("Account check failed for {} [{}]: {}", path, requestId, unreachable.toString());
-                    return Mono.just(Verdict.UNAVAILABLE);
-                })
-                .flatMap(verdict -> verdict.allowed()
-                        ? chain.filter(forwarded)
-                        : write(exchange.getResponse(), verdict.status(), verdict.body()));
+                .timeout(timeout);
+        // While identity-service is down the answer is 503 at once, not after the timeout each time.
+        return breaker.run(check, unreachable -> {
+            logger.warn("Account check failed for {} [{}]: {}", path, requestId, unreachable.toString());
+            return Mono.just(Verdict.UNAVAILABLE);
+        }).flatMap(verdict -> verdict.allowed()
+                ? chain.filter(forwarded)
+                : write(exchange.getResponse(), verdict.status(), verdict.body()));
     }
 
     private static String token(ServerHttpRequest request, String path) {

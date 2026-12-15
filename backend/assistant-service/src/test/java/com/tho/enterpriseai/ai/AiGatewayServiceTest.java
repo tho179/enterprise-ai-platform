@@ -49,26 +49,28 @@ class AiGatewayServiceTest {
 
     @Test
     void aRepeatedQuestionIsAnsweredFromTheCacheWithoutCallingTheAiService() {
-        when(cache.get(eq("EMPLOYEE"), any())).thenReturn(java.util.Optional.of(
+        when(cache.version()).thenReturn("7");
+        when(cache.get(eq("7"), eq("EMPLOYEE"), any())).thenReturn(java.util.Optional.of(
                 Map.of("answer", "a", "citations", List.of(1), "model_used", "groq:m")));
 
         Map<String, Object> response = service.chat(new HashMap<>(Map.of("query", "q")));
 
         assertEquals(true, response.get("cached"));
         verify(client, never()).post(anyString(), any());
-        verify(cache, never()).put(anyString(), any(), any());
+        verify(cache, never()).put(any(), anyString(), any(), any());
     }
 
     @Test
     void aFreshAnswerIsOfferedToTheCacheButSearchIsNot() {
         Map<String, Object> answer = Map.of("answer", "a", "citations", List.of(1), "model_used", "m");
+        when(cache.version()).thenReturn("7");
         when(client.post(anyString(), any())).thenReturn(answer);
 
         service.chat(new HashMap<>(Map.of("query", "q")));
         service.search(new HashMap<>(Map.of("query", "q")));
 
-        verify(cache).put(eq("EMPLOYEE"), any(), eq(answer));
-        verify(cache, org.mockito.Mockito.times(1)).get(anyString(), any());
+        verify(cache).put(eq("7"), eq("EMPLOYEE"), any(), eq(answer));
+        verify(cache, org.mockito.Mockito.times(1)).get(any(), anyString(), any());
     }
 
     @Test
@@ -79,6 +81,16 @@ class AiGatewayServiceTest {
         service.chat(request);
 
         assertEquals(List.of("EMPLOYEE"), forwardedBody().get("user_roles"));
+    }
+
+    @Test
+    void managerAlsoReadsWhatEmployeesRead() {
+        when(user.role()).thenReturn("MANAGER");
+        when(client.post(anyString(), any())).thenReturn(Map.of());
+
+        service.chat(new HashMap<>(Map.of("query", "q")));
+
+        assertEquals(List.of("MANAGER", "EMPLOYEE"), forwardedBody().get("user_roles"));
     }
 
     @Test

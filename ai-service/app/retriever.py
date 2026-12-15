@@ -1,8 +1,6 @@
 from typing import List, Dict, Any, Optional
 import logging
 import re
-from pathlib import Path
-import json
 from qdrant_client.models import FieldCondition, Filter, IsEmptyCondition, MatchAny, MatchValue, PayloadField
 
 from app.config import settings
@@ -60,24 +58,8 @@ class VectorRetriever:
         self.embedding = embedding_service or EmbeddingService()
         self.qdrant = qdrant_service or QdrantService()
         self.reranker = RerankerService()
-        self._ensure_bootstrap()
-
-    def _ensure_bootstrap(self):
-        """Auto-seed debug chunks if collection is empty and debug dataset exists."""
-        try:
-            if self.qdrant.count() == 0:
-                for candidate in [
-                    Path("debug/06_embedded_chunks.json"),
-                    Path("ai-service/debug/06_embedded_chunks.json"),
-                    Path("../debug/06_embedded_chunks.json"),
-                ]:
-                    if candidate.exists():
-                        chunks = json.loads(candidate.read_text(encoding="utf-8"))
-                        self.qdrant.upsert_chunks(chunks)
-                        logger.info("Auto-seeded Qdrant collection with precomputed debug chunks.")
-                        break
-        except Exception as exc:
-            logger.warning(f"Auto-seed check skipped or failed: {exc}")
+        # A new installation has no collection yet: searching it finds nothing instead of failing.
+        self.qdrant.create_collection_if_not_exists(self.embedding.vector_dim)
 
     def search(
         self,
@@ -126,7 +108,11 @@ class VectorRetriever:
         # into Qdrant by a debug script carry no document_code and are skipped.
         query_filter = Filter(
             must=conditions or None,
-            must_not=[IsEmptyCondition(is_empty=PayloadField(key="document_code"))],
+            must_not=[
+                IsEmptyCondition(is_empty=PayloadField(key="document_code")),
+                # Replaced by a later amendment or consolidated (KB rules AM1/AM2).
+                FieldCondition(key="superseded", match=MatchValue(value=True)),
+            ],
         )
 
         # 3. Query Qdrant for nearest points
@@ -201,6 +187,7 @@ class VectorRetriever:
                         "sensitivity": payload.get("sensitivity"),
                         "version_id": payload.get("version_id"),
                         "file_format": payload.get("file_format"),
+                        "amended_note": payload.get("amended_note"),
                         # Qdrant holds only documents ingested by the backend.
                         "source_type": "upload",
                     }

@@ -2,8 +2,6 @@ import { api } from '@/api/client'
 import { ApiError, normalizeError } from '@/api/errors'
 import type { AuthSession, Role } from '@/api/types'
 import { ROLES } from '@/api/types'
-import { DEMO_MODE } from '@/lib/constants'
-import { demoAccounts, demoUsers } from '@/mocks/fixtures'
 
 interface LoginInput {
   email: string
@@ -42,26 +40,6 @@ export function toSession(raw: RawAuthResponse): AuthSession {
 export const FORGOT_PASSWORD_SENT =
   'Nếu email thuộc một tài khoản đang hoạt động, quản trị viên sẽ liên hệ để xác minh và cấp mật khẩu tạm.'
 
-function demoLogin(input: LoginInput): AuthSession {
-  const account = demoAccounts.find(
-    (item) => item.email.toLowerCase() === input.email.trim().toLowerCase(),
-  )
-  if (!account || account.password !== input.password) {
-    throw new ApiError('Email hoặc mật khẩu không đúng.', { status: 401 })
-  }
-  const user = demoUsers.find((item) => item.id === account.userId)
-  if (!user || !user.active) {
-    throw new ApiError('Tài khoản đã bị khóa.', { status: 403 })
-  }
-  return {
-    id: user.id,
-    fullName: user.fullName,
-    email: user.email,
-    role: user.role,
-    accessToken: `mock-token-${user.id}-${Date.now()}`,
-  }
-}
-
 export const authApi = {
   /**
    * "Quên mật khẩu": the answer is the same whether or not the address has an account,
@@ -83,12 +61,7 @@ export const authApi = {
       })
       return toSession(data)
     } catch (error) {
-      const normalized = normalizeError(error)
-      // Chỉ fallback khi backend không kết nối được; lỗi xác thực phải hiển thị thật.
-      if (DEMO_MODE && normalized.status === 0) {
-        return demoLogin(input)
-      }
-      throw normalized
+      throw normalizeError(error)
     }
   },
 }

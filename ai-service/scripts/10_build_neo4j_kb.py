@@ -7,6 +7,7 @@ Examples:
   python scripts/10_build_neo4j_kb.py --merge KB1 KB2 --target KB
   python scripts/10_build_neo4j_kb.py --maintain
   python scripts/10_build_neo4j_kb.py --pdf data/documents --kb KB1 --update --prune --maintain
+  python scripts/10_build_neo4j_kb.py --pdf data/documents/x.pdf --reread --maintain
   python scripts/10_build_neo4j_kb.py --export KB --out debug/kb_snapshot.json
   python scripts/10_build_neo4j_kb.py --pdf data/documents/quy_che_va_quy_trinh/Quy_che_hoat_dong_HDQT.pdf --dry-run --out debug/kb_sample.json
 """
@@ -33,6 +34,7 @@ from app.knowledge_graph.pipeline import (  # noqa: E402
     log_run,
     maintain,
     merge,
+    reread_pdf,
 )
 from app.knowledge_graph.store import Neo4jStore  # noqa: E402
 
@@ -55,6 +57,8 @@ def main() -> int:
     parser.add_argument("--export", metavar="KB")
     parser.add_argument("--out", default="debug/kb_snapshot.json")
     parser.add_argument("--update", action="store_true", help="hash-based incremental update")
+    parser.add_argument("--reread", action="store_true",
+                        help="replace the passages of one unchanged PDF after the reader improved")
     parser.add_argument("--prune", action="store_true", help="retire PDFs no longer in the folder")
     parser.add_argument(
         "--maintain",
@@ -96,7 +100,13 @@ def main() -> int:
 
         if args.pdf:
             path = Path(args.pdf)
-            if path.is_dir():
+            if args.reread:
+                if path.is_dir():
+                    parser.error("--reread takes one PDF file")
+                started_at = datetime.now(timezone.utc).isoformat()
+                result = {"path": str(path), **reread_pdf(store, path, kb_id=args.kb)}
+                result["run"] = log_run(store, args.kb, str(path), started_at, [result])
+            elif path.is_dir():
                 result = load_pdf_folder(
                     store, path, kb_id=args.kb, update=args.update, prune=args.prune
                 )

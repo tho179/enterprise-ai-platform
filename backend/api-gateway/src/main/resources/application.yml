@@ -6,6 +6,9 @@ server:
 spring:
   application:
     name: api-gateway
+  reactor:
+    # Log lines written while a request is handled carry its trace id.
+    context-propagation: auto
   cloud:
     gateway:
       server:
@@ -24,22 +27,37 @@ spring:
               uri: ${DOCUMENT_SERVICE_URL:http://127.0.0.1:8082}
               predicates:
                 - Path=/api/ai/status/**
+              # One breaker per route, named after it (UnavailableService). The notification socket has none:
+              # a connection stays open for hours, so it is no measure of a trial request.
+              filters: &breaker
+                - name: CircuitBreaker
+                  args:
+                    fallbackUri: forward:/unavailable
             - id: identity
               uri: ${IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
               predicates:
-                - Path=/api/auth/**,/api/users/**,/api/me/**
+                - Path=/api/auth/**,/api/users/**,/api/departments/**,/api/me/**
+              filters: *breaker
             - id: document
               uri: ${DOCUMENT_SERVICE_URL:http://127.0.0.1:8082}
               predicates:
                 - Path=/api/documents/**
+              filters: *breaker
             - id: assistant
               uri: ${ASSISTANT_SERVICE_URL:http://127.0.0.1:8083}
               predicates:
                 - Path=/api/ai/**,/api/chat/**,/api/knowledge/**
+              filters: *breaker
             - id: workplace
               uri: ${WORKPLACE_SERVICE_URL:http://127.0.0.1:8084}
               predicates:
-                - Path=/api/leave-requests/**,/api/it-requests/**,/api/notifications/**,/api/reports/**
+                - Path=/api/leave-requests/**,/api/holidays/**,/api/it-requests/**,/api/notifications/**,/api/reports/**
+              filters: *breaker
+            - id: work
+              uri: ${WORK_SERVICE_URL:http://127.0.0.1:8085}
+              predicates:
+                - Path=/api/work/**,/api/evaluations/**
+              filters: *breaker
             - id: workplace-notifications-socket
               uri: ${WORKPLACE_SERVICE_WS_URL:ws://127.0.0.1:8084}
               predicates:
@@ -59,7 +77,26 @@ management:
   endpoint:
     health:
       show-details: never
+  # Tracing (ADR 0019): the trace starts here and goes on through the services.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+    export:
+      # Only the sending is switched: with export.enabled=false the trace would stop at each service.
+      otlp:
+        enabled: ${TRACING_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_URL:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
 
 logging:
+  include-application-name: false
   pattern:
-    level: "%5p [api-gateway]"
+    correlation: ""
+    level: "%5p [api-gateway,%X{traceId:-}]"

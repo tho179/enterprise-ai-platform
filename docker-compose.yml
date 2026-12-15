@@ -8,11 +8,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-enterprise_ai_db}
       # One database and login per service, made by deploy/postgres/init on an empty
-      # volume; an existing volume gets them from scripts/split-database.ps1.
+      # volume; an existing volume gets them from scripts/split-database.ps1 (from the
+      # monolith) and scripts/add-work-database.ps1 (work_db).
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD in .env}
       DOCUMENT_DB_PASSWORD: ${DOCUMENT_DB_PASSWORD:?Set DOCUMENT_DB_PASSWORD in .env}
       ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:?Set ASSISTANT_DB_PASSWORD in .env}
       WORKPLACE_DB_PASSWORD: ${WORKPLACE_DB_PASSWORD:?Set WORKPLACE_DB_PASSWORD in .env}
+      WORK_DB_PASSWORD: ${WORK_DB_PASSWORD:?Set WORK_DB_PASSWORD in .env (scripts/add-work-database.ps1)}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -113,6 +115,16 @@ services:
     mem_limit: 1536m
     restart: unless-stopped
 
+  # Optional: one request followed across the services (ADR 0019). Set TRACING_ENABLED=true
+  # in .env, then `docker compose --profile tracing up -d`; UI: http://localhost:16686
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: ["tracing"]
+    ports:
+      - "127.0.0.1:${JAEGER_PORT:-16686}:16686"
+    mem_limit: 256m
+    restart: unless-stopped
+
   # Optional local LLM (OpenAI-compatible). Start with:
   #   docker compose --profile local-llm up -d ollama
   #   docker compose exec ollama ollama pull qwen2.5:3b
@@ -188,6 +200,7 @@ services:
       - LLM_CHAIN=${LLM_CHAIN:-}
       - LLM_COOLDOWN_S=${LLM_COOLDOWN_S:-600}
       - LLM_ANSWER_BUDGET_S=${LLM_ANSWER_BUDGET_S:-45}
+      - LLM_FAILOVER_S=${LLM_FAILOVER_S:-8}
       - LLM_VERIFY_BUDGET_S=${LLM_VERIFY_BUDGET_S:-15}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
       - GROQ_API_KEY=${GROQ_API_KEY:-}
@@ -195,6 +208,10 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - ANTHROPIC_EFFORT=${ANTHROPIC_EFFORT:-low}
       - ANSWER_DOMAIN_RULES=${ANSWER_DOMAIN_RULES:-false}
+      # false: the text of IT tickets never goes to an outside LLM (app/tickets.py).
+      - TICKET_EXTERNAL_AI=${TICKET_EXTERNAL_AI:-true}
+      - INTERNAL_DOMAINS=${INTERNAL_DOMAINS:-congty.vn}
+      - COMPANY_NAME=${COMPANY_NAME:-}
     volumes:
       - ./ai-service/data:/app/data
       - ./ai-service/debug:/app/debug
@@ -218,7 +235,7 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------- Java services
-  # Four services, each with its own database, behind one gateway (ADR 0015).
+  # Five services, each with its own database, behind one gateway (ADR 0015).
   # Only the gateway is published; the services are reached inside this network.
 
   identity-service:
@@ -232,6 +249,8 @@ services:
     environment:
       - JAVA_TOOL_OPTIONS=${JAVA_SERVICE_OPTS:--Xmx192m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}
       - TZ=Asia/Ho_Chi_Minh
+      - TRACING_ENABLED=${TRACING_ENABLED:-false}
+      - OTLP_TRACES_URL=http://jaeger:4318/v1/traces
       - IDENTITY_DB_URL=jdbc:postgresql://postgres:5432/identity_db
       - IDENTITY_DB_USERNAME=identity
       - IDENTITY_DB_PASSWORD=${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD in .env}
@@ -263,6 +282,8 @@ services:
     environment:
       - JAVA_TOOL_OPTIONS=${JAVA_SERVICE_OPTS:--Xmx256m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}
       - TZ=Asia/Ho_Chi_Minh
+      - TRACING_ENABLED=${TRACING_ENABLED:-false}
+      - OTLP_TRACES_URL=http://jaeger:4318/v1/traces
       - DOCUMENT_DB_URL=jdbc:postgresql://postgres:5432/document_db
       - DOCUMENT_DB_USERNAME=document
       - DOCUMENT_DB_PASSWORD=${DOCUMENT_DB_PASSWORD:?Set DOCUMENT_DB_PASSWORD in .env}
@@ -294,6 +315,8 @@ services:
     environment:
       - JAVA_TOOL_OPTIONS=${JAVA_SERVICE_OPTS:--Xmx192m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}
       - TZ=Asia/Ho_Chi_Minh
+      - TRACING_ENABLED=${TRACING_ENABLED:-false}
+      - OTLP_TRACES_URL=http://jaeger:4318/v1/traces
       - ASSISTANT_DB_URL=jdbc:postgresql://postgres:5432/assistant_db
       - ASSISTANT_DB_USERNAME=assistant
       - ASSISTANT_DB_PASSWORD=${ASSISTANT_DB_PASSWORD:?Set ASSISTANT_DB_PASSWORD in .env}
@@ -325,6 +348,8 @@ services:
     environment:
       - JAVA_TOOL_OPTIONS=${JAVA_SERVICE_OPTS:--Xmx192m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}
       - TZ=Asia/Ho_Chi_Minh
+      - TRACING_ENABLED=${TRACING_ENABLED:-false}
+      - OTLP_TRACES_URL=http://jaeger:4318/v1/traces
       - WORKPLACE_DB_URL=jdbc:postgresql://postgres:5432/workplace_db
       - WORKPLACE_DB_USERNAME=workplace
       - WORKPLACE_DB_PASSWORD=${WORKPLACE_DB_PASSWORD:?Set WORKPLACE_DB_PASSWORD in .env}
@@ -348,6 +373,39 @@ services:
     mem_limit: 384m
     restart: unless-stopped
 
+  # Assigned work, working time, periodic evaluation.
+  work-service:
+    build:
+      <<: *java-build
+      args:
+        SERVICE: work-service
+    environment:
+      - JAVA_TOOL_OPTIONS=${JAVA_SERVICE_OPTS:--Xmx192m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}
+      - TZ=Asia/Ho_Chi_Minh
+      - TRACING_ENABLED=${TRACING_ENABLED:-false}
+      - OTLP_TRACES_URL=http://jaeger:4318/v1/traces
+      - WORK_DB_URL=jdbc:postgresql://postgres:5432/work_db
+      - WORK_DB_USERNAME=work
+      - WORK_DB_PASSWORD=${WORK_DB_PASSWORD:?Set WORK_DB_PASSWORD in .env (scripts/add-work-database.ps1)}
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-enterprise}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      - IDENTITY_SERVICE_URL=http://identity-service:8081
+      - WORKPLACE_SERVICE_URL=http://workplace-service:8084
+    depends_on:
+      <<: *java-depends
+      identity-service:
+        condition: service_healthy
+      workplace-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8085/actuator/health"]
+    mem_limit: 384m
+    restart: unless-stopped
+
   # The single entry point: routes /api and /ws, checks the account behind each token.
   api-gateway:
     build:
@@ -359,12 +417,15 @@ services:
     environment:
       - JAVA_TOOL_OPTIONS=${JAVA_SERVICE_OPTS:--Xmx160m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}
       - TZ=Asia/Ho_Chi_Minh
+      - TRACING_ENABLED=${TRACING_ENABLED:-false}
+      - OTLP_TRACES_URL=http://jaeger:4318/v1/traces
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
       - IDENTITY_SERVICE_URL=http://identity-service:8081
       - DOCUMENT_SERVICE_URL=http://document-service:8082
       - ASSISTANT_SERVICE_URL=http://assistant-service:8083
       - WORKPLACE_SERVICE_URL=http://workplace-service:8084
       - WORKPLACE_SERVICE_WS_URL=ws://workplace-service:8084
+      - WORK_SERVICE_URL=http://work-service:8085
     depends_on:
       identity-service:
         condition: service_healthy
@@ -373,6 +434,8 @@ services:
       assistant-service:
         condition: service_healthy
       workplace-service:
+        condition: service_healthy
+      work-service:
         condition: service_healthy
     healthcheck:
       <<: *java-health
@@ -388,7 +451,6 @@ services:
       secrets:
         - extra_ca
       args:
-        VITE_USE_MOCKS: ${VITE_USE_MOCKS:-false}
         VITE_API_BASE_URL: ""
     ports:
       - "${FRONTEND_PORT:-3000}:80"

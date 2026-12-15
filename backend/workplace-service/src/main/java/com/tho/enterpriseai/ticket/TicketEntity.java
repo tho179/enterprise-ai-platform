@@ -91,4 +91,8 @@ public class TicketEntity {
 
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
+
+    /** How often the requester said the problem was still there. */
+    @Column(name = "reopen_count", nullable = false)
+    private int reopenCount;
 }

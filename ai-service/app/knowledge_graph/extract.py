@@ -183,7 +183,31 @@ def _blocks(text: str) -> List[str]:
     return blocks
 
 
+# A contents page is told from its lines. Dots alone are no sign of one: a form
+# ("Họ tên: ......"), "v.v....." or a list of special characters has them too, and
+# the rest of such a page used to be dropped with them.
 _TOC_LEADER_RE = re.compile(r"(?:\.{4,}|…{2,}|_{4,}|-{4,})")
+_TOC_TITLE_RE = re.compile(r"(?i)^\W*(?:mục lục|muc luc|(?:table of )?contents)\W*$")
+_TOC_WORDS_RE = re.compile(r"(?i)\b(?:mục lục|muc luc|contents)\b")
+_TOC_ENTRY_RE = re.compile(r"(?i)^\W*(?:chương|phần|mục|điều|phụ lục|chapter|section|appendix)\b")
+_TOC_PAGE_NUMBER_RE = re.compile(r"(?:\.{4,}|…{2,}|_{4,}|-{4,})[\s.…]*\d{1,3}\W*$")
+_TOC_END_RE = re.compile(r"(?i)^(chương\s+[i1vxlcdm\d]|phần\s+[i1vxlcdm\d]|điều\s+1[\.\:\-])")
+
+
+def _is_contents_page(text: str, after_contents: bool) -> bool:
+    """Whether the page is (part of) a table of contents.
+
+    after_contents: the page before was one, so fewer signs are enough.
+    """
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    if any(_TOC_TITLE_RE.match(line) for line in lines):
+        return True
+    leaders = [line for line in lines if _TOC_LEADER_RE.search(line)]
+    numbered = sum(bool(_TOC_PAGE_NUMBER_RE.search(line)) for line in leaders)
+    if after_contents:
+        return numbered >= 1 or len(leaders) >= 3
+    entries = sum(bool(_TOC_ENTRY_RE.match(line)) for line in leaders)
+    return len(leaders) >= 3 and (numbered >= 3 or entries >= 3)
 
 
 def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -197,27 +221,22 @@ def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     )
     nodes: List[Dict[str, Any]] = []
     section: List[tuple] = []  # (level, title), shallowest first
-    in_toc = False
+    contents_page = False
     for page in pages:
-        # A table of contents ends at the first page without dot leaders. Without
-        # this, a document that never says "Chương"/"Điều 1" (English standards,
-        # guides numbered "1.", "2.") lost everything after its contents page.
-        if in_toc and not _TOC_LEADER_RE.search(page.get("text", "") or ""):
-            in_toc = False
-        for block in _blocks(page.get("text", "")):
-            # Phát hiện Mục lục (TOC) và chuỗi chấm dẫn trang để loại bỏ
-            is_toc_item = bool(_TOC_LEADER_RE.search(block))
-            has_toc_keyword = bool(re.search(r"(?i)\b(?:mục lục|table of contents|muc luc)\b", block))
-
-            if has_toc_keyword or is_toc_item:
+        contents_page = _is_contents_page(page.get("text", ""), contents_page)
+        blocks = _blocks(page.get("text", ""))
+        entries = [
+            index for index, block in enumerate(blocks)
+            if contents_page and (_TOC_LEADER_RE.search(block) or _TOC_WORDS_RE.search(block))
+        ]
+        in_toc = False
+        for index, block in enumerate(blocks):
+            if entries and index == entries[0]:
                 in_toc = True
+            elif in_toc and index > entries[-1] and _TOC_END_RE.match(block):
+                in_toc = False  # the body starts on the same page
 
             if in_toc:
-                # Thoát khỏi vùng TOC nếu gặp Điều 1 hoặc Chương chính thức và không có chuỗi chấm
-                if not is_toc_item and re.match(r"(?i)^(chương\s+[i1vxlcdm\d]|phần\s+[i1vxlcdm\d]|điều\s+1[\.\:\-])", block):
-                    in_toc = False
-
-            if in_toc or is_toc_item or has_toc_keyword:
                 nodes.append(
                     {
                         "text": block,
@@ -603,15 +622,31 @@ def build_record_from_ingest_chunks(chunks: Iterable[Dict[str, Any]]) -> List[Di
                     "authority": first_meta.get("authority") or "noi_bo_bat_buoc",
                     "domain": first_meta.get("domain") or "chung",
                     "sensitivity": first_meta.get("sensitivity") or "noi_bo",
-                    "effective_date": effective_date(
-                        title, " ".join(chunk["text"] for chunk in chunk_records[:3])
-                    )[0],
+                    **_opening_fields(title, first_meta, chunk_records),
+                    # What the reviewer confirmed at upload (compare.py): None
+                    # clears the choice of an earlier version.
+                    "replaces": first_meta.get("replaces"),
+                    "replaced_by": first_meta.get("replaced_by"),
+                    "amends": first_meta.get("amends"),
+                    "standalone": bool(first_meta.get("standalone")),
                 },
                 "chunks": chunk_records,
                 "entities": list(all_entities.values()),
             }
         )
     return records
+
+
+def _opening_fields(
+    title: str, metadata: Dict[str, Any], chunks: List[Dict[str, Any]]
+) -> Dict[str, Optional[str]]:
+    """The date read from the opening. The backend sends 32 chunks at a time;
+    only the batch with the first chunk may set it, or a later batch erases it."""
+    if min(chunk["chunk_index"] for chunk in chunks) > 0:
+        return {}
+    date = effective_date(title, " ".join(chunk["text"] for chunk in chunks[:3]))[0]
+    # An edition or amendment without a date of its own counts from its approval.
+    return {"effective_date": date or metadata.get("declared_on")}
 
 
 def source_uri_for(path) -> str:
@@ -718,13 +753,3 @@ def build_link_record(url: str, html: Optional[str] = None, title: Optional[str]
         source_type="web",
         pages=[{"page": 1, "text": text}],
     )
-
-
-def build_link_records(urls: Iterable[str]) -> List[Dict[str, Any]]:
-    records = []
-    for url in urls:
-        try:
-            records.append(build_link_record(url))
-        except Exception as exc:  # keep the batch alive; caller reports failures
-            records.append({"url": url, "error": str(exc)})
-    return records

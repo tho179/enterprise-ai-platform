@@ -175,7 +175,10 @@ def test_points_not_ingested_by_the_backend_are_never_evidence():
     retriever.search("Hội đồng Quản trị gồm bao nhiêu thành viên?", use_reranker=False)
 
     assert captured["filter"].must is None
-    assert [condition.is_empty.key for condition in captured["filter"].must_not] == ["document_code"]
+    no_code, replaced = captured["filter"].must_not
+    assert no_code.is_empty.key == "document_code"
+    # A chunk replaced by a later amendment is never evidence either (KB rule AM1).
+    assert (replaced.key, replaced.match.value) == ("superseded", True)
 
 
 def test_scope_filter_reaches_the_graph():

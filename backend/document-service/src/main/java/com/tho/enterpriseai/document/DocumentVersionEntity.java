@@ -78,6 +78,36 @@ public class DocumentVersionEntity {
     @Column(name = "review_note", length = 1000)
     private String reviewNote;
 
+    // --------------------------------------------- comparison at upload (V4, ADR 0021)
+
+    /** What the AI service measured (AiCompareClient.Comparison as JSON); null when it could not. */
+    @Column(columnDefinition = "text")
+    private String comparison;
+
+    /** The verdict inside {@link #comparison}: DUPLICATE, NEW_VERSION, OLD_VERSION, AMENDS, UNSURE or NEW. */
+    @Column(name = "comparison_verdict", length = 16)
+    private String comparisonVerdict;
+
+    @Column(name = "compared_at")
+    private LocalDateTime comparedAt;
+
+    /** What a person decided (DocumentLabels.RELATIONS); null until someone chooses. */
+    @Column(length = 16)
+    private String relation;
+
+    /** Document of the knowledge base the relation points at; not always one of this service. */
+    @Column(name = "relation_target", length = 64)
+    private String relationTarget;
+
+    @Column(name = "relation_target_title")
+    private String relationTargetTitle;
+
+    @Column(name = "relation_by")
+    private String relationBy;
+
+    @Column(name = "relation_at")
+    private LocalDateTime relationAt;
+
     public boolean isApproved() {
         return DocumentLabels.REVIEW_APPROVED.equals(reviewStatus);
     }

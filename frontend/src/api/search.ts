@@ -1,7 +1,6 @@
 import { AI_TIMEOUT_MS, api } from '@/api/client'
 import { normalizeError } from '@/api/errors'
 import type { SearchResponse } from '@/api/types'
-import { DEMO_MODE } from '@/lib/constants'
 
 interface SearchInput {
   query: string
@@ -25,22 +24,7 @@ export const searchApi = {
       )
       return data
     } catch (error) {
-      const normalized = normalizeError(error)
-      if (
-        DEMO_MODE &&
-        (normalized.status === 0 ||
-          normalized.status === 404 ||
-          normalized.status >= 500)
-      ) {
-        const { mockSearchResponse } = await import('@/mocks/chat-fallback')
-        return mockSearchResponse(
-          input.query,
-          input.topK ?? 10,
-          input.minScore ?? 0.3,
-          input.documentId,
-        )
-      }
-      throw normalized
+      throw normalizeError(error)
     }
   },
 }

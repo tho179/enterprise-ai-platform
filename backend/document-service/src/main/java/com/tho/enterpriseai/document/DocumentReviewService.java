@@ -29,6 +29,8 @@ import java.util.UUID;
  *       so a manager's upload always waits for an administrator. An administrator
  *       may approve their own upload (ADR 0013, {@code app.documents.allow-self-review},
  *       default true); the note then says "Tự duyệt". Set it to false for four eyes.</li>
+ *   <li>A version that resembles a document already there is approved only after a
+ *       person said what it is (ADR 0021, {@link DocumentComparisonService}).</li>
  *   <li>Approving publishes the stored chunks; rejecting keeps the previous
  *       approved version answering.</li>
  *   <li>Retiring removes the document from the AI stores; the record and its
@@ -48,6 +50,7 @@ public class DocumentReviewService {
     private final IngestionService ingestionService;
     private final IngestionQueue ingestionQueue;
     private final AiIngestClient aiIngestClient;
+    private final DocumentComparisonService comparisons;
     private final EventPublisher events;
     private final CurrentUser currentUser;
     private final boolean allowSelfReview;
@@ -59,6 +62,7 @@ public class DocumentReviewService {
             IngestionService ingestionService,
             IngestionQueue ingestionQueue,
             AiIngestClient aiIngestClient,
+            DocumentComparisonService comparisons,
             EventPublisher events,
             CurrentUser currentUser,
             @Value("${app.documents.allow-self-review:true}") boolean allowSelfReview
@@ -69,6 +73,7 @@ public class DocumentReviewService {
         this.ingestionService = ingestionService;
         this.ingestionQueue = ingestionQueue;
         this.aiIngestClient = aiIngestClient;
+        this.comparisons = comparisons;
         this.events = events;
         this.currentUser = currentUser;
         this.allowSelfReview = allowSelfReview;
@@ -86,7 +91,7 @@ public class DocumentReviewService {
                                 document.getId(), document.getDocumentCode(), document.getTitle(),
                                 version.getId(), version.getVersionNumber(), version.getChunkCount(),
                                 version.getPageCount(), version.getCreatedBy(), version.getCreatedById(), version.getCreatedAt(),
-                                governance(document))))
+                                version.getComparisonVerdict(), version.getRelation(), governance(document))))
                 .toList();
     }
 
@@ -99,6 +104,7 @@ public class DocumentReviewService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Người tải lên không tự duyệt được phiên bản của mình; cần một người duyệt khác.");
         }
+        comparisons.requireSettled(document, version);
         String comment = cleanNote(note, false);
         version.setReviewStatus(DocumentLabels.REVIEW_APPROVED);
         version.setReviewedBy(currentUser.fullName());

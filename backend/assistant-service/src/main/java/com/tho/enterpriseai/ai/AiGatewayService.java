@@ -1,6 +1,7 @@
 package com.tho.enterpriseai.ai;
 
 import com.tho.enterpriseai.security.CurrentUser;
+import com.tho.enterpriseai.security.Roles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -196,8 +197,9 @@ public class AiGatewayService {
 
         // ADR 0007: an exact repeat of a standalone question, same role, same
         // scope, same knowledge-base version: no retrieval and no LLM call.
+        String version = cached ? answerCache.version() : null;
         if (cached) {
-            var hit = answerCache.get(role, request);
+            var hit = answerCache.get(version, role, request);
             if (hit.isPresent()) {
                 Map<String, Object> response = new HashMap<>(hit.get());
                 response.put("cached", true);
@@ -210,10 +212,11 @@ public class AiGatewayService {
         }
 
         Map<String, Object> body = new HashMap<>(request);
-        // The client never chooses its own roles; ADMIN alone sees every document.
+        // The client never chooses its own roles; ADMIN alone sees every document,
+        // other roles also read what the roles they inherit from may read.
         body.remove("user_roles");
-        if (!"ADMIN".equals(role)) {
-            body.put("user_roles", List.of(role));
+        if (!Roles.ADMIN.equals(role)) {
+            body.put("user_roles", Roles.readableBy(role));
         }
 
         try {
@@ -225,7 +228,7 @@ public class AiGatewayService {
                     results instanceof List<?> list ? list.size() : 0,
                     started, flags(response));
             if (cached) {
-                answerCache.put(role, request, response);
+                answerCache.put(version, role, request, response);
             }
             return response;
         } catch (RestClientException exception) {

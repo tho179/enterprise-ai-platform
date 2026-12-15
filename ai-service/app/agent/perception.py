@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional
 
+from app.answer_policy import COUNT_UNITS
 from app.embedding_service import fold_text
 from app.knowledge_graph import ontology
 from app.knowledge_graph.extract import extract_entities, local_entity_types
@@ -14,7 +15,7 @@ _VALUE_CUES = ("bao nhieu", "la gi", "hien nay", "hien tai", "hien hanh", "muc",
 # "mấy" folds to "may" like "máy" (máy tính, máy in), so it counts only before
 # a unit. How-to questions ("làm thế nào", "hướng dẫn") ask for steps: a list.
 _SHAPES = (
-    ("count", r"\bbao nhieu\b|\bmay\s+(ngay|thang|nam|lan|nguoi|buoc|loai|muc|gio|phut|tuan|cach|bac|thanh vien)\b"),
+    ("count", rf"\bbao nhieu\b|\bmay\s+{COUNT_UNITS}\b"),
     ("time", r"\b(khi nao|bao lau|thoi han|luc nao|ngay nao)\b"),
     ("yes_no", r"\b(co|duoc)\b.*\bkhong\s*\??$"),
     ("list", r"\b(gom nhung|nhung gi|cac buoc|nhung buoc|bao gom|quy trinh|lam the nao|lam sao|huong dan|cach nao)\b"),

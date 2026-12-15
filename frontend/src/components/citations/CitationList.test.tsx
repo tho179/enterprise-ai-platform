@@ -58,8 +58,15 @@ describe('citations by source', () => {
     expect(screen.getByText(/PDF gốc với đoạn trích/)).toBeInTheDocument()
   })
 
-  it('labels the card with its source', () => {
+  it('names the document, the section and the source on the card', () => {
     render(<CitationCard citation={{ ...base, source_type: 'pdf', title: 'Dieu le cong ty 2026' }} />)
+    expect(screen.getByText('Dieu le cong ty 2026')).toBeInTheDocument()
+    expect(screen.getByText('Giới thiệu')).toBeInTheDocument()
     expect(screen.getByText('KB1 · PDF')).toBeInTheDocument()
+  })
+
+  it('falls back to the section when an old citation has no title', () => {
+    render(<CitationCard citation={base} />)
+    expect(screen.getAllByText('Giới thiệu')).toHaveLength(1)
   })
 })

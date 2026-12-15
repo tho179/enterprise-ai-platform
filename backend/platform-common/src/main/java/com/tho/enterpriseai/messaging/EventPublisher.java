@@ -19,23 +19,27 @@ public class EventPublisher {
     private final OutboxRepository outbox;
     private final ObjectMapper json;
     private final Clock clock;
+    private final TraceHeader trace;
     private final String source;
 
     public EventPublisher(
             OutboxRepository outbox,
             ObjectMapper json,
             Clock clock,
+            TraceHeader trace,
             @Value("${spring.application.name}") String source
     ) {
         this.outbox = outbox;
         this.json = json;
         this.clock = clock;
+        this.trace = trace;
         this.source = source;
     }
 
     public UUID publish(String type, Object payload) {
         UUID id = UUID.randomUUID();
-        EventEnvelope envelope = new EventEnvelope(id, type, source, Instant.now(clock), json.valueToTree(payload));
+        EventEnvelope envelope = new EventEnvelope(id, type, source, Instant.now(clock), trace.current(),
+                json.valueToTree(payload));
         outbox.save(OutboxEvent.builder()
                 .id(id)
                 .eventType(type)

@@ -6,9 +6,13 @@ import type {
   DocumentListParams,
   DocumentSummary,
   DocumentVersion,
+  FieldSuggestions,
   IngestionStatus,
   PendingReview,
+  Sensitivity,
   UploadTicket,
+  VersionComparison,
+  VersionRelation,
 } from '@/api/types'
 
 /** The backend stores a chunk's heading path as one string: "CHƯƠNG I > Điều 1". */
@@ -64,6 +68,21 @@ export const documentsApi = {
 
   async upload(formData: FormData): Promise<UploadTicket> {
     const { data } = await api.post<UploadTicket>('/api/documents/upload', formData)
+    return data
+  },
+
+  /** An AI model reads the opening of the file and proposes the form's fields; nothing is stored (ADR 0022). */
+  async suggestFields(file: File, sensitivity: Sensitivity): Promise<FieldSuggestions> {
+    const formData = new FormData()
+    formData.append('sensitivity', sensitivity)
+    formData.append('file', file)
+    const { data } = await api.post<FieldSuggestions>('/api/documents/suggest-fields', formData, { timeout: 60_000 })
+    return data
+  },
+
+  /** The IT staff write up a ticket's solution; an administrator reviews it before the AI uses it. */
+  async proposeItGuide(guide: { ticketCode: string; title: string; content: string }): Promise<UploadTicket> {
+    const { data } = await api.post<UploadTicket>('/api/documents/it-guides', guide)
     return data
   },
 
@@ -133,6 +152,25 @@ export const documentsApi = {
 
   async pendingReviews(): Promise<PendingReview[]> {
     const { data } = await api.get<PendingReview[]>('/api/documents/reviews/pending')
+    return data
+  },
+
+  /** What the upload turned out to be (ADR 0021). */
+  async comparison(versionId: string): Promise<VersionComparison> {
+    const { data } = await api.get<VersionComparison>(`/api/documents/versions/${versionId}/comparison`)
+    return data
+  },
+
+  async compareAgain(versionId: string): Promise<VersionComparison> {
+    const { data } = await api.post<VersionComparison>(`/api/documents/versions/${versionId}/comparison`)
+    return data
+  },
+
+  async chooseRelation(versionId: string, relation: VersionRelation, targetId?: string): Promise<VersionComparison> {
+    const { data } = await api.put<VersionComparison>(`/api/documents/versions/${versionId}/relation`, {
+      relation,
+      targetId,
+    })
     return data
   },
 

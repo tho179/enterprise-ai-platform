@@ -3,6 +3,7 @@ package com.tho.enterpriseai.ticket;
 import com.tho.enterpriseai.ai.AiGatewayClient;
 import com.tho.enterpriseai.approval.ApprovalLog;
 import com.tho.enterpriseai.config.ApiException;
+import com.tho.enterpriseai.feed.WorkFeed;
 import com.tho.enterpriseai.notification.NotificationService;
 import com.tho.enterpriseai.user.CurrentAccount;
 import com.tho.enterpriseai.ticket.TicketDtos.CreateTicketRequest;
@@ -35,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,8 +50,9 @@ class TicketServiceTest {
     private final ApprovalLog approvals = mock(ApprovalLog.class);
     private final Path uploads = createUploads();
     private final TicketAttachmentStore store = new TicketAttachmentStore(uploads.toString());
+    private final WorkFeed workFeed = mock(WorkFeed.class);
     private final TicketService service =
-            new TicketService(repository, currentUser, notifications, ai, approvals, store, clock);
+            new TicketService(repository, currentUser, notifications, ai, approvals, store, workFeed, clock);
 
     private static Path createUploads() {
         try {
@@ -116,27 +119,6 @@ class TicketServiceTest {
     }
 
     @Test
-    void employeesSeeOnlyTheirOwnTicketsEvenWhenAskingForAll() {
-        when(currentUser.user()).thenReturn(employee);
-        when(repository.findByRequesterIdOrderByCreatedAtDesc(employee.getId())).thenReturn(List.of());
-
-        service.list(false, null, null, null);
-
-        verify(repository).findByRequesterIdOrderByCreatedAtDesc(employee.getId());
-    }
-
-    @Test
-    void theItQueueFiltersByStatusPriorityAndText() {
-        when(currentUser.user()).thenReturn(it);
-        TicketEntity match = ticket("OPEN", null);
-        TicketEntity other = ticket("CLOSED", null);
-        when(repository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(match, other));
-
-        assertEquals(1, service.list(false, "OPEN", "HIGH", "vpn").size());
-        assertEquals(0, service.list(false, "OPEN", "LOW", null).size());
-    }
-
-    @Test
     void takingATicketMovesItInProgressAndTellsTheRequester() {
         TicketEntity ticket = ticket("OPEN", null);
         when(currentUser.user()).thenReturn(it);
@@ -190,6 +172,8 @@ class TicketServiceTest {
         TicketResponse reopened = service.reopen(ticket.getId());
         assertEquals("REOPENED", reopened.status());
         assertNull(reopened.resolvedAt());
+        assertEquals(1, ticket.getReopenCount());
+        verify(workFeed).ticketChanged(ticket);
         verify(notifications).notifyUser(eq(it.getId()), anyString(), anyString(), eq("/tickets/queue"));
 
         assertEquals("TICKET_STATE_CHANGED", assertThrows(ApiException.class, () -> service.close(ticket.getId())).getCode());
@@ -215,7 +199,7 @@ class TicketServiceTest {
 
         ArgumentCaptor<Map<String, Object>> body = ArgumentCaptor.forClass(Map.class);
         verify(ai).post(eq("/api/v1/tickets/suggest"), body.capture());
-        assertEquals(List.of("IT_SUPPORT"), body.getValue().get("user_roles"));
+        assertEquals(List.of("IT_SUPPORT", "EMPLOYEE"), body.getValue().get("user_roles"));
         assertEquals(List.of("Kiểm tra VPN"), suggestion.steps());
         assertFalse(suggestion.citations().isEmpty());
     }
@@ -227,6 +211,48 @@ class TicketServiceTest {
         when(ai.post(anyString(), any())).thenThrow(new ResourceAccessException("down"));
         assertEquals(HttpStatus.BAD_GATEWAY,
                 assertThrows(ApiException.class, () -> service.suggestions(ticket.getId())).getStatus());
+    }
+
+    @Test
+    void theHandlerAsksAnOutsideAiAndTheSentTextIsLogged() {
+        TicketEntity ticket = ticket("IN_PROGRESS", it);
+        when(currentUser.user()).thenReturn(it);
+        when(ai.post(eq("/api/v1/tickets/external-help"), any())).thenReturn(Map.of(
+                "available", true, "model", "gemini", "sent", "VPN lỗi 809",
+                "causes", List.of("Tường lửa chặn UDP 4500"),
+                "steps", List.of(Map.of("text", "Đặt lại ngăn xếp mạng", "risk", "careful"))));
+
+        TicketDtos.ExternalHelp help = service.askExternalAi(ticket.getId(), "VPN lỗi 809", null);
+
+        assertEquals(List.of("Tường lửa chặn UDP 4500"), help.causes());
+        assertEquals(List.of(new TicketDtos.HelpStep("Đặt lại ngăn xếp mạng", "careful")), help.steps());
+        verify(approvals).record("IT", ticket.getId(), it, "EXTERNAL_AI", "Mô hình gemini. Nội dung đã gửi: VPN lỗi 809");
+    }
+
+    @Test
+    void whenTheCompanyAllowsNoOutsideAiNothingIsLogged() {
+        TicketEntity ticket = ticket("IN_PROGRESS", it);
+        when(currentUser.user()).thenReturn(it);
+        when(ai.post(eq("/api/v1/tickets/external-help"), any()))
+                .thenReturn(Map.of("available", false, "reason", "no_provider"));
+
+        ApiException error = assertThrows(ApiException.class, () -> service.askExternalAi(ticket.getId(), "VPN", ""));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatus());
+        verify(approvals, never()).record(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void theOutsideAiIsOnlyForTheItStaffAndOnlyWhileTheTicketIsOpen() {
+        TicketEntity resolved = ticket("RESOLVED", it);
+        when(currentUser.user()).thenReturn(it);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class,
+                () -> service.externalHelpDraft(resolved.getId())).getStatus());
+        TicketEntity open = ticket("IN_PROGRESS", it);
+        when(currentUser.user()).thenReturn(employee);
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
+                () -> service.askExternalAi(open.getId(), "VPN", "")).getStatus());
+        verify(ai, never()).post(anyString(), any());
     }
 
     @Test

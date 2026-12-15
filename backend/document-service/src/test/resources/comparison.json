@@ -1,0 +1,77 @@
+{
+ "verdict": "NEW_VERSION",
+ "targetId": "d25",
+ "targetTitle": "Quy chế mẫu 2025",
+ "reasons": [
+  "Cùng tên với “Quy chế mẫu 2025”, năm mới hơn (2026 so với 2025).",
+  "Nội dung giống 95%."
+ ],
+ "reasonRoles": [
+  [
+   "*"
+  ]
+ ],
+ "warnings": [
+  "Có người đọc được bản cũ nhưng không đọc được bản mới. Kiểm tra lại vai trò được xem."
+ ],
+ "candidates": [
+  {
+   "documentId": "d25",
+   "title": "Quy chế mẫu 2025",
+   "sourceType": "upload",
+   "overlap": 0.9592,
+   "inForce": true,
+   "replacedBy": null,
+   "replacedByRoles": null,
+   "allowedRoles": [
+    "*"
+   ]
+  },
+  {
+   "documentId": "d21",
+   "title": "Quy chế mẫu 2021",
+   "sourceType": "pdf",
+   "overlap": 0.9531,
+   "inForce": false,
+   "replacedBy": "Quy chế mẫu 2025",
+   "replacedByRoles": [
+    "*"
+   ],
+   "allowedRoles": [
+    "*"
+   ]
+  }
+ ],
+ "amendedArticles": [],
+ "changes": {
+  "targetId": "d25",
+  "targetTitle": "Quy chế mẫu 2025",
+  "byArticle": true,
+  "added": [
+   {
+    "section": "Điều 8. Nội dung 8",
+    "after": [
+     "Quy định thứ 8 của công ty về nội dung quản trị nhóm 56 áp dụng tại mọi đơn vị 104."
+    ]
+   }
+  ],
+  "changed": [
+   {
+    "section": "Điều 5. Nội dung 5",
+    "previousSection": "Điều 5. Nội dung 5",
+    "before": [
+     "Vốn điều lệ của Công ty là 6.837 tỷ đồng."
+    ],
+    "after": [
+     "Vốn điều lệ của Công ty là 7.000 tỷ đồng."
+    ]
+   }
+  ],
+  "removed": [],
+  "addedCount": 1,
+  "changedCount": 1,
+  "removedCount": 0,
+  "unchangedCount": 6
+ },
+ "comparedWith": 2
+}

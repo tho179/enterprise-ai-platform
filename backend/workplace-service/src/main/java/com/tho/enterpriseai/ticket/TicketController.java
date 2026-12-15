@@ -1,9 +1,13 @@
 package com.tho.enterpriseai.ticket;
 
 import com.tho.enterpriseai.approval.ApprovalLog;
+import com.tho.enterpriseai.config.PageResponse;
 import com.tho.enterpriseai.ticket.TicketDtos.Classification;
 import com.tho.enterpriseai.ticket.TicketDtos.ClassifyRequest;
 import com.tho.enterpriseai.ticket.TicketDtos.CreateTicketRequest;
+import com.tho.enterpriseai.ticket.TicketDtos.ExternalHelp;
+import com.tho.enterpriseai.ticket.TicketDtos.HelpDraft;
+import com.tho.enterpriseai.ticket.TicketDtos.HelpRequest;
 import com.tho.enterpriseai.ticket.TicketDtos.ReclassifyRequest;
 import com.tho.enterpriseai.ticket.TicketDtos.ResolveRequest;
 import com.tho.enterpriseai.ticket.TicketDtos.Suggestion;
@@ -33,13 +37,20 @@ public class TicketController {
     }
 
     @GetMapping
-    public List<TicketResponse> list(
+    public PageResponse<TicketResponse> list(
             @RequestParam(defaultValue = "false") boolean mine,
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) List<String> status,
             @RequestParam(required = false) String priority,
-            @RequestParam(required = false) String q
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
-        return service.list(mine, blankToNull(status), blankToNull(priority), q);
+        return service.list(mine, status, blankToNull(priority), q, page, size);
+    }
+
+    @GetMapping("/counts")
+    public TicketRepository.QueueCounts counts() {
+        return service.queueCounts();
     }
 
     @PostMapping("/classify-preview")
@@ -61,6 +72,17 @@ public class TicketController {
     @GetMapping("/{id}/suggestions")
     public Suggestion suggestions(@PathVariable UUID id) {
         return service.suggestions(id);
+    }
+
+    /** What would be sent to the outside AI; nothing is sent yet. */
+    @GetMapping("/{id}/external-help")
+    public HelpDraft externalHelpDraft(@PathVariable UUID id) {
+        return service.externalHelpDraft(id);
+    }
+
+    @PostMapping("/{id}/external-help")
+    public ExternalHelp askExternalAi(@PathVariable UUID id, @Valid @RequestBody HelpRequest request) {
+        return service.askExternalAi(id, request.text(), request.tried());
     }
 
     @PatchMapping("/{id}/resolve")

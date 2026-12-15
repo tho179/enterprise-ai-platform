@@ -1,13 +1,23 @@
-import { App as AntApp, Button, Empty, Space, Table, Tag } from 'antd'
+import { App as AntApp, Button, Empty, Modal, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { documentsApi } from '@/api/documents'
+import { ApiError } from '@/api/errors'
 import type { PendingReview } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
+import { ComparisonPanel } from '@/components/documents/ComparisonPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ErrorState } from '@/components/ui/States'
-import { AUTHORITY_COLORS, AUTHORITY_LABELS, SENSITIVITY_LABELS } from '@/lib/constants'
+import {
+  AUTHORITY_COLORS,
+  AUTHORITY_LABELS,
+  RELATION_LABELS,
+  SENSITIVITY_LABELS,
+  VERDICT_COLORS,
+  VERDICT_LABELS,
+} from '@/lib/constants'
 import { formatDateTime } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -23,6 +33,7 @@ export function ReviewQueuePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { message, modal } = AntApp.useApp()
+  const [comparing, setComparing] = useState<PendingReview | null>(null)
 
   const pendingQuery = useQuery({
     queryKey: ['document-reviews'],
@@ -37,7 +48,14 @@ export function ReviewQueuePage() {
       void queryClient.invalidateQueries({ queryKey: ['document-reviews'] })
       void queryClient.invalidateQueries({ queryKey: ['documents'] })
     },
-    onError: (error) => message.error(error.message),
+    onError: (error, versionId) => {
+      message.error(error.message)
+      // It resembles a document already there: show the comparison to choose from.
+      if (error instanceof ApiError && error.code?.startsWith('COMPARISON_')) {
+        void queryClient.invalidateQueries({ queryKey: ['comparison', versionId] })
+        setComparing(pendingQuery.data?.find((row) => row.versionId === versionId) ?? null)
+      }
+    },
   })
 
   // Only administrators review. An administrator may approve their own upload
@@ -82,6 +100,25 @@ export function ReviewQueuePage() {
           </Tag>
         </Space>
       ),
+    },
+    {
+      title: 'So với kho',
+      key: 'comparison',
+      render: (_, row) => {
+        const verdict = row.comparisonVerdict
+        return (
+          <Space direction="vertical" size={0}>
+            {row.relation ? (
+              <Tag color={VERDICT_COLORS[row.relation]}>{RELATION_LABELS[row.relation]}</Tag>
+            ) : (
+              <Tag color={verdict ? VERDICT_COLORS[verdict] : undefined}>
+                {verdict ? VERDICT_LABELS[verdict] : 'Chưa so sánh'}
+              </Tag>
+            )}
+            <a onClick={() => setComparing(row)}>Xem so sánh</a>
+          </Space>
+        )
+      },
     },
     {
       title: 'Nội dung',
@@ -130,7 +167,7 @@ export function ReviewQueuePage() {
     <div>
       <PageHeader
         title="Duyệt tài liệu"
-        description='Phiên bản mới chỉ được trợ lý AI dùng sau khi quản lý hoặc quản trị viên duyệt. Người tải lên được tự duyệt; lịch sử ghi rõ "Tự duyệt".'
+        description='Phiên bản mới chỉ được trợ lý AI dùng sau khi quản trị viên duyệt. Bản giống tài liệu đã có cần chọn là bản trùng, bản mới hay tài liệu riêng trước khi duyệt. Quản trị viên được tự duyệt bản mình tải; lịch sử ghi rõ "Tự duyệt".'
       />
       {pendingQuery.isError ? (
         <ErrorState message="Không tải được danh sách chờ duyệt." onRetry={() => pendingQuery.refetch()} />
@@ -146,6 +183,23 @@ export function ReviewQueuePage() {
           />
         </div>
       )}
+      <Modal
+        title={comparing ? `So sánh “${comparing.title}” với kho` : ''}
+        open={comparing !== null}
+        onCancel={() => setComparing(null)}
+        footer={null}
+        width={920}
+        destroyOnHidden
+      >
+        {comparing ? (
+          <ComparisonPanel
+            versionId={comparing.versionId}
+            onChanged={(comparison) => {
+              if (comparison.relation === 'DUPLICATE') setComparing(null)
+            }}
+          />
+        ) : null}
+      </Modal>
     </div>
   )
 }

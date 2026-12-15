@@ -36,6 +36,7 @@ class AgentState:
     tried: List[str] = field(default_factory=list)
     last_action: Optional[str] = None
     last_answered: Optional[bool] = None   # None: nothing tried yet
+    last_internal: Optional[bool] = None   # the answer rests on company documents
     attribute_found: Optional[bool] = None
     graph_available: bool = True
 
@@ -64,6 +65,7 @@ def state_params(state: AgentState) -> Dict[str, Any]:
         "graph_available": bool(state.graph_available),
         "last_action": state.last_action,
         "last_answered": state.last_answered,
+        "last_internal": state.last_internal,
         "attribute_found": found,
         "tried": list(state.tried),
     }
@@ -98,6 +100,7 @@ def holds(rule: Dict[str, Any], obs: Dict[str, Any], state: Dict[str, Any], flag
         and absent_or("last_action_prefix", lambda v: (state["last_action"] or "").startswith(v))
         # Cypher: null = true is null (false), so an unknown result never matches.
         and absent_or("last_answered", lambda v: state["last_answered"] is not None and v == state["last_answered"])
+        and absent_or("last_internal", lambda v: state["last_internal"] is not None and v == state["last_internal"])
         and absent_or("attribute_found", lambda v: v == state["attribute_found"])
         and absent_or("not_tried", lambda v: v not in state["tried"])
         and absent_or("nothing_tried", lambda v: v == (len(state["tried"]) == 0))

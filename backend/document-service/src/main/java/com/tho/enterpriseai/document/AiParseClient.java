@@ -1,5 +1,6 @@
 package com.tho.enterpriseai.document;
 
+import com.tho.enterpriseai.config.ServiceClients;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -7,7 +8,6 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.ResourceAccessException;
@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,18 +29,11 @@ public class AiParseClient {
     private final RestClient client;
 
     public AiParseClient(
+            ServiceClients clients,
             @Value("${app.ai-service-url}") String baseUrl,
-            @Value("${app.ai-internal-token:}") String internalToken,
             @Value("${app.ai-parse-timeout-ms:1800000}") int readTimeoutMs
     ) {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(readTimeoutMs);
-        this.client = RestClient.builder()
-                .baseUrl(baseUrl)
-                .requestFactory(factory)
-                .defaultHeader("X-Internal-Token", internalToken)
-                .build();
+        this.client = clients.to(baseUrl, Duration.ofSeconds(10), Duration.ofMillis(readTimeoutMs));
     }
 
     public ParseResponse parse(Path file) {

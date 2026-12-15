@@ -67,7 +67,7 @@ public class ProfileService {
         String managerName = user.getManagerId() == null ? null
                 : userRepository.findById(user.getManagerId()).map(User::getFullName).orElse(null);
         return new ProfileResponse(user.getId(), user.getFullName(), user.getEmail(), user.getRole(),
-                user.getPosition(), user.getDepartment(), user.getPhone(), managerName,
+                user.getPosition(), user.departmentName(), user.getPhone(), managerName,
                 user.getCreatedAt(), user.getPasswordChangedAt(), user.isMustChangePassword());
     }
 }

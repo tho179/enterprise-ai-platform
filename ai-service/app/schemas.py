@@ -91,6 +91,11 @@ class CitationItem(BaseModel):
     version_id: Optional[str] = None
     # pdf, docx, xlsx, md, html, txt (ADR 0006). Only PDF has a highlighted view.
     file_format: Optional[str] = None
+    # Set when a later amendment changed part of this article (KB rule AM1).
+    amended_note: Optional[str] = None
+    # A law on the same topic, offered as further reading under an answer that
+    # rests on the company's own rules. Not evidence for the answer.
+    further_reading: bool = False
 
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=settings.MAX_QUERY_CHARS, description="Natural language question")
@@ -133,6 +138,9 @@ class AskResponse(BaseModel):
     detected_domain: Optional[str] = None
     # Tokens of every LLM call made for this answer (generation + verification).
     llm_usage: Dict[str, int] = Field(default_factory=dict)
+    # False while the amendment rules have yet to run over an upload: the answer
+    # may quote an article the new document replaces, so it must not be kept.
+    cacheable: bool = True
 
 class ExtractedWord(BaseModel):
     """Một từ với tọa độ khung hình theo tỷ lệ 0..1 (x, y là góc trên-trái)."""
@@ -156,6 +164,25 @@ class ExtractedChunk(BaseModel):
     sectionPath: List[str] = Field(default_factory=list)
     content: str
 
+class CompareChunk(BaseModel):
+    content: str
+    sectionPath: List[str] = Field(default_factory=list)
+
+class CompareDocument(BaseModel):
+    """A document as document-service holds it, not yet in the knowledge base."""
+    documentId: str
+    title: str
+    allowedRoles: List[str] = Field(default_factory=lambda: ["*"])
+    chunks: List[CompareChunk] = Field(..., min_length=1)
+
+class CompareRequest(CompareDocument):
+    # Other versions waiting for a reviewer: the same file may be sent twice.
+    pending: List[CompareDocument] = Field(default_factory=list)
+    # True for the next version of a document that already answers questions.
+    nextVersion: bool = False
+    # Show the changes against this document instead of the suggested one.
+    targetId: Optional[str] = None
+
 class ExtractResponse(BaseModel):
     success: bool = True
     pageCount: int
@@ -163,12 +190,3 @@ class ExtractResponse(BaseModel):
     ocrPages: int
     pages: List[ExtractedPage]
     chunks: List[ExtractedChunk] = Field(default_factory=list)
-
-class ErrorDetail(BaseModel):
-    code: str
-    message: str
-    details: Optional[Any] = None
-
-class ErrorResponse(BaseModel):
-    success: bool = False
-    error: ErrorDetail

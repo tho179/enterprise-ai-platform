@@ -10,7 +10,7 @@
 
     <artifactId>platform-common</artifactId>
     <name>platform-common</name>
-    <description>Shared by the services: JWT verification, error format, internal token, event outbox and inbox</description>
+    <description>Shared by the services: JWT verification, error format, internal token, calls between services, event outbox and inbox</description>
 
     <dependencies>
         <dependency>
@@ -36,6 +36,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

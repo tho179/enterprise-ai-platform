@@ -2,13 +2,6 @@ import { fireEvent, render, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { StableRangePicker } from './StablePicker'
 
-// the calendar popup measures itself; jsdom has no ResizeObserver
-globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-} as unknown as typeof ResizeObserver
-
 function dropdownOpen() {
   const dropdown = document.querySelector('.ant-picker-dropdown')
   // closing plays a leave animation first; jsdom never ends it, so "-leave" counts as closed

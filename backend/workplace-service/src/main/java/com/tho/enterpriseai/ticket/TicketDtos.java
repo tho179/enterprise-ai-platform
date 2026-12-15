@@ -60,6 +60,25 @@ public final class TicketDtos {
     public record Suggestion(List<String> steps, List<Map<String, Object>> citations, String source) {
     }
 
+    /** Ticket text as it would leave the company, masked, for the IT staff to check and edit. */
+    public record HelpDraft(String text) {
+    }
+
+    public record HelpRequest(
+            @NotBlank(message = "Nội dung gửi AI không được để trống.")
+            @Size(max = 6000, message = "Nội dung tối đa 6000 ký tự.") String text,
+            @Size(max = 2000, message = "Phần đã thử tối đa 2000 ký tự.") String tried
+    ) {
+    }
+
+    /** risk: "safe", or "careful" for a step that may lose data or disturb other people. */
+    public record HelpStep(String text, String risk) {
+    }
+
+    /** General knowledge of an outside LLM, not company rules: no citations, to be checked by the IT staff. */
+    public record ExternalHelp(List<String> causes, List<HelpStep> steps, String model) {
+    }
+
     public record TicketResponse(
             UUID id,
             String ticketCode,

@@ -1,5 +1,8 @@
 package com.tho.enterpriseai.config;
 
+import com.tho.enterpriseai.holiday.HolidayCalendar;
+import com.tho.enterpriseai.holiday.HolidayController;
+import com.tho.enterpriseai.holiday.PublicHoliday;
 import com.tho.enterpriseai.leave.LeaveController;
 import com.tho.enterpriseai.leave.LeaveService;
 import com.tho.enterpriseai.notification.NotificationController;
@@ -24,15 +27,22 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** workplace-service's role rules, through its real security chain. */
-@WebMvcTest(controllers = {LeaveController.class, TicketController.class, NotificationController.class, ReportController.class})
+@WebMvcTest(controllers = {LeaveController.class, TicketController.class, NotificationController.class, ReportController.class,
+        HolidayController.class})
 @Import({SecurityConfig.class, JwtService.class, SecurityRulesTest.WebSecurity.class})
 @TestPropertySource(properties = {"jwt.secret=" + SecurityRulesTest.SECRET, "app.internal-token=test-internal"})
 class SecurityRulesTest {
@@ -55,6 +65,9 @@ class SecurityRulesTest {
     private NotificationService notificationService;
     @MockitoBean
     private ReportService reportService;
+
+    @MockitoBean
+    private HolidayCalendar holidayCalendar;
 
     private MockMvc mvc;
 
@@ -96,6 +109,24 @@ class SecurityRulesTest {
         for (String role : List.of("EMPLOYEE", "MANAGER")) {
             mvc.perform(patch("/api/it-requests/" + id + "/assign").with(as(role))).andExpect(status().isForbidden());
             mvc.perform(get("/api/it-requests/" + id + "/suggestions").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/it-requests/" + id + "/external-help").with(as(role))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/it-requests/" + id + "/external-help").with(as(role))).andExpect(status().isForbidden());
         }
+    }
+
+    @Test
+    void everyoneReadsTheHolidaysAndOnlyAdminsEditThem() throws Exception {
+        LocalDate day = LocalDate.parse("2027-09-02");
+        when(holidayCalendar.ofYear(any())).thenReturn(List.of(new PublicHoliday(day, "Quốc khánh")));
+        mvc.perform(get("/api/holidays?year=2027").with(as("EMPLOYEE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].day").value("2027-09-02"));
+        String body = "{\"day\":\"2027-09-02\",\"name\":\"Quốc khánh\"}";
+        mvc.perform(post("/api/holidays").contentType(MediaType.APPLICATION_JSON).content(body).with(as("MANAGER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/holidays/2027-09-02").with(as("MANAGER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/holidays").contentType(MediaType.APPLICATION_JSON).content(body).with(as("ADMIN")))
+                .andExpect(status().isCreated());
+        mvc.perform(delete("/api/holidays/2027-09-02").with(as("ADMIN"))).andExpect(status().isNoContent());
     }
 }

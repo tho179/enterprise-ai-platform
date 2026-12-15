@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app import answer_rules as rules
 from app.config import settings
+from app.document_scope import LEGAL_NUMBER_RE
 from app.embedding_service import fold_text
 
 logger = logging.getLogger(__name__)
@@ -45,20 +46,52 @@ _STOPWORDS |= {
 }
 
 
-def _content_terms(text: str) -> set[str]:
-    return {
-        token
-        for token in re.findall(r"[0-9a-z]+", fold_text(text))
-        if len(token) > 1 and token not in _STOPWORDS
-    }
+# "mấy" without accents is also "máy" (máy tính, máy in): it asks for a number
+# only before one of these.
+_AMOUNT_UNITS = "lan|nguoi|buoc|loai|muc|cach|bac|thanh vien"
+COUNT_UNITS = rf"(?:ngay|thang|nam|gio|phut|tuan|{_AMOUNT_UNITS})"
+# Not "mấy ngày" (a duration: the rules for "bao nhiêu ngày" would change which
+# source answers), "mấy quy định này" (some), "thứ mấy" (which weekday), "mười mấy".
+_HOW_MANY = re.compile(
+    r"(?<!thứ )(?<!mười )\bmấy\b"
+    r"(?!\s+(?:ngày|tháng|năm|giờ|phút|tuần|hôm)\b)"
+    r"(?!\s+(?:\w+\s+){0,3}(?:nay|này|đó|kia|ấy)\b)",
+    re.IGNORECASE,
+)
+_HOW_MANY_PLAIN = re.compile(rf"\bmay(?=\s+(?:{_AMOUNT_UNITS})\b)", re.IGNORECASE)
+
+
+def count_wording(question: str) -> str:
+    """"có mấy người" -> "có bao nhiêu người": one wording for questions about an amount.
+
+    The rules below recognise a count by "bao nhiêu". Asked with "mấy", the board's
+    size was looked for as an ordinary topic, and a textbook was quoted although the
+    company's own regulation states it.
+    """
+    text = unicodedata.normalize("NFC", question or "")
+    if text.isascii():
+        return _HOW_MANY_PLAIN.sub("bao nhieu", text)
+    return _HOW_MANY.sub("bao nhiêu", text)
+
+
+# Words that mean something but lose it with their accents: "hôn" folds to the
+# stopword "hơn", and "nghỉ kết hôn" was searched as "nghỉ kết".
+_MEANINGFUL = {"hôn", "con", "đẻ", "vay", "bán", "đền", "mã"}
 
 
 def _content_tokens(text: str) -> List[str]:
-    return [
-        token
-        for token in re.findall(r"[0-9a-z]+", fold_text(text))
-        if len(token) > 1 and token not in _STOPWORDS
-    ]
+    tokens: List[str] = []
+    for word in re.findall(r"\w+", unicodedata.normalize("NFC", text or "").lower()):
+        tokens.extend(
+            token
+            for token in re.findall(r"[0-9a-z]+", fold_text(word))
+            if len(token) > 1 and (token not in _STOPWORDS or word in _MEANINGFUL)
+        )
+    return tokens
+
+
+def _content_terms(text: str) -> set[str]:
+    return set(_content_tokens(text))
 
 
 def _bigrams(text: str) -> set[str]:
@@ -123,6 +156,24 @@ def _counted_noun(q: str) -> List[str]:
     return [" ".join(words)] if words else []
 
 
+def _on_topic(query: str, content: str) -> bool:
+    """Enough of the question's own words stand in the passage."""
+    query_terms = _content_terms(query)
+    content_terms = _content_terms(content)
+    if not query_terms:
+        return False
+    # Một từ khóa dài (>= 4 ký tự) phải thực sự xuất hiện; tránh trường hợp
+    # "pizza hải sản" khớp nhầm nhãn "Hải Sản" trong bảng giá.
+    # Vietnamese syllables are mostly shorter than that ("mẫu chữ ký", "tạo"),
+    # so two of the question's word pairs found in the passage count as well:
+    # stronger than one long word, and one shared pair ("hải sản") is not enough.
+    if not any(len(term) >= 4 and term in content_terms for term in query_terms):
+        if len(_bigrams(query) & _bigrams(content)) < 2:
+            return False
+    overlap = len(query_terms & content_terms) / len(query_terms)
+    return overlap >= 0.3
+
+
 def _answer_shape(query: str, content: str) -> Optional[str]:
     """
     Xác định câu trả lời có đúng dạng thông tin câu hỏi cần không.
@@ -183,15 +234,22 @@ def _answer_shape(query: str, content: str) -> Optional[str]:
         for key in ("bieu quyet", "nghi quyet", "co phan", "co dong", "phieu"):
             if key in q and key in c and _near(c, key, r"%", 220):
                 return "ratio"
-        return None
+        # A rate of something the lists above do not name ("bao nhiêu phần trăm
+        # lương"): a passage on the topic that states a percentage.
+        return "ratio" if re.search(r"\d\s*%", c) and _on_topic(query, content) else None
 
     if count_asked:
         if "cuoc hop" in q or "hop" in q:
             if re.search(r"(?:it nhat|moi quy|moi nam|hang nam).{0,50}(?:hop|cuoc hop|lan)", c) or re.search(r"(?:hop|cuoc hop).{0,50}(?:it nhat|moi quy|moi nam|lan)", c):
                 return "count"
         entities = [term for term in _ENTITY_TERMS if term in q] or _counted_noun(q)
+        # "Hội đồng quản trị có bao nhiêu người": the rule counts "thành viên".
+        if re.search(r"bao nhieu nguoi\b", q) and re.search(r"\b(?:hoi dong|uy ban|ban)\b", q):
+            entities = [*entities, "thanh vien"]
         if not entities:
-            return None
+            # Nothing is counted: "được trả thêm bao nhiêu" asks for an amount, and
+            # so does "giá cổ phiếu hôm nay bao nhiêu" (select_evidence).
+            return "amount" if re.search(r"\d", c) and _on_topic(query, content) else None
         entity_pattern = "|".join(re.escape(term) for term in entities)
         # Chỉ chấp nhận số đứng ngay trước danh từ ("có từ 03 đến 11 thành viên")
         # hoặc "số lượng ... là 05". Cách này loại được "10% tổng số cổ phần".
@@ -283,20 +341,7 @@ def _answer_shape(query: str, content: str) -> Optional[str]:
         if verdict is not rules.NO_RULE:
             return verdict
 
-    query_terms = _content_terms(q)
-    content_terms = _content_terms(c)
-    if not query_terms:
-        return None
-    # Một từ khóa dài (>= 4 ký tự) phải thực sự xuất hiện; tránh trường hợp
-    # "pizza hải sản" khớp nhầm nhãn "Hải Sản" trong bảng giá.
-    # Vietnamese syllables are mostly shorter than that ("mẫu chữ ký", "tạo"),
-    # so two of the question's word pairs found in the passage count as well:
-    # stronger than one long word, and one shared pair ("hải sản") is not enough.
-    if not any(len(term) >= 4 and term in content_terms for term in query_terms):
-        if len(_bigrams(q) & _bigrams(c)) < 2:
-            return None
-    overlap = len(query_terms & content_terms) / len(query_terms)
-    return "default" if overlap >= 0.3 else None
+    return "default" if _on_topic(query, content) else None
 
 
 def _coverage(query: str, text: str) -> float:
@@ -411,6 +456,36 @@ def _answer_windows(content: str, max_chars: int = 800):
         yield window
 
 
+_ITEM = r"(?:\d{1,2}(?:\.\d{1,2})*\.|[a-zđ]\)|[-–•+])"
+_LIST_OPENS = re.compile(rf":\s+(?={_ITEM}\s)")
+
+
+def _whole_list(window: str, content: str, max_chars: int = 900) -> str:
+    """The window with the list it opens or belongs to.
+
+    Scoring works on a few sentences. One line of a list ("1.2. Con đẻ, con nuôi
+    kết hôn: nghỉ 01 ngày") says whose case it is only next to its neighbours, and
+    "theo các hình thức sau:" says nothing without what follows.
+    """
+    text = re.sub(r"\s+", " ", content).strip()
+    start = text.find(window)
+    if start < 0:
+        return window
+    end = start + len(window)
+    if re.match(rf"{_ITEM}\s", window) or re.search(rf"(?:^|\s){_ITEM}\s$", text[:start]):
+        opening = [match.start() for match in _LIST_OPENS.finditer(text, 0, start + 1)]
+        if opening and start - opening[-1] <= max_chars - len(window):
+            sentence = max(text.rfind(mark, 0, opening[-1]) for mark in (". ", "; "))
+            start = max(sentence + 2 if sentence >= 0 else 0, opening[-1] - 250)
+        end = max(end, start + max_chars)
+    elif window.endswith(":"):
+        end = max(end, start + max_chars)
+    if end >= len(text):
+        return text[start:]
+    cut = max(text.rfind(mark, start + len(window), end) for mark in (". ", "; ", " "))
+    return text[start:cut if cut > 0 else end].strip() if end > start + len(window) else text[start:end]
+
+
 LIST_MARKERS = (
     "gom nhung", "tieu chi", "cac buoc", "nhung buoc", "bao gom", "quy trinh",
     # How-to questions over guides and IT documents (ADR 0006).
@@ -513,6 +588,34 @@ def about_the_company(query: str) -> bool:
     return bool(_COMPANY_SUBJECT_RE.search(" ".join(re.findall(r"[0-9a-z]+", fold_text(query)))))
 
 
+def _heading_only(hit: Dict[str, Any]) -> bool:
+    """A chunk holding just the title of its section, as a table of contents
+    line or a heading cut off from its text: it names the article, it does not
+    say what the article provides."""
+    path = (hit.get("metadata") or {}).get("section_path") or []
+    words = re.findall(r"\w+", hit.get("content", ""))
+    return bool(path) and len(words) <= len(re.findall(r"\w+", str(path[-1]))) + 3
+
+
+def _is_legal_text(hit: Dict[str, Any]) -> bool:
+    """A law, decree or circular (its title carries its number), not a textbook."""
+    return bool(LEGAL_NUMBER_RE.search(str((hit.get("metadata") or {}).get("title") or "")))
+
+
+def _document_id(hit: Dict[str, Any]) -> Any:
+    return (hit.get("metadata") or {}).get("document_id")
+
+
+def _repeats(statement: str, window: str) -> bool:
+    """Most 4-word runs of the statement stand in the window too."""
+    def runs(text: str) -> set:
+        words = re.findall(r"[a-z0-9]+", fold_text(text))
+        return {tuple(words[i:i + 4]) for i in range(len(words) - 3)}
+
+    wanted = runs(statement)
+    return bool(wanted) and len(wanted & runs(window)) / len(wanted) >= 0.6
+
+
 def select_evidence(
     query: str,
     hits: List[Dict[str, Any]],
@@ -522,6 +625,7 @@ def select_evidence(
     min_evidence: int = 0,
     gate: Optional[float] = None,
     allow_semantic: bool = False,
+    references: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """Return the hits allowed to support an answer; empty means refuse.
 
@@ -533,6 +637,8 @@ def select_evidence(
     chunks by meaning without the word checks; both only for RAGService's LLM
     rescue, where an LLM and a mandatory verifier decide. Alone, the
     cross-encoder lets "Giá cổ phiếu Apple" through on semantic chunks.
+    `references`, when given, receives the best article of a law that answers the
+    question too but stepped back for an internal rule: further reading, not evidence.
     """
     base_gate = settings.RERANK_GATE if gate is None else min(gate, settings.RERANK_GATE)
     structural_gate = settings.ANCHOR_GATE if gate is None else min(gate, settings.ANCHOR_GATE)
@@ -578,6 +684,9 @@ def select_evidence(
 
     def in_asked_article(hit: Dict[str, Any]) -> bool:
         return asked_article is not None and _section_article(hit) == asked_article
+
+    if asked_article:
+        hits = [hit for hit in hits if not _heading_only(hit)]
     focus = rules.required_focus(folded_query) if settings.ANSWER_DOMAIN_RULES else []
 
     candidates: List[Tuple[Any, ...]] = []
@@ -600,8 +709,12 @@ def select_evidence(
         named_section = _heading_matches(query, hit)
         semantic = hit.get("chunk_id") in semantic_ids
         for window, is_list, span in window_specs:
+            shape = _answer_shape(query, window)
+            if shape == "amount":
+                # A number on the topic may be any number: a model has to read it.
+                shape = "default" if allow_semantic else None
             shape = (
-                _answer_shape(query, window)
+                shape
                 or ("article" if own_article else None)
                 # The question names this section by its title (ADR 0009 follow-up).
                 or ("heading" if named_section else None)
@@ -751,6 +864,9 @@ def select_evidence(
     # collective agreement's own clause on working hours.
     head = candidates[: settings.INTERNAL_FIRST_WINDOWS]
     if any(not external(c) and passes_gate(c) for c in head) and any(external(c) for c in candidates):
+        law = next((c for c in head if external(c) and passes_gate(c) and _is_legal_text(c[3])), None)
+        if references is not None and law is not None:
+            references.append({**law[3], "answer_window": law[4]})
         candidates = [candidate for candidate in candidates if not external(candidate)]
 
     if not candidates:
@@ -808,8 +924,28 @@ def select_evidence(
         selected_chunks[chunk_id] = len(selected)
         # "Điều 46 quy định gì?" asks for the article, not the heading sentence
         # that won the scoring: hand over the whole chunk of the article.
-        window = hit.get("content", candidate[4]) if article_mode else candidate[4]
+        window = hit.get("content", "") if article_mode else _whole_list(candidate[4], hit.get("content", ""))
         selected.append({**hit, "answer_window": window})
         if len(selected) >= limit:
             break
+
+    if article_mode or not selected or external(best):
+        return selected
+    # The same rule may stand in several company documents (Điều lệ, Quy chế quản
+    # trị, Quy chế hoạt động HĐQT all give the size of the Board): one window per
+    # further document that answers in the same shape and either scores as well or
+    # repeats the statement already chosen, whatever heading surrounds it.
+    documents = {_document_id(hit) for hit in selected}
+    statement = selected[0]["answer_window"]
+    for candidate in candidates:
+        if len(documents) >= settings.ANSWER_SOURCES:
+            break
+        document = _document_id(candidate[3])
+        if document in documents or external(candidate) or candidate[1] != intent or not passes_gate(candidate):
+            continue
+        if final_score(candidate) < best_score - margin and not _repeats(statement, candidate[4]):
+            continue
+        documents.add(document)
+        window = _whole_list(candidate[4], candidate[3].get("content", ""))
+        selected.append({**candidate[3], "answer_window": window})
     return selected

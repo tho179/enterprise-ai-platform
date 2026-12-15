@@ -2,7 +2,9 @@ package com.tho.enterpriseai.document;
 
 import com.tho.enterpriseai.document.dto.DocumentGovernanceDto;
 import com.tho.enterpriseai.document.dto.PendingReviewDto;
+import com.tho.enterpriseai.document.dto.RelationRequest;
 import com.tho.enterpriseai.document.dto.UploadTicketDto;
+import com.tho.enterpriseai.document.dto.VersionComparisonDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,9 +19,11 @@ import java.util.UUID;
 public class DocumentReviewController {
 
     private final DocumentReviewService reviewService;
+    private final DocumentComparisonService comparisons;
 
-    public DocumentReviewController(DocumentReviewService reviewService) {
+    public DocumentReviewController(DocumentReviewService reviewService, DocumentComparisonService comparisons) {
         this.reviewService = reviewService;
+        this.comparisons = comparisons;
     }
 
     public record ReviewRequest(String note) {
@@ -52,6 +56,22 @@ public class DocumentReviewController {
     public ResponseEntity<Void> reject(@PathVariable UUID versionId, @RequestBody ReviewRequest request) {
         reviewService.reject(versionId, request.note());
         return ResponseEntity.noContent().build();
+    }
+
+    /** What the upload turned out to be (ADR 0021); the service checks who may see and decide. */
+    @GetMapping("/versions/{versionId}/comparison")
+    public VersionComparisonDto comparison(@PathVariable UUID versionId) {
+        return comparisons.get(versionId);
+    }
+
+    @PostMapping("/versions/{versionId}/comparison")
+    public VersionComparisonDto compareAgain(@PathVariable UUID versionId) {
+        return comparisons.compareAgain(versionId);
+    }
+
+    @PutMapping("/versions/{versionId}/relation")
+    public VersionComparisonDto choose(@PathVariable UUID versionId, @RequestBody RelationRequest request) {
+        return comparisons.choose(versionId, request.relation(), request.targetId());
     }
 
     @PatchMapping("/{id}/labels")

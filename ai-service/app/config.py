@@ -99,6 +99,9 @@ class Settings:
         "RERANKER_MODEL_REVISION", PINNED_MODEL_REVISIONS.get(RERANKER_MODEL, "")
     )
     RERANK_CANDIDATES: int = int(os.getenv("RERANK_CANDIDATES", "10"))
+    # Seconds after the last ingest batch before the amendment rules (AM1, AM2)
+    # re-run over the corpus (app/knowledge_graph/service.schedule_amendments).
+    AMENDMENT_SYNC_DELAY: float = float(os.getenv("AMENDMENT_SYNC_DELAY", "5"))
     # Internal-first needs internal passages among the candidates even when laws
     # and standards on the same topic outnumber them (app/rag_service.py):
     # an extra vector search among internal documents, and up to this many
@@ -110,6 +113,10 @@ class Settings:
     # Strongest answer windows in which an internal one, clearing its gate,
     # makes external references stop counting as evidence (app/answer_policy.py).
     INTERNAL_FIRST_WINDOWS: int = int(os.getenv("INTERNAL_FIRST_WINDOWS", "8"))
+    # Company documents cited for one answer: a rule that the charter, the
+    # governance code and the Board's regulation all state is shown from each,
+    # not only from the best-scored one. 1 = the best-scored document only.
+    ANSWER_SOURCES: int = int(os.getenv("ANSWER_SOURCES", "3"))
     RERANK_PASSAGE_CHARS: int = int(os.getenv("RERANK_PASSAGE_CHARS", "800"))
     # Dưới ngưỡng này thì từ chối, áp dụng cho mọi dạng câu hỏi. Giá trị đặt từ
     # bộ câu hỏi dò ban đầu, không dò lại trên bộ đánh giá trong data/eval.
@@ -171,11 +178,25 @@ class Settings:
     # under the gateway's 180 s / nginx's 200 s limits on a slow free tier.
     LLM_ANSWER_BUDGET_S: float = float(os.getenv("LLM_ANSWER_BUDGET_S", "45"))
     LLM_VERIFY_BUDGET_S: float = float(os.getenv("LLM_VERIFY_BUDGET_S", "15"))
+    # In a chain, a cloud model gets this long while another one can still take over:
+    # a free tier that answers in 1 s most of the time sometimes holds a call for 20 s.
+    LLM_FAILOVER_S: float = float(os.getenv("LLM_FAILOVER_S", "8"))
     # IT ticket handling suggestions: past this the per-category checklist is
     # returned, well under nginx's 60 s limit for /api/it-requests.
     # Load models and touch Qdrant/Neo4j right after start (app/warmup.py).
     AI_WARMUP_ON_START: bool = os.getenv("AI_WARMUP_ON_START", "true").lower() in ("1", "true", "yes")
     TICKET_SUGGEST_BUDGET_S: float = float(os.getenv("TICKET_SUGGEST_BUDGET_S", "40"))
+    # May the text of an IT ticket (masked, app/pii.py) go to an outside LLM?
+    # false: only a local model (provider "local") reads tickets; without one,
+    # classification stays with the rules and the IT staff get the checklist.
+    TICKET_EXTERNAL_AI: bool = os.getenv("TICKET_EXTERNAL_AI", "true").lower() in ("1", "true", "yes")
+    TICKET_HELP_BUDGET_S: float = float(os.getenv("TICKET_HELP_BUDGET_S", "40"))
+    # The upload form's proposals (app/document_fields.py): time for the model's reply.
+    FIELD_SUGGEST_BUDGET_S: float = float(os.getenv("FIELD_SUGGEST_BUDGET_S", "25"))
+    # Whose knowledge base this is: tells the company's own documents from another company's.
+    COMPANY_NAME: str = os.getenv("COMPANY_NAME", "")
+    # Company domains masked before ticket text leaves the machine, comma-separated.
+    INTERNAL_DOMAINS: str = os.getenv("INTERNAL_DOMAINS", "congty.vn")
     DEEPSEEK_API_KEY: str = _secret("DEEPSEEK_API_KEY", "")
     GROQ_API_KEY: str = _secret("GROQ_API_KEY", "")
     OPENROUTER_API_KEY: str = _secret("OPENROUTER_API_KEY", "")
@@ -195,6 +216,10 @@ class Settings:
     # Passages the LLM reads (the gate and margin still decide which qualify);
     # the answer keeps only the ones it cites. Extractive answers use fewer.
     LLM_EVIDENCE: int = int(os.getenv("LLM_EVIDENCE", "5"))
+    # It reads those passages whole, then the rest of the article around the first
+    # LLM_SECTION_HITS of them, up to LLM_CONTEXT_CHARS in all.
+    LLM_SECTION_HITS: int = int(os.getenv("LLM_SECTION_HITS", "2"))
+    LLM_CONTEXT_CHARS: int = int(os.getenv("LLM_CONTEXT_CHARS", "9000"))
     # Second LLM pass that checks the answer against the cited context.
     LLM_VERIFY_ANSWERS: bool = os.getenv("LLM_VERIFY_ANSWERS", "true").lower() in ("1", "true", "yes")
 
@@ -264,8 +289,5 @@ class Settings:
 
     # /chat/ask đi qua tác tử dựa trên luật (app/agent); false = gọi thẳng RAGService.
     AGENT_ENABLED: bool = os.getenv("AGENT_ENABLED", "true").lower() in ("1", "true", "yes")
-    # Luật R6 (có thực thể -> truy xuất lai). Tắt theo kết quả scripts/20_bandit_policy.py:
-    # trên bộ 26 câu, vector thắng truy xuất lai ở hầu hết ngữ cảnh có thực thể.
-    AGENT_ENTITY_HYBRID: bool = os.getenv("AGENT_ENTITY_HYBRID", "false").lower() in ("1", "true", "yes")
 
 settings = Settings()

@@ -8,6 +8,12 @@ import {
   CheckSquareOutlined,
   CloudUploadOutlined,
   CustomerServiceOutlined,
+  ClockCircleOutlined,
+  ContactsOutlined,
+  ProfileOutlined,
+  ScheduleOutlined,
+  SolutionOutlined,
+  TrophyOutlined,
   FileTextOutlined,
   MessageOutlined,
   SearchOutlined,
@@ -51,6 +57,48 @@ export const RAIL_ITEMS: RailItem[] = [
     to: '/ai/suggestions',
     icon: <LikeOutlined />,
     roles: ROLE_RULES.suggestions,
+  },
+  {
+    key: 'my-tasks',
+    label: 'Công việc của tôi',
+    to: '/work/tasks',
+    icon: <ProfileOutlined />,
+    roles: ROLE_RULES.doWork,
+  },
+  {
+    key: 'my-time',
+    label: 'Giờ làm',
+    to: '/work/time',
+    icon: <ClockCircleOutlined />,
+    roles: ROLE_RULES.doWork,
+  },
+  {
+    key: 'team',
+    label: 'Đội ngũ của tôi',
+    to: '/team',
+    icon: <ContactsOutlined />,
+    roles: ROLE_RULES.leadWork,
+  },
+  {
+    key: 'team-work',
+    label: 'Công việc đội ngũ',
+    to: '/work/team',
+    icon: <ScheduleOutlined />,
+    roles: ROLE_RULES.leadWork,
+  },
+  {
+    key: 'my-evaluations',
+    label: 'Đánh giá của tôi',
+    to: '/evaluations',
+    icon: <TrophyOutlined />,
+    roles: ROLE_RULES.doWork,
+  },
+  {
+    key: 'team-evaluations',
+    label: 'Đánh giá đội ngũ',
+    to: '/evaluations/team',
+    icon: <SolutionOutlined />,
+    roles: ROLE_RULES.leadWork,
   },
   {
     key: 'leave',
@@ -241,6 +289,24 @@ export function getShellMeta(pathname: string): { title: string; subtitle: strin
       title: 'Yêu cầu IT',
       subtitle: 'Gửi và theo dõi yêu cầu hỗ trợ kỹ thuật',
     }
+  }
+  if (pathname === '/work/tasks') {
+    return { title: 'Công việc của tôi', subtitle: 'Việc được giao, tiến độ và số liệu trong tháng' }
+  }
+  if (pathname === '/work/time') {
+    return { title: 'Giờ làm', subtitle: 'Ghi giờ làm mỗi ngày để quản lý xác nhận' }
+  }
+  if (pathname === '/team') {
+    return { title: 'Đội ngũ của tôi', subtitle: 'Nhân viên bạn quản lý và việc đang chờ bạn' }
+  }
+  if (pathname === '/work/team') {
+    return { title: 'Công việc đội ngũ', subtitle: 'Giao việc, nghiệm thu, xác nhận giờ làm và số liệu' }
+  }
+  if (pathname === '/evaluations/team') {
+    return { title: 'Đánh giá đội ngũ', subtitle: 'Kỳ đánh giá, tiêu chí và kết quả của nhân viên' }
+  }
+  if (pathname.startsWith('/evaluations')) {
+    return { title: 'Đánh giá', subtitle: 'Tự đánh giá, kết quả và phản hồi' }
   }
   if (pathname === '/reports') {
     return {

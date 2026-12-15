@@ -26,6 +26,9 @@ a label counts as internal. The mapping is configuration
 | `noi_bo` (internal) | `local`, `groq`, `gemini`, `anthropic`, `openai` | main providers; free tiers that may keep prompts (OpenRouter free) and providers not yet assessed (DeepSeek) excluded |
 | `cong_khai` (public) | any | already public |
 
+The text of an IT ticket counts as `noi_bo`, for the automatic classification as
+well as for the outside help of ADR 0017, and is masked first.
+
 No allowed provider: the answer is the verbatim excerpt (extractive), flagged
 `policy:no_llm_for_<label>`; below the evidence gate (LLM rescue) it is a refusal.
 

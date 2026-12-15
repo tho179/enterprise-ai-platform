@@ -29,7 +29,8 @@ class UserManagerTest {
 
     private final UserRepository repository = mock(UserRepository.class);
     private final EventPublisher events = mock(EventPublisher.class);
-    private final UserService service = new UserService(repository, mock(PasswordEncoder.class), events, new EmailPolicy("congty.vn"));
+    private final UserService service = new UserService(repository, mock(PasswordEncoder.class), events, new EmailPolicy("congty.vn"),
+            mock(com.tho.enterpriseai.department.DepartmentService.class));
     private final Map<UUID, User> users = new HashMap<>();
 
     private User add(String name, String role) {

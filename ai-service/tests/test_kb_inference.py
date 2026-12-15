@@ -106,11 +106,11 @@ def _documents(tx, docs):
         tx.run(
             """
             CREATE (d:Document {doc_id: $id, title: $title, source_type: $type,
-                                effective_date: $date, is_current: true})
+                                effective_date: $date, is_current: true, duplicate_of: $dup})
             CREATE (d)-[:HAS_CHUNK]->(:Chunk {chunk_id: $id + '-0', chunk_index: 0, text: $text})
             """,
             id=doc["doc_id"], title=doc["title"], type=doc["source_type"],
-            date=doc.get("effective_date"), text=doc.get("text", doc["title"]),
+            date=doc.get("effective_date"), text=doc.get("text", doc["title"]), dup=doc.get("duplicate_of"),
         ).consume()
     run(tx, "INFER_SOURCE_TRUST")
 
@@ -131,6 +131,28 @@ def test_upload_copy_is_kept_over_offline_pdf(kb_tx):
     assert [(p["duplicate"], p["keep"], p["relation"]) for p in pairs] == [("pdf", "up", "DUPLICATE_OF")]
 
 
+def test_of_two_identical_uploads_the_binding_one_is_kept(kb_tx):
+    # Real case: "Quy trình xử lý việc" is the same file as "Quy trình xử lý vụ việc".
+    _documents(kb_tx, [
+        {"doc_id": "a-binding", "title": "Quy trình xử lý vụ việc", "source_type": "upload", "text": BODY},
+        {"doc_id": "z-guide", "title": "Quy trình xử lý việc", "source_type": "upload", "text": BODY},
+    ])
+    def label(doc_id, authority, roles):
+        kb_tx.run("MATCH (d:Document {doc_id: $i}) SET d.authority = $a, d.allowed_roles = $r",
+                  i=doc_id, a=authority, r=roles).consume()
+
+    label("a-binding", "noi_bo_bat_buoc", ["*"])
+    label("z-guide", "noi_bo_huong_dan", ["EMPLOYEE"])
+    overlap = [{"first": "a-binding", "second": "z-guide", "score": 1.0, "len_first": 9, "len_second": 9}]
+    run(kb_tx, "CLEAR_DUPLICATES")
+    [pair] = run(kb_tx, "INFER_DUPLICATES", overlaps=overlap)
+    assert pair["keep"] == "a-binding"
+    assert {row["chunk_id"]: row["superseded"] for row in run(kb_tx, "AMENDMENT_FLAGS")} == {"z-guide-0": True}
+    # A reader of the copy who may not read the kept document still finds the copy.
+    label("a-binding", "noi_bo_bat_buoc", ["MANAGER"])
+    assert run(kb_tx, "AMENDMENT_FLAGS") == []
+
+
 def test_partial_overlap_is_similar_not_duplicate(kb_tx):
     kept = " ".join(f"điều khoản số {i} quy định nội dung quản trị công ty" for i in range(50))
     new = kept + " " + " ".join(f"khoản bổ sung thứ {i} về tăng vốn" for i in range(10))  # ~84% shared
@@ -146,13 +168,148 @@ def test_series_orders_versions_by_effective_date(kb_tx):
         {"doc_id": "d25", "title": "Dieu le cong ty 2025", "source_type": "pdf", "effective_date": "2025-01-01"},
         {"doc_id": "d21", "title": "Điều lệ công ty 2021", "source_type": "pdf", "effective_date": "2021-01-01"},
         {"doc_id": "d26", "title": "Dieu le cong ty 2026", "source_type": "pdf", "effective_date": "2026-01-01"},
-        {"doc_id": "up", "title": "Điều lệ công ty - 2021", "source_type": "upload", "effective_date": "2021-01-01"},
     ])
     run(kb_tx, "CLEAR_SERIES")
     links = run(kb_tx, "INFER_SERIES")
     assert sorted((link["new"], link["old"]) for link in links) == [("d25", "d21"), ("d26", "d25")]
     [row] = kb_tx.run("MATCH (d:Document {doc_id: 'd26'}) RETURN d.is_current AS current")
     assert row["current"] is True
+
+
+def test_uploaded_edition_joins_its_series_and_leaves_qdrant(kb_tx):
+    # Real KB: the 2021 charter is both a KB1 PDF and an upload; the PDF is the
+    # duplicate, the upload is the 2021 edition and the 2026 PDF replaces it.
+    _documents(kb_tx, [
+        {"doc_id": "d21", "title": "Dieu le cong ty 2021", "source_type": "pdf", "effective_date": "2021-01-01",
+         "duplicate_of": "up"},
+        {"doc_id": "d25", "title": "Dieu le cong ty 2025", "source_type": "pdf", "effective_date": "2025-01-01"},
+        {"doc_id": "d26", "title": "Dieu le cong ty 2026", "source_type": "pdf", "effective_date": "2026-01-01"},
+        {"doc_id": "up", "title": "Điều lệ công ty - 2021", "source_type": "upload", "effective_date": "2021-01-01"},
+    ])
+    run(kb_tx, "CLEAR_SERIES")
+    links = run(kb_tx, "INFER_SERIES")
+    assert sorted((link["new"], link["old"]) for link in links) == [("d25", "up"), ("d26", "d25")]
+    [row] = kb_tx.run("MATCH (d:Document {doc_id: 'up'}) RETURN d.is_current AS current")
+    assert row["current"] is False
+    flags = {row["chunk_id"]: row["superseded"] for row in run(kb_tx, "AMENDMENT_FLAGS")}
+    assert flags == {"up-0": True}
+
+
+def test_old_edition_under_another_name_leaves_the_current_set(kb_tx):
+    # Real KB: "Phu luc sua doi dieu le lan khac" is the full text of an old
+    # charter. An amendment with its own text keeps its place.
+    def clauses(count):
+        return " ".join(f"điều khoản số {i} quy định nội dung quản trị công ty" for i in range(count))
+
+    added = " ".join(f"khoản bổ sung thứ {i} về tăng vốn" for i in range(14))
+    old, new = clauses(60), clauses(50) + " " + added
+    _duplicates(kb_tx, [
+        {"doc_id": "d21", "title": "Dieu le 2021", "source_type": "pdf", "effective_date": "2021-01-01", "text": old},
+        {"doc_id": "d26", "title": "Dieu le 2026", "source_type": "pdf", "effective_date": "2026-01-01", "text": new},
+        {"doc_id": "copy", "title": "Phu luc lan khac", "source_type": "pdf", "effective_date": "2020-06-17",
+         "text": clauses(56) + " " + " ".join(f"phần riêng của bản này số {i}" for i in range(8))},
+        {"doc_id": "other", "title": "Phu luc lan 12", "source_type": "pdf", "effective_date": "2020-06-17",
+         "text": "sửa đổi khoản một điều sáu về vốn điều lệ " * 10},
+    ])
+    run(kb_tx, "CLEAR_SERIES")
+    run(kb_tx, "INFER_SERIES")
+    [link] = run(kb_tx, "INFER_RENAMED_EDITIONS")
+    assert (link["old"], link["new"], link["same_text_as"]) == ("copy", "d26", "Dieu le 2021")
+    current = {row["id"] for row in kb_tx.run(
+        "MATCH (d:Document) WHERE d.is_current RETURN d.doc_id AS id")}
+    assert current == {"d26", "other"}
+    # A second run starts from the same state.
+    run(kb_tx, "CLEAR_SERIES")
+    run(kb_tx, "INFER_SERIES")
+    assert len(run(kb_tx, "INFER_RENAMED_EDITIONS")) == 1
+
+
+def test_replaced_edition_is_named_with_the_one_in_force(kb_tx):
+    _documents(kb_tx, [
+        {"doc_id": "d21", "title": "Dieu le 2021", "source_type": "pdf", "effective_date": "2021-01-01"},
+        {"doc_id": "d25", "title": "Dieu le 2025", "source_type": "pdf", "effective_date": "2025-01-01"},
+        {"doc_id": "d26", "title": "Dieu le 2026", "source_type": "pdf", "effective_date": "2026-01-01"},
+    ])
+    kb_tx.run("CREATE (k:KnowledgeBase {kb_id: 't'}) WITH k MATCH (d:Document) CREATE (k)-[:HAS_DOCUMENT]->(d)").consume()
+    run(kb_tx, "CLEAR_SERIES")
+    run(kb_tx, "INFER_SERIES")
+    rows = {row["doc_id"]: row["current_id"] for row in run(kb_tx, "DOCUMENT_TITLES", kb_id="t")}
+    assert rows == {"d21": "d26", "d25": "d26", "d26": None}
+
+
+# ------------------------------------------- what a reviewer chose at upload
+def _declare(tx, doc_id, **choice):
+    tx.run("MATCH (d:Document {doc_id: $id}) SET d += $choice", id=doc_id, choice=choice).consume()
+
+
+def _editions(tx):
+    run(tx, "CLEAR_SERIES")
+    run(tx, "INFER_SERIES")
+    run(tx, "INFER_DECLARED_EDITIONS")
+    return {row["id"]: row["by"] for row in tx.run(
+        "MATCH (d:Document) WHERE NOT d.is_current RETURN d.doc_id AS id, d.superseded_by AS by")}
+
+
+def test_a_declared_edition_replaces_the_kept_copy_under_any_name(kb_tx):
+    _documents(kb_tx, [
+        {"doc_id": "old", "title": "Quy che chi tieu", "source_type": "upload"},
+        {"doc_id": "copy", "title": "Quy che chi tieu", "source_type": "pdf", "duplicate_of": "old"},
+        {"doc_id": "new", "title": "Quy dinh mua sam", "source_type": "upload"},
+    ])
+    _declare(kb_tx, "new", replaces="copy")
+    assert _editions(kb_tx) == {"old": "new"}
+    # Removing the new edition puts the old one back in force.
+    kb_tx.run("MATCH (d:Document {doc_id: 'new'}) DETACH DELETE d").consume()
+    assert _editions(kb_tx) == {}
+
+
+def test_a_declared_old_edition_is_not_in_force(kb_tx):
+    _documents(kb_tx, [
+        {"doc_id": "now", "title": "Noi quy", "source_type": "upload"},
+        {"doc_id": "past", "title": "Noi quy ban dau", "source_type": "upload"},
+    ])
+    _declare(kb_tx, "past", replaced_by="now")
+    assert _editions(kb_tx) == {"past": "now"}
+
+
+def test_a_declaration_never_turns_a_series_around(kb_tx):
+    _documents(kb_tx, [
+        {"doc_id": "d21", "title": "Dieu le 2021", "source_type": "upload", "effective_date": "2021-01-01"},
+        {"doc_id": "d26", "title": "Dieu le 2026", "source_type": "upload", "effective_date": "2026-01-01"},
+    ])
+    _declare(kb_tx, "d21", replaces="d26")
+    assert _editions(kb_tx) == {"d21": "d26"}
+
+
+def test_the_reviewers_choice_beats_the_overlap(kb_tx):
+    docs = [
+        {"doc_id": "old", "title": "Quy che 1", "source_type": "upload", "text": BODY},
+        {"doc_id": "new", "title": "Quy che 2", "source_type": "upload", "text": BODY + " thêm"},
+    ]
+    [pair] = _duplicates(kb_tx, docs)
+    assert pair["relation"] == "DUPLICATE_OF"
+    texts = [{"doc_id": r["doc_id"], "text": "\n".join(r["texts"])} for r in run(kb_tx, "DOCUMENT_TEXTS")]
+    overlaps = consistency.measure_overlaps(texts)
+    for choice in ({"replaces": "old"}, {"replaces": None, "standalone": True}):
+        _declare(kb_tx, "new", **choice)
+        run(kb_tx, "CLEAR_DUPLICATES")
+        assert run(kb_tx, "INFER_DUPLICATES", overlaps=overlaps) == []
+
+
+def test_a_short_excerpt_is_not_a_copy_of_the_whole_document(kb_tx):
+    [pair] = _duplicates(kb_tx, [
+        {"doc_id": "whole", "title": "Quy che", "source_type": "upload", "text": BODY},
+        {"doc_id": "part", "title": "Trich quy che", "source_type": "upload", "text": BODY[: len(BODY) // 3]},
+    ])
+    assert pair["relation"] == "SIMILAR_TO"
+
+
+def test_comparison_reads_every_document_and_its_rule(kb_tx):
+    _documents(kb_tx, [{"doc_id": "a", "title": "Noi quy", "source_type": "upload", "text": BODY}])
+    [row] = run(kb_tx, "COMPARE_DOCUMENTS")
+    assert (row["doc_id"], row["is_current"], row["chunks"][0]["text"]) == ("a", True, BODY)
+    [rule] = run(kb_tx, "COMPARE_RULE")
+    assert 0 < rule["min_ratio"] < rule["similar"] < rule["duplicate"] <= 1
 
 
 # ------------------------------------------------------------------ claims
@@ -255,9 +412,10 @@ def _cases(count=400, seed=7):
         [True, False],                              # graph available
         [None, "kb_attribute", "retrieve:flat_rag", "retrieve:hybrid_rag"],
         [None, True, False],                        # last answered
+        [None, True, False],                        # last answer from company documents
         ["unknown", "true", "false"],               # attribute found
         [[], ["flat_rag"], ["flat_rag", "hybrid_rag"]],
-        [[], ["AGENT_ENTITY_HYBRID"]],              # flags
+        [[], ["ANSWER_DOMAIN_RULES"]],              # flags
     )
     cases = list(grid)
     return random.Random(seed).sample(cases, count)
@@ -265,9 +423,9 @@ def _cases(count=400, seed=7):
 
 def test_cypher_rule_selection_matches_the_offline_table(kb_tx):
     table = agent_rules.rules_from_file()
-    for words, attribute, article, entities, graph, last, answered, found, tried, flags in _cases():
+    for words, attribute, article, entities, graph, last, answered, internal, found, tried, flags in _cases():
         obs = {"content_words": words, "attribute": attribute, "article": article, "entities": entities}
-        state = {"graph_available": graph, "last_action": last, "last_answered": answered,
+        state = {"graph_available": graph, "last_action": last, "last_answered": answered, "last_internal": internal,
                  "attribute_found": found, "tried": tried}
         [row] = run(kb_tx, "SELECT_AGENT_RULE", obs=obs, state=state, flags=flags)
         offline = next(rule for rule in table if agent_rules.holds(rule, obs, state, flags))
@@ -276,7 +434,7 @@ def test_cypher_rule_selection_matches_the_offline_table(kb_tx):
 
 def test_agent_rules_are_nodes(kb_tx):
     rows = run(kb_tx, "AGENT_RULES")
-    assert [row["rule"]["id"][:2] for row in rows] == [f"R{i}" for i in range(1, 10)]
+    assert [row["rule"]["id"][:2] for row in rows] == [f"R{i}" for i in range(1, 9)]
     assert rows[-1]["rule"]["action"] == "refuse"
 
 
@@ -286,3 +444,123 @@ def test_thresholds_are_read_from_rule_nodes(name):
     assert "Rule" in query
     for literal in ("0.76", "0.9", "0.95", "0.8", "R1_ban_hien_hanh"):
         assert literal not in query
+
+
+# -------------------------------------------------------------- amendments
+from app.knowledge_graph import amendments  # noqa: E402
+
+OPENING = "BẢN ĐIỀU CHỈNH ĐIỀU LỆ CÔNG TY (Lần thứ nhất) Căn cứ Điều lệ Công ty ký ngày 01/4/2026"
+
+
+def _amendment_kb(tx, docs):
+    """docs: [{doc_id, title, date, source_type?, chunks: [(section_path, text)]}];
+    then the same steps as Neo4jStore.infer_amendments, inside the test transaction."""
+    run(tx, "RULES_AMENDMENT")
+    for doc in docs:
+        tx.run(
+            """
+            CREATE (d:Document {doc_id: $id, title: $title, source_type: $type,
+                                effective_date: $date, is_current: true})
+            WITH d
+            UNWIND range(0, size($chunks) - 1) AS i
+            CREATE (d)-[:HAS_CHUNK]->(:Chunk {chunk_id: $id + '-' + toString(i), chunk_index: i,
+                                              section_path: $chunks[i][0], text: $chunks[i][1]})
+            """,
+            id=doc["doc_id"], title=doc["title"], type=doc.get("source_type", "pdf"),
+            date=doc["date"], chunks=[[list(path), text] for path, text in doc["chunks"]],
+        ).consume()
+    documents = run(tx, "AMENDMENT_SOURCE_DOCUMENTS")
+    measured = amendments.measure(documents)
+    run(tx, "SET_CHUNK_ARTICLES", rows=amendments.chunk_articles(documents))
+    run(tx, "CLEAR_AMENDMENTS")
+    consolidated = run(tx, "INFER_CONSOLIDATED", mentions=measured["mentions"])
+    run(tx, "INFER_AMENDMENTS", directives=measured["directives"], mentions=measured["mentions"])
+    run(tx, "APPLY_AMENDMENTS")
+    run(tx, "APPLY_AMENDMENT_CHAINS")
+    return consolidated
+
+
+def _chunks(tx):
+    return {
+        row["id"]: (row["superseded_by"], row["note"])
+        for row in tx.run("MATCH (c:Chunk) RETURN c.chunk_id AS id, c.superseded_by AS superseded_by, "
+                          "c.amended_note AS note")
+    }
+
+
+CHARTER = {
+    "doc_id": "dl26", "title": "Điều lệ công ty 2026", "date": "2026-01-01",
+    "chunks": [
+        (["CHƯƠNG III", "Điều 5. Vốn điều lệ"], "Điều 5. Vốn điều lệ là 10.000 tỷ đồng."),
+        (["CHƯƠNG V", "Điều 13. Đại hội đồng cổ đông"], "Điều 13. … 3. Họp thường niên mỗi năm một lần."),
+        (["CHƯƠNG V", "Điều 14. Hội đồng quản trị"], "Điều 14. HĐQT có từ 03 đến 11 thành viên."),
+    ],
+}
+
+
+def _amendment(doc_id, date, *directives):
+    return {"doc_id": doc_id, "title": f"Phu luc sua doi dieu le {doc_id}", "date": date,
+            "chunks": [([], OPENING), *(([], text) for text in directives)]}
+
+
+def test_newer_amendment_replaces_the_article_and_annotates_a_clause_change(kb_tx):
+    consolidated = _amendment_kb(kb_tx, [CHARTER, _amendment(
+        "pl1", "2026-04-28",
+        "1. Sửa đổi Điều 5 Điều lệ như sau: “Điều 5. Vốn điều lệ là 13.074 tỷ đồng.”",
+        "2. Sửa đổi, bổ sung Điều 13.3 Điều lệ như sau: “3. Họp thường niên trong 4 tháng …”",
+    )])
+    assert consolidated == []
+    chunks = _chunks(kb_tx)
+    # Whole article 5 replaced: the old text is no longer evidence.
+    assert chunks["dl26-0"][0] == "pl1-1"
+    # Clause 3 of article 13 changed: the article stays, with a warning.
+    assert chunks["dl26-1"] == (
+        None,
+        'Điều 13 (khoản 3) đã được sửa đổi bởi "Phu luc sua doi dieu le pl1", hiệu lực 28/04/2026',
+    )
+    assert chunks["dl26-2"] == (None, None)  # article 14 untouched
+
+
+def test_amendment_older_than_a_new_edition_is_consolidated(kb_tx):
+    consolidated = _amendment_kb(kb_tx, [CHARTER, _amendment(
+        "pl0", "2024-09-05", "1. Sửa đổi Điều 5 Điều lệ như sau: “Điều 5. Vốn điều lệ là 7.355 tỷ đồng.”",
+    )])
+    assert [(row["amendment"], row["edition"], row["rule"]) for row in consolidated] == [
+        ("pl0", "dl26", "AM2_da_hop_nhat")
+    ]
+    [row] = kb_tx.run("MATCH (d:Document {doc_id: 'pl0'}) RETURN d.is_current AS current")
+    assert row["current"] is False
+    assert _chunks(kb_tx)["dl26-0"] == (None, None)  # the new edition is not touched
+
+
+def test_a_later_amendment_of_the_same_article_replaces_the_earlier_one(kb_tx):
+    _amendment_kb(kb_tx, [
+        CHARTER,
+        _amendment("pl1", "2026-04-28", "1. Sửa đổi Điều 5 Điều lệ như sau: “Điều 5. Vốn là 13.074 tỷ đồng.”"),
+        _amendment("pl2", "2026-09-05", "1. Sửa đổi Điều 5 Điều lệ như sau: “Điều 5. Vốn là 14.000 tỷ đồng.”"),
+    ])
+    chunks = _chunks(kb_tx)
+    assert chunks["dl26-0"][0] in {"pl1-1", "pl2-1"}
+    assert "pl2" in chunks["dl26-0"][1]  # the note names the latest amendment
+    assert chunks["pl1-1"][0] == "pl2-1"  # the earlier new text is itself replaced
+    assert chunks["pl2-1"][0] is None
+
+
+def test_clearing_amendments_restores_the_documents(kb_tx):
+    _amendment_kb(kb_tx, [CHARTER, _amendment(
+        "pl0", "2024-09-05", "1. Sửa đổi Điều 5 Điều lệ như sau: “Điều 5. …”",
+    )])
+    run(kb_tx, "CLEAR_AMENDMENTS")
+    [row] = kb_tx.run("MATCH (d:Document {doc_id: 'pl0'}) RETURN d.is_current AS current, "
+                      "d.superseded_reason AS reason")
+    assert (row["current"], row["reason"]) == (True, None)
+
+
+def test_amendment_flags_cover_uploaded_chunks_only(kb_tx):
+    _amendment_kb(kb_tx, [{**CHARTER, "source_type": "upload"}, _amendment(
+        "pl1", "2026-04-28", "1. Sửa đổi Điều 5 Điều lệ như sau: “Điều 5. …”",
+        "2. Sửa đổi, bổ sung Điều 13.3 Điều lệ như sau: “3. …”",
+    )])
+    flags = {row["chunk_id"]: (row["superseded"], bool(row["amended_note"]))
+             for row in run(kb_tx, "AMENDMENT_FLAGS")}
+    assert flags == {"dl26-0": (True, True), "dl26-1": (False, True)}

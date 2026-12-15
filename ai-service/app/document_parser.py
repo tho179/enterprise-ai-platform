@@ -25,10 +25,10 @@ except ImportError:
     HAS_OCR = False
 
 try:
-    from app.font_converter import normalize_vietnamese_text
+    from app.font_converter import TCVN3_TO_UNICODE, is_tcvn3_encoded, normalize_vietnamese_text
     from app.ocr_correction import correct_text, correct_words
 except ImportError:
-    from font_converter import normalize_vietnamese_text
+    from font_converter import TCVN3_TO_UNICODE, is_tcvn3_encoded, normalize_vietnamese_text
     from ocr_correction import correct_text, correct_words
 
 logger = logging.getLogger(__name__)
@@ -89,6 +89,22 @@ def ocr_page(page, dpi: int = 300, lang: str = "vie") -> dict:
         return {"text": "", "words": [], "pixel_size": (0, 0)}
 
 
+# A scan signed digitally carries the signature as a line of text. That line alone
+# used to make the page count as text, and the scanned page itself was never read.
+SPARSE_PAGE_CHARS = 400
+SCAN_COVER = 0.5  # share of the page its largest picture takes
+
+
+def _is_scan_with_a_line(page, raw_text: str) -> bool:
+    """Little text over a picture of the page: the words are in the picture."""
+    if len(raw_text) >= SPARSE_PAGE_CHARS:
+        return False
+    area = abs(page.rect)
+    return area > 0 and any(
+        abs(pymupdf.Rect(image["bbox"]) & page.rect) / area >= SCAN_COVER for image in page.get_image_info()
+    )
+
+
 def _normalize_words(raw_words: list[dict], page_width: float, page_height: float) -> list[dict]:
     """
     Chuyển danh sách từ + bbox sang tọa độ tỷ lệ 0..1 so với trang,
@@ -118,6 +134,7 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30) -> list[dict]:
     Trình phân tích PDF hỗn hợp (Hybrid PDF Parser):
     1. Cố gắng trích xuất lớp văn bản (Text Layer) thông qua PyMuPDF.
     2. Nếu không có lớp văn bản hoặc quá ngắn (PDF dạng Scan), chuyển sang dùng Tesseract OCR.
+       Trang scan chỉ có dòng chữ ký số cũng vậy: lấy bản OCR khi nó dài hơn hẳn lớp văn bản.
     3. Chuẩn hóa các bảng mã phông chữ cũ (TCVN3 / VNI) chỉ dành riêng cho phần trích xuất từ lớp văn bản.
 
     Trả về:
@@ -139,31 +156,42 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30) -> list[dict]:
             page_width, page_height = rects.width, rects.height
             ref_width, ref_height = page_width, page_height
 
+            ocr_result = None
+            if len(raw_text) < min_text_len:
+                ocr_result = ocr_page(page)
+            elif _is_scan_with_a_line(page, raw_text):
+                scanned = ocr_page(page)
+                if len(scanned["text"]) > 2 * len(raw_text):
+                    ocr_result = scanned
+
             # 1. Nhánh xử lý lớp văn bản (Text Layer)
-            if len(raw_text) >= min_text_len:
+            if ocr_result is None:
                 text = normalize_vietnamese_text(raw_text)
                 source = "native"
 
-                # Trích xuất bounding boxes từ PyMuPDF nếu muốn đồng bộ kiến trúc (Optional)
-                for block in page.get_text("dict").get("blocks", []):
-                    if "lines" in block:
-                        for line in block["lines"]:
-                            for span in line["spans"]:
-                                span_text = span["text"].strip()
-                                if span_text:
-                                    bbox = span["bbox"]
-                                    words_data.append({
-                                        "text": normalize_vietnamese_text(span_text),
-                                        "x": bbox[0],
-                                        "y": bbox[1],
-                                        "width": bbox[2] - bbox[0],
-                                        "height": bbox[3] - bbox[1],
-                                        "confidence": 100
-                                    })
+                # One box per word, as OCR gives: document-service finds a passage
+                # by comparing it word by word, so a box holding a whole line (a
+                # PyMuPDF span) never matches and the passage was not highlighted.
+                # A legacy TCVN3 page is recognised on its whole text: one word is
+                # too short for is_tcvn3_encoded.
+                legacy = is_tcvn3_encoded(raw_text)
+                for x0, y0, x1, y1, word, *_ in page.get_text("words"):
+                    word = word.strip()
+                    if not word:
+                        continue
+                    if legacy:
+                        word = "".join(TCVN3_TO_UNICODE.get(char, char) for char in word)
+                    words_data.append({
+                        "text": word,
+                        "x": x0,
+                        "y": y0,
+                        "width": x1 - x0,
+                        "height": y1 - y0,
+                        "confidence": 100
+                    })
 
             # 2. Nhánh dự phòng OCR (PDF Scan)
             else:
-                ocr_result = ocr_page(page)
                 # Dropped stacked accents ("cô đông"); text and boxes alike so
                 # the highlight still finds the passage (app/ocr_correction.py).
                 text, _ = correct_text(ocr_result["text"])
@@ -182,52 +210,3 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30) -> list[dict]:
             })
 
     return pages
-
-
-def extract_text_from_txt(file_path: str) -> list[dict]:
-    """
-    Đọc file TXT, coi toàn bộ nội dung là trang 1.
-    Tự động chuẩn hóa các bảng mã phông chữ cũ.
-
-    Trả về:
-        [{"page": 1, "text": "..."}]
-    """
-    path = Path(file_path)
-
-    if not path.exists():
-        raise FileNotFoundError(f"File không tồn tại: {file_path}")
-
-    try:
-        raw_text = path.read_text(encoding="utf-8").strip()
-    except UnicodeDecodeError:
-        raw_text = path.read_text(encoding="latin1", errors="ignore").strip()
-
-    if not raw_text:
-        return []
-
-    normalized_text = normalize_vietnamese_text(raw_text)
-
-    return [{
-        "page": 1,
-        "text": normalized_text,
-        "source": "native",
-        "words": []
-    }]
-
-
-def extract_text(file_path: str) -> list[dict]:
-    """
-    Tự động nhận diện định dạng file và gọi trình phân tích tương ứng.
-
-    Hỗ trợ các định dạng: .pdf, .txt
-    """
-    extension = Path(file_path).suffix.lower()
-
-    if extension == ".pdf":
-        return extract_text_from_pdf(file_path)
-
-    if extension == ".txt":
-        return extract_text_from_txt(file_path)
-
-    raise ValueError(f"Định dạng chưa được hỗ trợ: {extension}")
-

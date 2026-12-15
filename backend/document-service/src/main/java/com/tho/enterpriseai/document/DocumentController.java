@@ -113,6 +113,21 @@ public class DocumentController {
                 documentCode, title, category, allowedRoles, authority, domain, sensitivity, ownerEmail, file));
     }
 
+    /** Reads the opening of a file and proposes the form's fields; nothing is stored (ADR 0022). */
+    @PostMapping("/suggest-fields")
+    public FieldSuggestionsDto suggestFields(
+            @RequestParam String sensitivity,
+            @RequestParam("file") MultipartFile file
+    ) {
+        return documentService.suggestFields(sensitivity, file);
+    }
+
+    /** The IT staff propose a ticket's solution for the knowledge base; an administrator reviews it like any upload. */
+    @PostMapping("/it-guides")
+    public ResponseEntity<UploadTicketDto> proposeItGuide(@RequestBody ItGuideRequest request) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(documentService.proposeItGuide(request));
+    }
+
     @PostMapping("/{id}/versions")
     public ResponseEntity<UploadTicketDto> uploadVersion(
             @PathVariable UUID id,
@@ -132,6 +147,12 @@ public class DocumentController {
     public ResponseEntity<UploadTicketDto> reindex(@PathVariable UUID versionId) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(documentService.reindex(versionId));
+    }
+
+    /** Administrator only (SecurityConfig: POST /api/documents/versions/**). */
+    @PostMapping("/versions/{versionId}/highlights")
+    public ResponseEntity<IngestionService.HighlightRebuild> rebuildHighlights(@PathVariable UUID versionId) {
+        return ResponseEntity.ok(documentService.rebuildHighlights(versionId));
     }
 
     @PatchMapping("/versions/{versionId}/current")

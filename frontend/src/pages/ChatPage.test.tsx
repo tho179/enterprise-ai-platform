@@ -55,24 +55,6 @@ beforeEach(() => {
   signedIn.role = 'EMPLOYEE'
   ask.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  )
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-    onchange: null,
-  }))
 })
 
 describe('ChatPage', () => {
@@ -140,7 +122,7 @@ describe('ChatPage', () => {
     success: true, query: 'q', answer: 'Trả lời có vết', citations: [], execution_time_ms: 1, model_used: 'm',
     agent_trace: [
       { step: 0, perception: { shape: 'list' } },
-      { step: 1, rule: 'R7_mac_dinh_vector', action: 'retrieve:flat_rag', result: 'answered' },
+      { step: 1, rule: 'R5_tim_moi_tai_lieu', action: 'retrieve:hybrid_rag', result: 'answered' },
       { step: 2, rule: 'R2_tra_loi_xong', action: 'respond' },
     ],
   }

@@ -5,7 +5,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface DocumentRepository extends JpaRepository<DocumentEntity, UUID> {
@@ -16,8 +15,6 @@ public interface DocumentRepository extends JpaRepository<DocumentEntity, UUID> 
     @org.springframework.data.jpa.repository.Modifying
     @Query("update DocumentEntity d set d.ownerEmail = :to where lower(d.ownerEmail) = lower(:from)")
     int moveOwnerEmail(@Param("from") String from, @Param("to") String to);
-
-    Optional<DocumentEntity> findByDocumentCodeIgnoreCase(String documentCode);
 
     /**
      * Filters documents by optional keyword (title or code), category, and current-version status.

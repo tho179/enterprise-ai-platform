@@ -1,7 +1,7 @@
 """End-to-end check against the running compose stack (run from the host).
 
-Uploads a copy of an existing PDF restricted to MANAGER, has the manager approve
-the new version (a version reaches the AI stores only once approved, ADR 0003),
+Uploads a sample PDF restricted to MANAGER, has the administrator approve the
+new version (a version reaches the AI stores only once approved, ADR 0003),
 then verifies:
 - every chunk reaches Postgres, Qdrant and Neo4j under the same chunk_id;
 - chat through the gateway returns a citation resolvable to that document;
@@ -9,6 +9,8 @@ then verifies:
 - deleting the document removes it from every store.
 
     python ai-service/scripts/16_e2e_smoke.py --password <demo password>
+
+Ports and store passwords come from .env (or the file given with --env).
 """
 from __future__ import annotations
 
@@ -24,11 +26,12 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+SAMPLE = ROOT / "ai-service/data/documents/dieu_le_sua_doi/Phu_luc_sua_doi_dieu_le_lan_khac.pdf"
 
 
-def env_file() -> dict:
+def env_file(path: Path) -> dict:
     values = {}
-    for line in (ROOT / ".env").read_text(encoding="utf8").splitlines():
+    for line in path.read_text(encoding="utf8").splitlines():
         if "=" in line and not line.startswith("#"):
             key, value = line.split("=", 1)
             values[key.strip()] = value.strip()
@@ -81,11 +84,13 @@ def check(label, condition, detail=""):
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base", default="http://localhost:3000")
+    parser.add_argument("--env", type=Path, default=ROOT / ".env")
     parser.add_argument("--password", required=True)
     args = parser.parse_args()
-    env = env_file()
-    base = args.base
+    env = env_file(args.env)
+    base = f"http://localhost:{env.get('FRONTEND_PORT') or 3000}"
+    qdrant = f"http://localhost:{env.get('QDRANT_PORT') or 6333}"
+    neo4j = f"http://localhost:{env.get('NEO4J_HTTP_PORT') or 7474}"
 
     def login(email):
         result = request(f"{base}/api/auth/login", "POST", {"email": email, "password": args.password})
@@ -96,16 +101,10 @@ def main() -> int:
     credentials = base64.b64encode(f"neo4j:{env['NEO4J_PASSWORD']}".encode()).decode()
     neo4j_headers = {"Authorization": f"Basic {credentials}"}
 
-    documents = request(f"{base}/api/documents", headers=admin)["items"]
-    pdfs = [item for item in documents
-            if str(item["currentVersion"].get("fileName", "")).lower().endswith(".pdf")]
-    source = min(pdfs, key=lambda item: item["currentVersion"]["chunkCount"])
-    pdf = request(f"{base}/api/documents/{source['id']}/file", headers=admin, raw=True)
-
     code = f"E2E-{uuid.uuid4().hex[:8].upper()}"
     body, content_type = multipart(
         {"documentCode": code, "title": f"Kiểm thử {code}", "category": "Quy chế", "allowedRoles": "MANAGER"},
-        pdf,
+        SAMPLE.read_bytes(),
     )
     ticket = request(f"{base}/api/documents/upload", "POST", body, {**admin, "Content-Type": content_type})
     document_id = ticket["documentId"]
@@ -124,8 +123,15 @@ def main() -> int:
     try:
         task = wait(ticket["taskId"])
         results.append(check("upload ingested, waiting for review", task["status"] == "INGESTED", task))
+        # The sample resembles the charter already in the knowledge base (ADR 0021):
+        # approval waits until someone says what it is.
+        version = f"{base}/api/documents/versions/{ticket['versionId']}"
+        comparison = request(f"{version}/comparison", headers=admin)
+        results.append(check("compared with the knowledge base", comparison["comparedAt"], comparison["reasons"]))
+        if comparison["needsChoice"]:
+            request(f"{version}/relation", "PUT", {"relation": "NEW"}, admin)
         published = request(f"{base}/api/documents/versions/{ticket['versionId']}/approve", "POST",
-                            {"note": "e2e"}, manager)
+                            {"note": "e2e"}, admin)
         task = wait(published["taskId"])
         results.append(check("approved version published", task["status"] == "INGESTED", task))
 
@@ -135,7 +141,7 @@ def main() -> int:
 
         def qdrant_ids():
             scroll = request(
-                "http://localhost:6333/collections/enterprise_documents/points/scroll",
+                f"{qdrant}/collections/enterprise_documents/points/scroll",
                 "POST",
                 {
                     "limit": 500,
@@ -148,7 +154,7 @@ def main() -> int:
 
         def neo4j_ids():
             answer = request(
-                "http://localhost:7474/db/neo4j/tx/commit",
+                f"{neo4j}/db/neo4j/tx/commit",
                 "POST",
                 {
                     "statements": [{

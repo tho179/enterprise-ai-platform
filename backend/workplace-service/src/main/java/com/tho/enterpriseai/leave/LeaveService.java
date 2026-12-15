@@ -3,36 +3,44 @@ package com.tho.enterpriseai.leave;
 import com.tho.enterpriseai.approval.ApprovalEntity;
 import com.tho.enterpriseai.approval.ApprovalLog;
 import com.tho.enterpriseai.config.ApiException;
+import com.tho.enterpriseai.config.PageResponse;
+import com.tho.enterpriseai.feed.WorkFeed;
+import com.tho.enterpriseai.holiday.HolidayCalendar;
 import com.tho.enterpriseai.leave.LeaveDtos.CreateLeaveRequest;
 import com.tho.enterpriseai.leave.LeaveDtos.LeaveBalance;
 import com.tho.enterpriseai.leave.LeaveDtos.LeaveResponse;
+import com.tho.enterpriseai.leave.LeaveRequestRepository.StatusCount;
 import com.tho.enterpriseai.notification.NotificationService;
 import com.tho.enterpriseai.user.CurrentAccount;
 import com.tho.enterpriseai.user.User;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Leave requests: an employee asks (CN-07), the direct manager approves or
  * rejects (CN-08).
  *
- * PENDING -> APPROVED | REJECTED (manager) or CANCELLED (the employee). A decided
- * request never changes again; every decision is written to the approvals log.
- * Days are working days (Monday to Friday); a request counts in the year it
- * starts in. Days beyond the yearly allowance are allowed once the employee
+ * PENDING -> APPROVED | REJECTED (manager) or CANCELLED (the employee). The
+ * employee may also cancel an approved request until its first day; the days go
+ * back to the allowance. Every decision is written to the approvals log.
+ * Days are working days (Monday to Friday, no public holidays, HolidayCalendar);
+ * a request counts in the year it starts in. Days beyond the yearly allowance are allowed once the employee
  * accepts them as unpaid; the manager still decides.
  */
 @Service
@@ -45,6 +53,8 @@ public class LeaveService {
     private final CurrentAccount currentAccount;
     private final NotificationService notifications;
     private final ApprovalLog approvals;
+    private final HolidayCalendar calendar;
+    private final WorkFeed workFeed;
     private final double daysPerYear;
     private final Clock clock;
 
@@ -53,6 +63,8 @@ public class LeaveService {
             CurrentAccount currentAccount,
             NotificationService notifications,
             ApprovalLog approvals,
+            HolidayCalendar calendar,
+            WorkFeed workFeed,
             @Value("${app.leave-days-per-year:12}") double daysPerYear,
             Clock clock
     ) {
@@ -60,20 +72,15 @@ public class LeaveService {
         this.currentAccount = currentAccount;
         this.notifications = notifications;
         this.approvals = approvals;
+        this.calendar = calendar;
+        this.workFeed = workFeed;
         this.daysPerYear = daysPerYear;
         this.clock = clock;
     }
 
-    /** Monday to Friday between start and end, both included. */
-    static double countWorkingDays(LocalDate start, LocalDate end) {
-        return Stream.iterate(start, day -> !day.isAfter(end), day -> day.plusDays(1))
-                .filter(day -> day.getDayOfWeek() != DayOfWeek.SATURDAY && day.getDayOfWeek() != DayOfWeek.SUNDAY)
-                .count();
-    }
-
     /**
-     * Who may decide on this employee's requests: an admin; the direct manager;
-     * any manager when the employee has none. Never the employee.
+     * Who may decide on this employee's requests: an administrator or the direct manager.
+     * Never the employee.
      */
     static boolean canDecide(User decider, User employee) {
         if (decider.getId().equals(employee.getId())) {
@@ -85,43 +92,63 @@ public class LeaveService {
         if (!"MANAGER".equals(decider.getRole())) {
             return false;
         }
-        // Only the direct manager. Without one the administrators decide (approversOf),
-        // never a manager of some other team.
+        // Without a manager only the administrators decide (approversOf), never a manager of another team.
         return employee.getManagerId() != null && employee.getManagerId().equals(decider.getId());
     }
 
     /**
-     * canDecide; kept as the one entry point so the list, the decision and the
-     * history all ask the same question. A request whose manager was locked or
-     * demoted goes to the administrators, who canDecide everything.
-     */
-    boolean mayDecide(User decider, User employee) {
-        return canDecide(decider, employee);
-    }
-
-    /**
      * Own requests; with mine=false a manager sees the requests they decide on
-     * (an admin: all). userId narrows to one employee: the request history
-     * shown next to a pending request.
+     * (an administrator: everyone's but their own), the same rule as canDecide.
+     * userId narrows to one employee: the history shown next to a pending request.
      */
     @Transactional(readOnly = true)
-    public List<LeaveResponse> list(boolean mine, String status, UUID userId) {
-        User user = currentAccount.user();
-        boolean decider = "MANAGER".equals(user.getRole()) || "ADMIN".equals(user.getRole());
-        Stream<LeaveRequestEntity> rows;
-        if (mine || !decider) {
-            rows = repository.findByUserIdOrderByCreatedAtDesc(user.getId()).stream();
-        } else {
-            Map<UUID, Boolean> decides = new HashMap<>();
-            rows = repository.findAllByOrderByCreatedAtDesc().stream()
-                    .filter(leave -> decides.computeIfAbsent(leave.getUser().getId(),
-                            employeeId -> mayDecide(user, leave.getUser())));
+    public PageResponse<LeaveResponse> list(boolean mine, List<String> statuses, UUID userId, UUID departmentId,
+                                            Pageable pageable) {
+        User viewer = currentAccount.user();
+        boolean admin = "ADMIN".equals(viewer.getRole());
+        boolean own = mine || (!admin && !"MANAGER".equals(viewer.getRole()));
+        return PageResponse.of(repository.findAll((leave, query, builder) -> {
+            Path<User> employee = leave.get("user");
+            List<Predicate> wanted = new ArrayList<>();
+            if (own) {
+                wanted.add(builder.equal(employee.get("id"), viewer.getId()));
+            } else {
+                wanted.add(builder.notEqual(employee.get("id"), viewer.getId()));
+                if (!admin) {
+                    wanted.add(builder.equal(employee.get("managerId"), viewer.getId()));
+                }
+            }
+            if (statuses != null && !statuses.isEmpty()) {
+                wanted.add(leave.get("status").in(statuses));
+            }
+            if (userId != null) {
+                wanted.add(builder.equal(employee.get("id"), userId));
+            }
+            if (departmentId != null) {
+                wanted.add(builder.equal(employee.get("departmentId"), departmentId));
+            }
+            return builder.and(wanted.toArray(Predicate[]::new));
+        }, pageable), LeaveResponse::from);
+    }
+
+    /** What waits for this person's decision and what was decided, for the approvals page. */
+    public record Counts(long pending, double pendingDays, long approved, long rejected) {
+    }
+
+    @Transactional(readOnly = true)
+    public Counts counts() {
+        User viewer = currentAccount.user();
+        boolean admin = "ADMIN".equals(viewer.getRole());
+        if (!admin && !"MANAGER".equals(viewer.getRole())) {
+            throw ApiException.forbidden("Chỉ Quản lý và Quản trị viên duyệt đơn nghỉ.");
         }
-        return rows
-                .filter(leave -> status == null || status.equals(leave.getStatus()))
-                .filter(leave -> userId == null || userId.equals(leave.getUser().getId()))
-                .map(LeaveResponse::from)
-                .toList();
+        Map<String, StatusCount> byStatus = repository.countDecidedBy(viewer.getId(), admin).stream()
+                .collect(Collectors.toMap(StatusCount::status, Function.identity()));
+        StatusCount none = new StatusCount("", 0, 0);
+        StatusCount pending = byStatus.getOrDefault(LeaveRequestEntity.PENDING, none);
+        return new Counts(pending.requests(), pending.days(),
+                byStatus.getOrDefault(LeaveRequestEntity.APPROVED, none).requests(),
+                byStatus.getOrDefault(LeaveRequestEntity.REJECTED, none).requests());
     }
 
     @Transactional(readOnly = true)
@@ -152,10 +179,10 @@ public class LeaveService {
             throw ApiException.badRequest("LEAVE_ACROSS_YEARS",
                     "Đơn nghỉ không được kéo sang năm sau; vui lòng tách thành hai đơn.");
         }
-        double days = countWorkingDays(start, end);
+        double days = calendar.workingDays(start, end);
         if (days == 0) {
             throw ApiException.badRequest("LEAVE_NO_WORKING_DAY",
-                    "Khoảng ngày đã chọn chỉ gồm thứ Bảy, Chủ nhật; không cần xin nghỉ.");
+                    "Khoảng ngày đã chọn chỉ gồm cuối tuần hoặc ngày lễ; không cần xin nghỉ.");
         }
         if (repository.overlaps(user.getId(), HOLDING_DAYS, start, end)) {
             throw ApiException.conflict("LEAVE_OVERLAP", String.format(
@@ -210,7 +237,7 @@ public class LeaveService {
         if (leave.getUser().getId().equals(approver.getId())) {
             throw ApiException.forbidden("Bạn không thể tự duyệt đơn nghỉ của mình.");
         }
-        if (!mayDecide(approver, leave.getUser())) {
+        if (!canDecide(approver, leave.getUser())) {
             throw ApiException.forbidden("Chỉ quản lý trực tiếp của nhân viên mới được duyệt đơn này.");
         }
         requirePending(leave, "Đơn đã thay đổi trạng thái, vui lòng tải lại.");
@@ -221,6 +248,9 @@ public class LeaveService {
         approvals.record(ApprovalEntity.LEAVE, leave.getId(), approver, decision, comment);
 
         boolean approved = LeaveRequestEntity.APPROVED.equals(decision);
+        if (approved) {
+            workFeed.leaveChanged(leave);
+        }
         notifications.notifyUser(leave.getUser().getId(),
                 approved ? "Đơn nghỉ phép đã được duyệt" : "Đơn nghỉ phép bị từ chối",
                 String.format("Đơn nghỉ %s – %s %s bởi %s.%s", leave.getStartDate().format(DAY),
@@ -238,10 +268,27 @@ public class LeaveService {
         if (!leave.getUser().getId().equals(user.getId())) {
             throw ApiException.forbidden("Bạn chỉ có thể hủy đơn của chính mình.");
         }
-        requirePending(leave, "Chỉ có thể hủy đơn đang chờ duyệt.");
+        boolean approved = LeaveRequestEntity.APPROVED.equals(leave.getStatus());
+        if (!approved) {
+            requirePending(leave, "Chỉ hủy được đơn đang chờ duyệt hoặc đã duyệt.");
+        } else if (!leave.getStartDate().isAfter(LocalDate.now(clock))) {
+            throw ApiException.conflict("LEAVE_STARTED",
+                    "Kỳ nghỉ đã bắt đầu nên không hủy được; hãy liên hệ quản lý trực tiếp.");
+        }
         leave.setStatus(LeaveRequestEntity.CANCELLED);
-        leave.setDecidedAt(LocalDateTime.now(clock));
+        // An approved request keeps who approved it and when; the cancellation is in the approvals log.
+        if (!approved) {
+            leave.setDecidedAt(LocalDateTime.now(clock));
+        }
         approvals.record(ApprovalEntity.LEAVE, leave.getId(), user, LeaveRequestEntity.CANCELLED, null);
+        if (approved) {
+            workFeed.leaveChanged(leave);
+            String body = String.format("%s đã hủy đơn nghỉ đã duyệt %s – %s.", user.getFullName(),
+                    leave.getStartDate().format(DAY), leave.getEndDate().format(DAY));
+            for (User approver : notifications.approversOf(user)) {
+                notifications.notifyUser(approver.getId(), "Nhân viên hủy đơn nghỉ đã duyệt", body, "/approvals");
+            }
+        }
         return LeaveResponse.from(leave);
     }
 
@@ -250,7 +297,7 @@ public class LeaveService {
     public List<ApprovalLog.Entry> history(UUID id) {
         User user = currentAccount.user();
         LeaveRequestEntity leave = find(id);
-        if (!leave.getUser().getId().equals(user.getId()) && !mayDecide(user, leave.getUser())) {
+        if (!leave.getUser().getId().equals(user.getId()) && !canDecide(user, leave.getUser())) {
             throw ApiException.forbidden("Bạn không có quyền xem đơn này.");
         }
         return approvals.history(ApprovalEntity.LEAVE, id);
