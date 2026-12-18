@@ -109,7 +109,8 @@ export function ReportsPage() {
       key: 'fullName',
       ellipsis: true,
       render: (_: unknown, row) => (
-        <div className="table-title-cell">
+        // The department is cut short in this narrow column: hovering shows it whole.
+        <div className="table-title-cell" title={row.department ? `${row.fullName} · ${row.department}` : row.fullName}>
           <span className="table-title">{row.fullName}</span>
           {row.department ? <span className="table-sub">{row.department}</span> : null}
         </div>
