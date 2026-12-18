@@ -210,7 +210,8 @@ export interface DocumentChunk {
 export interface Citation {
   index: number
   chunk_id: string
-  score: number
+  /** Missing on citations of conversations saved before scores were kept. */
+  score?: number
   document_id?: string | null
   section_path: string[]
   pages: string

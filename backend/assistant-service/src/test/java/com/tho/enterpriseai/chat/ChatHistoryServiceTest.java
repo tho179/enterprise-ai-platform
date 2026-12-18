@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -49,7 +50,7 @@ class ChatHistoryServiceTest {
                 "execution_time_ms", 812.5,
                 "citations", List.of(Map.of("index", 1, "chunk_id", "c1", "document_id", "d1",
                         "snippet", "12 ngày làm việc", "authority", "noi_bo_bat_buoc",
-                        "section_path", List.of("Điều 12")))));
+                        "section_path", List.of("Điều 12"), "score", 0.9))));
     }
 
     @SuppressWarnings("unchecked")
@@ -70,6 +71,38 @@ class ChatHistoryServiceTest {
         verify(citations).saveAll(anyList());
         assertEquals(stored.getValue().getId().toString(), result.get("message_id"));
         assertEquals(List.of(), sentToAi().get("history"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theCitationKeepsItsScoreSoTheHistoryShowsIt() {
+        service.ask(new HashMap<>(Map.of("query", "Nghỉ phép năm bao nhiêu ngày?")));
+        ArgumentCaptor<List<ChatCitationEntity>> saved = ArgumentCaptor.forClass(List.class);
+        verify(citations).saveAll(saved.capture());
+        assertEquals(0.9, saved.getValue().get(0).getScore());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aConversationOpenedAgainShowsTheScoresAndLeavesOutScoresNeverKept() {
+        when(sessions.findByIdAndUserEmail(session.getId(), "nva@congty.vn")).thenReturn(Optional.of(session));
+        ChatMessageEntity answer = ChatMessageEntity.builder().id(UUID.randomUUID()).sessionId(session.getId())
+                .question("Vốn điều lệ?").answer("13.074 tỷ [1][2].").status("ANSWERED")
+                .createdAt(LocalDateTime.now()).build();
+        when(messages.findBySessionIdOrderByCreatedAtAsc(session.getId())).thenReturn(List.of(answer));
+        when(citations.findByMessageIdInOrderByCitationIndexAsc(any())).thenReturn(List.of(
+                ChatCitationEntity.builder().messageId(answer.getId()).citationIndex(1).chunkId("c1")
+                        .snippet("Vốn").score(0.9).build(),
+                // Saved before scores were kept.
+                ChatCitationEntity.builder().messageId(answer.getId()).citationIndex(2).chunkId("c2")
+                        .snippet("Vốn").build()));
+
+        Map<String, Object> opened = service.session(session.getId());
+
+        List<Map<String, Object>> cited = (List<Map<String, Object>>)
+                ((List<Map<String, Object>>) opened.get("messages")).get(0).get("citations");
+        assertEquals(0.9, cited.get(0).get("score"));
+        assertFalse(cited.get(1).containsKey("score"), "Không có điểm thì không được trả 0");
     }
 
     @Test

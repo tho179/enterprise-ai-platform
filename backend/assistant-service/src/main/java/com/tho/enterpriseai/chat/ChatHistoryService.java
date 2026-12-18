@@ -131,6 +131,8 @@ public class ChatHistoryService {
                 .sourceType(truncate(item.get("source_type"), 16))
                 .sourceUri(truncate(item.get("source_uri"), 1024))
                 .authority(truncate(item.get("authority"), 32))
+                .score(item.get("score") instanceof Number score && Double.isFinite(score.doubleValue())
+                        ? score.doubleValue() : null)
                 .build()).toList());
 
         Map<String, Object> result = new HashMap<>(response);
@@ -256,7 +258,10 @@ public class ChatHistoryService {
         view.put("source_type", item.getSourceType());
         view.put("source_uri", item.getSourceUri());
         view.put("authority", item.getAuthority());
-        view.put("score", 0);
+        // A citation saved before scores were kept has none: left out rather than shown as 0.
+        if (item.getScore() != null) {
+            view.put("score", item.getScore());
+        }
         return view;
     }
 

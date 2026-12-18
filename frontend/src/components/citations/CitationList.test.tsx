@@ -83,6 +83,17 @@ describe('citations by source', () => {
     expect(screen.getByText('KB1 · PDF')).toBeInTheDocument()
   })
 
+  it('shows no score rather than 0% for a citation saved without one', () => {
+    const { container } = render(<CitationCard citation={{ ...base, score: undefined }} />)
+    expect(container.querySelector('.score-pill')).toBeNull()
+    expect(screen.queryByText('0%')).not.toBeInTheDocument()
+  })
+
+  it('shows the score of a citation that has one', () => {
+    render(<CitationCard citation={{ ...base, score: 0.9 }} />)
+    expect(screen.getByText('90%')).toBeInTheDocument()
+  })
+
   it('falls back to the section when an old citation has no title', () => {
     render(<CitationCard citation={base} />)
     expect(screen.getAllByText('Giới thiệu')).toHaveLength(1)

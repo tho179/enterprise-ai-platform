@@ -56,9 +56,11 @@ export function CitationCard({
           {/* Several documents may state the same rule: the name tells them apart. */}
           {citation.title || section || 'Đoạn trích'}
         </span>
-        <span className="score-pill" style={{ marginLeft: 'auto' }} title="Điểm liên quan của đoạn trích">
-          {formatRelevance(citation.score)}
-        </span>
+        {typeof citation.score === 'number' ? (
+          <span className="score-pill" style={{ marginLeft: 'auto' }} title="Điểm liên quan của đoạn trích">
+            {formatRelevance(citation.score)}
+          </span>
+        ) : null}
       </div>
       {citation.title && section ? <div className="citation-card__section">{section}</div> : null}
       <div className="citation-card__meta">
@@ -264,7 +266,7 @@ export function CitationModal({
             <div className="chunk-content mt-8">{citation.snippet}</div>
           </div>
           <div className="row">
-            <Tag>Điểm liên quan: {citation.score.toFixed(3)}</Tag>
+            {typeof citation.score === 'number' ? <Tag>Điểm liên quan: {citation.score.toFixed(3)}</Tag> : null}
             <Tag className="mono">Chunk: {citation.chunk_id}</Tag>
           </div>
         </div>

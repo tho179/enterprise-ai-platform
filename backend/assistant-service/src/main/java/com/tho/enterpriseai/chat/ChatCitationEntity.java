@@ -52,4 +52,7 @@ public class ChatCitationEntity {
 
     @Column(length = 32)
     private String authority;
+
+    /** Relevance of the passage when the answer was given; null for citations saved before V3. */
+    private Double score;
 }
