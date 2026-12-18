@@ -6,6 +6,7 @@ import com.tho.enterpriseai.document.DocumentReviewController;
 import com.tho.enterpriseai.document.DocumentReviewService;
 import com.tho.enterpriseai.document.DocumentService;
 import com.tho.enterpriseai.document.IngestionController;
+import com.tho.enterpriseai.document.KbSourceService;
 import com.tho.enterpriseai.security.JwtService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,6 +63,8 @@ class SecurityRulesTest {
     private DocumentReviewService reviewService;
     @MockitoBean
     private DocumentComparisonService comparisons;
+    @MockitoBean
+    private KbSourceService kbSources;
 
     private MockMvc mvc;
 
@@ -94,6 +97,15 @@ class SecurityRulesTest {
     void anyRoleMayReadDocuments() throws Exception {
         for (String role : List.of("EMPLOYEE", "MANAGER", "ADMIN")) {
             mvc.perform(get("/api/documents").with(as(role))).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void anyRoleMayOpenAKnowledgeBaseCitation() throws Exception {
+        // The AI service then applies the document's own readers (KbSourceService).
+        mvc.perform(get("/api/documents/kb-sources/chk-1/highlighted")).andExpect(status().isUnauthorized());
+        for (String role : List.of("EMPLOYEE", "IT_SUPPORT", "MANAGER", "ADMIN")) {
+            mvc.perform(get("/api/documents/kb-sources/chk-1/highlighted").with(as(role))).andExpect(status().isOk());
         }
     }
 

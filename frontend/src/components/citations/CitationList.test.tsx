@@ -2,10 +2,14 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import type { Citation } from '@/api/types'
+import { documentsApi } from '@/api/documents'
 import { CitationCard, CitationModal } from '@/components/citations/CitationList'
 
 vi.mock('@/api/documents', () => ({
-  documentsApi: { chunkPdfUrl: vi.fn(() => new Promise(() => {})) },
+  documentsApi: {
+    chunkPdfUrl: vi.fn(() => new Promise(() => {})),
+    kbChunkPdfUrl: vi.fn(() => new Promise(() => {})),
+  },
 }))
 
 const base: Citation = {
@@ -51,6 +55,20 @@ describe('citations by source', () => {
     })
     expect(screen.getByText('data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Mở trang nguồn/ })).not.toBeInTheDocument()
+  })
+
+  it('opens a KB1 PDF citation highlighted, by its passage and not as an uploaded document', () => {
+    openModal({
+      ...base,
+      chunk_id: 'chk-b290',
+      document_id: 'doc-c73c',
+      source_type: 'pdf',
+      source_uri: 'data/documents/dieu_le_cong_ty/Dieu_le_cong_ty_2026.pdf',
+    })
+    expect(screen.getByText(/PDF gốc với đoạn trích/)).toBeInTheDocument()
+    expect(documentsApi.kbChunkPdfUrl).toHaveBeenCalledWith('chk-b290')
+    expect(documentsApi.chunkPdfUrl).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Thông tin tài liệu gốc/)).not.toBeInTheDocument()
   })
 
   it('keeps the highlighted PDF for uploaded documents', () => {

@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -200,6 +201,93 @@ class PdfProcessorTest {
                                 .containsKey("evidence"),
                         "Thiếu named destination khi chunk không có vùng vàng"
                 );
+            }
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    void aBoxMeasuredOnTheTurnedPageLandsOnTheSameSpotOfTheStoredPage() {
+        // Stored page 800 x 500; the box is the top-left quarter of the page as shown.
+        org.apache.pdfbox.pdmodel.common.PDRectangle box = new org.apache.pdfbox.pdmodel.common.PDRectangle(800, 500);
+        PdfProcessor.Rect quarter = new PdfProcessor.Rect(0, 0, 0.5, 0.5, "");
+        assertArrayEquals(new float[]{0, 250, 400, 250}, PdfProcessor.toUserSpace(quarter, box, 0), 0.01f);
+        assertArrayEquals(new float[]{0, 0, 400, 250}, PdfProcessor.toUserSpace(quarter, box, 90), 0.01f);
+        assertArrayEquals(new float[]{400, 0, 400, 250}, PdfProcessor.toUserSpace(quarter, box, 180), 0.01f);
+        assertArrayEquals(new float[]{400, 250, 400, 250}, PdfProcessor.toUserSpace(quarter, box, 270), 0.01f);
+    }
+
+    @Test
+    void aTransformLeftInForceByThePageDoesNotMoveTheYellow() throws Exception {
+        Path file = Files.createTempFile("scaled-", ".pdf");
+        try {
+            try (PDDocument document = new PDDocument()) {
+                PDPage page = new PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(600, 800));
+                document.addPage(page);
+                // Like the scans that draw their image under "cm" and never restore it.
+                try (org.apache.pdfbox.pdmodel.PDPageContentStream content =
+                             new org.apache.pdfbox.pdmodel.PDPageContentStream(document, page)) {
+                    content.transform(new org.apache.pdfbox.util.Matrix(0.5f, 0, 0, 0.5f, 300, 400));
+                }
+                document.save(file.toFile());
+            }
+            byte[] highlighted = processor.renderPdfWithHighlight(
+                    file, 1, List.of(new PdfProcessor.Rect(0, 0, 0.5, 0.5, "")));
+            try (PDDocument document = Loader.loadPDF(highlighted)) {
+                BufferedImage image = new PDFRenderer(document).renderImage(0, 0.5f);
+                int topLeft = 0;
+                int elsewhere = 0;
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        int rgb = image.getRGB(x, y);
+                        boolean yellow = ((rgb >> 16) & 0xff) > 200 && ((rgb >> 8) & 0xff) > 180 && (rgb & 0xff) < 120;
+                        if (yellow && x < image.getWidth() / 2 && y < image.getHeight() / 2) {
+                            topLeft++;
+                        } else if (yellow) {
+                            elsewhere++;
+                        }
+                    }
+                }
+                assertTrue(topLeft > 25000, "Vùng vàng phải phủ cả góc trên trái: " + topLeft);
+                assertEquals(0, elsewhere, "Phép biến đổi của trang đã đẩy vùng vàng đi chỗ khác");
+            }
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    void aScanStoredTurnedIsHighlightedWhereTheReaderSeesThePassage() throws Exception {
+        Path file = Files.createTempFile("turned-", ".pdf");
+        try {
+            try (PDDocument document = new PDDocument()) {
+                PDPage page = new PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(800, 500));
+                page.setRotation(270);
+                document.addPage(page);
+                document.save(file.toFile());
+            }
+            // Top-left quarter of the page as shown (500 wide, 800 high once turned).
+            byte[] highlighted = processor.renderPdfWithHighlight(
+                    file, 1, List.of(new PdfProcessor.Rect(0, 0, 0.5, 0.5, "")));
+            try (PDDocument document = Loader.loadPDF(highlighted)) {
+                BufferedImage image = new PDFRenderer(document).renderImage(0, 0.5f);
+                assertEquals(250, image.getWidth());
+                int inside = 0;
+                int outside = 0;
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        int rgb = image.getRGB(x, y);
+                        boolean yellow = ((rgb >> 16) & 0xff) > 200 && ((rgb >> 8) & 0xff) > 180 && (rgb & 0xff) < 120;
+                        if (yellow && x < image.getWidth() / 2 && y < image.getHeight() / 2) {
+                            inside++;
+                        } else if (yellow) {
+                            outside++;
+                        }
+                    }
+                }
+                assertTrue(inside > 15000, "Vùng vàng phải phủ góc trên trái của trang như người đọc thấy: " + inside);
+                assertEquals(0, outside, "Không được tô ra ngoài vùng dẫn chứng");
             }
         } finally {
             Files.deleteIfExists(file);

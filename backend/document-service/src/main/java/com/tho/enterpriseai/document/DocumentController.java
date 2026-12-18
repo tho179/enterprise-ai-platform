@@ -19,9 +19,23 @@ import java.util.UUID;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final KbSourceService kbSourceService;
 
-    public DocumentController(DocumentService documentService) {
+    public DocumentController(DocumentService documentService, KbSourceService kbSourceService) {
         this.documentService = documentService;
+        this.kbSourceService = kbSourceService;
+    }
+
+    /**
+     * Tệp PDF gốc của một trích dẫn từ cơ sở tri thức (KB1), đã tô vàng đoạn dẫn chứng.
+     */
+    @GetMapping("/kb-sources/{chunkId}/highlighted")
+    public ResponseEntity<byte[]> kbSourceHighlightedPdf(@PathVariable String chunkId) {
+        byte[] pdf = kbSourceService.highlightedPdf(chunkId);
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "inline; filename=\"kb-source-highlighted.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 
     /**

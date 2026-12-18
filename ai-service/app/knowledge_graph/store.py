@@ -323,6 +323,11 @@ class Neo4jStore:
             authorities=authorities,
         )
 
+    def kb_source_chunk(self, chunk_id: str, roles: Optional[List[str]]) -> Optional[Dict[str, Any]]:
+        """A passage of a KB1 PDF the roles may read, with its file and pages; else None."""
+        rows = self._run(schema.KB_SOURCE_CHUNK, chunk_id=chunk_id, roles=roles)
+        return rows[0] if rows else None
+
     def next_to_chunks(self, chunk_ids: List[str], ahead: int = 2) -> List[Dict[str, Any]]:
         """The passages before and after these in the same article, in reading order."""
         return self._run(schema.NEXT_TO_CHUNKS, chunk_ids=chunk_ids, ahead=ahead)

@@ -129,13 +129,16 @@ def _normalize_words(raw_words: list[dict], page_width: float, page_height: floa
     return normalized
 
 
-def extract_text_from_pdf(file_path: str, min_text_len: int = 30) -> list[dict]:
+def extract_text_from_pdf(file_path: str, min_text_len: int = 30, only_pages=None) -> list[dict]:
     """
     Trình phân tích PDF hỗn hợp (Hybrid PDF Parser):
     1. Cố gắng trích xuất lớp văn bản (Text Layer) thông qua PyMuPDF.
     2. Nếu không có lớp văn bản hoặc quá ngắn (PDF dạng Scan), chuyển sang dùng Tesseract OCR.
        Trang scan chỉ có dòng chữ ký số cũng vậy: lấy bản OCR khi nó dài hơn hẳn lớp văn bản.
     3. Chuẩn hóa các bảng mã phông chữ cũ (TCVN3 / VNI) chỉ dành riêng cho phần trích xuất từ lớp văn bản.
+
+    only_pages: chỉ đọc (và OCR) các trang này, đánh số từ 1; None là mọi trang.
+    Dùng khi mở một trích dẫn: OCR cả tài liệu scan 40 trang mất vài phút.
 
     Trả về:
         [{"page": 1, "text": "..."}, ...]
@@ -149,6 +152,8 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30) -> list[dict]:
 
     with pymupdf.open(file_path) as document:
         for page_number, page in enumerate(document, start=1):
+            if only_pages is not None and page_number not in only_pages:
+                continue
             raw_text = page.get_text("text").strip()
 
             words_data = []

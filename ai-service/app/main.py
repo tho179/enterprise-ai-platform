@@ -18,6 +18,7 @@ from app.api.v1.fields import router as fields_router
 from app.api.v1.knowledge_graph import router as knowledge_graph_router
 from app.api.v1.evaluation import router as evaluation_router
 from app.api.v1.tickets import router as tickets_router
+from app.api.v1.kb_sources import router as kb_sources_router
 from app.knowledge_graph.service import get_store
 from app.llm_client import resolve_llm
 from app.observability import TraceIdFilter, follow_trace, latency_snapshot
@@ -130,6 +131,7 @@ app.include_router(extract_router, prefix="/api/v1")
 app.include_router(compare_router, prefix="/api/v1")
 app.include_router(fields_router, prefix="/api/v1")
 app.include_router(tickets_router, prefix="/api/v1")
+app.include_router(kb_sources_router, prefix="/api/v1")
 if settings.RESEARCH_API_ENABLED:
     app.include_router(knowledge_graph_router, prefix="/api/v1")
     app.include_router(evaluation_router, prefix="/api/v1")

@@ -138,6 +138,18 @@ export const documentsApi = {
   },
 
   /**
+   * PDF gốc của một trích dẫn từ cơ sở tri thức (KB1) đã tô vàng đoạn trích.
+   * Lần mở đầu tiên máy chủ OCR trang chứa đoạn nên chậm vài giây.
+   */
+  async kbChunkPdfUrl(chunkId: string): Promise<string> {
+    const { data } = await api.get(`/api/documents/kb-sources/${encodeURIComponent(chunkId)}/highlighted`, {
+      responseType: 'blob',
+      timeout: 120_000,
+    })
+    return URL.createObjectURL(data as Blob)
+  },
+
+  /**
    * Tệp gốc (phiên bản hiện hành): PDF, DOCX, XLSX, Markdown, HTML hoặc TXT
    * (ADR 0006). Trả Blob để trình xem chọn cách hiển thị an toàn theo loại tệp.
    */

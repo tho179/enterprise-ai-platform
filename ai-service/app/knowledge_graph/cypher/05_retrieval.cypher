@@ -272,3 +272,13 @@ MATCH (kb:KnowledgeBase {kb_id: $kb_id})-[:HAS_DOCUMENT]->(:Document)
       -[:HAS_CHUNK]->(:Chunk)-[:MENTIONS]->(e:Entity)
 RETURN DISTINCT e { .entity_id, .name, .type } AS entity
 ORDER BY entity.type, entity.name LIMIT 20;
+
+// Một đoạn của tài liệu PDF trong cơ sở tri thức (KB1), để mở tệp gốc có tô vàng
+// khi người dùng bấm trích dẫn; cùng bộ lọc quyền như lúc truy xuất.
+// :name KB_SOURCE_CHUNK
+MATCH (d:Document)-[:HAS_CHUNK]->(c:Chunk {chunk_id: $chunk_id})
+WHERE d.source_type = 'pdf'
+  AND ($roles IS NULL OR any(role IN coalesce(d.allowed_roles, []) WHERE role IN $roles OR role = '*'))
+RETURN c.chunk_id AS chunk_id, c.text AS content, c.page_start AS page_start,
+       c.page_end AS page_end, d.title AS title, d.source_uri AS source_uri
+LIMIT 1;

@@ -28,6 +28,11 @@ function isWebUrl(uri?: string | null): uri is string {
   return !!uri && /^https?:\/\//i.test(uri)
 }
 
+/** A passage of a KB1 PDF: document-service opens its original file with the passage highlighted. */
+function isKbPdfCitation(citation: Citation): boolean {
+  return citation.source_type === 'pdf' && !!citation.chunk_id && !isWebUrl(citation.source_uri)
+}
+
 export function CitationCard({
   citation,
   active,
@@ -79,9 +84,11 @@ type PdfState =
 function ChunkPdfViewer({ citation }: { citation: Citation }) {
   const [pdf, setPdf] = useState<PdfState>({ status: 'loading' })
 
+  const kb = isKbPdfCitation(citation)
+
   useEffect(() => {
     let revoked: string | null = null
-    if (!citation.document_id || !citation.chunk_id) {
+    if (!citation.chunk_id || (!kb && !citation.document_id)) {
       setPdf({
         status: 'error',
         message: 'Trích dẫn này thiếu mã tài liệu để mở PDF.',
@@ -89,8 +96,10 @@ function ChunkPdfViewer({ citation }: { citation: Citation }) {
       return
     }
     setPdf({ status: 'loading' })
-    documentsApi
-      .chunkPdfUrl(citation.document_id, citation.chunk_id)
+    const load = kb
+      ? documentsApi.kbChunkPdfUrl(citation.chunk_id)
+      : documentsApi.chunkPdfUrl(citation.document_id as string, citation.chunk_id)
+    load
       .then((url) => {
         revoked = url
         setPdf({ status: 'ready', url })
@@ -110,12 +119,19 @@ function ChunkPdfViewer({ citation }: { citation: Citation }) {
     return () => {
       if (revoked) URL.revokeObjectURL(revoked)
     }
-  }, [citation.document_id, citation.chunk_id])
+  }, [kb, citation.document_id, citation.chunk_id])
 
   if (pdf.status === 'loading') {
     return (
       <div className="citation-preview citation-preview--loading">
-        <Spin indicator={<LoadingOutlined spin />} tip="Đang tạo PDF với đoạn trích tô vàng…" />
+        <Spin
+          indicator={<LoadingOutlined spin />}
+          tip={
+            kb
+              ? 'Đang đọc trang gốc và tô vàng đoạn trích (lần đầu có thể mất vài giây)…'
+              : 'Đang tạo PDF với đoạn trích tô vàng…'
+          }
+        />
       </div>
     )
   }
@@ -228,6 +244,12 @@ export function CitationModal({
               title={`Tài liệu nội bộ dạng ${formatLabel(citation.file_format)}`}
               description="Định dạng này không có trang để tô vàng; đoạn trích bên dưới là nguyên văn của mục được trích dẫn. Mở tệp gốc ở “Thông tin tài liệu gốc”."
             />
+          ) : isKbPdfCitation(citation) ? (
+            <div className="stack" style={{ gap: 8 }}>
+              <KbSource citation={citation} />
+              <div className="muted text-sm">PDF gốc với đoạn trích được tô vàng</div>
+              <ChunkPdfViewer citation={citation} />
+            </div>
           ) : (
             <KbSource citation={citation} />
           )}

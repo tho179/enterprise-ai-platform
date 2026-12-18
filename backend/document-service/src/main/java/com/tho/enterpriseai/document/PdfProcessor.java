@@ -11,6 +11,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.blend.BlendMode;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitWidthDestination;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Component;
@@ -446,27 +447,25 @@ public class PdfProcessor {
             }
             PDPage page = pdf.getPage(pageNumber - 1);
             PDRectangle box = page.getCropBox();
-            float pageWidth = box.getWidth();
-            float pageHeight = box.getHeight();
             // Mép trên của vùng vàng cao nhất; không có vùng vàng thì là đầu trang.
             float maxY = box.getUpperRightY();
             if (!rects.isEmpty()) {
                 maxY = -Float.MAX_VALUE;
+                // resetContext: a page's own content may leave a transform in force (a
+                // scan drawn with "cm" and no closing "Q"); drawn after it, the yellow
+                // would be scaled and moved off the passage.
                 try (PDPageContentStream content = new PDPageContentStream(
-                        pdf, page, PDPageContentStream.AppendMode.APPEND, true)) {
+                        pdf, page, PDPageContentStream.AppendMode.APPEND, true, true)) {
                     content.setNonStrokingColor(new java.awt.Color(255, 234, 0));
                     // Nhân bản màu để chữ/ảnh scan bên dưới vẫn đọc được.
                     PDExtendedGraphicsState blend = new PDExtendedGraphicsState();
                     blend.setBlendMode(BlendMode.MULTIPLY);
                     content.setGraphicsStateParameters(blend);
                     for (Rect rect : rects) {
-                        float width = (float) (rect.w() * pageWidth);
-                        float height = (float) (rect.h() * pageHeight);
-                        float x = box.getLowerLeftX() + (float) (rect.x() * pageWidth);
-                        float y = box.getLowerLeftY() + (float) ((1 - rect.y() - rect.h()) * pageHeight);
-                        content.addRect(x, y, width, height);
+                        float[] area = toUserSpace(rect, box, page.getRotation());
+                        content.addRect(area[0], area[1], area[2], area[3]);
                         content.fill();
-                        maxY = Math.max(maxY, y + height);
+                        maxY = Math.max(maxY, area[1] + area[3]);
                     }
                 }
             }
@@ -487,6 +486,53 @@ public class PdfProcessor {
      * dùng FitR: FitR phóng to đúng khung vùng vàng nên trình xem cắt mất
      * hai bên trang và người đọc thấy trang bị lệch.
      */
+    /**
+     * Khung dẫn chứng (tỷ lệ 0..1, gốc trên trái của trang như người đọc thấy, tức đã
+     * xoay theo /Rotate: OCR và lớp chữ đều đo trên trang đã xoay) đổi sang tọa độ
+     * gốc của PDF (gốc dưới trái, chưa xoay): {x, y, rộng, cao}. Bản scan lưu xoay
+     * 90/180/270 độ mà vẽ thẳng tỷ lệ lên trang gốc thì vệt vàng rơi sai chỗ.
+     */
+    static float[] toUserSpace(Rect rect, PDRectangle box, int rotation) {
+        int turn = ((rotation % 360) + 360) % 360;
+        float width = box.getWidth();
+        float height = box.getHeight();
+        boolean sideways = turn == 90 || turn == 270;
+        double shownWidth = sideways ? height : width;
+        double shownHeight = sideways ? width : height;
+        double left = rect.x() * shownWidth;
+        double top = rect.y() * shownHeight;
+        double right = (rect.x() + rect.w()) * shownWidth;
+        double bottom = (rect.y() + rect.h()) * shownHeight;
+        // Hai góc đối diện, đổi sang trang chưa xoay với trục y hướng xuống.
+        double[][] corners = {{left, top}, {right, bottom}};
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (double[] corner : corners) {
+            double dx = corner[0];
+            double dy = corner[1];
+            double x = switch (turn) {
+                case 90 -> dy;
+                case 180 -> width - dx;
+                case 270 -> width - dy;
+                default -> dx;
+            };
+            double y = switch (turn) {
+                case 90 -> height - dx;
+                case 180 -> height - dy;
+                case 270 -> dx;
+                default -> dy;
+            };
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+        }
+        return new float[]{
+                box.getLowerLeftX() + (float) minX,
+                box.getLowerLeftY() + (float) (height - maxY),
+                (float) (maxX - minX),
+                (float) (maxY - minY)};
+    }
+
     private void addEvidenceDestination(
             PDDocument pdf, PDPage page, float top
     ) throws IOException {
@@ -503,10 +549,18 @@ public class PdfProcessor {
         entries = entries == null ? new HashMap<>() : new HashMap<>(entries);
 
         PDRectangle box = page.getCropBox();
-        PDPageFitWidthDestination destination = new PDPageFitWidthDestination();
-        destination.setPage(page);
-        destination.setTop((int) Math.min(box.getUpperRightY(), Math.ceil(top + margin)));
-        entries.put(EVIDENCE_DESTINATION, destination);
+        if (page.getRotation() % 360 == 0) {
+            PDPageFitWidthDestination destination = new PDPageFitWidthDestination();
+            destination.setPage(page);
+            destination.setTop((int) Math.min(box.getUpperRightY(), Math.ceil(top + margin)));
+            entries.put(EVIDENCE_DESTINATION, destination);
+        } else {
+            // Trang lưu xoay: "mép trên" của FitH là một trục khác tùy trình xem, nên
+            // mở cả trang có vùng vàng thay vì nhảy tới một vị trí có thể sai.
+            PDPageFitDestination destination = new PDPageFitDestination();
+            destination.setPage(page);
+            entries.put(EVIDENCE_DESTINATION, destination);
+        }
 
         if (destinations == null) {
             destinations = new PDDestinationNameTreeNode();
