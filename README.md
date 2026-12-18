@@ -130,7 +130,6 @@ enterprise-ai-platform/
 │   ├── tests/
 │   └── data/               # Tài liệu mẫu, bộ câu hỏi và kết quả đánh giá
 ├── docs/engineering/       # Kiến trúc, ADR, yêu cầu phi chức năng, bảo mật, kết quả đánh giá
-├── docs/thesis/            # Đồ án và công cụ dựng
 ├── deploy/postgres/init/   # Tạo database + login cho từng service khi volume Postgres trống
 ├── scripts/                # Sao lưu / khôi phục, nâng cấp bản cài cũ
 ├── certs/                  # CA bổ sung cho máy có antivirus chặn HTTPS

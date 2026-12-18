@@ -67,9 +67,6 @@ account.
   password, stale token refused, pending account limited to `/api/me`.
 - Frontend `Account.test.tsx` (6 cases): login flag, redirect to
   `/change-password`, form validation, new token kept.
-- `docs/thesis/submission/tools/ui_account_flow.cjs`: the whole flow in the
-  running app (admin creates, first sign-in forced to change, profile, admin
-  reset, old session sent to `/login`).
 
 ## Amendment (2026-12-03): "Quên mật khẩu"
 

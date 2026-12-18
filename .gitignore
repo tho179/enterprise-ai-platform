@@ -71,9 +71,6 @@ node_modules/
 .github/cockpit-prompt-backups/
 .github/scheduler-prompt-backups/
 
-# Thesis: only the main md files go to GitHub (images, diagram tools, pdf/docx stay local)
-docs/thesis/submission/assets/
-docs/thesis/submission/tools/
-docs/thesis/**/*.pdf
-docs/thesis/**/*.docx
+# Report files (thesis pdf/docx) stay local
 docs/*.pdf
+docs/*.docx

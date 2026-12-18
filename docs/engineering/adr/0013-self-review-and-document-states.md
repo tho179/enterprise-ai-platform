@@ -50,9 +50,6 @@ these unpublished documents and could open their text and PDF.
 
 - `DocumentReviewServiceTest`: four eyes when the flag is off; self-review note
   when on. `DocumentServiceTest.aDocumentWaitingForReviewIsHiddenFromEmployeesButNotFromReviewers`.
-- `docs/thesis/submission/tools/ui_review_states.cjs`: tags, counts, filters
-  (after stray clicks), sidebar, dashboard, self-review confirmation, per role,
-  without writing data.
 
 ## Amendment (2026-12-03): managers upload, administrators review
 
