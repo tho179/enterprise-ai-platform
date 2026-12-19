@@ -160,26 +160,124 @@ def _level_of(page_text: str, use_numbered: bool, block: str) -> Optional[int]:
     return _numbered_heading_level(block) if use_numbered else None
 
 
-def _blocks(text: str) -> List[str]:
-    """Split page text into headings and paragraphs without losing line joins."""
-    blocks: List[str] = []
+_TITLE_NUMBER_RE = re.compile(r"^(?:([IVX]+)\.|(\d{1,2}(?:\.\d{1,2})+)\.?|(\d{1,2})\.{1,2})\s+(\S.*)$")
+_ROMAN = {"I": 1, "V": 5, "X": 10}
+MAX_TITLE_WORDS = 15
+MAX_TITLE_CHARS = 90
+MAX_NUMBER_GAP = 3  # OCR loses a title now and then
+
+
+def _title_number(line: str) -> Optional[Tuple[Tuple[str, ...], int, str]]:
+    """("2.1 Đối tượng") -> (("2",), 1, "Đối tượng"): parent number, own number, title."""
+    match = _TITLE_NUMBER_RE.match(line)
+    if not match:
+        return None
+    roman, dotted, single, title = match.groups()
+    if roman:
+        values = [_ROMAN[char] for char in roman]
+        number = sum(-v if v < max(values[i:]) else v for i, v in enumerate(values))
+        return ("roman",), number, title
+    parts = (dotted or single).split(".")
+    return tuple(parts[:-1]), int(parts[-1]), title
+
+
+def _depth(parent: Tuple[str, ...]) -> int:
+    return 1 if parent == ("roman",) else len(parent) + 2
+
+
+def _numbered_titles(pages: List[Dict[str, Any]]) -> Dict[Tuple[int, int], int]:
+    """(page index, line index) -> level of titles in ordinary case ("2. Phạm vi áp dụng").
+
+    Nothing in such a line tells it from a list item, so its place does: text
+    follows it, it is not in a run of numbered lines, and its number continues
+    the numbers of the titles before it.
+    """
+    lines = [
+        (page_index, line_index, raw.strip())
+        for page_index, page in enumerate(pages)
+        for line_index, raw in enumerate((page.get("text") or "").splitlines())
+        if raw.strip()
+    ]
+    found: Dict[Tuple[int, int], int] = {}
+    last: Dict[Tuple[str, ...], int] = {}
+
+    def has_body(position: int) -> bool:
+        """Text follows, directly or under deeper titles ("2. Phạm vi", "2.1 Đối tượng")."""
+        title = lines[position][2]
+        depth = _depth(_title_number(title)[0])
+        for _, _, line in lines[position + 1:]:
+            numbered = _title_number(line)
+            if numbered is None:
+                # Lower case right after the line: a sentence that goes on.
+                return title.endswith(":") or line != lines[position + 1][2] or not line[:1].islower()
+            if _depth(numbered[0]) <= depth:
+                return False
+            depth = _depth(numbered[0])
+        return False
+
+    def level_under_found(parent: Tuple[str, ...]) -> int:
+        """Depth, raised to its first ancestor that was not found: "4.1" without
+        a "4." must not be filed under "3."."""
+        if parent != ("roman",):
+            for count in range(len(parent)):
+                if last.get(parent[:count]) != int(parent[count]):
+                    return _depth(parent[:count])
+        return _depth(parent)
+
+    in_list = False  # the line before is a numbered line that is not a title
+    for position, (page_index, line_index, line) in enumerate(lines):
+        numbered = _title_number(line)
+        if numbered is None:
+            in_list = False
+            continue
+        parent, number, title = numbered
+        level = _numbered_heading_level(line)
+        if level is not None or _bilingual_heading_level(line) is not None:
+            # A title by its own look: only its place among the others is set here.
+            level = found[(page_index, line_index)] = level_under_found(parent)
+        if level is None and (number == 1 or not in_list):
+            if (
+                has_body(position)
+                and title[:1].isupper()
+                and len(title) <= MAX_TITLE_CHARS
+                and len(title.split()) <= MAX_TITLE_WORDS
+                and not title.endswith((".", ";", ","))
+                and not _TOC_LEADER_RE.search(title)
+                and last.get(parent, 0) < number <= last.get(parent, 0) + MAX_NUMBER_GAP
+            ):
+                level = found[(page_index, line_index)] = level_under_found(parent)
+        in_list = level is None
+        if level is not None:
+            if parent == ("roman",):
+                last.clear()  # "1." starts again under each "II."
+            last[parent] = number
+    return found
+
+
+def _blocks(text: str, titles: Optional[Dict[int, int]] = None) -> List[Tuple[str, Optional[int]]]:
+    """Split page text into headings and paragraphs without losing line joins.
+
+    titles: line index -> level, from _numbered_titles; returned with its block.
+    """
+    blocks: List[Tuple[str, Optional[int]]] = []
     buffer: List[str] = []
-    for raw in (text or "").splitlines():
+    for index, raw in enumerate((text or "").splitlines()):
         line = raw.strip()
+        title_level = (titles or {}).get(index)
         if not line:
             if buffer:
-                blocks.append(" ".join(buffer))
+                blocks.append((" ".join(buffer), None))
                 buffer = []
             continue
-        if _is_heading(line) or _numbered_heading_level(line) is not None or _bilingual_heading_level(line) is not None:
+        if title_level is not None or _is_heading(line) or _numbered_heading_level(line) is not None or _bilingual_heading_level(line) is not None:
             if buffer:
-                blocks.append(" ".join(buffer))
+                blocks.append((" ".join(buffer), None))
                 buffer = []
-            blocks.append(line)
+            blocks.append((line, title_level))
         else:
             buffer.append(line)
     if buffer:
-        blocks.append(" ".join(buffer))
+        blocks.append((" ".join(buffer), None))
     return blocks
 
 
@@ -219,18 +317,20 @@ def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
         for page in pages
         for line in (page.get("text") or "").splitlines()
     )
+    titles = _numbered_titles(pages) if use_numbered else {}
     nodes: List[Dict[str, Any]] = []
     section: List[tuple] = []  # (level, title), shallowest first
     contents_page = False
-    for page in pages:
+    for page_index, page in enumerate(pages):
         contents_page = _is_contents_page(page.get("text", ""), contents_page)
-        blocks = _blocks(page.get("text", ""))
+        page_titles = {line: level for (index, line), level in titles.items() if index == page_index}
+        blocks = _blocks(page.get("text", ""), page_titles)
         entries = [
-            index for index, block in enumerate(blocks)
+            index for index, (block, _) in enumerate(blocks)
             if contents_page and (_TOC_LEADER_RE.search(block) or _TOC_WORDS_RE.search(block))
         ]
         in_toc = False
-        for index, block in enumerate(blocks):
+        for index, (block, title_level) in enumerate(blocks):
             if entries and index == entries[0]:
                 in_toc = True
             elif in_toc and index > entries[-1] and _TOC_END_RE.match(block):
@@ -248,7 +348,9 @@ def pages_to_nodes(pages: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 )
                 continue
 
-            level = _level_of(page.get("text", ""), use_numbered, block)
+            level = title_level
+            if level is None:
+                level = _level_of(page.get("text", ""), use_numbered, block)
             if level is not None:
                 section = [item for item in section if item[0] < level] + [(level, block[:160])]
             nodes.append(
