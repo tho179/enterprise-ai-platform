@@ -94,6 +94,30 @@ def _content_terms(text: str) -> set[str]:
     return set(_content_tokens(text))
 
 
+# Words that frame a question without naming its topic: "nội quy về chính
+# sách thưởng" asks about "thưởng". The frame words match many document titles
+# ("Chính sách nhân quyền", "Chính sách an ninh thông tin") and crowd the
+# company's own clause on the topic out of the evidence.
+_FRAME_HEAD = re.compile(
+    # "Nội quy lao động", "Quy chế hoạt động/quản trị" are document titles, not frames.
+    r"^\s*(?:(?:nội quy(?!\s+lao động)|quy định|chính sách|chế độ|quy chế(?!\s+(?:hoạt động|quản trị)))"
+    r"(?:\s+(?:về|của công ty))?\s+)+",
+    re.IGNORECASE,
+)
+_FRAME_TAIL = re.compile(
+    r"\s+(?:của|tại)\s+công ty(?:\s+(?:là gì|thế nào|như thế nào|ra sao))?\s*\??\s*$",
+    re.IGNORECASE,
+)
+
+
+def topic_of(query: str) -> Optional[str]:
+    """The question without its frame words, or None when nothing was removed."""
+    topic = _FRAME_TAIL.sub("", _FRAME_HEAD.sub("", query)).strip(" ?")
+    if not topic or not _content_terms(topic) or fold_text(topic) == fold_text(query.strip(" ?")):
+        return None
+    return topic
+
+
 def _bigrams(text: str) -> set[str]:
     tokens = _content_tokens(text)
     return {
@@ -172,6 +196,14 @@ def _on_topic(query: str, content: str) -> bool:
             return False
     overlap = len(query_terms & content_terms) / len(query_terms)
     return overlap >= 0.3
+
+
+def _names_the_topic(query: str, window: str) -> bool:
+    """A short topic ("phụ cấp", "nghỉ phép năm") stands whole in the window.
+    Its syllables are too short for _on_topic, which wants a long word or two
+    shared word pairs; the LLM rescue still has its verifier."""
+    pairs = _bigrams(query)
+    return bool(pairs) and len(_content_terms(query)) <= 3 and pairs <= _bigrams(window)
 
 
 def _answer_shape(query: str, content: str) -> Optional[str]:
@@ -719,6 +751,8 @@ def select_evidence(
                 # The question names this section by its title (ADR 0009 follow-up).
                 or ("heading" if named_section else None)
                 or ("semantic" if semantic and _content_terms(window) & query_terms else None)
+                # LLM rescue only: the window holds the whole short topic.
+                or ("default" if allow_semantic and _names_the_topic(query, window) else None)
             )
             if not shape:
                 continue

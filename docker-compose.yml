@@ -194,6 +194,7 @@ services:
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_MODEL=${LLM_MODEL:-}
       - LLM_TIMEOUT_S=${LLM_TIMEOUT_S:-90}
+      - LLM_ANSWER_MAX_TOKENS=${LLM_ANSWER_MAX_TOKENS:-1200}
       - LLM_MIN_INTERVAL_S=${LLM_MIN_INTERVAL_S:-0}
       - LLM_VERIFY_ANSWERS=${LLM_VERIFY_ANSWERS:-true}
       # Fallback chain across models/providers (ai-service/app/config.py, LLM_CHAIN).

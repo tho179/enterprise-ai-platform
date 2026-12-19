@@ -537,3 +537,199 @@ def test_an_external_only_answer_needs_stronger_evidence(generic_only):
 )
 def test_count_wording(question, expected):
     assert count_wording(question) == expected
+
+
+def test_the_frame_words_are_taken_off_a_question_to_find_its_topic():
+    from app.answer_policy import topic_of
+
+    assert topic_of("nội quy về chính sách thưởng") == "thưởng"
+    assert topic_of("Quy định về thưởng?") == "thưởng"
+    assert topic_of("Chế độ thai sản của công ty là gì?") == "thai sản"
+    # Nothing framed, or a document's own title: no second search.
+    assert topic_of("thưởng tết") is None
+    assert topic_of("chính sách") is None
+    assert topic_of("Nội quy lao động quy định giờ làm việc thế nào?") is None
+    assert topic_of("Quy chế hoạt động HĐQT quy định gì?") is None
+
+
+def test_the_answer_may_run_long_enough_not_to_be_cut(monkeypatch):
+    from app.config import settings
+
+    sent = {}
+    real = _Completions.create
+
+    def create(self, **kwargs):
+        sent.setdefault("max_tokens", kwargs.get("max_tokens"))
+        return real(self, **kwargs)
+
+    monkeypatch.setattr(_Completions, "create", create)
+    _ask(["Có từ 03 đến 11 thành viên [1].", '{"supported": true}'])
+    assert sent["max_tokens"] == settings.LLM_ANSWER_MAX_TOKENS >= 1000
+
+
+def test_the_system_prompt_keeps_the_conditions_of_one_item_to_that_item():
+    from app.rag_service import SYSTEM_PROMPT
+
+    assert "chỉ thuộc mục đó, không gán sang mục khác" in SYSTEM_PROMPT
+
+
+BONUS = "Điều 12: Thưởng 1. Thưởng lương tháng 13: trả ít nhất 01 tuần trước Tết Nguyên Đán."
+
+
+def _ask_framed(monkeypatch, verdict):
+    """A framed question the gate refuses; its topic alone finds the clause."""
+    from app import rag_service
+
+    searched, judged = [], []
+    clause = {"chunk_id": "bonus", "content": BONUS, "score": 1.0,
+              "metadata": {"title": "Thỏa ước lao động tập thể", "sensitivity": "noi_bo"}}
+    other = {"chunk_id": "policy", "content": "Chính sách an ninh thông tin.", "score": 1.0, "metadata": {}}
+
+    def retrieve(query, **kwargs):
+        searched.append(query)
+        return ([clause] if query == "thưởng" else [other]), [], []
+
+    def select(query, hits, **kwargs):
+        judged.append((query, kwargs.get("gate")))
+        return [hit for hit in hits if hit["chunk_id"] == "bonus" and kwargs.get("gate") is not None]
+
+    service = RAGService(retriever=_Retriever())
+    monkeypatch.setattr(service, "retrieve_hits", retrieve)
+    monkeypatch.setattr(rag_service, "select_evidence", select)
+    monkeypatch.setattr(rag_service, "rest_of_section", lambda hits, ahead: [])
+    monkeypatch.setattr(rag_service.document_scope, "resolve", lambda question: None)
+    monkeypatch.setattr(rag_service.llm_policy, "restrict", lambda llm, sensitivity: llm)
+    with patch("app.rag_service.resolve_llm", return_value=_llm(["Trả ít nhất 01 tuần trước Tết [1].", verdict])):
+        response = service.ask("nội quy về chính sách thưởng")
+    return response, searched, judged
+
+
+def test_a_framed_question_is_searched_again_for_its_topic(monkeypatch):
+    response, searched, judged = _ask_framed(monkeypatch, '{"supported": true}')
+    assert searched == ["nội quy về chính sách thưởng", "thưởng"]
+    assert judged[1][0] == "thưởng" and judged[1][1] is not None  # the rescue gate
+    assert response.answer.startswith("Trả ít nhất 01 tuần")
+    assert [c.chunk_id for c in response.citations] == ["bonus"]
+    assert response.model_used.endswith("-rescue")
+
+
+def test_the_topic_answer_still_needs_the_verifier(monkeypatch):
+    response, _, _ = _ask_framed(monkeypatch, '{"supported": false}')
+    assert response.citations == []
+    assert "chưa tìm thấy" in response.answer.casefold()
+
+
+def test_a_topic_answer_that_found_nothing_shows_no_sources(monkeypatch):
+    from app import rag_service
+
+    service = RAGService(retriever=_Retriever())
+    clause = {"chunk_id": "board", "content": "Hội đồng Quản trị phát hành cổ phiếu.", "score": 1.0, "metadata": {}}
+    monkeypatch.setattr(service, "retrieve_hits", lambda query, **kwargs: ([clause], [], []))
+    monkeypatch.setattr(rag_service, "select_evidence",
+                        lambda query, hits, **kwargs: hits if kwargs.get("gate") is not None else [])
+    monkeypatch.setattr(rag_service, "rest_of_section", lambda hits, ahead: [])
+    monkeypatch.setattr(rag_service.document_scope, "resolve", lambda question: None)
+    monkeypatch.setattr(rag_service.llm_policy, "restrict", lambda llm, sensitivity: llm)
+    reply = "Tôi chưa tìm thấy giá cổ phiếu Apple; tài liệu chỉ nói về Hội đồng Quản trị [1]."
+    with patch("app.rag_service.resolve_llm", return_value=_llm([reply, '{"supported": true}'])):
+        response = service.ask("quy định về giá cổ phiếu Apple hôm nay")
+    assert response.citations == []
+    assert "[1]" not in response.answer and "chưa tìm thấy" in response.answer
+
+
+ALLOWANCES = ("Điều 10: Các Khoản Hỗ Trợ Và Phụ Cấp. Người sử dụng lao động sẽ xem xét các khoản hỗ trợ "
+              "và/hoặc phụ cấp cho từng cá nhân: Phụ cấp kiêm nhiệm, Phụ cấp trách nhiệm, Phụ cấp độc hại.")
+
+
+def test_a_short_topic_found_whole_is_evidence_for_the_llm_rescue_only():
+    from app.answer_policy import _names_the_topic
+
+    assert _names_the_topic("phụ cấp", ALLOWANCES)
+    assert not _names_the_topic("pizza hải sản", "Thùng carton mì nấu Hải Sản 30 gói")
+    hits = [hit("c24", ALLOWANCES)]
+    assert select_evidence("phụ cấp", hits, 3, FakeReranker(score=-3.0)) == []
+    rescued = select_evidence("phụ cấp", hits, 3, FakeReranker(score=-3.0), gate=-5.0, allow_semantic=True)
+    assert [h["chunk_id"] for h in rescued] == ["c24"]
+
+
+def _labelled(chunk_id, text, authority, title):
+    return {"chunk_id": chunk_id, "content": text, "score": 1.0,
+            "metadata": {"authority": authority, "title": title, "document_id": title}}
+
+
+LAW = _labelled("blld-c174", "Điều 139. Nghỉ thai sản: lao động nữ được nghỉ trước và sau khi sinh con 06 tháng.",
+                "tham_khao_ngoai", "Bộ luật Lao động")
+RULE = _labelled("nq-15", "Điều 15: lao động nữ sinh con được nghỉ hưởng chế độ thai sản 06 tháng.",
+                 "noi_bo_bat_buoc", "Nội quy lao động")
+
+
+def _ask_with(monkeypatch, question, select, replies, retrieve=None):
+    from app import rag_service
+
+    service = RAGService(retriever=_Retriever())
+    monkeypatch.setattr(service, "retrieve_hits", retrieve or (lambda query, **kwargs: ([LAW, RULE], [], [])))
+    monkeypatch.setattr(rag_service, "select_evidence", select)
+    monkeypatch.setattr(rag_service, "rest_of_section", lambda hits, ahead: [])
+    monkeypatch.setattr(rag_service.document_scope, "resolve", lambda question: None)
+    monkeypatch.setattr(rag_service.llm_policy, "restrict", lambda llm, sensitivity: llm)
+    with patch("app.rag_service.resolve_llm", return_value=_llm(replies)):
+        return service.ask(question)
+
+
+def _law_clears_the_gate(query, hits, **kwargs):
+    if kwargs.get("gate") is None:
+        return [{**h, "answer_window": h["content"]} for h in hits if h["chunk_id"] == "blld-c174"]
+    return [{**h, "answer_window": h["content"]} for h in hits if h["metadata"]["authority"] != "tham_khao_ngoai"]
+
+
+def test_the_company_rule_under_the_gate_answers_before_the_law(monkeypatch):
+    response = _ask_with(monkeypatch, "chế độ thai sản", _law_clears_the_gate,
+                         ["Lao động nữ sinh con được nghỉ 06 tháng [1].", '{"supported": true}'])
+    assert [c.chunk_id for c in response.citations] == ["nq-15"]
+    assert response.model_used.endswith("-rescue")
+
+
+def test_an_outside_handbook_asked_by_name_still_answers_from_itself(monkeypatch):
+    # The internal passages are read first, the external one stays: a model that
+    # finds nothing internal on "37signals" answers from the handbook.
+    response = _ask_with(monkeypatch, "chế độ thai sản", _law_clears_the_gate,
+                         ["Theo tài liệu bên ngoài, được nghỉ 06 tháng [2].", '{"supported": true}'])
+    assert [c.chunk_id for c in response.citations] == ["blld-c174"]
+
+
+def test_an_outside_handbook_named_in_the_question_keeps_the_question(monkeypatch):
+    handbook = _labelled("bc-c10", "Sabbatical: every three years 37signals employees may take a 6-week paid sabbatical.",
+                         "tham_khao_ngoai", "Basecamp handbook")
+
+    def select(query, hits, **kwargs):
+        return [{**h, "answer_window": h["content"]} for h in hits
+                if (h["chunk_id"] == "bc-c10") == (kwargs.get("gate") is None)]
+
+    response = _ask_with(monkeypatch, "Chính sách nghỉ sabbatical của 37signals như thế nào?", select,
+                         ["Cứ ba năm được nghỉ 6 tuần có lương [1].", '{"supported": true}'],
+                         retrieve=lambda query, **kwargs: ([handbook, RULE], [], []))
+    assert [c.chunk_id for c in response.citations] == ["bc-c10"]
+    assert not response.model_used.endswith("-rescue")
+
+
+def test_kỷ_luật_is_not_a_law():
+    from app.embedding_service import fold_text
+    from app.rag_service import _NAMES_EXTERNAL
+
+    assert not _NAMES_EXTERNAL.search(fold_text("quy định về kỷ luật lao động"))
+    assert _NAMES_EXTERNAL.search(fold_text("Luật Doanh nghiệp quy định gì?"))
+    assert _NAMES_EXTERNAL.search(fold_text("Bộ luật Lao động quy định kỷ luật thế nào?"))
+
+
+def test_a_question_naming_the_law_is_answered_from_the_law(monkeypatch):
+    response = _ask_with(monkeypatch, "Bộ luật Lao động quy định nghỉ thai sản bao lâu?", _law_clears_the_gate,
+                         ["Được nghỉ 06 tháng [1].", '{"supported": true}'])
+    assert [c.chunk_id for c in response.citations] == ["blld-c174"]
+
+
+def test_an_out_of_scope_question_with_nothing_found_is_refused(monkeypatch):
+    def select(query, hits, **kwargs):
+        return []
+
+    response = _ask_with(monkeypatch, "chế độ nghỉ phép trên mặt trăng", select, ["không phải JSON"])
+    assert response.citations == []

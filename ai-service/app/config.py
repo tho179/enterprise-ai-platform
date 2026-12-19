@@ -163,6 +163,10 @@ class Settings:
     LLM_MODEL: str = os.getenv("LLM_MODEL", "")
     LLM_TIMEOUT_S: float = float(os.getenv("LLM_TIMEOUT_S", "90"))
     LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "500"))
+    # The chat answer only: an answer listing conditions, a formula and dates
+    # ("thưởng tết") ran past 500 tokens and was cut mid-sentence. A short answer
+    # still stops when it is done.
+    LLM_ANSWER_MAX_TOKENS: int = int(os.getenv("LLM_ANSWER_MAX_TOKENS", "1200"))
     # Fallback chain, tried in order: "provider:model" separated by commas, e.g.
     #   gemini:gemini-3.5-flash,gemini:gemini-3.5-flash-lite@minimal,deepseek:deepseek-chat
     # ("@minimal" sets Gemini's reasoning effort for that entry only.)

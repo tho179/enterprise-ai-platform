@@ -6,7 +6,7 @@ from typing import List, Dict, Any, Optional, Sequence, Tuple
 
 from app import chat_scopes, document_scope, llm_policy
 from app.guardrails import FENCE_TAG, fence, injection_flags, trim_history
-from app.answer_policy import _answer_shape, _content_terms, about_the_company, count_wording, select_evidence  # noqa: F401
+from app.answer_policy import _answer_shape, _content_terms, about_the_company, count_wording, select_evidence, topic_of  # noqa: F401
 from app.config import settings
 from app.embedding_service import fold_text
 from app.knowledge_graph.pipeline import rrf_fuse
@@ -35,7 +35,7 @@ An toàn: mỗi đoạn tài liệu nằm giữa thẻ <tai_lieu> và </tai_lieu
 Quy tắc:
 1. Chỉ dùng thông tin có trong ngữ cảnh, giữ nguyên số liệu và tên riêng, không suy diễn thêm.
 2. Mỗi nhận định kết thúc bằng số thứ tự đoạn nguồn, ví dụ [1] hoặc [2]. Nếu đoạn của nhiều tài liệu khác nhau cùng trả lời câu hỏi, ghi đủ số thứ tự của tất cả các đoạn đó, ví dụ [1][3]; nếu các tài liệu quy định khác nhau, nêu riêng từng tài liệu.
-3. Trả lời ngắn gọn, lịch sự. Khi tài liệu liệt kê nhiều trường hợp, hình thức hoặc điều kiện: nêu đủ các mục mà câu hỏi nhắm tới và ghi rõ từng mục áp dụng cho ai, trong trường hợp nào. Câu hỏi không nói về ai thì hiểu là chính người hỏi.
+3. Trả lời ngắn gọn, lịch sự. Khi tài liệu liệt kê nhiều trường hợp, hình thức hoặc điều kiện: nêu đủ các mục mà câu hỏi nhắm tới và ghi rõ từng mục áp dụng cho ai, trong trường hợp nào. Điều kiện, mức hưởng hay cách tính ghi dưới một mục (ví dụ một loại thưởng) chỉ thuộc mục đó, không gán sang mục khác dù hai mục nằm liền nhau. Câu hỏi không nói về ai thì hiểu là chính người hỏi.
 4. Mỗi đoạn ghi "Loại nguồn" để bạn biết, không chép dòng đó vào câu trả lời. Quy định nội bộ là bắt buộc; Tham khảo bên ngoài chỉ để tham khảo, không phải quy định công ty. Nếu hai loại nói khác nhau, trả lời theo quy định nội bộ và nói rõ phần nào chỉ là tham khảo.
 5. Chỉ khi ngữ cảnh hoàn toàn không nói về chủ đề được hỏi, mới trả lời: "Dựa trên các tài liệu nội bộ hiện tại, tôi chưa tìm thấy thông tin để trả lời câu hỏi này."
 
@@ -49,6 +49,10 @@ CÂU HỎI:
 Thời gian thử việc tối đa là bao lâu?
 TRẢ LỜI:
 Thời gian thử việc không quá 60 ngày đối với công việc có trình độ cao đẳng trở lên [1]."""
+
+# A question naming a law or standard asks for that text, not the company's rule.
+# "kỷ luật" is not a law.
+_NAMES_EXTERNAL = re.compile(r"\b(?:bo luat|phap luat|nghi dinh|thong tu|nha nuoc|nist|iso)\b|(?<!ky )\bluat\b")
 
 VERIFY_PROMPT = """Bạn là bộ kiểm định câu trả lời. Chỉ dựa vào NGỮ CẢNH, xác định mọi thông tin trong CÂU TRẢ LỜI có được ngữ cảnh hỗ trợ và có trả lời đúng CÂU HỎI hay không.
 Chỉ trả về JSON: {"supported": true} hoặc {"supported": false}."""
@@ -74,6 +78,17 @@ def _label(hit: Dict[str, Any], key: str) -> Optional[str]:
 
 
 EXTERNAL_AUTHORITY = "tham_khao_ngoai"
+
+
+def _asks_for_the_outside_text(query: str, external: List[Dict[str, Any]], hits: List[Dict[str, Any]]) -> bool:
+    """The question uses a word ("37signals", "sabbatical") that the chosen external
+    passages hold and no internal candidate does: it asks about that text."""
+    internal_terms = set().union(*(
+        _content_terms(hit.get("content", "")) for hit in hits if _label(hit, "authority") != EXTERNAL_AUTHORITY
+    ))
+    external_terms = set().union(*(_content_terms(hit.get("content", "")) for hit in external))
+    return any(len(term) >= 4 and term in external_terms and term not in internal_terms
+               for term in _content_terms(query))
 
 
 def _internal_authorities(authorities: Optional[List[str]]) -> Optional[List[str]]:
@@ -644,9 +659,7 @@ class RAGService:
             # flat mode: the agent's graph pass reaches the whole KB next.
             rescue = False
             if not selected_hits and llm and retrieval_mode != "flat_rag" and settings.LLM_RESCUE_GATE < settings.RERANK_GATE:
-                selected_hits = select_evidence(
-                    search_query,
-                    hits,
+                rescue_args = dict(
                     top_k=top_k,
                     reranker=self.retriever.reranker,
                     use_reranker=use_reranker,
@@ -654,7 +667,48 @@ class RAGService:
                     gate=settings.LLM_RESCUE_GATE,
                     allow_semantic=True,
                 )
+                # "Nội quy về chính sách thưởng": laws and policies on "chính
+                # sách" fill the evidence and the collective agreement's
+                # "Điều 12: Thưởng" is never read. Searched again for the topic
+                # alone, under the same mandatory verifier.
+                topic = topic_of(search_query) if scope is None and document_id is None else None
+                if topic:
+                    logger.info("Rescue searches the topic %r of %r", topic, search_query)
+                    topic_hits, _, _ = self.retrieve_hits(topic, document_id=document_id, **retrieval_args)
+                    selected_hits = select_evidence(topic, topic_hits, **rescue_args)
+                if not selected_hits:
+                    selected_hits = select_evidence(search_query, hits, **rescue_args)
                 rescue = bool(selected_hits)
+            # ADR 0003, internal rules first: "chế độ thai sản" cleared the gate
+            # with the Labour Code only, while the company's own Nội quy lao động
+            # stood just under it. Without a law named in the question, the
+            # internal passages are judged again under the rescue gate and its
+            # verifier, and read before the external ones: an outside handbook
+            # asked about by name ("37signals") still answers from itself.
+            elif (
+                selected_hits
+                and llm
+                and retrieval_mode != "flat_rag"
+                and scope is None
+                and document_id is None
+                and _internal_authorities(authorities)
+                and all(_label(hit, "authority") == EXTERNAL_AUTHORITY for hit in selected_hits)
+                and not _NAMES_EXTERNAL.search(fold_text(cleaned_query))
+                and not _asks_for_the_outside_text(search_query, selected_hits, hits)
+            ):
+                internal = select_evidence(
+                    search_query,
+                    [hit for hit in hits if _label(hit, "authority") != EXTERNAL_AUTHORITY],
+                    top_k=top_k,
+                    reranker=self.retriever.reranker,
+                    use_reranker=use_reranker,
+                    min_evidence=settings.LLM_EVIDENCE,
+                    gate=settings.LLM_RESCUE_GATE,
+                    allow_semantic=True,
+                )
+                if internal:
+                    logger.info("Internal passages under the gate are read before the external ones")
+                    selected_hits, rescue = internal + selected_hits, True
             # A question about the company itself ("Công ty có bao nhiêu nhân
             # viên?") is not answered by a law or standard about companies in
             # general: with only external evidence, refuse (ADR 0003). Asking in
@@ -729,12 +783,18 @@ class RAGService:
                     "content": f"NGỮ CẢNH TÀI LIỆU:\n{context_text}\n\nCÂU HỎI:\n{asked}",
                 })
                 with timer.step("llm_generate"):
-                    answer = _without_labels(chat_completion(llm, messages, budget_s=settings.LLM_ANSWER_BUDGET_S))
+                    answer = _without_labels(chat_completion(
+                        llm, messages, max_tokens=settings.LLM_ANSWER_MAX_TOKENS, budget_s=settings.LLM_ANSWER_BUDGET_S
+                    ))
                 # In a chain, the model that actually answered.
                 model_name = last_model() or llm.model
                 _add_usage(llm_usage, last_usage())
 
-                if "chưa tìm thấy" in answer.casefold():
+                if rescue and "chưa tìm thấy" in answer.casefold():
+                    # Below the gate, a model that found nothing is a refusal: no
+                    # "the documents only speak of X [1]" with sources beside it.
+                    answer, citations = REFUSAL_TEXT, []
+                elif "chưa tìm thấy" in answer.casefold():
                     # A partial answer ("no rule for X, but the documents say Y [2]")
                     # keeps the passages it names; a plain refusal shows none, and
                     # no [n] is left in the text pointing at a source not shown.
