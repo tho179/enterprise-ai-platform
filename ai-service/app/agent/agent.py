@@ -8,9 +8,10 @@ from typing import Any, Dict, List, Optional
 from app import document_scope
 from app.config import settings
 from app.knowledge_graph.service import _graph_enabled, get_store
-from app.rag_service import EXTERNAL_AUTHORITY, RAGService
+from app.rag_service import BUSY_TEXT, EXTERNAL_AUTHORITY, RAGService
 from app.schemas import AskResponse
 
+from . import questions
 from .perception import perceive
 from .rules import AgentState, match
 from .tools import KBAttributeTool, RetrieveTool, refusal
@@ -18,6 +19,9 @@ from .tools import KBAttributeTool, RetrieveTool, refusal
 logger = logging.getLogger(__name__)
 
 MAX_STEPS = 4
+# No further idea of a question is started after this long: one answer may take a
+# minute, and the caller stops waiting after AI_CHAT_TIMEOUT_MS (180 s).
+LAST_START_S = 90
 
 
 class RuleBasedAgent:
@@ -59,6 +63,36 @@ class RuleBasedAgent:
         return self.rag.retriever
 
     def ask(self, query: str, retrieval_mode: Optional[str] = None, **kwargs) -> AskResponse:
+        """A question that asks several things is answered idea by idea."""
+        started = time.time()
+        parts, spent = questions.split(query) if kwargs.get("use_llm", True) else ([], {})
+        if not parts:
+            response = self._ask_one(query, **kwargs)
+        else:
+            logger.info("Asked as %d questions: %s", len(parts), parts)
+            answers = []
+            for part in parts:
+                if time.time() - started < LAST_START_S:
+                    answers.append(self._ask_one(part, **kwargs))
+                else:
+                    late = refusal(part)
+                    answers.append(late.model_copy(update={
+                        "answer": BUSY_TEXT, "model_used": "llm-unavailable", "cacheable": False}))
+            if any(answer.citations for answer in answers):
+                response = questions.join(query, parts, answers)
+                steps = [step for answer in answers for step in answer.agent_trace[1:]]
+                response.agent_trace = [
+                    {"step": 0, "perception": perceive(query).as_dict(), "questions": parts},
+                    *({**step, "step": number} for number, step in enumerate(steps, 1)),
+                ]
+            else:  # nothing found idea by idea: the whole question may still say more
+                response = self._ask_one(query, **kwargs)
+        for key, value in spent.items():
+            response.llm_usage[key] = response.llm_usage.get(key, 0) + value
+        response.execution_time_ms = round((time.time() - started) * 1000, 2)
+        return response
+
+    def _ask_one(self, query: str, **kwargs) -> AskResponse:
         started = time.time()
         observation = perceive(query)
         graph = self._graph_available if self._graph_available is not None else _graph_enabled()

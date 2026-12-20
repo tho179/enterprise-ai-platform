@@ -212,7 +212,9 @@ def _without_labels(answer: str) -> str:
     """Drop the passage headers a model copies into its answer."""
     lines = [line for line in answer.splitlines()
              if not re.match(r"^[\s*_>(-]*(?:Loại nguồn|Phả hệ|Vị trí)\s*:", line)]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    # gpt-oss writes its sources as 【1】, which no later step reads as a citation.
+    text = re.sub(r"【(\d+)(?:†[^】]*)?】", r"[\1]", "\n".join(lines))
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def _further_reading(answer: str, citation: CitationItem) -> str:
