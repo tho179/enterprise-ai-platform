@@ -3,6 +3,7 @@
 Thresholds are those of rule DUP_trung_lap; the situations are the ones found in
 the real corpus (editions of the charter, amendments, OCR copies).
 """
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
@@ -91,6 +92,34 @@ def test_a_text_that_says_what_it_replaces_is_an_edition_under_any_name():
     text = [{"text": "Quy định này thay thế Quy chế chi tiêu nội bộ ban hành trước đây.", "section_path": []}]
     result = verdict(doc("new", "Quy định về mua sắm và thanh toán", text + articles(40, first=200)), [old])
     assert (result["verdict"], result["targetId"]) == ("NEW_VERSION", "old")
+
+
+@pytest.mark.parametrize("sentence", [
+    # The list of company leaders was taken for a new edition of the charter.
+    "Tài liệu chỉ dùng để tra cứu, không thay thế quyết định bổ nhiệm. 1. Hội đồng Quản trị. Chủ tịch ký Điều lệ Công ty ngày 26/06/2026.",
+    "Bản tóm tắt này không thay thế Điều lệ công ty.",
+    "Bản tóm tắt này không có giá trị thay thế Điều lệ công ty.",
+    "Luật Doanh nghiệp và các văn bản sửa đổi, bổ sung hoặc thay thế (nếu có). Điều lệ công ty là văn bản cao nhất.",
+    "Quy định cũ đã được thay thế bởi Điều lệ công ty.",
+    "Hội đồng bầu người thay thế theo Điều lệ công ty.",
+])
+def test_a_text_that_only_mentions_another_one_does_not_replace_it(sentence):
+    charter = doc("d", "Điều lệ công ty 2026", articles(40))
+    text = [{"text": sentence, "section_path": []}] + articles(6, first=300)
+    assert verdict(doc("new", "Danh sách Ban lãnh đạo", text), [charter])["verdict"] == "NEW"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Quy định này thay thế cho Điều lệ công ty ngày 01/04/2021.",
+    "Quy định này thay thế các văn bản sau: 1. Nội quy cũ; 2. Điều lệ công ty.",
+    "Quy định này thay thế bản ban hành kèm theo Quyết định số 5 về Điều lệ công ty.",
+    "Quy định cũ không còn hiệu lực và thay thế Điều lệ công ty.",
+    "Văn bản này không thay thế Luật Doanh nghiệp. Văn bản này thay thế Điều lệ công ty.",
+])
+def test_a_replaced_name_is_found_in_the_usual_wordings(sentence):
+    charter = doc("d", "Điều lệ công ty 2021", articles(40))
+    text = [{"text": sentence, "section_path": []}] + articles(6, first=300)
+    assert verdict(doc("new", "Quy định chung", text), [charter])["verdict"] == "NEW_VERSION"
 
 
 def test_an_amendment_names_its_base_and_its_articles():

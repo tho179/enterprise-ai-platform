@@ -43,7 +43,14 @@ MIN_SENTENCE_WORDS = 6
 EXCERPT_CHARS = 280
 EDGE_CHARS = 6000          # where a text says what it replaces: opening, final provisions
 
-REPLACES_RE = re.compile(r"\bthay the\b(?: cho)?(?P<tail>.{0,220})")
+# "thay thế bởi/bằng X" says the opposite: X replaces the text in hand. The tail is
+# a lookahead, so a second "thay thế" inside it is still found.
+REPLACES_RE = re.compile(r"\bthay the\b(?! (?:boi|bang)\b)(?: cho)?(?=(?P<tail>.{0,220}))")
+# "không thay thế", "không có giá trị thay thế"; not "không còn hiệu lực và thay thế".
+NOT_BEFORE_RE = re.compile(r"\b(?:khong|chua)(?: (?!(?:va|ma|con)\b)\w+){0,4} $")
+# Where the replaced name can no longer follow: the sentence ends ("1. " is the
+# number of a list item, "TP. " an abbreviation), or the text goes on to what it is based on.
+TAIL_END_RE = re.compile(r"(?<!\b\d)(?<!\b\d\d)(?<!\btp)\.(?= |$)|(?<!\bkem) theo\b|\bcan cu\b")
 ARTICLE_HEADING_RE = re.compile(r"^\s*dieu\s+(\d+[a-z]?|[li])\b[\s.:\-]*(.*)$")
 # Section names that say nothing about the content.
 PLAIN_SECTION_RE = re.compile(r"^(?:trang \d+|phan mo dau)$")
@@ -104,9 +111,14 @@ def _in_force(document: Document, by_id: Dict[str, Document]) -> Document:
 
 
 def _replaced_names(text: str) -> List[str]:
-    """What follows each "thay thế" in the opening and the final provisions."""
-    edges = text if len(text) <= 2 * EDGE_CHARS else text[:EDGE_CHARS] + " | " + text[-EDGE_CHARS:]
-    return [" ".join(WORD_RE.findall(match.group("tail"))) for match in REPLACES_RE.finditer(fold(edges))]
+    """What each "thay thế" in the opening and the final provisions is said of."""
+    edges = [text] if len(text) <= 2 * EDGE_CHARS else [text[:EDGE_CHARS], text[-EDGE_CHARS:]]
+    names = []
+    for edge in map(fold, edges):
+        for match in REPLACES_RE.finditer(edge):
+            if not NOT_BEFORE_RE.search(edge[max(0, match.start() - 80):match.start()]):
+                names.append(" ".join(WORD_RE.findall(TAIL_END_RE.split(match.group("tail"), maxsplit=1)[0])))
+    return names
 
 
 def _names(tails: Sequence[str], other: Document) -> bool:
