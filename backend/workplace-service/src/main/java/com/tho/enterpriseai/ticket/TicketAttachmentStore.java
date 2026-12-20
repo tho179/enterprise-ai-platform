@@ -51,7 +51,7 @@ public class TicketAttachmentStore {
             throw ApiException.badRequest("ATTACHMENT_EMPTY", "Vui lòng chọn tệp đính kèm.");
         }
         if (file.getSize() > MAX_BYTES) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "ATTACHMENT_TOO_LARGE", "Tệp đính kèm vượt quá 10 MB.");
+            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "ATTACHMENT_TOO_LARGE", "Tệp đính kèm vượt quá 10 MB.");
         }
         String originalName = displayName(file.getOriginalFilename());
         String extension = extensionOf(originalName);

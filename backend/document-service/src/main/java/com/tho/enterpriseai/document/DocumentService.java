@@ -807,7 +807,7 @@ public class DocumentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp tài liệu.");
         }
         if (file.getSize() > MAX_FILE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Tệp vượt quá 25 MB.");
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Tệp vượt quá 25 MB.");
         }
     }
 

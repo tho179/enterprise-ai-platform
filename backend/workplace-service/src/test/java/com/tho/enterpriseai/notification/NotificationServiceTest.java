@@ -36,7 +36,6 @@ class NotificationServiceTest {
             new NotificationService(repository, users, mock(CurrentAccount.class), socket, clock);
 
     private final User manager = user("Trần Thu Hà", "MANAGER", null);
-    private final User otherManager = user("Đỗ Minh K", "MANAGER", null);
 
     private static User user(String name, String role, UUID managerId) {
         return User.builder().id(UUID.randomUUID()).fullName(name).email(UUID.randomUUID() + "@congty.vn")

@@ -7,7 +7,6 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Reads an incoming event and drops repeats. Call {@link #firstDelivery} inside

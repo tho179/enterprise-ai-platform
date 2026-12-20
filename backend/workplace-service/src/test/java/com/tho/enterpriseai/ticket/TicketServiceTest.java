@@ -305,7 +305,7 @@ class TicketServiceTest {
         assertEquals("ATTACHMENT_TYPE", assertThrows(ApiException.class, () -> service.attach(ticket.getId(),
                 new MockMultipartFile("file", "setup.exe", "application/octet-stream", new byte[]{1}))).getCode());
         byte[] big = new byte[(int) TicketAttachmentStore.MAX_BYTES + 1];
-        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, assertThrows(ApiException.class, () -> service.attach(ticket.getId(),
+        assertEquals(HttpStatus.CONTENT_TOO_LARGE, assertThrows(ApiException.class, () -> service.attach(ticket.getId(),
                 new MockMultipartFile("file", "log.txt", "text/plain", big))).getStatus());
     }
 }

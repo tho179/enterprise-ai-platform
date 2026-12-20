@@ -103,7 +103,6 @@ public class AiGatewayService {
     }
 
     /** The chat tabs with how many documents the current user may read in each (ADR 0009). */
-    @SuppressWarnings("unchecked")
     public List<Map<String, Object>> scopes() {
         String role = currentUser.role();
         Map<String, Object> counts;
