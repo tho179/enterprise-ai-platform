@@ -27,9 +27,13 @@ except ImportError:
 try:
     from app.font_converter import TCVN3_TO_UNICODE, is_tcvn3_encoded, normalize_vietnamese_text
     from app.ocr_correction import correct_text, correct_words
+    from app.accent_restore import restore_text, restore_words
+    from app.ocr_cleanup import clean_words, group_lines, lines_to_text
 except ImportError:
     from font_converter import TCVN3_TO_UNICODE, is_tcvn3_encoded, normalize_vietnamese_text
     from ocr_correction import correct_text, correct_words
+    from accent_restore import restore_text, restore_words
+    from ocr_cleanup import clean_words, group_lines, lines_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -52,32 +56,30 @@ def ocr_page(page, dpi: int = 300, lang: str = "vie") -> dict:
         data = pytesseract.image_to_data(img, lang=lang, output_type=pytesseract.Output.DICT)
         
         words_data = []
-        lines_map = {}
-        
+
         for i in range(len(data['text'])):
-            conf = int(data['conf'][i])
+            conf = int(float(data['conf'][i]))
             word_text = data['text'][i].strip()
-            
+
             if conf > -1 and word_text:
-                # Ghi nhận thông tin từ và bounding box
+                # Ghi nhận thông tin từ, bounding box và dòng Tesseract chứa nó
                 words_data.append({
                     "text": word_text,
                     "x": data['left'][i],
                     "y": data['top'][i],
                     "width": data['width'][i],
                     "height": data['height'][i],
-                    "confidence": conf
+                    "confidence": conf,
+                    "line": (data['block_num'][i], data['par_num'][i], data['line_num'][i]),
                 })
-                
-                # Gom nhóm theo block, paragraph, line để nối thành văn bản hoàn chỉnh
-                key = (data['block_num'][i], data['par_num'][i], data['line_num'][i])
-                if key not in lines_map:
-                    lines_map[key] = []
-                lines_map[key].append(word_text)
-                
-        # Tái tạo văn bản: nối từ cùng dòng bằng khoảng trắng, nối các dòng bằng ký tự xuống dòng
-        full_text = "\n".join([" ".join(words) for words in lines_map.values()])
-        
+
+        # Bỏ dấu mộc, chữ ký, chữ viết tay và dòng chấm của mục lục (Tesseract đọc
+        # chúng thành chuỗi ký hiệu độ tin cậy thấp), rồi tách ô của bảng.
+        words_data, dropped = clean_words(words_data)
+        if dropped:
+            logger.info("OCR trang %s: bỏ %s từ không phải chữ in", page.number + 1, dropped)
+        full_text = lines_to_text(group_lines(words_data, [word["line"] for word in words_data]))
+
         return {
             "text": full_text.strip(),
             "words": words_data,
@@ -103,6 +105,59 @@ def _is_scan_with_a_line(page, raw_text: str) -> bool:
     return area > 0 and any(
         abs(pymupdf.Rect(image["bbox"]) & page.rect) / area >= SCAN_COVER for image in page.get_image_info()
     )
+
+
+TABLE_FILLED = 0.8   # share of non-empty cells: lower is a form or a table of contents
+MIN_TABLE_COLUMNS = 2
+
+
+def _clean_rows(rows) -> list[list[str]]:
+    rows = [[(cell or "").replace("\n", " ").strip() for cell in row] for row in rows]
+    width = max((len(row) for row in rows), default=0)
+    used = [i for i in range(width) if any(i < len(row) and row[i] for row in rows)]
+    rows = [[row[i] if i < len(row) else "" for i in used] for row in rows]
+    return [row for row in rows if any(row)]
+
+
+def _data_tables(page) -> list[tuple]:
+    """(box, rows) of the real data tables of a text page. A form or a table of
+    contents is also drawn as cells but is mostly empty; it stays plain text."""
+    try:
+        found = page.find_tables().tables
+    except Exception as exc:
+        logger.debug("Không dò được bảng ở trang %s: %s", page.number + 1, exc)
+        return []
+    tables = []
+    for table in found:
+        rows = _clean_rows(table.extract())
+        if len(rows) < 2 or len(rows[0]) < MIN_TABLE_COLUMNS:
+            continue
+        cells = sum(len(row) for row in rows)
+        if sum(1 for row in rows for cell in row if cell) / cells >= TABLE_FILLED:
+            tables.append((pymupdf.Rect(table.bbox), rows))
+    return tables
+
+
+def _text_with_tables(page, tables: list[tuple]) -> str:
+    """Page text where each table is its rows ("Cột: giá trị; …") in the place of
+    the table, instead of its cells one after another."""
+    # Late: office_parser imports the knowledge graph, which imports this module.
+    try:
+        from app.office_parser import _table_rows
+    except ImportError:
+        from office_parser import _table_rows
+    lines, placed = [], set()
+    for x0, y0, x1, y1, block, _, kind in page.get_text("blocks", sort=True):
+        if kind != 0:
+            continue
+        centre = pymupdf.Point((x0 + x1) / 2, (y0 + y1) / 2)
+        inside = next((i for i, (box, _) in enumerate(tables) if centre in box), None)
+        if inside is None:
+            lines.append(block.strip())
+        elif inside not in placed:
+            placed.add(inside)
+            lines.extend(_table_rows(tables[inside][1]))
+    return "\n".join(line for line in lines if line)
 
 
 def _normalize_words(raw_words: list[dict], page_width: float, page_height: float) -> list[dict]:
@@ -171,7 +226,8 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30, only_pages=Non
 
             # 1. Nhánh xử lý lớp văn bản (Text Layer)
             if ocr_result is None:
-                text = normalize_vietnamese_text(raw_text)
+                tables = _data_tables(page)
+                text = normalize_vietnamese_text(_text_with_tables(page, tables) if tables else raw_text)
                 source = "native"
 
                 # One box per word, as OCR gives: document-service finds a passage
@@ -201,6 +257,9 @@ def extract_text_from_pdf(file_path: str, min_text_len: int = 30, only_pages=Non
                 # the highlight still finds the passage (app/ocr_correction.py).
                 text, _ = correct_text(ocr_result["text"])
                 words_data, _ = correct_words(ocr_result["words"])
+                # Then the accents a phrase list cannot name (app/accent_restore.py).
+                text, _ = restore_text(text)
+                words_data, _ = restore_words(words_data)
                 source = "ocr"
                 ref_width, ref_height = ocr_result.get("pixel_size", (page_width, page_height))
 

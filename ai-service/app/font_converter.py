@@ -51,4 +51,21 @@ def normalize_vietnamese_text(text: str) -> str:
         converted = [TCVN3_TO_UNICODE.get(char, char) for char in text]
         return "".join(converted)
 
-    return text
+    # A page with a legacy-font title and a Unicode body has Unicode letters, so
+    # the page as a whole passes; the title line alone is still in TCVN3.
+    return "\n".join(_convert_legacy_line(line) for line in text.split("\n"))
+
+
+MIN_LINE_MARKERS = 4
+MIN_MARKER_SHARE = 0.1  # of the letters; real Unicode text with Latin-1 accents is far below
+
+
+def _convert_legacy_line(line: str) -> str:
+    if not any(char in TCVN3_MARKERS for char in line):
+        return line
+    markers = sum(1 for char in line if char in TCVN3_MARKERS)
+    letters = sum(1 for char in line if char.isalpha())
+    unicode_vietnamese = any(0x1EA0 <= ord(char) <= 0x1EF9 for char in line)
+    if unicode_vietnamese or markers < MIN_LINE_MARKERS or markers / max(letters, 1) < MIN_MARKER_SHARE:
+        return line
+    return "".join(TCVN3_TO_UNICODE.get(char, char) for char in line)
