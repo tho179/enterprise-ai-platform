@@ -455,7 +455,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
   ],
   "answer_facts": [],
   "id": "g005"
@@ -467,8 +467,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c41"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40"
   ],
   "answer_facts": [],
   "id": "g006"
@@ -505,7 +505,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
   ],
   "answer_facts": [],
   "id": "g009"
@@ -532,7 +532,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
   ],
   "answer_facts": [],
   "id": "g011"
@@ -570,7 +570,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c5"
   ],
   "answer_facts": [],
   "id": "g014"
@@ -582,7 +582,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c47"
   ],
   "answer_facts": [],
   "id": "g015"
@@ -594,8 +594,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c42",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c43"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c42"
   ],
   "answer_facts": [],
   "id": "g016"
@@ -607,8 +607,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c43",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44"
   ],
   "answer_facts": [],
   "id": "g017"
@@ -672,7 +672,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c16"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c15"
   ],
   "answer_facts": [],
   "id": "g022"
@@ -696,9 +696,9 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6",
    "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c9"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8"
   ],
   "answer_facts": [],
   "id": "g024"
@@ -723,7 +723,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40"
   ],
   "answer_facts": [],
   "id": "g026"
@@ -760,7 +760,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c10"
   ],
   "answer_facts": [],
   "id": "g029"
