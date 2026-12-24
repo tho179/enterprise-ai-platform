@@ -89,3 +89,73 @@ def test_a_contents_page_is_still_recognised_after_cleaning():
     assert "...... 4" in text and "-2-" not in text
     nodes = pages_to_nodes([{"page": 1, "text": text}, {"page": 2, "text": "Điều 1. Định nghĩa\nNội dung của điều một."}])
     assert all("Định nghĩa ......" not in node["text"] for node in nodes if not node.get("is_garbage") and node.get("block_type") != "TOC")
+
+
+def test_page_headers_and_footers_are_removed_but_the_body_stays():
+    from app.document_parser import strip_running_lines
+    pages = [{"page": n, "text": "Nội bộ / Use Only\n" + "\n".join(
+        f"Quy định số {k} áp dụng cho toàn bộ nhân viên của công ty ở trang {n}, không có ngoại lệ nào" for k in range(6))
+        + f"\nTrang {n}/21"} for n in range(1, 9)]
+    cleaned = strip_running_lines(pages)
+    assert len(cleaned[2]["text"].splitlines()) == 6 and cleaned[2]["text"].startswith("Quy định số 0")
+    assert all("Use Only" not in page["text"] and "Trang" not in page["text"] for page in cleaned)
+
+
+def test_a_short_document_or_a_one_off_line_is_left_alone():
+    from app.document_parser import strip_running_lines
+    short = [{"page": n, "text": f"Nội bộ\nNội dung {n}"} for n in range(1, 4)]
+    assert strip_running_lines(short) == short
+    pages = [{"page": n, "text": f"Nội dung trang {n}\nCuối trang {n * 7}"} for n in range(1, 9)]
+    pages[0]["text"] = "Kính gửi các đơn vị\n" + pages[0]["text"]
+    assert strip_running_lines(pages)[0]["text"].startswith("Kính gửi")
+
+
+def test_the_reranker_reads_the_heading_of_a_chunk_cut_from_the_middle_of_a_section():
+    from app.reranker_service import rerank_passage
+    hit = {"content": "Không truyền Mật khẩu qua email.", "metadata": {
+        "title": "Chính sách an ninh thông tin", "section_path": ["ĐIỀU 4 QUY ĐỊNH", "3. Mật khẩu/ Passwords"]}}
+    assert rerank_passage(hit).splitlines() == [
+        "Chính sách an ninh thông tin › ĐIỀU 4 QUY ĐỊNH › 3. Mật khẩu/ Passwords", "Không truyền Mật khẩu qua email."]
+    assert rerank_passage({"content": "Chỉ có nội dung."}) == "Chỉ có nội dung."
+
+
+def test_a_section_named_after_the_topic_backs_its_clauses_even_with_other_words():
+    from app.answer_policy import _with_section_backed
+    query = "Quy định về quản lý mật khẩu của nhân viên gồm những gì?"
+
+    def hit(chunk_id, section, score, authority=None):
+        return {"chunk_id": chunk_id, "content": f"nội dung {chunk_id}", "rerank_score": score,
+                "metadata": {"section_path": section, "authority": authority}}
+
+    chosen = [{"chunk_id": "nq", "content": "x", "answer_window": "x"}]
+    hits = [
+        hit("pw1", ["ĐIỀU 4", "3. Mật khẩu/ Passwords"], 0.7),
+        hit("pw2", ["ĐIỀU 4", "3. Mật khẩu/ Passwords"], -0.4),      # under the score bar
+        hit("other", ["ĐIỀU 9", "Thiết bị di động"], 1.5),           # no shared word pair
+        hit("law", ["Điều 3", "Mật khẩu"], 1.0, "tham_khao_ngoai"),   # external text is not added
+    ]
+    result = _with_section_backed(query, hits, chosen)
+    assert [h["chunk_id"] for h in result] == ["nq", "pw1"]
+    assert result[1]["answer_window"] == "nội dung pw1"
+    assert _with_section_backed(query, hits, [{"chunk_id": "pw1"}])[0]["chunk_id"] == "pw1"
+
+
+def test_ocr_reads_english_next_to_vietnamese_but_only_with_installed_languages(monkeypatch):
+    from app import document_parser as parser
+    from app.config import settings
+    monkeypatch.setattr(parser, "_INSTALLED_LANGS", {"vie", "eng", "osd"})
+    monkeypatch.setattr(settings, "OCR_LANG", "vie+eng")
+    assert parser.ocr_lang() == "vie+eng"
+    monkeypatch.setattr(parser, "_INSTALLED_LANGS", {"vie"})
+    assert parser.ocr_lang() == "vie"
+    monkeypatch.setattr(parser, "_INSTALLED_LANGS", {"deu"})
+    assert parser.ocr_lang() == "vie"
+
+
+def test_a_clause_that_differs_only_in_its_digits_is_not_a_running_line():
+    from app.document_parser import strip_running_lines
+    pages = [{"page": n, "text": f"Nội dung điều {n} của văn bản này nêu rõ phạm vi áp dụng\n"
+                                 f"có hiệu lực kể từ ngày 01 tháng {n} năm 2026.\nTrang {n}/9"} for n in range(1, 10)]
+    cleaned = strip_running_lines(pages)
+    assert all("có hiệu lực kể từ ngày 01 tháng" in page["text"] for page in cleaned)
+    assert all("Trang" not in page["text"] for page in cleaned)
