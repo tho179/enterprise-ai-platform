@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterable, List, Optional
 
-from .ids import fold
+from .ids import fold, fold_keep_length
 
 # "sửa đổi, bổ sung", "sửa đổi", "bãi bỏ", "bổ sung", after fold(); OCR often
 # turns "sửa đổi" into "sửa đôi" / "sửa đối", which fold to the same text.
@@ -82,6 +82,48 @@ def extract_directives(text: str) -> List[Dict[str, Any]]:
         if directive not in found:
             found.append(directive)
     return found
+
+
+_QUOTES = {"\u201c": "\u201d", '"': '"'}
+
+
+def directive_bodies(text: str) -> List[Dict[str, Any]]:
+    """Directives of one chunk with the text each one puts in force.
+
+    [{action, article, clauses, body}]. The body is what follows the
+    announcement ("… như sau:"): the quoted passage when it opens with a quote,
+    else everything up to the next directive. A repeal has no body.
+    """
+    flat = re.sub(r"\s+", " ", text or "").strip()
+    folded = fold_keep_length(flat)  # same length: positions carry over to `flat`
+    found = []
+    for match in DIRECTIVE_RE.finditer(folded):
+        action = _action(match.group("action"))
+        tail = _NEXT_ACTION.split(match.group("tail") or "", maxsplit=1)[0]
+        if action != "bai_bo" and not _ANNOUNCES.search(tail):
+            continue
+        clauses = _numbers(match.group("clauses"))
+        if match.group("dotted"):
+            clauses += re.findall(r"\.(\d+)", match.group("dotted"))
+        found.append((match, {"action": action, "article": match.group("article"),
+                              "clauses": sorted(set(clauses), key=int)}))
+    result: List[Dict[str, Any]] = []
+    for index, (match, directive) in enumerate(found):
+        body = ""
+        if directive["action"] != "bai_bo":
+            end = found[index + 1][0].start() if index + 1 < len(found) else len(flat)
+            rest = flat[match.end():end]
+            announce = re.search(r"nh\w+ sau\s*:|:", fold_keep_length(rest))
+            rest = rest[announce.end():] if announce else rest
+            rest = rest.strip()
+            if rest[:1] in _QUOTES:
+                closing = rest.find(_QUOTES[rest[0]], 1)
+                rest = rest[1:closing if closing > 0 else len(rest)]
+            body = rest.strip(" \u201c\u201d\"")
+        entry = {**directive, "body": body}
+        if entry not in result:
+            result.append(entry)
+    return result
 
 
 def article_of(section_path: Optional[Iterable[str]]) -> Optional[str]:

@@ -118,6 +118,8 @@ export interface ComparisonChanges {
   targetId: string
   targetTitle: string
   byArticle: boolean
+  /** The text is an amendment: only the clauses it names are listed. */
+  amendment?: boolean
   changed: ComparisonChange[]
   added: ComparisonChange[]
   removed: ComparisonChange[]

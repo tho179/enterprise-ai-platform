@@ -245,6 +245,8 @@ const KIND_TAGS = {
   removed: { label: 'Bỏ', color: 'red' },
 } as const
 
+const AMENDMENT_REMOVED = 'Bãi bỏ'
+
 const articleNumber = (heading: string) => /^\s*Điều\s+\d+/i.exec(heading)?.[0] ?? heading
 
 function ChangesTable({ changes }: { changes: ComparisonChanges }) {
@@ -270,7 +272,9 @@ function ChangesTable({ changes }: { changes: ComparisonChanges }) {
       width: '24%',
       render: (_, row) => (
         <>
-          <Tag color={KIND_TAGS[row.kind].color}>{KIND_TAGS[row.kind].label}</Tag> {row.section}
+          <Tag color={KIND_TAGS[row.kind].color}>
+            {changes.amendment && row.kind === 'removed' ? AMENDMENT_REMOVED : KIND_TAGS[row.kind].label}
+          </Tag> {row.section}
         </>
       ),
     },
@@ -282,10 +286,14 @@ function ChangesTable({ changes }: { changes: ComparisonChanges }) {
       <div className="row row--wrap">
         <strong>Khác với “{changes.targetTitle}”:</strong>
         <span className="muted text-sm">
-          sửa {changes.changedCount} · thêm {changes.addedCount} · bỏ {changes.removedCount} · giữ nguyên{' '}
-          {changes.unchangedCount}
+          {changes.amendment
+            ? `sửa ${changes.changedCount} · thêm ${changes.addedCount} · bãi bỏ ${changes.removedCount} · ${changes.unchangedCount} Điều khác giữ nguyên`
+            : `sửa ${changes.changedCount} · thêm ${changes.addedCount} · bỏ ${changes.removedCount} · giữ nguyên ${changes.unchangedCount}`}
         </span>
       </div>
+      {changes.amendment ? (
+        <p className="muted text-sm">Văn bản chỉ nêu các Điều được sửa; những Điều không nhắc tới vẫn giữ nguyên hiệu lực.</p>
+      ) : null}
       {rows.length ? (
         <Table<ChangeRow>
           size="small"

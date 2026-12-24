@@ -293,6 +293,77 @@ def changes(new: Document, old: Document) -> Dict[str, Any]:
     return result
 
 
+CLAUSE_MARK_RE = re.compile(r"(?<![\w%.,)/-])(\d{1,2})\.(?=\s)")
+
+
+def _clause_text(article_text: str, number: str) -> Optional[str]:
+    """The text of clause `number` ("3. …") inside an article, or None.
+    Clauses are found in order, so "10%" or "Điều 26." never count as one."""
+    marks: List[Tuple[int, int]] = []
+    expected = 1
+    for match in CLAUSE_MARK_RE.finditer(article_text):
+        if int(match.group(1)) == expected:
+            marks.append((expected, match.start()))
+            expected += 1
+    for index, (clause, start) in enumerate(marks):
+        if str(clause) == str(int(number)):
+            end = marks[index + 1][1] if index + 1 < len(marks) else len(article_text)
+            return " ".join(article_text[start:end].split())
+    return None
+
+
+def amendment_changes(new: Document, old: Document) -> Optional[Dict[str, Any]]:
+    """What an amendment changes in `old`, directive by directive; None when it
+    names no article of it. The articles it does not mention are untouched, not
+    dropped: an amendment restates only what it changes."""
+    directives = [item for chunk in new.chunks for item in amendments.directive_bodies(chunk.get("text") or "")]
+    old_sections = _sections(old)
+    by_number = {}
+    for section in old_sections:
+        if section.number:
+            by_number.setdefault(section.number, section)
+    result: Dict[str, Any] = {
+        "targetId": old.doc_id, "targetTitle": old.title, "byArticle": True, "amendment": True,
+        "added": [], "changed": [], "removed": [],
+        "addedCount": 0, "changedCount": 0, "removedCount": 0, "unchangedCount": 0,
+    }
+    touched: Set[str] = set()
+    for directive in directives:
+        article, clauses, action = directive["article"], directive["clauses"], directive["action"]
+        section = by_number.get(article)
+        label = section.label.split(">")[-1].strip() if section else f"Điều {article}"
+        if clauses:
+            label += ", khoản " + ", ".join(clauses)
+        if section:
+            touched.add(article)
+            texts = [_clause_text(section.text, clause) for clause in clauses] if clauses else [" ".join(section.text.split())]
+            before_text = " ".join(text for text in texts if text) or " ".join(section.text.split())
+        else:
+            before_text = ""
+        after_text = directive["body"]
+        if action == "bai_bo":
+            kind, item = "removed", {"section": label, "before": _excerpts(_missing_units(before_text, set()) or [before_text])}
+        elif action == "bo_sung" and not (before_text and not clauses):
+            kind, item = "added", {"section": label, "after": _excerpts(_missing_units(after_text, set()) or [after_text])}
+        else:
+            before_grams, after_grams = _trigrams(before_text), _trigrams(after_text)
+            gone = _missing_units(before_text, after_grams)
+            added = _missing_units(after_text, before_grams)
+            if before_text and not gone and not added:
+                result["unchangedCount"] += 1
+                continue
+            kind, item = "changed", {"section": label, "before": _excerpts(gone) or ([] if before_text else ["(không tìm thấy trong bản gốc)"]),
+                                     "after": _excerpts(added) or _excerpts([after_text])}
+        result[f"{kind}Count"] += 1
+        if len(result[kind]) < MAX_SECTIONS:
+            result[kind].append(item)
+    if not directives or not touched and not result["addedCount"]:
+        return None
+    result["unchangedCount"] += len([n for n in by_number if n not in touched])
+    return result
+
+
+
 # ------------------------------------------------------------------- verdict
 def _amended(new: Document, others: Sequence[Document]) -> Tuple[List[str], List[Dict[str, Any]]]:
     """(ids of the named base documents, directives) when the text amends one."""
@@ -350,6 +421,14 @@ def compare(
     def score_of(document: Document) -> float:
         return scores[document.doc_id] if document.doc_id in scores else _measure(new, document).score
 
+    def restates_only(base: Document) -> bool:
+        """The text names `base` and amends it, without restating it."""
+        bases, _ = _amended(new, [base])
+        if base.doc_id not in bases:
+            return False
+        against = _measure(new, base)
+        return against.score < similar or against.ratio < min_ratio
+
     def result(verdict: str, target: Optional[Document], reasons: List[str],
                articles: Optional[List[Dict[str, Any]]] = None,
                differences: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -374,9 +453,9 @@ def compare(
                 "allowedRoles": kept.allowed_roles,
             }
         chosen = by_id.get(target_id or "")
-        shown = chosen or (target if verdict in (NEW_VERSION, OLD_VERSION, UNSURE) else None) or (None if differences else previous)
+        shown = chosen or (target if verdict in (NEW_VERSION, OLD_VERSION, UNSURE, AMENDS) else None) or (None if differences else previous)
         if shown is not None:
-            differences = changes(new, shown)
+            differences = (amendment_changes(new, shown) if restates_only(shown) else None) or changes(new, shown)
         return {
             "verdict": verdict,
             "targetId": target.doc_id if target else None,

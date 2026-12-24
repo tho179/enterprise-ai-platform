@@ -100,6 +100,8 @@ public class AiCompareClient {
             String targetTitle,
             /** False when one of the texts has no articles or headings: it is compared as a whole. */
             boolean byArticle,
+            /** The text is an amendment: only the clauses it names are listed, the rest of the base stands. */
+            Boolean amendment,
             List<Map<String, Object>> added,
             List<Map<String, Object>> changed,
             List<Map<String, Object>> removed,
