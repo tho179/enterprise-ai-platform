@@ -78,6 +78,8 @@ def _label(hit: Dict[str, Any], key: str) -> Optional[str]:
 
 
 EXTERNAL_AUTHORITY = "tham_khao_ngoai"
+# Amending passages added to the evidence of one answer.
+MAX_AMENDING_PASSAGES = 3
 
 
 def _asks_for_the_outside_text(query: str, external: List[Dict[str, Any]], hits: List[Dict[str, Any]]) -> bool:
@@ -583,6 +585,28 @@ class RAGService:
             "\n\n*(Thông tin được trích xuất trực tiếp từ tài liệu đã lập chỉ mục)*"
         )
 
+    def _with_amending_passages(
+        self,
+        selected: List[Dict[str, Any]],
+        allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Add the passage of each amendment that changed a selected passage."""
+        have = {hit.get("chunk_id") for hit in selected}
+        wanted = list(dict.fromkeys(
+            by for hit in selected
+            if (by := _label(hit, "amended_by")) and by not in have
+        ))[:MAX_AMENDING_PASSAGES]
+        if not wanted:
+            return selected
+        found = self.retriever.amending_hits(
+            wanted, allowed_roles=allowed_roles, domains=domains, authorities=authorities,
+        )
+        if found:
+            logger.info("Read %d amending passage(s) next to the amended ones", len(found))
+        return selected + found
+
     def ask(
         self,
         query: str,
@@ -723,6 +747,13 @@ class RAGService:
                 and all(_label(hit, "authority") == EXTERNAL_AUTHORITY for hit in selected_hits)
             ):
                 selected_hits, rescue = [], False
+        # A passage that a later amendment changed in part is read with the
+        # amending passage, or a question that matches only the old wording is
+        # answered with it.
+        if selected_hits:
+            selected_hits = self._with_amending_passages(
+                selected_hits, allowed_roles=allowed_roles, domains=domains, authorities=authorities,
+            )
         # Internal rules before guidance before external references: the LLM
         # reads them in that order and the prompt gives the internal rule the last
         # word (ADR 0003). sorted() is stable, so the evidence order holds within a tier.

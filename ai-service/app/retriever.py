@@ -188,6 +188,7 @@ class VectorRetriever:
                         "version_id": payload.get("version_id"),
                         "file_format": payload.get("file_format"),
                         "amended_note": payload.get("amended_note"),
+                        "amended_by": payload.get("amended_by"),
                         # Qdrant holds only documents ingested by the backend.
                         "source_type": "upload",
                     }
@@ -208,3 +209,63 @@ class VectorRetriever:
             head = self.reranker.rerank(query, head)
             results = head + results[settings.RERANK_CANDIDATES:]
         return results[:top_k]
+
+    def amending_hits(
+        self,
+        chunk_ids: List[str],
+        allowed_roles: Optional[List[str]] = None,
+        domains: Optional[List[str]] = None,
+        authorities: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """The passages of the amendments themselves, by chunk id, under the same
+        visibility filters as a search. Used to put the new wording next to a
+        passage that a later amendment changed in part."""
+        if not chunk_ids:
+            return []
+        must = [FieldCondition(key="chunk_id", match=MatchAny(any=list(chunk_ids)))]
+        if allowed_roles is not None:
+            must.append(FieldCondition(key="allowed_roles", match=MatchAny(any=[*allowed_roles, "*"])))
+        if domains is not None:
+            must.append(FieldCondition(key="domain", match=MatchAny(any=list(domains))))
+        if authorities is not None:
+            must.append(FieldCondition(key="authority", match=MatchAny(any=list(authorities))))
+        try:
+            points, _ = self.qdrant.client.scroll(
+                collection_name=self.qdrant.collection_name,
+                scroll_filter=Filter(
+                    must=must,
+                    must_not=[FieldCondition(key="superseded", match=MatchValue(value=True))],
+                ),
+                limit=len(chunk_ids),
+                with_payload=True,
+            )
+        except Exception as exc:
+            logger.warning("Amending passages not read: %s", exc)
+            return []
+        hits = []
+        for point in points:
+            payload = point.payload or {}
+            hits.append({
+                "score": 0.0,
+                "vector_score": 0.0,
+                "chunk_id": payload.get("chunk_id"),
+                "content": payload.get("content", ""),
+                "amends_passage": True,
+                "metadata": {
+                    "document_id": payload.get("document_id"),
+                    "page_start": payload.get("page_start"),
+                    "page_end": payload.get("page_end"),
+                    "section_path": payload.get("section_path", []),
+                    "document_type": payload.get("document_type"),
+                    "title": payload.get("title"),
+                    "authority": payload.get("authority"),
+                    "domain": payload.get("domain"),
+                    "sensitivity": payload.get("sensitivity"),
+                    "version_id": payload.get("version_id"),
+                    "file_format": payload.get("file_format"),
+                    "amended_note": payload.get("amended_note"),
+                    "amended_by": payload.get("amended_by"),
+                    "source_type": "upload",
+                },
+            })
+        return hits
