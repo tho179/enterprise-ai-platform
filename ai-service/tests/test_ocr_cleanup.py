@@ -159,3 +159,34 @@ def test_a_clause_that_differs_only_in_its_digits_is_not_a_running_line():
     cleaned = strip_running_lines(pages)
     assert all("có hiệu lực kể từ ngày 01 tháng" in page["text"] for page in cleaned)
     assert all("Trang" not in page["text"] for page in cleaned)
+
+
+def _scan(n, head, body_lines=6):
+    body = "\n".join(f"Quy định số {k} áp dụng cho toàn bộ nhân viên của công ty ở trang {n}, không có ngoại lệ nào" for k in range(body_lines))
+    return {"page": n, "text": f"{head}\n{body}\nTrang {n}/12"}
+
+
+def test_a_running_header_is_removed_whichever_way_the_ocr_misread_it():
+    from app.document_parser import strip_running_lines
+    heads = ["Nội bộ / Use Only", "Nội bộ / ưernal Use Only", "Nội bộ / ưernal se Only", "Nội bộ / Use On\"?",
+             "Nội bộ / OnÌy", "Nội bộ Use Only", "Nội bộ / Use Only", "Nội bộ / | Use"]
+    cleaned = strip_running_lines([_scan(n + 1, head) for n, head in enumerate(heads)])
+    assert all("Nội bộ" not in page["text"] and "Trang" not in page["text"] for page in cleaned)
+    assert all(page["text"].count("Quy định số") == 6 for page in cleaned)
+
+
+def test_headings_that_differ_in_a_number_are_not_one_running_line():
+    from app.document_parser import strip_running_lines
+    pages = [{"page": n, "text": f"Điều {n}. Quyền và nghĩa vụ của cổ đông\nNội dung điều {n} nêu rõ phạm vi áp dụng riêng của điều này\nDòng cuối {n}"}
+             for n in range(1, 10)]
+    cleaned = strip_running_lines(pages)
+    assert all(page["text"].startswith(f"Điều {page['page']}.") for page in cleaned)
+
+
+def test_a_running_header_glued_to_the_first_line_of_text_is_cut_off_it():
+    from app.document_parser import strip_running_lines
+    pages = [_scan(n, "Nội bộ / Use Only") for n in range(1, 9)]
+    pages[2]["text"] = pages[2]["text"].replace(
+        "Nội bộ / Use Only\n", "Nội bộ / ưernal Use Only Departnent: là một bộ phận chịu trách nhiệm về an toàn thông tin\n", 1)
+    cleaned = strip_running_lines(pages)
+    assert cleaned[2]["text"].startswith("Departnent: là một bộ phận")

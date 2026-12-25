@@ -1,6 +1,7 @@
 import io
 import logging
 import re
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Optional
 import pymupdf
@@ -195,10 +196,71 @@ def _running_key(line: str) -> str:
     return re.sub(r"\d+", "#", folded) if _PAGE_NUMBER.match(folded) else folded
 
 
+RUNNING_SIMILAR = 0.75          # how alike two readings of one line must be
+RUNNING_FUZZY_MIN_CHARS = 10    # shorter lines ("IV.", "10.") are compared exactly
+RUNNING_PREFIX_SIMILAR = 0.80
+RUNNING_READINGS = 12           # readings of one running line kept for the glued-line check
+
+
+def _digits(text: str) -> list[str]:
+    return re.findall(r"\d+", text)
+
+
+def _alike(left: str, right: str) -> bool:
+    """Two readings of one running line: the OCR drops, adds and swaps letters
+    ("Nội bộ / ưernal se Only" for "Nội bộ / Use Only"), but never turns one number
+    into another, so "Điều 5. Quyền" and "Điều 6. Nghĩa vụ" stay two headings."""
+    if left == right:
+        return True
+    if min(len(left), len(right)) < RUNNING_FUZZY_MIN_CHARS or _digits(left) != _digits(right):
+        return False
+    if abs(len(left) - len(right)) > 0.4 * max(len(left), len(right)):
+        return False
+    matcher = SequenceMatcher(None, left, right, autojunk=False)
+    return (
+        matcher.real_quick_ratio() >= RUNNING_SIMILAR
+        and matcher.quick_ratio() >= RUNNING_SIMILAR
+        and matcher.ratio() >= RUNNING_SIMILAR
+    )
+
+
+def _running_prefix(line: str, representatives: list[str]) -> int:
+    """Where a running line ends when OCR glued it to the text after it
+    ("Nội bộ / ưernal Use Only Departnent: means that…"); 0 when it does not."""
+    folded = " ".join(line.casefold().split())
+    best, cut = 0.0, 0
+    for rep in representatives:
+        if len(rep) < RUNNING_FUZZY_MIN_CHARS:
+            continue
+        for end in range(max(len(rep) - 3, 1), min(len(rep) + 8, len(folded) - RUNNING_FUZZY_MIN_CHARS) + 1):
+            ratio = SequenceMatcher(None, rep, folded[:end], autojunk=False).ratio()
+            if ratio > best:
+                best, cut = ratio, end
+    if best < RUNNING_PREFIX_SIMILAR:
+        return 0
+    # `cut` counts characters of the whitespace-collapsed line: map it back.
+    seen, index = 0, 0
+    collapsed = False
+    for index, char in enumerate(line):
+        if seen >= cut:
+            break
+        if char.isspace():
+            if not collapsed:
+                seen += 1
+            collapsed = True
+        else:
+            seen += 1
+            collapsed = False
+    else:
+        index = len(line)
+    return index
+
+
 def strip_running_lines(pages: list[dict]) -> list[dict]:
     """Remove page headers and footers ("Nội bộ / Use Only", "Trang 19/21"): a line
-    that opens or closes at least half of the pages, ignoring only its page number. They start chunks with words
-    that say nothing and, repeated in every chunk, dilute what each one is about."""
+    that opens or closes at least half of the pages, whichever way the OCR misread it,
+    page number aside. They start chunks with words that say nothing and, repeated
+    in every chunk, dilute what each one is about."""
     if len(pages) < RUNNING_MIN_PAGES:
         return pages
     edges = []
@@ -210,16 +272,40 @@ def strip_running_lines(pages: list[dict]) -> list[dict]:
     for keys in edges:
         for key in keys:
             counts[key] = counts.get(key, 0) + 1
+    # One cluster per running line, whichever way it was read: the commonest
+    # reading stands for the rest.
+    clusters: list[list[str]] = []
+    for key in sorted(counts, key=lambda k: (-counts[k], k)):
+        for cluster in clusters:
+            # Like any reading already in the cluster, not only the commonest one:
+            # "…ưernal Use" is close to "…ưernal Use Only", not to "…Use Only".
+            if any(_alike(member, key) for member in cluster):
+                cluster.append(key)
+                break
+        else:
+            clusters.append([key])
     needed = max(3, int(RUNNING_SHARE * len(pages) + 0.999))
-    running = {key for key, count in counts.items() if count >= needed and len(key) > 3}
+    running: set[str] = set()
+    representatives: list[str] = []
+    for cluster in clusters:
+        members = set(cluster)
+        if len(cluster[0]) > 3 and sum(1 for keys in edges if keys & members) >= needed:
+            running |= members
+            # Every reading seen, commonest first: a glued line is compared with
+            # the reading it is closest to.
+            representatives.extend(cluster[:RUNNING_READINGS])
     if not running:
         return pages
     for page in pages:
         lines = page["text"].split("\n")
         filled = [i for i, line in enumerate(lines) if line.strip()]
         edge = filled[:RUNNING_LINES_AT_EDGE] + filled[-RUNNING_LINES_AT_EDGE:]
-        drop = {i for i in edge if _running_key(lines[i]) in running}
-        if drop:
+        drop = {i for i in edge if len(lines[i].strip()) <= RUNNING_MAX_CHARS and _running_key(lines[i]) in running}
+        for i in set(edge) - drop:
+            cut = _running_prefix(lines[i], representatives) if len(lines[i].strip()) > RUNNING_MAX_CHARS else 0
+            if cut:
+                lines[i] = lines[i][cut:].lstrip(" /|-:;.")
+        if drop or any(lines[i] != line for i, line in enumerate(page["text"].split("\n"))):
             page["text"] = "\n".join(line for i, line in enumerate(lines) if i not in drop).strip()
     return [page for page in pages if page["text"]]
 
