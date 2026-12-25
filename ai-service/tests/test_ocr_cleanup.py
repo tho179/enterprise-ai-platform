@@ -190,3 +190,22 @@ def test_a_running_header_glued_to_the_first_line_of_text_is_cut_off_it():
         "Nội bộ / Use Only\n", "Nội bộ / ưernal Use Only Departnent: là một bộ phận chịu trách nhiệm về an toàn thông tin\n", 1)
     cleaned = strip_running_lines(pages)
     assert cleaned[2]["text"].startswith("Departnent: là một bộ phận")
+
+
+def test_amending_passage_joins_the_amended_one():
+    from app.rag_service import RAGService
+
+    class Retriever:
+        def amending_hits(self, ids, **_):
+            return [{"chunk_id": i, "content": "new wording", "metadata": {}} for i in ids]
+
+    service = RAGService.__new__(RAGService)
+    service.retriever = Retriever()
+    old = {"chunk_id": "c1", "metadata": {"amended_by": "a1"}}
+    plain = {"chunk_id": "c2", "metadata": {}}
+    out = service._with_amending_passages([old, plain])
+    assert [hit["chunk_id"] for hit in out] == ["c1", "c2", "a1"]
+    # Already selected, or nothing amended: unchanged.
+    both = [old, {"chunk_id": "a1", "metadata": {}}]
+    assert service._with_amending_passages(both) == both
+    assert service._with_amending_passages([plain]) == [plain]

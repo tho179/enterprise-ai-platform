@@ -37,7 +37,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start, c.amended_note AS amended_note,
+       c.page_start AS page_start, c.amended_note AS amended_note, c.amended_by AS amended_by,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, related, 'entity' AS via
 ORDER BY matched DESC, related ASC, c.chunk_index
@@ -60,7 +60,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start, c.amended_note AS amended_note,
+       c.page_start AS page_start, c.amended_note AS amended_note, c.amended_by AS amended_by,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, 1 AS related, 'references' AS via
 ORDER BY matched DESC, c.chunk_index
@@ -86,7 +86,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start, c.amended_note AS amended_note,
+       c.page_start AS page_start, c.amended_note AS amended_note, c.amended_by AS amended_by,
        c.page_end AS page_end, c.section_path AS section_path,
        matched, 2 AS related, 'shared_entity' AS via
 ORDER BY matched DESC, c.chunk_index
@@ -112,7 +112,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start, c.amended_note AS amended_note,
+       c.page_start AS page_start, c.amended_note AS amended_note, c.amended_by AS amended_by,
        c.page_end AS page_end, c.section_path AS section_path,
        1 AS matched, 0 AS related, 'text' AS via
 ORDER BY score DESC
@@ -138,7 +138,7 @@ RETURN c.chunk_id AS chunk_id, c.text AS content, d.doc_id AS document_id,
        d.title AS title, d.document_type AS document_type,
        d.authority AS authority, d.domain AS domain, d.sensitivity AS sensitivity,
        d.source_type AS source_type, d.source_uri AS source_uri,
-       c.page_start AS page_start, c.amended_note AS amended_note,
+       c.page_start AS page_start, c.amended_note AS amended_note, c.amended_by AS amended_by,
        c.page_end AS page_end, c.section_path AS section_path,
        1 AS matched, 0 AS related, 'vector' AS via, score AS similarity
 ORDER BY score DESC
@@ -242,7 +242,7 @@ WHERE n.chunk_index - c.chunk_index IN [-1] + range(1, $ahead)
   AND coalesce(n.version_id, '') = coalesce(c.version_id, '')
   AND n.superseded_by IS NULL AND NOT n.chunk_id IN $chunk_ids
 RETURN c.chunk_id AS of, n.chunk_index - c.chunk_index AS step, n.chunk_id AS chunk_id, n.text AS content, n.page_start AS page_start,
-       n.page_end AS page_end, n.amended_note AS amended_note
+       n.page_end AS page_end, n.amended_note AS amended_note, n.amended_by AS amended_by
 ORDER BY rank, n.chunk_index;
 
 // Tài liệu theo nhãn mà vai trò được đọc, để giao diện ẩn tab hỏi đáp trống (ADR 0009).

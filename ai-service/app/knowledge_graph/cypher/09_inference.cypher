@@ -407,6 +407,9 @@ WITH rule, x, a, ac,
 MATCH (b:Document)
 WHERE b.doc_id IN bases AND b.doc_id <> a.doc_id AND coalesce(b.is_current, true)
   AND b.duplicate_of IS NULL AND coalesce(b.effective_date, '') <= a.effective_date
+  // Hai bản cùng tên cùng ngày (bản kho tri thức mất số Điều, bản tải lên còn):
+  // chỉ bản có Điều cần sửa mới đáng làm bản gốc.
+  AND EXISTS { (b)-[:HAS_CHUNK]->(:Chunk {article: x.article}) }
 WITH rule, x, a, ac, b ORDER BY b.effective_date DESC, b.doc_id
 WITH rule, x, a, ac, head(collect(b)) AS b
 MATCH (b)-[:HAS_CHUNK]->(bc:Chunk {article: x.article})
@@ -467,4 +470,5 @@ WHERE c.superseded_by IS NOT NULL OR c.amended_note IS NOT NULL OR copied
 RETURN c.chunk_id AS chunk_id,
        (copied OR c.superseded_by IS NOT NULL
         OR coalesce(d.superseded_reason, '') IN ['consolidated', 'series']) AS superseded,
-       c.amended_note AS amended_note;
+       c.amended_note AS amended_note,
+       c.amended_by AS amended_by;

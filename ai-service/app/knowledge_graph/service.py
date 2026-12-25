@@ -267,6 +267,7 @@ def graph_hit_from_row(row: Dict[str, Any], question: str = "") -> Dict[str, Any
             ],
             # Set by rule AM1 when a later amendment changed this article.
             "amended_note": row.get("amended_note"),
+            "amended_by": row.get("amended_by"),
         },
         "from_graph": True,
         "article_match": article_match,
