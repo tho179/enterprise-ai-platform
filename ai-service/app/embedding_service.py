@@ -122,3 +122,16 @@ class EmbeddingService:
             embedded_chunks.append(new_chunk)
 
         return embedded_chunks
+
+
+def heading_of(hit: Dict[str, Any]) -> str:
+    """"<document> › <section path>" of a hit, or "" when contextual scoring is off."""
+    if not settings.RERANK_SECTION_CONTEXT:
+        return ""
+    meta = hit.get("metadata") or {}
+    return passage_text("", meta.get("title"), meta.get("section_path"), True).strip()
+
+
+def with_heading(hit: Dict[str, Any], text: str) -> str:
+    heading = heading_of(hit)
+    return f"{heading}\n{text}" if heading else text

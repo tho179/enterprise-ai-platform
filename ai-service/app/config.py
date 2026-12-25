@@ -109,7 +109,9 @@ class Settings:
     INTERNAL_CANDIDATES: int = int(os.getenv("INTERNAL_CANDIDATES", "60"))
     INTERNAL_RESERVE: int = int(os.getenv("INTERNAL_RESERVE", "5"))
     # The graph's best hits always reach the cross-encoder (app/rag_service.py).
-    GRAPH_RESERVE: int = int(os.getenv("GRAPH_RESERVE", "3"))
+    # 3 left out the password clauses the graph ranked 4th after a re-index; each
+    # extra hit costs one cross-encoder pass.
+    GRAPH_RESERVE: int = int(os.getenv("GRAPH_RESERVE", "5"))
     # Strongest answer windows in which an internal one, clearing its gate,
     # makes external references stop counting as evidence (app/answer_policy.py).
     INTERNAL_FIRST_WINDOWS: int = int(os.getenv("INTERNAL_FIRST_WINDOWS", "8"))
@@ -118,6 +120,16 @@ class Settings:
     # not only from the best-scored one. 1 = the best-scored document only.
     ANSWER_SOURCES: int = int(os.getenv("ANSWER_SOURCES", "3"))
     RERANK_PASSAGE_CHARS: int = int(os.getenv("RERANK_PASSAGE_CHARS", "800"))
+    # The cross-encoder also reads "<document> › <section path>" before the text: a
+    # chunk cut from the middle of a long section ("không truyền Mật khẩu qua
+    # email") says nothing about its subject without it (scores -5 without, -0.5 with).
+    # Tesseract languages. "vie+eng" reads the English beside the Vietnamese cleanly
+    # ("Internal Use Only") but drops the accents of Vietnamese capitals: on a policy
+    # scan the all-caps words with accents fell from 186 to 104 and headings such
+    # as "QUẢN LÝ TRUY CẬP" came out "QUAN LY TRUY CẬP", which costs retrieval more.
+    # Left at "vie"; set OCR_LANG=vie+eng for a document that is mostly English.
+    OCR_LANG: str = os.getenv("OCR_LANG", "vie")
+    RERANK_SECTION_CONTEXT: bool = os.getenv("RERANK_SECTION_CONTEXT", "true").lower() in ("1", "true", "yes")
     # Dưới ngưỡng này thì từ chối, áp dụng cho mọi dạng câu hỏi. Giá trị đặt từ
     # bộ câu hỏi dò ban đầu, không dò lại trên bộ đánh giá trong data/eval.
     RERANK_GATE: float = float(os.getenv("RERANK_GATE", "-1.5"))

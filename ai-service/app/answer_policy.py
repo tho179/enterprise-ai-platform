@@ -648,6 +648,42 @@ def _repeats(statement: str, window: str) -> bool:
     return bool(wanted) and len(wanted & runs(window)) / len(wanted) >= 0.6
 
 
+# A chunk the cross-encoder scores this high with its heading in front is on the
+# question's topic whatever words its clauses use ("Người dùng" for "nhân viên").
+SECTION_BACKED_SCORE = 0.0
+SECTION_BACKED_MAX = 2
+
+
+def _with_section_backed(
+    query: str,
+    hits: List[Dict[str, Any]],
+    selected: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Add the chunks of a section named after the question's topic.
+
+    The word check on an answer window cannot see that the clauses under
+    "3. Mật khẩu/ Passwords" answer "quản lý mật khẩu": they are written with
+    other words and the window does not repeat the heading. The chunk-level
+    cross-encoder score, taken with the heading, can. Only open questions, only
+    internal text, only chunks whose heading shares a word pair with the
+    question, only after the windows have been chosen: nothing chosen moves."""
+    chosen = {hit.get("chunk_id") for hit in selected}
+    pairs = _bigrams(query)
+    extra = []
+    for hit in hits:
+        meta = hit.get("metadata") or {}
+        if hit.get("chunk_id") in chosen or meta.get("authority") == "tham_khao_ngoai":
+            continue
+        if float(hit.get("rerank_score", float("-inf"))) < SECTION_BACKED_SCORE:
+            continue
+        heading = " ".join(str(part) for part in meta.get("section_path") or [] if part != "Phần mở đầu")
+        if heading and pairs & _bigrams(heading):
+            extra.append({**hit, "answer_window": hit.get("content", "")})
+        if len(extra) >= SECTION_BACKED_MAX:
+            break
+    return selected + extra
+
+
 def select_evidence(
     query: str,
     hits: List[Dict[str, Any]],
@@ -963,6 +999,8 @@ def select_evidence(
         if len(selected) >= limit:
             break
 
+    if intent == "default" and selected and not article_mode and not external(best):
+        selected = _with_section_backed(query, hits, selected)
     if article_mode or not selected or external(best):
         return selected
     # The same rule may stand in several company documents (Điều lệ, Quy chế quản

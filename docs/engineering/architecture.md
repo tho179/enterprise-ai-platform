@@ -5,7 +5,7 @@ quyết định nền tảng. Quyết định chi tiết nằm trong `adr/` (ADR
 phi chức năng trong `nfr.md`; mô hình mối đe doạ trong `threat-model.md`; đối chiếu
 pháp lý trong `compliance.md`; đánh giá tác động dữ liệu cá nhân trong `dpia.md`.
 
-Cập nhật: 2026-12-12 (ADR 0018–0022).
+Cập nhật: 2026-12-20 (quyền duyệt tài liệu, luật của agent).
 
 ## 1. Ngữ cảnh (C4 mức 1)
 
@@ -81,7 +81,7 @@ flowchart TB
 | frontend | Giao diện, hiển thị trích dẫn, xem tệp gốc an toàn | Không giữ quyền |
 | api-gateway | Cửa vào duy nhất: định tuyến, gắn `X-Request-Id`, hỏi identity về tài khoản sau mỗi token, chặn `/internal/**`, ngắt mạch khi một service không trả lời | Không chứa nghiệp vụ, không có database |
 | identity-service | Tài khoản, mật khẩu, vai trò, phòng ban, quản lý trực tiếp; ký token; phát `user.upserted` | Không biết tài liệu, đơn từ |
-| document-service | Tài liệu, nhãn, duyệt 4 mắt, vòng đời, pipeline nạp sang ai-service | Không gửi thông báo trực tiếp (phát sự kiện) |
+| document-service | Tài liệu, nhãn, duyệt trước khi xuất bản, vòng đời, pipeline nạp sang ai-service | Không gửi thông báo trực tiếp (phát sự kiện) |
 | assistant-service | Hỏi đáp qua ai-service, lịch sử, bộ đệm, giới hạn tần suất, audit (che PII) | Không đọc bảng tài liệu |
 | workplace-service | Nghỉ phép, phê duyệt, ticket, thông báo + WebSocket, báo cáo, lịch nghỉ lễ; bản sao tài khoản | Không sửa tài khoản |
 | work-service | Giao việc, giờ làm được xác nhận, số liệu, kỳ đánh giá; bản sao ngày lễ, nghỉ phép, ticket | Không chấm điểm tự động, không dùng lịch sử hỏi đáp |
@@ -137,16 +137,20 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PROCESSING: ADMIN tải lên (kiểm tra đuôi + byte đầu)
+    [*] --> PROCESSING: MANAGER hoặc ADMIN tải lên (kiểm tra đuôi + byte đầu)
     PROCESSING --> INGESTED: trích xuất, OCR + sửa dấu, chia đoạn
     PROCESSING --> FAILED
     INGESTED --> PENDING_REVIEW: so sánh với kho (ADR 0021); chưa có trong trợ lý; phát notification.requested
-    PENDING_REVIEW --> APPROVED: người khác người tải lên duyệt
+    PENDING_REVIEW --> APPROVED: ADMIN duyệt (mặc định được tự duyệt)
     PENDING_REVIEW --> REJECTED: kèm lý do
     APPROVED --> Published: nạp vector + đồ thị, phát document.index-changed
     Published --> Retired: ADMIN ngừng hiệu lực (xoá vector)
     Retired --> Published: khôi phục
 ```
+
+Chỉ ADMIN duyệt hoặc từ chối. Theo mặc định, ADMIN được duyệt phiên bản do chính
+mình tải lên, và ghi chú duyệt bắt đầu bằng "Tự duyệt". Đặt
+`DOCUMENT_ALLOW_SELF_REVIEW=false` để bắt buộc người duyệt khác người tải lên.
 
 Mỗi bước xử lý là một dòng `ingestion_tasks` (`PROCESS`, `REINDEX`, `PUBLISH`),
 ghi trước khi giao cho worker. `IngestionQueue` quét lại các dòng còn `PROCESSING`
@@ -157,13 +161,13 @@ tác vụ (ADR 0014).
 
 | Mô-đun | Vai trò |
 |---|---|
-| `document_parser.py`, `ocr_correction.py` | PDF: lớp chữ hoặc Tesseract `vie`, kể cả trang scan chỉ có dòng chữ ký số; sửa dấu theo cụm (ADR 0006 / 5a) |
+| `document_parser.py`, `ocr_correction.py` | PDF: lớp chữ hoặc Tesseract `vie`, kể cả trang scan chỉ có dòng chữ ký số; sửa dấu theo cụm (ADR 0006 / 5a); bỏ dấu mộc, chữ ký, dòng chấm mục lục (`ocr_cleanup.py`); bảng thành từng hàng; khôi phục dấu theo hai từ liền kề (`accent_restore.py`, mô hình dựng bằng `scripts/50_build_accent_model.py`) |
 | `office_parser.py` | DOCX/XLSX/MD/HTML/TXT theo cấu trúc sẵn có của tệp (ADR 0006) |
 | `adaptive_chunker.py` | Chia đoạn theo mục → đoạn văn → câu |
 | `knowledge_graph/` | Ontology, trích thực thể, Cypher (schema, nạp, truy xuất, luật, suy diễn) |
 | `retriever.py`, `rag_service.py` | Truy xuất lai, RRF, rerank, ngữ cảnh có rào, trích dẫn |
 | `answer_policy.py`, `answer_rules.py` | Chọn bằng chứng: cửa sổ trả lời, cổng điểm, dạng câu hỏi |
-| `agent/` | Agent dựa luật: nhận thức → luật R1–R9 → hành động, có vết |
+| `agent/` | Agent dựa luật: nhận thức → luật R1–R8 → hành động, có vết |
 | `guardrails.py`, `llm_policy.py` | Chống chèn lệnh, giới hạn đầu vào; nhà cung cấp theo độ mật |
 | `llm_client.py` | Chuỗi LLM dự phòng, kiểm chứng câu trả lời |
 
@@ -173,7 +177,7 @@ tác vụ (ADR 0014).
 |---|---|
 | [0001](adr/0001-hybrid-graphrag-architecture.md) | Tách backend / ai-service; GraphRAG lai + agent dựa luật; chỉ trả lời khi có bằng chứng |
 | [0002](adr/0002-security-baseline.md) | Nền bảo mật: guardrails, token nội bộ, CI + cổng chất lượng, chuỗi cung ứng ghim phiên bản |
-| [0003](adr/0003-document-governance.md) | Nhãn tài liệu, duyệt 4 mắt, vòng đời |
+| [0003](adr/0003-document-governance.md) | Nhãn tài liệu, duyệt trước khi xuất bản, vòng đời |
 | [0004](adr/0004-llm-provider-policy.md) | Nhà cung cấp LLM theo độ mật |
 | [0005](adr/0005-chat-history-and-monitoring.md) | Lịch sử phía máy chủ, đánh giá, giám sát AI |
 | [0006](adr/0006-non-pdf-documents.md) | DOCX, XLSX, Markdown, HTML, TXT |

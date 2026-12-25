@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 from sentence_transformers import CrossEncoder
 
 from app.config import settings
+from app.embedding_service import with_heading
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,11 @@ CACHE_SIZE = 4096
 # Answer windows run from 40 to 240 tokens and a batch is padded to its longest:
 # small batches score the same and take a third less time on a CPU than 32.
 BATCH_SIZE = 8
+
+
+def rerank_passage(hit: Dict[str, Any]) -> str:
+    """What the cross-encoder reads for a hit: its heading, then the start of its text."""
+    return with_heading(hit, (hit.get("content") or "")[: settings.RERANK_PASSAGE_CHARS])
 
 
 class RerankerService:
@@ -61,10 +67,7 @@ class RerankerService:
     def rerank(self, query: str, hits: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not self.enabled or not hits:
             return hits
-        pairs = [
-            (query, hit["content"][: settings.RERANK_PASSAGE_CHARS])
-            for hit in hits
-        ]
+        pairs = [(query, rerank_passage(hit)) for hit in hits]
         for hit, score in zip(hits, self._predict(pairs)):
             hit["rerank_score"] = round(score, 4)
         return sorted(hits, key=lambda hit: hit["rerank_score"], reverse=True)

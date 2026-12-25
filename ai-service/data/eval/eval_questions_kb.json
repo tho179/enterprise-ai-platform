@@ -71,8 +71,7 @@
   "difficulty": "hard",
   "document": "Quy_trinh_danh_gia_nha_cung_cap",
   "gold_chunk_ids": [
-   "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c8",
-   "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c9"
+   "doc-3cd566e6-35fe-40c0-9020-eda364e05af8-v1-c11"
   ],
   "answer_facts": [
    "chat luong dich vu",
@@ -136,8 +135,8 @@
   "document": "Luat_Doanh_nghiep_59_2020_QH14",
   "note": "Trước đây xếp ngoài phạm vi vì chưa có Luật Doanh nghiệp; khoản 4 Điều 135 Luật Doanh nghiệp 59/2020/QH14 có quy định, tài liệu nội bộ không nêu.",
   "gold_chunk_ids": [
-   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c287",
-   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c288"
+   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c281",
+   "doc-5cb4da3c-165d-437c-b491-60b56ff002cb-v3-c282"
   ],
   "answer_facts": [
    "06 thang"
@@ -186,7 +185,7 @@
   "difficulty": "easy",
   "document": "Chinh_sach_nhan_quyen",
   "gold_chunk_ids": [
-   "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c9"
+   "doc-034c17e7-03dc-491d-bd0b-e8d5d7a52ab5-v1-c10"
   ],
   "answer_facts": [
    "lao dong tre em"
@@ -204,7 +203,7 @@
    "chk-6f3da8abca62caad",
    "chk-c414aad337ba465a",
    "chk-7e42ea3f08b3f65a",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c23"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c22"
   ],
   "answer_facts": [
    "10%"
@@ -219,7 +218,7 @@
   "difficulty": "easy",
   "document": "Quy_dinh_an_ninh_thong_tin",
   "gold_chunk_ids": [
-   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c63"
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c60"
   ],
   "answer_facts": [
    "khong duoc chia se"
@@ -317,7 +316,8 @@
   "difficulty": "easy",
   "document": "Quy_dinh_an_ninh_thong_tin",
   "gold_chunk_ids": [
-   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c63",
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c60",
+   "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c61",
    "doc-e191de47-fa28-40c8-9a7f-e6ebf37a87cf-v1-c35"
   ],
   "answer_facts": [
@@ -455,7 +455,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
   ],
   "answer_facts": [],
   "id": "g005"
@@ -467,8 +467,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c41"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c39",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c40"
   ],
   "answer_facts": [],
   "id": "g006"
@@ -505,7 +505,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c51"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c50"
   ],
   "answer_facts": [],
   "id": "g009"
@@ -532,7 +532,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c49"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
   ],
   "answer_facts": [],
   "id": "g011"
@@ -570,7 +570,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c5"
   ],
   "answer_facts": [],
   "id": "g014"
@@ -582,7 +582,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c48"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c47"
   ],
   "answer_facts": [],
   "id": "g015"
@@ -594,8 +594,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c42",
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c43"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41",
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c42"
   ],
   "answer_facts": [],
   "id": "g016"
@@ -607,8 +607,8 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c45"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c43",
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c44"
   ],
   "answer_facts": [],
   "id": "g017"
@@ -672,7 +672,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c16"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c15"
   ],
   "answer_facts": [],
   "id": "g022"
@@ -696,9 +696,9 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c6",
    "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c7",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8",
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c9"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c8"
   ],
   "answer_facts": [],
   "id": "g024"
@@ -723,7 +723,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c41"
+   "doc-e5b75091-0c6c-48d5-bc95-e1a3cfa6681a-v1-c40"
   ],
   "answer_facts": [],
   "id": "g026"
@@ -760,7 +760,7 @@
   "group": "dieu_khoan_upload",
   "difficulty": "medium",
   "gold_chunk_ids": [
-   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c11"
+   "doc-1cb5c2d8-7a56-46b0-b65f-4c3650a27fb7-v1-c10"
   ],
   "answer_facts": [],
   "id": "g029"

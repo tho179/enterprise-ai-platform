@@ -133,6 +133,27 @@ def test_an_amendment_names_its_base_and_its_articles():
         ("15", ["2"], "sua_doi"), ("20", [], "bai_bo")]
 
 
+def test_an_amendment_shows_only_the_clauses_it_changes():
+    # The articles it does not restate are untouched, never "removed".
+    base = doc("d", "Điều lệ công ty 2025", [
+        {"text": "Điều 15. Hội đồng Quản trị\n1. Hội đồng có từ 03 đến 11 thành viên. Nhiệm kỳ không quá năm năm. "
+                 "2. Cổ đông nắm giữ từ 10% tổng số cổ phần được đề cử một ứng viên.",
+         "section_path": ["Điều 15. Hội đồng Quản trị"]}] + articles(40, first=100))
+    text = [{"text": "BẢN ĐIỀU CHỈNH. Căn cứ Điều lệ Công ty 2025, nay sửa đổi như sau: "
+                     "1. Sửa đổi khoản 1 Điều 15 như sau: “1. Hội đồng có từ 05 đến 20 thành viên. Nhiệm kỳ không quá năm năm.” "
+                     "2. Bãi bỏ Điều 120. Điều 2. Hiệu lực thi hành. Có hiệu lực từ ngày ký.", "section_path": []}]
+    result = verdict(doc("new", "Bản điều chỉnh lần 1", text), [base])
+    changes = result["changes"]
+    assert (result["verdict"], changes["targetId"], changes["amendment"]) == ("AMENDS", "d", True)
+    assert (changes["changedCount"], changes["addedCount"], changes["removedCount"]) == (1, 0, 1)
+    assert changes["unchangedCount"] == 39  # every article it does not name
+    changed = changes["changed"][0]
+    assert changed["section"].endswith("khoản 1") and "Hiệu lực" not in " ".join(changed["after"])
+    assert any("03 đến 11" in line for line in changed["before"])
+    assert any("05 đến 20" in line for line in changed["after"])
+    assert "Nhiệm kỳ không quá năm năm" not in " ".join(changed["before"] + changed["after"])  # clause 2 and the same words stay out
+
+
 def test_two_alike_texts_without_a_sign_are_left_to_a_person():
     # Two different amendments of the charter share 85 % of their text.
     other = doc("a", "Phụ lục hợp đồng số 1", articles(40))

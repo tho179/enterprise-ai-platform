@@ -82,7 +82,7 @@ class DocumentComparisonServiceTest {
 
     private static Comparison result(String verdict, String target, Candidate... candidates) {
         Changes changes = target == null ? null
-                : new Changes(target, "Bản " + target, true, List.of(), List.of(), List.of(), 1, 2, 0, 9);
+                : new Changes(target, "Bản " + target, true, null, List.of(), List.of(), List.of(), 1, 2, 0, 9);
         return new Comparison(verdict, target, target == null ? null : "Bản " + target,
                 List.of("Nội dung giống 90% với “Bản " + target + "”."),
                 java.util.Arrays.stream(candidates).map(Candidate::allowedRoles).toList(),
