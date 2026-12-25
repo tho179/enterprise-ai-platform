@@ -152,6 +152,9 @@ def _referenced(answer: str, citations: List[CitationItem]) -> List[CitationItem
     return kept or citations
 
 
+_AMENDED_BY = re.compile(r'bởi "([^"]+)"')
+
+
 def _with_amendment_notes(answer: str, citations: List[CitationItem]) -> str:
     """Warn when a cited article was partly changed by a later amendment (AM1).
 
@@ -159,6 +162,13 @@ def _with_amendment_notes(answer: str, citations: List[CitationItem]) -> str:
     is kept, so the reader must learn which clauses no longer read this way.
     """
     notes = list(dict.fromkeys(c.amended_note for c in citations if c.amended_note))
+    # The answer already names the amending text (the amending passage is read
+    # with the amended one): the note would say the same twice.
+    folded = fold_text(answer)
+    notes = [
+        note for note in notes
+        if not (named := _AMENDED_BY.search(note)) or fold_text(named.group(1)) not in folded
+    ]
     if not notes:
         return answer
     return answer + "\n\n" + "\n".join(f"> **Lưu ý:** {note}." for note in notes)

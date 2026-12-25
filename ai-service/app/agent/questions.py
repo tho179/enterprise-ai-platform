@@ -36,6 +36,8 @@ _GLUE = set("la cua co thi ve trong cho khi duoc nhu the nao gi bao nhieu lau ai
 _FRAME = set("va con dong thoi voi lai cho toi minh em hoi biet xin giup nhe a ban hay vui long cung ngoai ra thi la".split())
 
 # A model greets in every answer; under a heading that reads as a second start.
+# "> **Lưu ý:** ..." lines that rag_service appends to an answer.
+_NOTE = re.compile(r"^> \*\*Lưu ý:\*\*.*$", re.MULTILINE)
 _GREETING = re.compile(r"^(?:Dạ,? *)?(?:Xin )?[Cc]hào (?:bạn|anh/chị)[,.!]?\s+")
 
 _PROMPT = """Tách CÂU HỎI của người dùng thành các câu hỏi riêng, mỗi câu hỏi đúng một ý.
@@ -115,6 +117,7 @@ def join(question: str, parts: List[str], answers: List[AskResponse]) -> AskResp
     citations: List[CitationItem] = []
     places: Dict[Tuple, int] = {}
     blocks: List[str] = []
+    notes: List[str] = []
     for part, answer in zip(parts, answers):
         numbers: Dict[int, int] = {}
         for citation in answer.citations:
@@ -131,6 +134,10 @@ def join(question: str, parts: List[str], answers: List[AskResponse]) -> AskResp
             return f"[{number}]" if number else ""
 
         text = _GREETING.sub("", re.sub(r"\[(\d+)\]", renumber, answer.answer).strip())
+        # A note of the whole answer (an amendment, a replaced edition) is said
+        # once, after the last idea, not under every heading.
+        notes.extend(_NOTE.findall(text))
+        text = _NOTE.sub("", text).strip()
         blocks.append(f"**{_capital(part)}**\n\n{_capital(text)}")
 
     checks = [answer.verified for answer in answers if answer.citations]
@@ -138,7 +145,7 @@ def join(question: str, parts: List[str], answers: List[AskResponse]) -> AskResp
     return AskResponse(
         success=True,
         query=question,
-        answer="\n\n".join(blocks),
+        answer="\n\n".join([*blocks, *dict.fromkeys(notes)]),
         citations=citations,
         execution_time_ms=0.0,
         model_used=" + ".join(dict.fromkeys(answer.model_used for answer in answers))[:128],
