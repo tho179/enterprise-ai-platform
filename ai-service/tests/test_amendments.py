@@ -174,3 +174,26 @@ def test_answers_are_not_cacheable_until_the_rules_have_run(monkeypatch):
     finish.set()
     service._amendment_timer.join(5)
     assert not service.amendments_pending()
+
+
+def test_note_is_left_out_when_the_answer_names_the_amendment():
+    note = 'Điều 4 (khoản 3) đã được sửa đổi bởi "Bản điều chỉnh chính sách an ninh thông tin", hiệu lực 20/12/2026'
+    named = 'Theo "Bản điều chỉnh chính sách an ninh thông tin", khóa 60 phút [1].'
+    assert _with_amendment_notes(named, [_citation(1, note)]) == named
+    assert _with_amendment_notes("Khóa 30 phút [1].", [_citation(1, note)]).endswith(f"> **Lưu ý:** {note}.")
+
+
+def test_split_answers_share_one_note_at_the_end():
+    from app.agent import questions
+    from app.schemas import AskResponse
+
+    note = "> **Lưu ý:** Điều 4 (khoản 3) đã được sửa đổi."
+
+    def one(text):
+        return AskResponse(success=True, query="q", answer=f"{text} [1]\n\n{note}", citations=[_citation(1)],
+                           execution_time_ms=0.0, model_used="m")
+
+    joined = questions.join("q", ["Hỏi một?", "Hỏi hai?"], [one("Ba lần"), one("Sáu mươi phút")])
+    assert joined.answer.count(note) == 1
+    assert joined.answer.rstrip().endswith(note)
+    assert joined.answer.index("Hỏi hai") < joined.answer.index(note)
